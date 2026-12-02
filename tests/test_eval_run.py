@@ -20,7 +20,9 @@ from evals.capture_proxy import RecordingProxy
 from evals.run_task import (
     _failure_category,
     _failure_modes,
+    _read_events,
     _proxy_socket_path,
+    _stop_process,
     attempt_artifact_paths,
     evaluate,
     main,
@@ -88,6 +90,23 @@ class ProxySocketPathTests(unittest.TestCase):
         self.assertTrue(socket_path.name.endswith(".sock"))
         self.assertTrue(socket_path.is_absolute())
         self.assertNotIn("inference-1", str(socket_path))
+
+
+class ProcessCleanupTests(unittest.TestCase):
+    def test_stop_process_reaps_a_live_process_group(self):
+        process = subprocess.Popen(
+            ["python3", "-c", "import time; time.sleep(30)"],
+            start_new_session=True,
+            text=True,
+        )
+
+        try:
+            _stop_process(process)
+            self.assertIsNotNone(process.returncode)
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
 
 
 class ResultPrivacyTests(unittest.TestCase):
@@ -771,15 +790,88 @@ class PiEventTests(unittest.TestCase):
         self.assertIn("edited_tests", modes)
         self.assertNotIn("never_ran_tests", modes)
 
-    def test_rejects_non_json_mode_output_without_treating_it_as_success(self):
-        parsed = parse_pi_events(["not json"])
+    def test_accepts_settlement_samples_from_installed_pi_json_modes(self):
+        for settled_event in (
+            {"type": "agent_settled", "aborted": False},
+            '{"type":"agent_settled","aborted":false}',
+        ):
+            with self.subTest(settled_event=settled_event):
+                parsed = parse_pi_events([
+                    {"type": "agent_end", "messages": [], "willRetry": False},
+                    settled_event,
+                ], returncode=0)
+
+                self.assertIs(parsed["agent_settled"], True)
+                self.assertNotIn("missing_agent_settled", parsed["intervention_reasons"])
+
+    def test_does_not_treat_agent_end_as_final_settlement(self):
+        parsed = parse_pi_events([
+            {"type": "agent_end", "messages": [], "willRetry": False},
+        ], returncode=0)
+
+        self.assertEqual(parsed["agent_settled"], "unknown")
+        self.assertNotIn("missing_agent_settled", parsed["intervention_reasons"])
+        self.assertFalse(parsed["needed_intervention"])
+
+    def test_records_aborted_settlement_as_intervention(self):
+        parsed = parse_pi_events([
+            {"type": "agent_settled", "aborted": True},
+        ], returncode=0)
+
+        self.assertIs(parsed["agent_settled"], False)
+        self.assertIn("agent_aborted", parsed["intervention_reasons"])
+
+    def test_rejects_non_json_mode_output_without_claiming_settlement(self):
+        parsed = parse_pi_events(["not json"], returncode=0)
 
         self.assertEqual(parsed["tool_calls"], 0)
-        self.assertFalse(parsed["agent_settled"])
-        self.assertIn("missing_agent_settled", parsed["intervention_reasons"])
+        self.assertEqual(parsed["agent_settled"], "unknown")
+        self.assertNotIn("missing_agent_settled", parsed["intervention_reasons"])
+        self.assertIn("invalid_json_events", parsed["intervention_reasons"])
+
+    def test_summary_shows_each_attempt_intervention_reasons(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            summary = Path(temporary) / "summary.md"
+            write_summary(summary, {
+                "base_url": "http://127.0.0.1:8080/v1",
+                "model": "example",
+                "attempts": [{
+                    "attempt": 1,
+                    "pass": False,
+                    "needed_intervention": True,
+                    "intervention_reasons": ["timeout", "tool_loop"],
+                }],
+            })
+            text = summary.read_text()
+
+        self.assertIn("Intervention reasons", text)
+        self.assertIn("timeout, tool_loop", text)
+
+    def test_reads_only_lf_as_jsonl_record_boundary(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            events = Path(temporary) / "events.jsonl"
+            text = json.dumps({
+                "type": "message_end",
+                "message": {"role": "assistant", "content": "alpha\u2028beta"},
+            })
+            events.write_text(text + "\n" + json.dumps({
+                "type": "agent_settled", "aborted": False,
+            }) + "\n")
+
+            parsed = parse_pi_events(_read_events(events), returncode=0)
+
+        self.assertEqual(parsed["invalid_json_events"], 0)
+        self.assertEqual(parsed["final_text"], "alpha\u2028beta")
 
 
 class ServerMetadataTests(unittest.TestCase):
+    def test_explicit_context_window_does_not_require_endpoint_health_or_props(self):
+        with mock.patch("evals.run_task.get_json") as get_json:
+            metadata = server_metadata("https://endpoint.example/v1", 32768)
+
+        self.assertEqual(metadata, {"n_ctx": 32768})
+        get_json.assert_not_called()
+
     def test_records_only_portable_non_sensitive_props_fields(self):
         props = {
             "default_generation_settings": {"n_ctx": 65536},

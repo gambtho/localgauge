@@ -32,7 +32,7 @@ This command was recorded as the intended configuration for the earlier benchmar
 
 ## Server configurations
 
-All commands bind only to loopback and use the same llama.cpp build. The results and fit evidence live under `results/`; the comparison is in `docs/quantization-comparison.md`.
+All commands bind only to loopback and use the same llama.cpp build. The committed results and fit evidence live under `results/reference/`; the comparison is in `docs/quantization-comparison.md`.
 
 ### Q3_K_XL 64K
 

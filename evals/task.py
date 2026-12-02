@@ -102,6 +102,20 @@ def prepare_attempt(fixture: Path, destination: Path) -> Path:
     return destination
 
 
+def stop_process(process: subprocess.Popen[str] | None) -> tuple[str, str] | None:
+    """Kill and reap a process group without leaving children behind."""
+    if process is None:
+        return None
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    try:
+        return process.communicate(timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
 def _run_bounded(command: list[str], *, cwd: Path, env: dict[str, str], timeout: float):
     process = subprocess.Popen(
         command,
@@ -116,9 +130,12 @@ def _run_bounded(command: list[str], *, cwd: Path, env: dict[str, str], timeout:
         stdout, stderr = process.communicate(timeout=timeout)
         return process.returncode, stdout, stderr, False
     except subprocess.TimeoutExpired:
-        os.killpg(process.pid, signal.SIGKILL)
-        stdout, stderr = process.communicate()
+        output = stop_process(process)
+        stdout, stderr = output or ("", "")
         return None, stdout, stderr, True
+    except KeyboardInterrupt:
+        stop_process(process)
+        raise
 
 
 def verify_attempt(

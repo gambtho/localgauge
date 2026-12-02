@@ -7,7 +7,6 @@ import argparse
 import json
 import os
 import re
-import signal
 import subprocess
 import time
 import uuid
@@ -33,18 +32,20 @@ from evals.real_tasks import (
 )
 from evals.sandbox import SandboxPaths, build_bwrap_command
 from evals.task import FixtureSpec, load_fixture_spec, prepare_attempt, verify_attempt
+from evals.task import stop_process as _stop_process
 
 DEFAULT_FIXTURE = "evals/tasks/go-bugfix-01"
 LOOP_REPEAT_THRESHOLD = 8
 
 
-def parse_pi_events(events: Iterable[Any]) -> dict[str, Any]:
+def parse_pi_events(events: Iterable[Any], *, returncode: int | None = None) -> dict[str, Any]:
     """Summarize JSON-mode lifecycle/tool events from Pi."""
     starts: list[dict[str, Any]] = []
     started_by_id: dict[str, dict[str, Any]] = {}
     tool_executions: list[dict[str, Any]] = []
     tool_errors = 0
-    settled = False
+    settled: bool | str = "unknown"
+    settled_event_seen = False
     final_text: list[str] = []
     parse_errors = 0
     for item in events:
@@ -74,6 +75,7 @@ def parse_pi_events(events: Iterable[Any]) -> dict[str, Any]:
                 "is_error": bool(event.get("isError")),
             })
         elif event.get("type") == "agent_settled":
+            settled_event_seen = True
             settled = not bool(event.get("aborted"))
         elif event.get("type") == "message_end":
             message = event.get("message") or {}
@@ -109,7 +111,9 @@ def parse_pi_events(events: Iterable[Any]) -> dict[str, Any]:
         reasons.append("tool_loop")
     if re.search(r"\b(?:cannot|can't|unable to|giving up|not able to)\b.*\b(?:fix|complete|finish|solve)\b", text):
         reasons.append("model_gave_up")
-    if not settled:
+    if settled_event_seen and settled is False:
+        reasons.append("agent_aborted")
+    elif not settled_event_seen and returncode not in (0, None):
         reasons.append("missing_agent_settled")
     if parse_errors:
         reasons.append("invalid_json_events")
@@ -227,14 +231,14 @@ def write_summary(path: Path, document: dict[str, Any]) -> None:
         f"- Max tokens: `{(document.get('settings') or {}).get('max_tokens', 'n/a')}`",
         f"- Pass rate: {totals['pass_count']}/{totals['attempt_count']}",
         "",
-        "| Attempt | Result | Wall s | Tools | Tool errors | Requests | Prompt | Cached | New | Generated | Cache % | Intervention | Criteria |",
-        "|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|",
+        "| Attempt | Result | Wall s | Tools | Tool errors | Requests | Prompt | Cached | New | Generated | Cache % | Intervention | Intervention reasons | Criteria |",
+        "|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|",
     ]
     for attempt in document.get("attempts", []):
         metrics = attempt.get("metrics") or {}
         criteria = ", ".join(attempt.get("failing_criteria") or ["all passed"])
         lines.append(
-            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
+            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
                 attempt.get("attempt"),
                 "pass" if attempt.get("pass") else "fail",
                 attempt.get("elapsed_wall_seconds", "n/a"),
@@ -247,6 +251,7 @@ def write_summary(path: Path, document: dict[str, Any]) -> None:
                 metrics.get("generated_tokens", "n/a"),
                 metrics.get("cache_reuse_percent", "n/a"),
                 "yes" if attempt.get("needed_intervention") else "no",
+                ", ".join(attempt.get("intervention_reasons") or []) or "none",
                 criteria,
             )
         )
@@ -254,9 +259,9 @@ def write_summary(path: Path, document: dict[str, Any]) -> None:
 
 
 def server_metadata(base_url: str, context_window: int | None) -> dict[str, Any]:
-    get_json(root_url(base_url, "/health"))
     if context_window is not None:
         return {"n_ctx": context_window}
+    get_json(root_url(base_url, "/health"))
     props = get_json(root_url(base_url, "/props"))
     generation = props.get("default_generation_settings") or {}
     n_ctx = generation.get("n_ctx", props.get("n_ctx"))
@@ -316,7 +321,11 @@ def ensure_slot_available(base_url: str) -> None:
 def _read_events(path: Path) -> list[Any]:
     if not path.exists():
         return []
-    return [line for line in path.read_text(errors="replace").splitlines() if line]
+    return [
+        line.removesuffix("\r")
+        for line in path.read_text(errors="replace").split("\n")
+        if line.removesuffix("\r")
+    ]
 
 
 def _failure_category(
@@ -480,9 +489,16 @@ def run_attempt(
             try:
                 stdout, stderr = process.communicate(timeout=timeout_seconds)
                 returncode = process.returncode
+                _stop_process(process)
             except subprocess.TimeoutExpired:
-                os.killpg(process.pid, signal.SIGKILL)
-                stdout, stderr = process.communicate()
+                output = _stop_process(process)
+                stdout, stderr = output or ("", "")
+                raise
+            except KeyboardInterrupt:
+                output = _stop_process(process)
+                stdout, stderr = output or ("", "")
+                events_path.write_text(stdout)
+                stderr_path.write_text(stderr)
                 raise
     except subprocess.TimeoutExpired as error:
         timed_out = True
@@ -504,7 +520,7 @@ def run_attempt(
             slot_wait_seconds = time.monotonic() - wait_started
             slot_recovery_error = str(error)
 
-    event_summary = parse_pi_events(_read_events(events_path))
+    event_summary = parse_pi_events(_read_events(events_path), returncode=returncode)
     if timed_out:
         event_summary["intervention_reasons"].append("timeout")
     if returncode not in (0, None):
@@ -588,6 +604,7 @@ def run_attempt(
         "tool_errors": event_summary["tool_errors"],
         "tools_by_name": event_summary["tool_calls_by_name"],
         "ran_tests": event_summary["ran_tests"],
+        "agent_settled": event_summary["agent_settled"],
         "needed_intervention": event_summary["needed_intervention"],
         "intervention_reasons": event_summary["intervention_reasons"],
         "failure_modes": modes,
