@@ -8,12 +8,20 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 LINK_PATTERN = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
+FENCED_CODE_PATTERN = re.compile(r"^[ \t]*(```+|~~~+).*?^\s*\1[ \t]*$", re.MULTILINE | re.DOTALL)
+INLINE_CODE_PATTERN = re.compile(r"(`+).*?\1", re.DOTALL)
+
+
+def _rendered_markdown(markdown: str) -> str:
+    """Remove code that Markdown renders literally before scanning links."""
+    without_fences = FENCED_CODE_PATTERN.sub("", markdown)
+    return INLINE_CODE_PATTERN.sub("", without_fences)
 
 
 def local_targets(markdown: str) -> list[str]:
-    """Extract local path targets from inline Markdown links."""
+    """Extract local path targets from inline rendered Markdown links."""
     targets = []
-    for raw in LINK_PATTERN.findall(markdown):
+    for raw in LINK_PATTERN.findall(_rendered_markdown(markdown)):
         target = raw.strip()
         if target.startswith("<") and ">" in target:
             target = target[1:target.index(">")]
@@ -26,12 +34,17 @@ def local_targets(markdown: str) -> list[str]:
     return targets
 
 
-def check_links(paths: list[Path]) -> list[str]:
+def check_links(paths: list[Path], *, root: Path | None = None) -> list[str]:
     """Return missing local targets for the supplied Markdown files."""
     problems = []
+    repository_root = root.resolve() if root is not None else Path(__file__).resolve().parents[1]
     for path in paths:
         for target in local_targets(path.read_text(errors="replace")):
-            destination = (path.parent / target).resolve()
+            destination = (
+                repository_root / target.lstrip("/")
+                if target.startswith("/")
+                else path.parent / target
+            ).resolve()
             if not destination.exists():
                 problems.append(f"{path}: missing {target}")
     return problems

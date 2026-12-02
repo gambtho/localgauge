@@ -1,13 +1,17 @@
 import argparse
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 from evals.run_suite import (
     default_output_dir,
     discover_fixtures,
     load_suite_metadata,
+    main,
     parser,
     run,
 )
@@ -131,6 +135,57 @@ class SuiteRunnerTests(unittest.TestCase):
                 run(self._args(output_dir, resume=True), evaluator=lambda args: self.fail("completed task reran")),
                 0,
             )
+
+    def test_resume_ignores_unlisted_results_for_the_same_fixture(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output_dir = Path(temporary) / "run"
+            self.assertEqual(run(self._args(output_dir), evaluator=self._fake_task_result), 0)
+            fixture = Path("evals/tasks/polyglot/python-zipper")
+            rogue = {
+                "task": fixture.name,
+                "language": "python",
+                "fixture": str(fixture),
+                "base_url": "http://127.0.0.1:9999/v1",
+                "model": "owner/model:Q4",
+                "server": {"n_ctx": 32768},
+                "settings": {"attempts": 2, "max_tokens": 8192, "timeout_seconds": 321},
+                "attempts": [{"attempt": 1, "pass": False}, {"attempt": 2, "pass": False}],
+                "aborted": None,
+            }
+            (output_dir / "newer-python-zipper.json").write_text(json.dumps(rogue))
+
+            self.assertEqual(
+                run(self._args(output_dir, resume=True), evaluator=lambda args: self.fail("completed task reran")),
+                0,
+            )
+            summary = json.loads((output_dir / "summary.json").read_text())
+            self.assertTrue(all(row["task"] != "python-zipper" or row["result"] == "python-zipper.json" for row in summary["tasks"]))
+
+    def test_resume_rejects_server_context_mismatch_when_autodetected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output_dir = Path(temporary) / "run"
+            args = self._args(output_dir)
+            args.context_window = None
+            self.assertEqual(run(args, evaluator=self._fake_task_result), 0)
+            manifest_path = output_dir / "suite-run.json"
+            manifest = json.loads(manifest_path.read_text())
+            manifest["resolved_context_window"] = 65536
+            manifest_path.write_text(json.dumps(manifest))
+
+            resumed = self._args(output_dir, resume=True)
+            resumed.context_window = None
+            with self.assertRaisesRegex(ValueError, "server context"):
+                run(resumed, evaluator=lambda args: self.fail("mismatched context reran"))
+
+    def test_main_reports_evaluator_runtime_error_as_suite_failure(self):
+        stdout = io.StringIO()
+        with mock.patch("sys.argv", ["evals.run_suite", "evals/tasks/polyglot/go-alphametics"]), \
+             mock.patch("evals.run_suite.run", side_effect=RuntimeError("missing prerequisite")), \
+             redirect_stdout(stdout):
+            exit_code = main()
+
+        self.assertEqual(exit_code, 2)
+        self.assertIn("suite stopped: RuntimeError: missing prerequisite", stdout.getvalue())
 
     def test_ctrl_c_preserves_completed_results_and_partial_summary(self):
         with tempfile.TemporaryDirectory() as temporary:

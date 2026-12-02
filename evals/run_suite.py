@@ -131,13 +131,16 @@ def _atomic_write_text(path: Path, content: str) -> None:
     temporary.replace(path)
 
 
-def _matches_settings(document: dict[str, Any], settings: dict[str, Any]) -> bool:
+def _matches_settings(
+    document: dict[str, Any],
+    settings: dict[str, Any],
+    *,
+    resolved_context_window: int | None = None,
+) -> bool:
     saved = document.get("settings") or {}
-    context_window = settings["context_window"]
-    context_matches = (
-        context_window is None
-        or (document.get("server") or {}).get("n_ctx") == context_window
-    )
+    document_context = (document.get("server") or {}).get("n_ctx")
+    expected_context = settings["context_window"] or resolved_context_window
+    context_matches = expected_context is None or document_context == expected_context
     return (
         context_matches
         and document.get("base_url") == settings["base_url"]
@@ -148,10 +151,20 @@ def _matches_settings(document: dict[str, Any], settings: dict[str, Any]) -> boo
     )
 
 
-def _completed_documents(output_dir: Path, settings: dict[str, Any]) -> dict[str, tuple[Path, dict[str, Any]]]:
+def _completed_documents(
+    output_dir: Path,
+    settings: dict[str, Any],
+    *,
+    expected_results: dict[str, str] | None = None,
+    resolved_context_window: int | None = None,
+) -> dict[str, tuple[Path, dict[str, Any]]]:
     completed: dict[str, tuple[Path, dict[str, Any]]] = {}
-    for path in sorted(output_dir.glob("*.json")):
-        if path.name in {"suite-run.json", "summary.json"}:
+    if expected_results is None:
+        paths = sorted(output_dir.glob("*.json"))
+    else:
+        paths = sorted((output_dir / filename) for filename in expected_results.values())
+    for path in paths:
+        if path.name in {"suite-run.json", "summary.json"} or not path.is_file():
             continue
         try:
             document = json.loads(path.read_text())
@@ -164,17 +177,45 @@ def _completed_documents(output_dir: Path, settings: dict[str, Any]) -> dict[str
             or document.get("aborted") is not None
             or not isinstance(attempts, list)
             or len(attempts) < settings["attempts"]
-            or not _matches_settings(document, settings)
+            or not _matches_settings(
+                document,
+                settings,
+                resolved_context_window=resolved_context_window,
+            )
         ):
             continue
         try:
             name = _fixture_name(Path(fixture))
         except ValueError:
             continue
+        if expected_results is not None and expected_results.get(name) != path.name:
+            continue
         previous = completed.get(name)
         if previous is None or path.stat().st_mtime_ns > previous[0].stat().st_mtime_ns:
             completed[name] = (path, document)
+    contexts = {
+        (document.get("server") or {}).get("n_ctx")
+        for _path, document in completed.values()
+    }
+    if len(contexts) > 1:
+        raise ValueError("completed results do not share one server context size")
     return completed
+
+
+def _resolved_context_window(
+    completed: dict[str, tuple[Path, dict[str, Any]]],
+    settings: dict[str, Any],
+) -> int | None:
+    configured = settings["context_window"]
+    if configured is not None:
+        return configured
+    contexts = {
+        (document.get("server") or {}).get("n_ctx")
+        for _path, document in completed.values()
+    }
+    if len(contexts) > 1:
+        raise ValueError("completed results do not share one server context size")
+    return next(iter(contexts), None)
 
 
 def _write_checkpoint(
@@ -185,19 +226,22 @@ def _write_checkpoint(
     completed: dict[str, tuple[Path, dict[str, Any]]],
     *,
     interrupted_fixture: str | None = None,
-) -> None:
+) -> int | None:
+    resolved_context_window = _resolved_context_window(completed, settings)
     _atomic_write_json(path, {
         "schema_version": 1,
         "benchmark_commit": metadata["benchmark_commit"],
         "selection_seed": metadata["selection_seed"],
         "fixtures": [_fixture_name(fixture) for fixture in fixtures],
         "settings": settings,
+        "resolved_context_window": resolved_context_window,
         "completed_results": {
             name: result_path.name
             for name, (result_path, _document) in sorted(completed.items())
         },
         "interrupted_fixture": interrupted_fixture,
     })
+    return resolved_context_window
 
 
 def _write_summary(
@@ -226,7 +270,7 @@ def _validate_resume_manifest(
     metadata: dict[str, Any],
     fixtures: Sequence[Path],
     settings: dict[str, Any],
-) -> None:
+) -> dict[str, Any]:
     manifest = json.loads(path.read_text())
     expected = {
         "schema_version": 1,
@@ -238,6 +282,12 @@ def _validate_resume_manifest(
     for key, value in expected.items():
         if manifest.get(key) != value:
             raise ValueError(f"resume settings do not match suite-run.json: {key}")
+    if not isinstance(manifest.get("completed_results"), dict):
+        raise TypeError("resume manifest has invalid completed_results")
+    context_window = manifest.get("resolved_context_window")
+    if context_window is not None and not isinstance(context_window, int):
+        raise TypeError("resume manifest has invalid resolved_context_window")
+    return manifest
 
 
 def run(
@@ -258,15 +308,31 @@ def run(
     output_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = output_dir / "suite-run.json"
 
+    manifest = None
     if args.resume:
         if not manifest_path.is_file():
             raise ValueError("--resume requires suite-run.json in the output directory")
-        _validate_resume_manifest(manifest_path, metadata, fixtures, settings)
+        manifest = _validate_resume_manifest(manifest_path, metadata, fixtures, settings)
     elif any(output_dir.iterdir()):
         raise ValueError("output directory is not empty; pass --resume to continue")
 
-    completed = _completed_documents(output_dir, settings)
-    _write_checkpoint(manifest_path, metadata, fixtures, settings, completed)
+    expected_results = manifest.get("completed_results") if manifest else None
+    resolved_context_window = manifest.get("resolved_context_window") if manifest else settings["context_window"]
+    completed = _completed_documents(
+        output_dir,
+        settings,
+        expected_results=expected_results,
+        resolved_context_window=resolved_context_window,
+    )
+    if expected_results is not None and set(completed) != set(expected_results):
+        raise ValueError("resume manifest results do not match the saved server context or settings")
+    resolved_context_window = _write_checkpoint(
+        manifest_path,
+        metadata,
+        fixtures,
+        settings,
+        completed,
+    )
     _write_summary(output_dir, completed, metadata)
     for fixture in fixtures:
         fixture_name = _fixture_name(fixture)
@@ -285,8 +351,18 @@ def run(
             )
             _write_summary(output_dir, completed, metadata)
             return 130
-        completed = _completed_documents(output_dir, settings)
-        _write_checkpoint(manifest_path, metadata, fixtures, settings, completed)
+        completed = _completed_documents(
+            output_dir,
+            settings,
+            resolved_context_window=resolved_context_window,
+        )
+        resolved_context_window = _write_checkpoint(
+            manifest_path,
+            metadata,
+            fixtures,
+            settings,
+            completed,
+        )
         _write_summary(output_dir, completed, metadata)
         if exit_code != 0 or fixture_name not in completed:
             return exit_code or 1
@@ -320,7 +396,7 @@ def main() -> int:
         parser().error("--context-window must be positive")
     try:
         return run(args)
-    except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
+    except (OSError, RuntimeError, ValueError, TypeError, json.JSONDecodeError) as error:
         print(f"suite stopped: {type(error).__name__}: {error}")
         return 2
 

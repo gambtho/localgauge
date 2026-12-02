@@ -26,6 +26,30 @@ class MarkdownLinkTests(unittest.TestCase):
 
         self.assertEqual(targets, ["file.md", "img.png"])
 
+    def test_ignores_links_inside_fenced_and_inline_code(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "README.md").write_text(
+                "`[inline](missing-inline.md)`\n"
+                "```markdown\n[example](missing-example.md)\n```\n"
+                "[rendered](missing-rendered.md)\n"
+            )
+
+            problems = check_links([root / "README.md"])
+
+        self.assertEqual(len(problems), 1)
+        self.assertIn("missing-rendered.md", problems[0])
+
+    def test_resolves_leading_slash_targets_from_repository_root(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "docs" / "nested").mkdir(parents=True)
+            (root / "docs" / "guide.md").write_text("# Guide\n")
+            source = root / "docs" / "nested" / "index.md"
+            source.write_text("[guide](/docs/guide.md)\n")
+
+            self.assertEqual(check_links([source], root=root), [])
+
     def test_ignores_reference_result_files_when_scanning_repository_docs(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
