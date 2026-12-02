@@ -705,6 +705,66 @@ class EvaluationTests(unittest.TestCase):
         self.assertFalse(bad["pass"])
         self.assertIn("unexpected_review_finding", bad["failing_criteria"])
 
+    def test_review_accepts_declared_equivalent_location(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prepared = self.prepared(
+                Path(temporary),
+                category="code-review",
+                acceptance={
+                    "kind": "review",
+                    "expected_start_failure": "review_submission_missing",
+                    "require_diff": False,
+                    "known_findings": [
+                        {
+                            "id": "CFG-2",
+                            "path": "loader.go",
+                            "line": 25,
+                            "alternatives": [{"path": "loader.go", "line": 252}],
+                        },
+                    ],
+                    "max_extra_findings": 0,
+                },
+            )
+            (prepared.root / "review.json").write_text(json.dumps({
+                "schema_version": 1,
+                "findings": [{
+                    "id": "CFG-2", "path": "loader.go", "line": 252,
+                    "why": "The explicit port reaches the listener only in web mode.",
+                }],
+            }))
+
+            review = evaluate_submission(prepared, prepared.root, [], self.passing_runner)
+
+        self.assertTrue(review["pass"], review)
+
+    def test_review_rejects_extra_finding_fields(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prepared = self.prepared(
+                Path(temporary),
+                category="code-review",
+                acceptance={
+                    "kind": "review",
+                    "expected_start_failure": "review_submission_missing",
+                    "require_diff": False,
+                    "known_findings": [
+                        {"id": "CFG-1", "path": "main.go", "line": 1},
+                    ],
+                    "max_extra_findings": 0,
+                },
+            )
+            (prepared.root / "review.json").write_text(json.dumps({
+                "schema_version": 1,
+                "findings": [{
+                    "id": "CFG-1", "path": "main.go", "line": 1,
+                    "why": "Default is missing.", "severity": "high",
+                }],
+            }))
+
+            review = evaluate_submission(prepared, prepared.root, [], self.passing_runner)
+
+        self.assertFalse(review["pass"])
+        self.assertIn("review_submission_invalid", review["failing_criteria"])
+
     def test_refactor_requires_named_structural_check_as_well_as_tests(self):
         with tempfile.TemporaryDirectory() as temporary:
             prepared = self.prepared(

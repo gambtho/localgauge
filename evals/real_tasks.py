@@ -585,20 +585,34 @@ def _evaluate_review(manifest: RealTaskManifest, submission_root: Path) -> dict[
     if not isinstance(document, dict) or document.get("schema_version") != 1 or not isinstance(document.get("findings"), list):
         return {"failing_criteria": ["review_submission_invalid"]}
     findings: list[dict[str, Any]] = []
+    expected_fields = {"id", "path", "line", "why"}
     for finding in document["findings"]:
-        if not isinstance(finding, dict):
+        if not isinstance(finding, dict) or set(finding) != expected_fields:
             return {"failing_criteria": ["review_submission_invalid"]}
         if not all(isinstance(finding.get(field), expected) for field, expected in (
             ("id", str), ("path", str), ("line", int), ("why", str)
-        )) or not finding.get("why").strip():
+        )) or not finding["why"].strip():
             return {"failing_criteria": ["review_submission_invalid"]}
         findings.append(finding)
 
     known = manifest.acceptance.options.get("known_findings") or []
-    expected = {(finding["path"], int(finding["line"])) for finding in known}
+    known_locations: list[set[tuple[str, int]]] = []
+    canonical_locations: list[tuple[str, int]] = []
+    for finding in known:
+        canonical = (finding["path"], int(finding["line"]))
+        locations = {canonical}
+        for alternative in finding.get("alternatives") or []:
+            locations.add((alternative["path"], int(alternative["line"])))
+        canonical_locations.append(canonical)
+        known_locations.append(locations)
     submitted = {(finding["path"], int(finding["line"])) for finding in findings}
-    missing = sorted(expected - submitted)
-    extra = sorted(submitted - expected)
+    recognized = set().union(*known_locations) if known_locations else set()
+    missing = sorted(
+        canonical
+        for canonical, locations in zip(canonical_locations, known_locations)
+        if submitted.isdisjoint(locations)
+    )
+    extra = sorted(submitted - recognized)
     criteria: list[str] = []
     if missing:
         criteria.append("review_known_defect_missed")
