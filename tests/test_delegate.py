@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from evals.delegate import DelegationRequest, delegate, prepare_repository
+from evals.delegate import DelegationRequest, delegate, parser, prepare_repository
 
 
 class DelegateTests(unittest.TestCase):
@@ -60,6 +60,16 @@ class DelegateTests(unittest.TestCase):
                 "intervention_reasons": [],
             }
         return run
+
+    def test_delegate_defaults_to_the_standard_caveling_model(self):
+        args = parser().parse_args([
+            "--repo", str(self.repo),
+            "--task", "fix",
+            "--allowed-path", "calc.py",
+            "--test-command", "python3 -m unittest",
+        ])
+
+        self.assertEqual(args.model, "caveman-so/caveling-2-mini-GGUF:Q4_K_M")
 
     def test_prepares_committed_head_not_callers_worktree_changes(self):
         (self.repo / "calc.py").write_text("def answer():\n    return 999\n")
@@ -128,6 +138,7 @@ class DelegateTests(unittest.TestCase):
         self.assertEqual(result["files_changed"], ["calc.py"])
         self.assertIn("diff --git a/calc.py b/calc.py", result["diff"])
         self.assertEqual(result["tool_errors"], 0)
+        self.assertEqual(result["worker_tool_executions"][0]["command"], "python3 -m unittest")
         json.dumps(result, allow_nan=False)
 
     def test_dispatcher_is_invokable_from_outside_the_repository(self):

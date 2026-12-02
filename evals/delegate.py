@@ -26,7 +26,6 @@ from urllib.parse import urlparse
 
 from bench.capture import parse_capture
 from bench.profile import extract_max_tokens
-from bench.run import DEFAULT_MODEL
 from evals.capture_proxy import RecordingProxy
 from evals.run_task import (
     _proxy_socket_path,
@@ -41,6 +40,7 @@ from evals.sandbox import SandboxPaths, build_bwrap_command
 from evals.task import snapshot_tree
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_LOCAL_MODEL = "caveman-so/caveling-2-mini-GGUF:Q4_K_M"
 TEST_COMMAND_MARKERS = ("go test", "pytest", "python3 -m unittest", "python -m unittest")
 
 
@@ -55,7 +55,7 @@ class DelegationRequest:
     ref: str | None = None
     plan: str | None = None
     base_url: str = "http://127.0.0.1:8080/v1"
-    model: str = DEFAULT_MODEL
+    model: str = DEFAULT_LOCAL_MODEL
     context_window: int | None = None
     max_tokens: int = 8192
     scratch_dir: Path = Path(tempfile.gettempdir())
@@ -488,6 +488,7 @@ def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None =
             "files_changed": [],
             "diff": "",
             "worker_test_runs": [],
+            "worker_tool_executions": [],
             "independent_tests": {"passed": False},
             "tool_errors": 0,
             "tokens": {},
@@ -500,7 +501,8 @@ def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None =
         return {
             "status": "error", "error": str(error), "profile": request.profile,
             "files_changed": [], "diff": "", "worker_test_runs": [],
-            "independent_tests": {"passed": False}, "tool_errors": 0, "tokens": {},
+            "worker_tool_executions": [], "independent_tests": {"passed": False},
+            "tool_errors": 0, "tokens": {},
             "wall_time_seconds": 0.0,
             "scope": {"within_allowed_paths": False, "out_of_scope_paths": []},
         }
@@ -546,6 +548,7 @@ def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None =
             "files_changed": changed,
             "diff": diff,
             "worker_test_runs": _worker_test_runs(worker.get("tool_executions") or (), request.test_command),
+            "worker_tool_executions": list(worker.get("tool_executions") or ()),
             "independent_tests": independent,
             "tool_errors": int(worker.get("tool_errors", 0)),
             "tokens": worker.get("tokens") or {},
@@ -577,6 +580,7 @@ def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None =
             "files_changed": [],
             "diff": "",
             "worker_test_runs": [],
+            "worker_tool_executions": [],
             "independent_tests": {"passed": False},
             "tool_errors": 0,
             "tokens": {},
@@ -600,7 +604,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--timeout-seconds", type=int, default=900)
     result.add_argument("--profile", default="pi-local", help="Supported value: pi-local")
     result.add_argument("--base-url", default="http://127.0.0.1:8080/v1")
-    result.add_argument("--model", default=DEFAULT_MODEL)
+    result.add_argument("--model", default=DEFAULT_LOCAL_MODEL)
     result.add_argument("--context-window", type=int)
     result.add_argument("--max-tokens", type=int, default=profile_max_tokens)
     result.add_argument("--scratch-dir", type=Path, default=Path(tempfile.gettempdir()))

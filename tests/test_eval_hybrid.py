@@ -1,0 +1,151 @@
+import json
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from evals.run_hybrid import (
+    collect_host_context,
+    derive_escalation,
+    parse_review_findings,
+    replay_submission,
+)
+
+
+class HybridContextTests(unittest.TestCase):
+    def test_context_collects_regular_allowlisted_files_only(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "src").mkdir()
+            (root / "src" / "main.py").write_text("print('public')\n")
+            outside = root.parent / f"outside-{root.name}.txt"
+            outside.write_text("private\n")
+            (root / "src" / "escape.py").symlink_to(outside)
+            try:
+                with self.assertRaisesRegex(ValueError, "symlink"):
+                    collect_host_context(root, ("src/escape.py", "src/main.py"))
+            finally:
+                outside.unlink(missing_ok=True)
+
+    def test_context_rejects_symlink_nested_below_allowed_directory(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "src").mkdir()
+            (root / "src" / "main.py").write_text("public\n")
+            (root / "src" / "secret").symlink_to(root / "outside")
+
+            with self.assertRaisesRegex(ValueError, "symlink"):
+                collect_host_context(root, ("src",))
+
+    def test_context_rejects_private_denylist_hits_without_echoing_terms(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "main.py").write_text("private-marker\n")
+            denylist = root / "denylist.txt"
+            denylist.write_text("private-marker\n")
+
+            with self.assertRaisesRegex(ValueError, "privacy scan") as raised:
+                collect_host_context(root, ("main.py",), denylist_path=denylist)
+
+        self.assertNotIn("private-marker", str(raised.exception))
+
+    def test_context_refuses_aggregate_growth_past_limit(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "large.txt").write_text("x" * 100)
+
+            with self.assertRaisesRegex(ValueError, "size limit"):
+                collect_host_context(root, ("large.txt",), max_total_bytes=20)
+
+
+class HybridReplayTests(unittest.TestCase):
+    def test_replays_added_untracked_submission_and_preserves_snapshot(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            baseline = root / "baseline"
+            submission = root / "submission"
+            replay = root / "replay"
+            baseline.mkdir()
+            submission.mkdir()
+            for repository in (baseline, submission):
+                subprocess.run(["git", "init", "-q"], cwd=repository, check=True)
+                subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=repository, check=True)
+                subprocess.run(["git", "config", "user.name", "Test"], cwd=repository, check=True)
+                (repository / "main.txt").write_text("before\n")
+                subprocess.run(["git", "add", "."], cwd=repository, check=True)
+                subprocess.run(["git", "commit", "-qm", "baseline"], cwd=repository, check=True)
+            (submission / "review.json").write_text('{"findings": []}\n')
+            # A review artifact is untracked, so make the submission patch with the host-safe helper.
+            from evals.delegate import _safe_diff
+            diff = _safe_diff(baseline, submission, root / "diff-tree")
+
+            replayed = replay_submission(baseline, diff, replay)
+
+            self.assertTrue(replayed)
+            self.assertTrue((replay / "review.json").exists())
+            self.assertEqual((replay / "review.json").read_text(), '{"findings": []}\n')
+
+    def test_rejects_replay_patch_that_does_not_apply(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            baseline = Path(temporary) / "baseline"
+            baseline.mkdir()
+            subprocess.run(["git", "init", "-q"], cwd=baseline, check=True)
+            (baseline / "main.txt").write_text("before\n")
+
+            with self.assertRaisesRegex(ValueError, "replay patch failed"):
+                replay_submission(
+                    baseline,
+                    "diff --git a/missing b/missing\n--- a/missing\n+++ b/missing\n@@ -1 +1 @@\n-old\n+new\n",
+                    Path(temporary) / "replay",
+                )
+
+
+class HybridFindingTests(unittest.TestCase):
+    def test_accepts_only_allowed_structured_findings(self):
+        text = json.dumps({
+            "schema_version": 1,
+            "findings": [{"path": "review.json", "line": 4, "why": "Missing cause.", "suggested_fix": "Add it."}],
+        })
+
+        findings = parse_review_findings(text, ("review.json",))
+
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["path"], "review.json")
+
+    def test_rejects_malformed_or_out_of_scope_findings(self):
+        for value in ("not json", json.dumps({
+            "schema_version": 1,
+            "findings": [{"path": "protected.go", "line": 1, "why": "wrong", "suggested_fix": "edit"}],
+        })):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "hosted review"):
+                parse_review_findings(value, ("review.json",))
+
+
+class DerivedEscalationTests(unittest.TestCase):
+    def test_failed_first_local_attempt_adds_existing_frontier_result_and_time(self):
+        row = derive_escalation(
+            task="sample",
+            local={"pass": False, "elapsed_wall_seconds": 100.0, "attempt": 1},
+            frontier={"pass": True, "elapsed_wall_seconds": 20.0},
+        )
+
+        self.assertTrue(row["pass"])
+        self.assertEqual(row["local_seconds"], 100.0)
+        self.assertEqual(row["hosted_seconds"], 20.0)
+        self.assertEqual(row["wall_seconds"], 120.0)
+        self.assertEqual(row["evidence_kind"], "derived")
+
+    def test_passing_first_local_attempt_does_not_escalate(self):
+        row = derive_escalation(
+            task="sample",
+            local={"pass": True, "elapsed_wall_seconds": 75.0, "attempt": 1},
+            frontier={"pass": False, "elapsed_wall_seconds": 30.0},
+        )
+
+        self.assertTrue(row["pass"])
+        self.assertEqual(row["hosted_seconds"], 0.0)
+        self.assertEqual(row["wall_seconds"], 75.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

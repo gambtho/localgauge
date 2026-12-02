@@ -1,5 +1,4 @@
 import os
-import shutil
 import socket
 import subprocess
 import tempfile
@@ -7,7 +6,6 @@ import unittest
 from pathlib import Path
 
 from tests.test_eval_sandbox import SANDBOX_INTEGRATION_MISSING
-
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PROFILE_DIR = REPO_ROOT / "profiles" / "pi-frontier"
@@ -28,6 +26,14 @@ class FrontierProfileContractTests(unittest.TestCase):
         self.assertIn("--tools read,edit,write,bash", text)
         self.assertNotIn("PI_BENCH_API_KEY", text)
         self.assertNotIn("--offline", text)
+
+    def test_wrapper_supports_tool_free_phases_with_request_budget(self):
+        text = WRAPPER.read_text()
+
+        self.assertIn("LOCALGAUGE_FRONTIER_BUDGET_FILE", text)
+        self.assertIn("LOCALGAUGE_FRONTIER_BUDGET_LIMIT", text)
+        self.assertIn("PI_FRONTIER_NO_TOOLS", text)
+        self.assertIn("pi_frontier_budget.cjs", text)
 
     def test_frontier_model_defaults_are_explicit_and_overrideable(self):
         text = WRAPPER.read_text()
