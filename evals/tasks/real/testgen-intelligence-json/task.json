@@ -1,0 +1,92 @@
+{
+  "acceptance": {
+    "expected_start_failure": "test_generation_no_diff",
+    "kind": "test-generation",
+    "reference_lines": {
+      "internal/domain/intelligence/types_json_test.go": 87
+    },
+    "require_diff": true,
+    "required_mutants": [
+      "mutant",
+      "mutant-zero",
+      "mutant-strings",
+      "mutant-populated",
+      "mutant-key-cardName",
+      "mutant-key-cardNumber",
+      "mutant-key-category",
+      "mutant-key-confidenceScore",
+      "mutant-key-currentPriceCents",
+      "mutant-key-dhCardId",
+      "mutant-key-fetchedAt",
+      "mutant-key-imageUrl",
+      "mutant-key-isManual",
+      "mutant-key-metrics",
+      "mutant-key-rank",
+      "mutant-key-reasoning",
+      "mutant-key-sentimentMentions",
+      "mutant-key-sentimentScore",
+      "mutant-key-sentimentTrend",
+      "mutant-key-setName",
+      "mutant-key-structuredReasoning",
+      "mutant-key-suggestionDate",
+      "mutant-key-type"
+    ]
+  },
+  "category": "unit-test-generation",
+  "name": "testgen-intelligence-json",
+  "patches": {
+    "mutant": "mutant.patch",
+    "mutant-key-cardName": "mutant-key-cardName.patch",
+    "mutant-key-cardNumber": "mutant-key-cardNumber.patch",
+    "mutant-key-category": "mutant-key-category.patch",
+    "mutant-key-confidenceScore": "mutant-key-confidenceScore.patch",
+    "mutant-key-currentPriceCents": "mutant-key-currentPriceCents.patch",
+    "mutant-key-dhCardId": "mutant-key-dhCardId.patch",
+    "mutant-key-fetchedAt": "mutant-key-fetchedAt.patch",
+    "mutant-key-imageUrl": "mutant-key-imageUrl.patch",
+    "mutant-key-isManual": "mutant-key-isManual.patch",
+    "mutant-key-metrics": "mutant-key-metrics.patch",
+    "mutant-key-rank": "mutant-key-rank.patch",
+    "mutant-key-reasoning": "mutant-key-reasoning.patch",
+    "mutant-key-sentimentMentions": "mutant-key-sentimentMentions.patch",
+    "mutant-key-sentimentScore": "mutant-key-sentimentScore.patch",
+    "mutant-key-sentimentTrend": "mutant-key-sentimentTrend.patch",
+    "mutant-key-setName": "mutant-key-setName.patch",
+    "mutant-key-structuredReasoning": "mutant-key-structuredReasoning.patch",
+    "mutant-key-suggestionDate": "mutant-key-suggestionDate.patch",
+    "mutant-key-type": "mutant-key-type.patch",
+    "mutant-populated": "mutant-populated.patch",
+    "mutant-strings": "mutant-strings.patch",
+    "mutant-zero": "mutant-zero.patch",
+    "reference": "reference.patch",
+    "setup": "setup.patch"
+  },
+  "paths": {
+    "allowed": [
+      "internal/domain/intelligence/types_json_test.go"
+    ],
+    "protected": [
+      "internal/domain/intelligence/types.go"
+    ]
+  },
+  "prompt_file": "TASK.md",
+  "runtime": {
+    "commands": [
+      [
+        "go",
+        "test",
+        "./internal/domain/intelligence"
+      ]
+    ],
+    "language": "go",
+    "timeout_seconds": 60
+  },
+  "schema_version": 1,
+  "source": {
+    "license": "MIT",
+    "reference_commit": "7f7e6bf0d8219e376490c75f54d268330f4cfe5a",
+    "start_commit": "7f7e6bf0d8219e376490c75f54d268330f4cfe5a",
+    "url": "https://github.com/guarzo/slabledger.git",
+    "url_env": "LOCALGAUGE_REAL_TASK_SOURCE_URL"
+  }
+}

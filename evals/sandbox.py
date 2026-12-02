@@ -1,0 +1,326 @@
+"""Construct the full-process bubblewrap boundary for a pi-local attempt."""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+import shutil
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class OfflineSandboxPaths:
+    bwrap: Path
+    go_root: Path
+
+    @classmethod
+    def from_host(cls) -> OfflineSandboxPaths:
+        """Resolve only the tools needed for Pi-free offline verification."""
+        bwrap_name = shutil.which("bwrap")
+        go_name = shutil.which("go")
+        if not bwrap_name:
+            raise RuntimeError("bwrap executable was not found on PATH")
+        if not go_name:
+            raise RuntimeError("go executable was not found on PATH")
+        go_root = Path(go_name).resolve().parent.parent
+        home = Path.home().resolve()
+        if go_root == home or home.is_relative_to(go_root):
+            raise RuntimeError("tool install root would expose the host home directory")
+        return cls(bwrap=Path(bwrap_name).resolve(), go_root=go_root)
+
+
+@dataclass(frozen=True)
+class SandboxPaths:
+    bwrap: Path
+    profile_dir: Path
+    bench_dir: Path
+    pi_release: Path
+    node_root: Path
+    go_root: Path
+    python_root: Path
+    python_pluggy: Path
+
+    @classmethod
+    def from_repo(cls, repo_root: Path) -> SandboxPaths:
+        """Resolve the checked-in profile and host toolchain paths without exposing home."""
+        repo_root = repo_root.resolve()
+        bwrap_name = shutil.which("bwrap")
+        node_name = shutil.which("node")
+        go_name = shutil.which("go")
+        python_name = shutil.which("python3")
+        pytest_name = shutil.which("pytest")
+        if not bwrap_name:
+            raise RuntimeError("bwrap executable was not found on PATH")
+        if not node_name:
+            raise RuntimeError("node executable was not found on PATH")
+        if not go_name:
+            raise RuntimeError("go executable was not found on PATH")
+        if not python_name:
+            raise RuntimeError("python3 executable was not found on PATH")
+        if not pytest_name:
+            raise RuntimeError("pytest executable was not found on PATH")
+        bwrap = Path(bwrap_name).resolve()
+        node = Path(node_name).resolve()
+        go = Path(go_name).resolve()
+        python = Path(python_name).resolve()
+        pytest = Path(pytest_name).resolve()
+        pluggy_spec = importlib.util.find_spec("pluggy")
+        if pluggy_spec is None or pluggy_spec.submodule_search_locations is None:
+            raise RuntimeError("pytest dependency pluggy was not found")
+        python_pluggy = Path(next(iter(pluggy_spec.submodule_search_locations))).resolve()
+        if python.parent.parent != pytest.parent.parent:
+            raise RuntimeError("python3 and pytest must come from the same install root")
+        pi_override = os.environ.get("PI_EVAL_PI_RELEASE")
+        if pi_override:
+            pi_release = Path(pi_override).resolve()
+        else:
+            install_root = Path.home() / ".pi" / "agent" / "install"
+            version = (install_root / "current-version").read_text().strip()
+            pi_release = (install_root / "releases" / version).resolve()
+        home = Path.home().resolve()
+        tool_roots = (node.parent.parent, go.parent.parent, python.parent.parent)
+        if any(root == home or home.is_relative_to(root) for root in tool_roots):
+            raise RuntimeError("tool install root would expose the host home directory")
+        result = cls(
+            bwrap=bwrap,
+            profile_dir=(repo_root / "profiles" / "pi-local").resolve(),
+            bench_dir=(repo_root / "bench").resolve(),
+            pi_release=pi_release,
+            node_root=node.parent.parent,
+            go_root=go.parent.parent,
+            python_root=python.parent.parent,
+            python_pluggy=python_pluggy,
+        )
+        for name, path in result.__dict__.items():
+            if not path.exists():
+                raise FileNotFoundError(f"required sandbox {name} path does not exist: {path}")
+        return result
+
+
+def build_bwrap_command(
+    paths: SandboxPaths,
+    *,
+    task_dir: Path,
+    state_dir: Path,
+    inner_command: list[str],
+    extra_env: dict[str, str] | None = None,
+    task_read_only: bool = False,
+    network_isolated: bool = True,
+    read_only_binds: tuple[tuple[Path | str, str], ...] = (),
+    inference_socket: Path | None = None,
+) -> list[str]:
+    """Return a bwrap command that exposes only the task, state and read-only tooling."""
+    task_dir = task_dir.resolve()
+    state_dir = state_dir.resolve()
+    if task_dir == state_dir or not task_dir.is_dir() or not state_dir.is_dir():
+        raise ValueError("task_dir and state_dir must be distinct existing directories")
+    if not inner_command or any(not isinstance(argument, str) for argument in inner_command):
+        raise ValueError("inner_command must be a non-empty string command")
+    if inference_socket is not None:
+        inference_socket = inference_socket.resolve()
+        if not inference_socket.exists() or not inference_socket.parent.is_dir():
+            raise ValueError("inference_socket must be an existing socket")
+        inner_command = [
+            "/usr/bin/python3",
+            "/opt/model/bench/inference_bridge.py",
+            "--socket",
+            f"/run/model-inference/{inference_socket.name}",
+            "--port",
+            "8080",
+            "--",
+            *inner_command,
+        ]
+
+    environment = {
+        "HOME": "/sandbox",
+        "PATH": "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+        "PYTHONPATH": "/opt/python-deps",
+        "LANG": "C.UTF-8",
+        "LC_ALL": "C.UTF-8",
+        "TMPDIR": "/tmp",
+        "XDG_CACHE_HOME": "/sandbox/.cache",
+        "XDG_CONFIG_HOME": "/sandbox/.config",
+        "XDG_DATA_HOME": "/sandbox/.local/share",
+        "XDG_RUNTIME_DIR": "/sandbox/.runtime",
+        "PI_LOCAL_AGENT_DIR": "/sandbox/.pi-local/agent",
+        "GOTOOLCHAIN": "local",
+        "GOFLAGS": "-mod=mod",
+        "GOPROXY": "off",
+        "GOCACHE": "/sandbox/.cache/go-build",
+        "GOMODCACHE": "/sandbox/.cache/go-mod",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTEST_ADDOPTS": "-p no:cacheprovider",
+    }
+    if extra_env:
+        environment.update({str(name): str(value) for name, value in extra_env.items()})
+
+    command = [
+        str(paths.bwrap),
+        "--unshare-user",
+        "--unshare-pid",
+        "--unshare-ipc",
+        "--unshare-uts",
+    ]
+    if network_isolated:
+        command.append("--unshare-net")
+    command.extend([
+        "--new-session",
+        "--die-with-parent",
+        "--clearenv",
+        "--dir",
+        "/home",
+        "--dir",
+        "/sandbox",
+        "--dir",
+        "/opt",
+        "--dir",
+        "/opt/model",
+        "--dir",
+        "/opt/model/profiles",
+        "--dir",
+        "/run",
+        "--ro-bind",
+        "/usr",
+        "/usr",
+        "--ro-bind",
+        "/bin",
+        "/bin",
+        "--ro-bind",
+        "/lib",
+        "/lib",
+        "--ro-bind",
+        "/lib64",
+        "/lib64",
+        "--ro-bind",
+        "/etc",
+        "/etc",
+        "--ro-bind",
+        str(paths.profile_dir),
+        "/opt/model/profiles/pi-local",
+        "--ro-bind",
+        str(paths.bench_dir),
+        "/opt/model/bench",
+        "--ro-bind",
+        str(paths.pi_release),
+        "/opt/pi",
+        "--ro-bind",
+        str(paths.node_root),
+        "/opt/node",
+        "--ro-bind",
+        str(paths.go_root),
+        "/opt/go",
+        "--ro-bind",
+        str(paths.python_root),
+        "/opt/python",
+        "--ro-bind",
+        str(paths.python_pluggy),
+        "/opt/python-deps/pluggy",
+        "--ro-bind" if task_read_only else "--bind",
+        str(task_dir),
+        "/workspace",
+        "--bind",
+        str(state_dir),
+        "/sandbox",
+    ])
+    for source, destination in read_only_binds:
+        source = Path(source).resolve()
+        if not source.exists():
+            raise FileNotFoundError(f"read-only bind source does not exist: {source}")
+        destination_path = Path(destination)
+        if not destination_path.is_absolute():
+            raise ValueError("read-only bind destination must be absolute")
+        if destination_path.is_relative_to("/sandbox"):
+            mounted_path = Path("/sandbox")
+            for part in destination_path.relative_to("/sandbox").parts:
+                mounted_path /= part
+                command.extend(("--dir", str(mounted_path)))
+        command.extend(("--ro-bind", str(source), str(destination_path)))
+    command.extend([
+        "--tmpfs",
+        "/tmp",
+        "--proc",
+        "/proc",
+        "--dev",
+        "/dev",
+        "--chdir",
+        "/workspace",
+    ])
+    if inference_socket is not None:
+        command.extend((
+            "--ro-bind",
+            str(inference_socket.parent),
+            "/run/model-inference",
+        ))
+    for name, value in environment.items():
+        command.extend(("--setenv", name, value))
+    command.extend(("--", *inner_command))
+    return command
+
+
+def build_offline_bwrap_command(
+    paths: OfflineSandboxPaths,
+    *,
+    task_dir: Path,
+    state_dir: Path,
+    module_cache: Path,
+    inner_command: list[str],
+    network_isolated: bool = True,
+) -> list[str]:
+    """Build a Pi/Node-independent sandbox for offline corpus verification."""
+    task_dir = task_dir.resolve()
+    state_dir = state_dir.resolve()
+    module_cache = module_cache.resolve()
+    for name, path in (("task_dir", task_dir), ("state_dir", state_dir), ("module_cache", module_cache)):
+        if not path.is_dir():
+            raise ValueError(f"{name} must be an existing directory")
+    if task_dir == state_dir or task_dir == module_cache or state_dir == module_cache:
+        raise ValueError("task, state and module cache directories must be distinct")
+    if not inner_command or any(not isinstance(argument, str) for argument in inner_command):
+        raise ValueError("inner_command must be a non-empty string command")
+    (state_dir / ".cache").mkdir(parents=True, exist_ok=True)
+    (state_dir / ".cache" / "go-mod").mkdir(parents=True, exist_ok=True)
+
+    command = [
+        str(paths.bwrap),
+        "--unshare-user",
+        "--unshare-pid",
+        "--unshare-ipc",
+        "--unshare-uts",
+    ]
+    if network_isolated:
+        command.append("--unshare-net")
+    command.extend([
+        "--new-session",
+        "--die-with-parent",
+        "--clearenv",
+        "--dir", "/home",
+        "--dir", "/sandbox",
+        "--dir", "/opt",
+        "--ro-bind", "/usr", "/usr",
+        "--ro-bind", "/bin", "/bin",
+        "--ro-bind", "/lib", "/lib",
+        "--ro-bind", "/lib64", "/lib64",
+        "--ro-bind", "/etc", "/etc",
+        "--ro-bind", str(paths.go_root), "/opt/go",
+        "--ro-bind", str(task_dir), "/workspace",
+        "--bind", str(state_dir), "/sandbox",
+        "--ro-bind", str(module_cache), "/sandbox/.cache/go-mod",
+        "--tmpfs", "/tmp",
+        "--proc", "/proc",
+        "--dev", "/dev",
+        "--chdir", "/workspace",
+        "--setenv", "HOME", "/sandbox",
+        "--setenv", "PATH", "/opt/go/bin:/usr/bin:/bin",
+        "--setenv", "LANG", "C.UTF-8",
+        "--setenv", "LC_ALL", "C.UTF-8",
+        "--setenv", "TMPDIR", "/tmp",
+        "--setenv", "XDG_CACHE_HOME", "/sandbox/.cache",
+        "--setenv", "GOTOOLCHAIN", "local",
+        "--setenv", "GOFLAGS", "-mod=mod",
+        "--setenv", "GOPROXY", "off",
+        "--setenv", "GOCACHE", "/sandbox/.cache/go-build",
+        "--setenv", "GOMODCACHE", "/sandbox/.cache/go-mod",
+        "--", *inner_command,
+    ])
+    return command

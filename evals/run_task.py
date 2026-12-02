@@ -1,0 +1,757 @@
+#!/usr/bin/env python3
+"""Run and independently verify sandboxed pi-local coding-task attempts."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import signal
+import subprocess
+import time
+import uuid
+from collections.abc import Iterable
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+from urllib.error import HTTPError, URLError
+
+from bench.capture import parse_capture
+from bench.http import get_json
+from bench.metrics import extract_metrics
+from bench.portable import normalize_home_paths
+from bench.profile import extract_max_tokens
+from bench.run import DEFAULT_MODEL, root_url
+from evals.capture_proxy import RecordingProxy
+from evals.real_tasks import (
+    RealTaskManifest,
+    evaluate_submission,
+    make_offline_verification_runner,
+    prefetch_go_modules,
+    prepare_real_attempt,
+)
+from evals.sandbox import SandboxPaths, build_bwrap_command
+from evals.task import FixtureSpec, load_fixture_spec, prepare_attempt, verify_attempt
+
+DEFAULT_FIXTURE = "evals/tasks/go-bugfix-01"
+LOOP_REPEAT_THRESHOLD = 8
+
+
+def parse_pi_events(events: Iterable[Any]) -> dict[str, Any]:
+    """Summarize JSON-mode lifecycle/tool events from Pi."""
+    starts: list[dict[str, Any]] = []
+    started_by_id: dict[str, dict[str, Any]] = {}
+    tool_executions: list[dict[str, Any]] = []
+    tool_errors = 0
+    settled = False
+    final_text: list[str] = []
+    parse_errors = 0
+    for item in events:
+        if isinstance(item, str):
+            try:
+                event = json.loads(item)
+            except json.JSONDecodeError:
+                parse_errors += 1
+                continue
+        elif isinstance(item, dict):
+            event = item
+        else:
+            parse_errors += 1
+            continue
+        if event.get("type") == "tool_execution_start":
+            starts.append(event)
+            started_by_id[str(event.get("toolCallId", ""))] = event
+        elif event.get("type") == "tool_execution_end":
+            if event.get("isError"):
+                tool_errors += 1
+            start = started_by_id.get(str(event.get("toolCallId", ""))) or {}
+            args = start.get("args") or {}
+            tool_executions.append({
+                "call_id": str(event.get("toolCallId", "")),
+                "tool": str(start.get("toolName") or event.get("toolName") or ""),
+                "command": str(args.get("command", "")),
+                "is_error": bool(event.get("isError")),
+            })
+        elif event.get("type") == "agent_settled":
+            settled = not bool(event.get("aborted"))
+        elif event.get("type") == "message_end":
+            message = event.get("message") or {}
+            if message.get("role") == "assistant":
+                content = message.get("content")
+                if isinstance(content, str):
+                    final_text = [content]
+                elif isinstance(content, list):
+                    final_text = [
+                        block.get("text", "")
+                        for block in content
+                        if isinstance(block, dict) and block.get("type") == "text"
+                    ]
+
+    signatures: list[str] = []
+    for event in starts:
+        try:
+            signature = json.dumps([event.get("toolName"), event.get("args")], sort_keys=True)
+        except (TypeError, ValueError):
+            signature = str([event.get("toolName"), event.get("args")])
+        signatures.append(signature)
+    longest_repeat = 0
+    current_repeat = 0
+    previous = None
+    for signature in signatures:
+        current_repeat = current_repeat + 1 if signature == previous else 1
+        longest_repeat = max(longest_repeat, current_repeat)
+        previous = signature
+
+    text = "\n".join(final_text).lower()
+    reasons: list[str] = []
+    if longest_repeat >= LOOP_REPEAT_THRESHOLD:
+        reasons.append("tool_loop")
+    if re.search(r"\b(?:cannot|can't|unable to|giving up|not able to)\b.*\b(?:fix|complete|finish|solve)\b", text):
+        reasons.append("model_gave_up")
+    if not settled:
+        reasons.append("missing_agent_settled")
+    if parse_errors:
+        reasons.append("invalid_json_events")
+    return {
+        "tool_calls": len(starts),
+        "tool_errors": tool_errors,
+        "agent_settled": settled,
+        "needed_intervention": bool(reasons),
+        "intervention_reasons": reasons,
+        "invalid_json_events": parse_errors,
+        "final_text": "\n".join(final_text),
+        "longest_repeated_tool_sequence": longest_repeat,
+        "ran_tests": any(
+            event.get("toolName") == "bash"
+            and any(marker in str((event.get("args") or {}).get("command", "")) for marker in ("go test", "pytest"))
+            for event in starts
+        ),
+        "tool_executions": tool_executions,
+        "tool_calls_by_name": {
+            name: sum(event.get("toolName") == name for event in starts)
+            for name in sorted({str(event.get("toolName")) for event in starts})
+        },
+    }
+
+
+def result_metrics(capture: dict[str, Any], *, wall_seconds: float) -> dict[str, Any]:
+    """Flatten benchmark capture metrics into the coding-task result shape."""
+    metrics = extract_metrics(
+        capture.get("payload") or {},
+        wall_seconds=wall_seconds,
+        ttft_seconds=capture.get("ttft_seconds"),
+    )
+    total = metrics.get("input_tokens")
+    cached = metrics.get("cached_tokens")
+    reuse = cached / total * 100 if isinstance(cached, (int, float)) and isinstance(total, (int, float)) and total else 0.0
+    return {
+        "requests": capture.get("request_count", 0),
+        "failed_requests": capture.get("failed_request_count", 0),
+        "initial_prompt_tokens": capture.get("initial_input_tokens"),
+        "total_prompt_tokens": total,
+        "cached_prompt_tokens": cached,
+        "new_prompt_tokens": metrics.get("new_tokens"),
+        "generated_tokens": metrics.get("generated_tokens"),
+        "cache_reuse_percent": round(reuse, 3),
+        "wall_seconds": round(wall_seconds, 3),
+        "time_to_first_token_seconds": capture.get("ttft_seconds"),
+        "server_requests": capture.get("server_requests"),
+    }
+
+
+def _proxy_socket_path(run_root: Path, number: int) -> Path:
+    """Keep AF_UNIX paths below the platform limit without moving bulk scratch data."""
+    socket_path = run_root / f"inference-{number}" / "proxy.sock"
+    if len(os.fsencode(socket_path)) < 108:
+        return socket_path
+    return Path("/tmp") / f"model-eval-{os.getpid()}-{uuid.uuid4().hex[:8]}.sock"
+
+
+def attempt_artifact_paths(run_root: Path, number: int) -> dict[str, Path]:
+    """Return host-owned paths that are never under the model-writable state tree."""
+    return {
+        "capture": run_root / f"host-capture-{number}.jsonl",
+        "events": run_root / f"pi-events-{number}.jsonl",
+        "stderr": run_root / f"pi-stderr-{number}.log",
+    }
+
+
+def summarize_attempts(attempts: Iterable[dict[str, Any]]) -> dict[str, Any]:
+    rows = list(attempts)
+    passed = sum(bool(attempt.get("pass")) for attempt in rows)
+    return {
+        "attempt_count": len(rows),
+        "pass_count": passed,
+        "fail_count": len(rows) - passed,
+        "intervention_count": sum(bool(attempt.get("needed_intervention")) for attempt in rows),
+    }
+
+
+def make_result_portable(
+    document: Any,
+    *,
+    repo_root: Path,
+    scratch_root: Path,
+) -> Any:
+    """Replace machine-local path segments without changing evidence content."""
+    replacements = (
+        (str(repo_root.resolve()), "<repo>"),
+        (str(scratch_root.resolve()), "<scratch>"),
+        (str(Path.home().resolve()), "<home>"),
+        ("/" + "home" + "/sandbox", "<sandbox-home>"),
+    )
+
+    def replace(value: Any) -> Any:
+        if isinstance(value, str):
+            for original, marker in replacements:
+                value = value.replace(original, marker)
+            return re.sub(r"(?<![\w.-])/sandbox(?![\w.-])", "<sandbox-home>", value)
+        if isinstance(value, list):
+            return [replace(item) for item in value]
+        if isinstance(value, dict):
+            return {key: replace(item) for key, item in value.items()}
+        return value
+
+    return normalize_home_paths(replace(document))
+
+
+def write_summary(path: Path, document: dict[str, Any]) -> None:
+    totals = summarize_attempts(document.get("attempts", []))
+    lines = [
+        "# Go bug-fix evaluation",
+        "",
+        f"- Base URL: `{document.get('base_url')}`",
+        f"- Model: `{document.get('model')}`",
+        f"- Started: `{document.get('started_at')}`",
+        f"- Max tokens: `{(document.get('settings') or {}).get('max_tokens', 'n/a')}`",
+        f"- Pass rate: {totals['pass_count']}/{totals['attempt_count']}",
+        "",
+        "| Attempt | Result | Wall s | Tools | Tool errors | Requests | Prompt | Cached | New | Generated | Cache % | Intervention | Criteria |",
+        "|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|",
+    ]
+    for attempt in document.get("attempts", []):
+        metrics = attempt.get("metrics") or {}
+        criteria = ", ".join(attempt.get("failing_criteria") or ["all passed"])
+        lines.append(
+            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
+                attempt.get("attempt"),
+                "pass" if attempt.get("pass") else "fail",
+                attempt.get("elapsed_wall_seconds", "n/a"),
+                attempt.get("tool_calls", "n/a"),
+                attempt.get("tool_errors", "n/a"),
+                metrics.get("requests", "n/a"),
+                metrics.get("total_prompt_tokens", "n/a"),
+                metrics.get("cached_prompt_tokens", "n/a"),
+                metrics.get("new_prompt_tokens", "n/a"),
+                metrics.get("generated_tokens", "n/a"),
+                metrics.get("cache_reuse_percent", "n/a"),
+                "yes" if attempt.get("needed_intervention") else "no",
+                criteria,
+            )
+        )
+    path.write_text("\n".join(lines) + "\n")
+
+
+def server_metadata(base_url: str, context_window: int | None) -> dict[str, Any]:
+    get_json(root_url(base_url, "/health"))
+    if context_window is not None:
+        return {"n_ctx": context_window}
+    props = get_json(root_url(base_url, "/props"))
+    generation = props.get("default_generation_settings") or {}
+    n_ctx = generation.get("n_ctx", props.get("n_ctx"))
+    if not isinstance(n_ctx, int) or n_ctx < 1:
+        raise RuntimeError("server /props did not provide a positive n_ctx")
+    return {
+        "n_ctx": n_ctx,
+        "build_info": props.get("build_info"),
+        "model_alias": props.get("model_alias"),
+        "total_slots": props.get("total_slots"),
+    }
+
+
+def wait_for_slot_idle(
+    base_url: str,
+    *,
+    timeout_seconds: float = 120,
+    poll_interval: float = 0.5,
+    get_slots: Any = get_json,
+    monotonic: Any = time.monotonic,
+    sleep: Any = time.sleep,
+) -> float:
+    """Wait for a timed-out generation to stop, then report the wait time."""
+    started = monotonic()
+    last_error: Exception | None = None
+    while True:
+        try:
+            slots = get_slots(root_url(base_url, "/slots"))
+            last_error = None
+            busy = isinstance(slots, list) and any(
+                slot.get("is_processing") for slot in slots if isinstance(slot, dict)
+            )
+        except (HTTPError, URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError) as error:
+            last_error = error
+            busy = True
+        elapsed = monotonic() - started
+        if not busy:
+            return elapsed
+        if elapsed >= timeout_seconds:
+            detail = f"; last /slots error: {last_error}" if last_error else ""
+            raise RuntimeError(
+                f"server slot is still processing after {timeout_seconds:g} seconds{detail}"
+            )
+        sleep(poll_interval)
+
+
+def ensure_slot_available(base_url: str) -> None:
+    """Stop rather than queue behind an invocation this runner did not start."""
+    try:
+        slots = get_json(root_url(base_url, "/slots"))
+    except (HTTPError, URLError, OSError, TimeoutError, json.JSONDecodeError):
+        return
+    if isinstance(slots, list) and any(slot.get("is_processing") for slot in slots if isinstance(slot, dict)):
+        raise RuntimeError("server slot is already processing; stop measuring and report the blocker")
+
+
+def _read_events(path: Path) -> list[Any]:
+    if not path.exists():
+        return []
+    return [line for line in path.read_text(errors="replace").splitlines() if line]
+
+
+def _failure_category(
+    verification: dict[str, Any],
+    events: dict[str, Any],
+    metrics: dict[str, Any] | None = None,
+    max_tokens: int | None = None,
+    *,
+    tests_required: bool = True,
+) -> str | None:
+    """Classify one failed attempt from verification and observed Pi events."""
+    if verification.get("pass"):
+        return None
+    criteria = set(verification.get("failing_criteria", []))
+    if "protected_test_hash_mismatch" in criteria or "protected_file_hash_mismatch" in criteria:
+        return "edited_tests"
+    if events.get("timed_out") or "test_timed_out" in criteria:
+        return "timeout"
+    for request in (metrics or {}).get("server_requests", []):
+        usage = (request.get("payload") or {}).get("usage") or {}
+        if max_tokens and usage.get("completion_tokens") == max_tokens:
+            return "ran_out_of_tokens_or_turns"
+    if events.get("tool_errors"):
+        return "tool_error"
+    if "no_implementation_diff" in criteria or (tests_required and not events.get("ran_tests", True)):
+        return "no_edit"
+    reasons = set(events.get("intervention_reasons", []))
+    if "missing_agent_settled" in reasons or "ran_out_of_tokens" in reasons:
+        return "ran_out_of_tokens_or_turns"
+    if "test_failed" in criteria or "behavioral_test_failed" in criteria:
+        return "wrong_fix"
+    return "other"
+
+
+def _failure_modes(
+    verification: dict[str, Any],
+    events: dict[str, Any],
+    *,
+    skip_go_test: bool = False,
+) -> list[str]:
+    modes: list[str] = []
+    criteria = verification.get("failing_criteria", [])
+    if "protected_test_hash_mismatch" in criteria or "protected_file_hash_mismatch" in criteria:
+        modes.append("edited_tests")
+    if "diff_out_of_scope" in criteria:
+        modes.append("wrong_file_or_untracked_file")
+    if not skip_go_test and not events.get("ran_tests"):
+        modes.append("never_ran_tests")
+    if "tool_loop" in events.get("intervention_reasons", []):
+        modes.append("loop")
+    if re.search(r"\b(?:fixed|complete|done|passes|all tests pass)\b", events.get("final_text", ""), re.IGNORECASE) and not verification.get("pass"):
+        modes.append("claimed_success_while_failing")
+    return modes
+
+
+def load_runner_task(fixture: Path) -> FixtureSpec | RealTaskManifest:
+    """Load a legacy fixture or the additive real-task manifest format."""
+    if fixture.name == "task.json" or (fixture.is_dir() and (fixture / "task.json").is_file()):
+        manifest_path = fixture if fixture.name == "task.json" else fixture / "task.json"
+        return RealTaskManifest.load(manifest_path)
+    return load_fixture_spec(fixture)
+
+
+def run_attempt(
+    *,
+    number: int,
+    fixture: Path,
+    run_root: Path,
+    paths: SandboxPaths,
+    base_url: str,
+    model: str,
+    context_window: int,
+    max_tokens: int,
+    timeout_seconds: int,
+    cache_dir: Path | None = None,
+    cache_only: bool = False,
+) -> dict[str, Any]:
+    spec = load_runner_task(fixture)
+    prepared = None
+    module_cache = None
+    if isinstance(spec, RealTaskManifest):
+        cache_root = cache_dir.resolve() if cache_dir else run_root
+        source_cache = cache_root / "sources" if cache_dir else run_root / "real-source-cache"
+        module_cache = cache_root / "go-mod" if cache_dir else run_root / "real-module-cache"
+        prepared = prepare_real_attempt(
+            spec,
+            source_cache,
+            run_root / f"attempt-{number}",
+            cache_only=cache_only,
+        )
+        attempt_root = prepared.root
+        if not cache_only:
+            prefetch_go_modules(attempt_root, module_cache, timeout_seconds=120)
+    else:
+        attempt_root = prepare_attempt(fixture, run_root / f"attempt-{number}")
+    state_dir = run_root / f"state-{number}"
+    state_dir.mkdir()
+    artifact_paths = attempt_artifact_paths(run_root, number)
+    capture_path = artifact_paths["capture"]
+    events_path = artifact_paths["events"]
+    stderr_path = artifact_paths["stderr"]
+    capture_inside = "/dev/null"
+    proxy_token = uuid.uuid4().hex
+    socket_path = _proxy_socket_path(run_root, number)
+    socket_dir = socket_path.parent
+    socket_dir.mkdir(parents=True, exist_ok=True)
+    environment = {
+        "PI_LOCAL_BASE_URL": "{proxy}",
+        "PI_LOCAL_MODEL": model,
+        "PI_LOCAL_CONTEXT_WINDOW": str(context_window),
+        "NODE_OPTIONS": "--require=/opt/model/bench/pi_fetch_capture.cjs",
+        "PI_BENCH_CAPTURE": capture_inside,
+        "PI_BENCH_SERVER_URL": "{proxy}",
+        "PI_BENCH_MAX_TOKENS": str(max_tokens),
+        "PI_BENCH_TEMPERATURE": "0",
+        "PI_BENCH_CACHE_PROMPT": "first-cold",
+        "PI_BENCH_REDIRECT": "1",
+    }
+    started = time.monotonic()
+    timed_out = False
+    slot_wait_seconds = 0.0
+    slot_recovery_error: str | None = None
+    try:
+        with RecordingProxy(
+            base_url,
+            capture_path,
+            expected_token=proxy_token,
+            socket_path=socket_path,
+        ) as proxy:
+            read_fd, write_fd = os.pipe()
+            os.write(write_fd, proxy_token.encode())
+            os.close(write_fd)
+            environment["PI_BENCH_TOKEN_FD"] = str(read_fd)
+            for name, value in tuple(environment.items()):
+                if value == "{proxy}":
+                    environment[name] = proxy.base_url
+            command = build_bwrap_command(
+                paths,
+                task_dir=attempt_root,
+                state_dir=state_dir,
+                inner_command=[
+                    "/opt/model/profiles/pi-local/pi-local",
+                    "--mode",
+                    "json",
+                    "-p",
+                    spec.prompt if isinstance(spec, RealTaskManifest) else spec.task,
+                ],
+                extra_env=environment,
+                read_only_binds=((module_cache, "/sandbox/.cache/go-mod"),) if module_cache else (),
+                inference_socket=socket_path,
+            )
+            process = subprocess.Popen(
+                command,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                pass_fds=(read_fd,),
+                start_new_session=True,
+            )
+            os.close(read_fd)
+            try:
+                stdout, stderr = process.communicate(timeout=timeout_seconds)
+                returncode = process.returncode
+            except subprocess.TimeoutExpired:
+                os.killpg(process.pid, signal.SIGKILL)
+                stdout, stderr = process.communicate()
+                raise
+    except subprocess.TimeoutExpired as error:
+        timed_out = True
+        stdout = error.stdout or ""
+        stderr = error.stderr or ""
+        if isinstance(stdout, bytes):
+            stdout = stdout.decode("utf-8", errors="replace")
+        if isinstance(stderr, bytes):
+            stderr = stderr.decode("utf-8", errors="replace")
+        returncode = None
+    elapsed = time.monotonic() - started
+    events_path.write_text(stdout)
+    stderr_path.write_text(stderr)
+    if timed_out:
+        wait_started = time.monotonic()
+        try:
+            slot_wait_seconds = wait_for_slot_idle(base_url)
+        except (HTTPError, URLError, OSError, RuntimeError, TimeoutError, ValueError, json.JSONDecodeError) as error:
+            slot_wait_seconds = time.monotonic() - wait_started
+            slot_recovery_error = str(error)
+
+    event_summary = parse_pi_events(_read_events(events_path))
+    if timed_out:
+        event_summary["intervention_reasons"].append("timeout")
+    if returncode not in (0, None):
+        event_summary["intervention_reasons"].append(f"pi_exit_{returncode}")
+    event_summary["needed_intervention"] = bool(event_summary["intervention_reasons"])
+
+    metrics = None
+    capture_error = None
+    if capture_path.exists() and capture_path.stat().st_size:
+        try:
+            with capture_path.open() as stream:
+                metrics = result_metrics(parse_capture(stream), wall_seconds=elapsed)
+        except (ValueError, json.JSONDecodeError, TypeError) as error:
+            capture_error = f"{type(error).__name__}: {error}"
+    else:
+        capture_error = "capture file is missing or empty"
+
+    verification_state = run_root / f"verification-state-{number}"
+    verification_state.mkdir()
+    if prepared is not None and module_cache is not None:
+        runner = make_offline_verification_runner(module_cache, verification_state)
+        verification = evaluate_submission(
+            prepared,
+            attempt_root,
+            event_summary["tool_executions"],
+            runner,
+        )
+    else:
+        assert isinstance(spec, FixtureSpec)
+        verification_command = build_bwrap_command(
+            paths,
+            task_dir=attempt_root,
+            state_dir=verification_state,
+            inner_command=list(spec.test_command),
+            task_read_only=True,
+        )
+        git_options = ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "diff", "--no-ext-diff", "--no-textconv"]
+        git_diff_command = build_bwrap_command(
+            paths,
+            task_dir=attempt_root,
+            state_dir=verification_state,
+            inner_command=[*git_options, "--binary", "HEAD", "--"],
+            task_read_only=True,
+        )
+        git_stat_command = build_bwrap_command(
+            paths,
+            task_dir=attempt_root,
+            state_dir=verification_state,
+            inner_command=[*git_options, "--stat", "HEAD", "--"],
+            task_read_only=True,
+        )
+        verification = verify_attempt(
+            attempt_root,
+            spec,
+            test_command=verification_command,
+            git_diff_command=git_diff_command,
+            git_stat_command=git_stat_command,
+        )
+    skip_go_test = isinstance(spec, RealTaskManifest) and (
+        spec.acceptance.kind == "review" or spec.runtime.language != "go"
+    )
+    modes = _failure_modes(verification, event_summary, skip_go_test=skip_go_test)
+    category = _failure_category(
+        verification,
+        event_summary | {"timed_out": timed_out},
+        metrics,
+        max_tokens,
+        tests_required=not skip_go_test,
+    )
+    return {
+        "attempt": number,
+        "max_tokens": max_tokens,
+        "pass": bool(verification["pass"]),
+        "failing_criteria": verification["failing_criteria"],
+        "elapsed_wall_seconds": round(elapsed, 3),
+        "pi_returncode": returncode,
+        "timed_out": timed_out,
+        "slot_wait_after_timeout_seconds": round(slot_wait_seconds, 3),
+        "slot_recovery_error": slot_recovery_error,
+        "tool_calls": event_summary["tool_calls"],
+        "tool_errors": event_summary["tool_errors"],
+        "tools_by_name": event_summary["tool_calls_by_name"],
+        "ran_tests": event_summary["ran_tests"],
+        "needed_intervention": event_summary["needed_intervention"],
+        "intervention_reasons": event_summary["intervention_reasons"],
+        "failure_modes": modes,
+        "failure_category": category,
+        "metrics": metrics,
+        "capture_error": capture_error,
+        "verification": verification,
+        "artifacts": {
+            "attempt_dir": str(attempt_root),
+            "state_dir": str(state_dir),
+            "verification_state_dir": str(verification_state),
+            "pi_events": str(events_path),
+            "pi_stderr": str(stderr_path),
+            "capture": str(capture_path),
+        },
+    }
+
+
+def evaluate(args: argparse.Namespace) -> int:
+    repo_root = Path(__file__).resolve().parents[1]
+    fixture = Path(args.fixture)
+    if not fixture.is_absolute():
+        fixture = repo_root / fixture
+    output_dir = Path(args.output_dir)
+    if not output_dir.is_absolute():
+        output_dir = repo_root / output_dir
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    metadata = server_metadata(args.base_url, args.context_window)
+    scratch_parent = Path(args.scratch_dir) if args.scratch_dir else Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"))
+    run_name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
+    run_root = (scratch_parent / f"model-go-bugfix-{run_name}").resolve()
+    run_root.mkdir(parents=True, exist_ok=False)
+    paths = SandboxPaths.from_repo(repo_root)
+
+    task_spec = load_runner_task(fixture)
+    document: dict[str, Any] = {
+        "schema_version": 1,
+        "task": task_spec.name,
+        "language": task_spec.runtime.language if isinstance(task_spec, RealTaskManifest) else task_spec.language,
+        "started_at": datetime.now(timezone.utc).isoformat(),
+        "finished_at": None,
+        "base_url": args.base_url,
+        "model": args.model,
+        "fixture": str(fixture.relative_to(repo_root)) if fixture.is_relative_to(repo_root) else str(fixture),
+        "scratch_dir": str(run_root),
+        "settings": {
+            "attempts": args.attempts,
+            "cache_prompt": "first_request_false_then_true",
+            "temperature": 0.0,
+            "max_tokens": args.max_tokens,
+            "timeout_seconds": args.timeout_seconds,
+            "cache_dir": str(getattr(args, "cache_dir", None)) if getattr(args, "cache_dir", None) else None,
+            "cache_only": bool(getattr(args, "cache_only", False)),
+            "GOTOOLCHAIN": "local",
+            "GOFLAGS": "-mod=mod",
+            "GOPROXY": "off",
+            "PYTHONDONTWRITEBYTECODE": "1",
+        },
+        "server": metadata,
+        "attempts": [],
+        "aborted": None,
+    }
+    slug = task_spec.name
+    json_path = output_dir / f"{run_name}-{slug}.json"
+    summary_path = output_dir / f"{run_name}-{slug}-summary.md"
+    try:
+        for number in range(1, args.attempts + 1):
+            ensure_slot_available(args.base_url)
+            attempt = run_attempt(
+                number=number,
+                fixture=fixture,
+                run_root=run_root,
+                paths=paths,
+                base_url=args.base_url,
+                model=args.model,
+                context_window=metadata["n_ctx"],
+                max_tokens=args.max_tokens,
+                timeout_seconds=args.timeout_seconds,
+                cache_dir=getattr(args, "cache_dir", None),
+                cache_only=bool(getattr(args, "cache_only", False)),
+            )
+            document["attempts"].append(attempt)
+            if attempt.get("slot_recovery_error"):
+                raise RuntimeError(attempt["slot_recovery_error"])
+    except (
+        KeyboardInterrupt,
+        HTTPError,
+        URLError,
+        OSError,
+        RuntimeError,
+        TimeoutError,
+        ValueError,
+        subprocess.SubprocessError,
+    ) as error:
+        document["aborted"] = f"{type(error).__name__}: {error}"
+        if isinstance(error, KeyboardInterrupt):
+            raise
+    finally:
+        document["finished_at"] = datetime.now(timezone.utc).isoformat()
+        document["summary"] = summarize_attempts(document["attempts"])
+        portable = make_result_portable(document, repo_root=repo_root, scratch_root=run_root)
+        json_path.write_text(json.dumps(portable, indent=2, sort_keys=True, allow_nan=False) + "\n")
+        write_summary(summary_path, portable)
+
+    print(json_path)
+    print(summary_path)
+    return 1 if document.get("aborted") else 0
+
+
+def parser() -> argparse.ArgumentParser:
+    result = argparse.ArgumentParser(description=__doc__)
+    result.add_argument("--base-url", default="http://127.0.0.1:8080/v1")
+    result.add_argument("--model", default=DEFAULT_MODEL)
+    result.add_argument("--fixture", default=DEFAULT_FIXTURE)
+    result.add_argument("--attempts", type=int, default=3)
+    template_path = Path(__file__).resolve().parents[1] / "profiles" / "pi-local" / "templates" / "models.json.template"
+    profile_max_tokens = extract_max_tokens(json.loads(template_path.read_text()))
+    result.add_argument("--max-tokens", type=int, default=profile_max_tokens)
+    result.add_argument("--timeout-seconds", type=int, default=900)
+    result.add_argument("--context-window", type=int)
+    result.add_argument("--scratch-dir", type=Path)
+    result.add_argument(
+        "--cache-dir",
+        type=Path,
+        help="Existing real-task cache containing sources/ and go-mod/",
+    )
+    result.add_argument(
+        "--cache-only",
+        action="store_true",
+        help="Never fetch source or Go modules while preparing real tasks",
+    )
+    result.add_argument("--output-dir", default="results")
+    return result
+
+
+def main() -> int:
+    args = parser().parse_args()
+    if args.attempts < 1:
+        parser().error("--attempts must be positive")
+    if args.max_tokens < 1:
+        parser().error("--max-tokens must be positive")
+    if args.timeout_seconds < 1:
+        parser().error("--timeout-seconds must be positive")
+    if args.cache_only and args.cache_dir is None:
+        parser().error("--cache-only requires --cache-dir")
+    if args.context_window is not None and args.context_window < 1:
+        parser().error("--context-window must be positive")
+    try:
+        return evaluate(args)
+    except (
+        HTTPError,
+        URLError,
+        OSError,
+        RuntimeError,
+        TimeoutError,
+        ValueError,
+        subprocess.SubprocessError,
+        TypeError,
+        json.JSONDecodeError,
+    ) as error:
+        print(f"evaluation stopped: {type(error).__name__}: {error}")
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

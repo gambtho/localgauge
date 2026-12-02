@@ -1,0 +1,1 @@
+Implement the documented listen-address behavior across configuration, loading, and CLI help: bare invocations and --port use 0.0.0.0:<WebPort>, while HTTP_LISTEN_ADDR overrides the full host:port. Keep existing validation and do not edit tests. Run `go test ./internal/platform/config`.

@@ -1,0 +1,1 @@
+Fix the JSON wire shape of `intelligence.Suggestion` so GET suggestion responses use the documented camelCase keys and never expose Go field names. Preserve the public Go API and make the smallest practical change. You may edit only `internal/domain/intelligence/types.go`. Run `go test ./internal/domain/intelligence`.

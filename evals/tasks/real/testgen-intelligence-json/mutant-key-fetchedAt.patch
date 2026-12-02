@@ -1,0 +1,11 @@
+diff --git a/internal/domain/intelligence/types.go b/internal/domain/intelligence/types.go
+index 153dede..fb1bb86 100644
+--- a/internal/domain/intelligence/types.go
++++ b/internal/domain/intelligence/types.go
+@@ -120,5 +120,5 @@ type Suggestion struct {
+ 	SentimentScore      float64   `json:"sentimentScore"`
+ 	SentimentTrend      float64   `json:"sentimentTrend"`
+ 	SentimentMentions   int       `json:"sentimentMentions"`
+-	FetchedAt           time.Time `json:"fetchedAt"`
++	FetchedAt           time.Time `json:"mutated-fetchedAt"`
+ }

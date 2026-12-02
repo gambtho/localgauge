@@ -1,0 +1,1 @@
+Review the listen-address configuration path for the regression: the documented bare and --port behavior is not currently met. Do not edit implementation files. Write only `review.json` with `schema_version: 1` and a `findings` array. Each finding must contain exactly: `id`, `path`, `line`, and `why`. Report the known causal defects; do not add speculative findings.

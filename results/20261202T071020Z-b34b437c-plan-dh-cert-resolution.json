@@ -1,0 +1,2079 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>/state-1",
+        "verification_state_dir": "<scratch>/verification-state-1"
+      },
+      "attempt": 1,
+      "capture_error": null,
+      "elapsed_wall_seconds": 900.477,
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "plan_step_failed",
+        "structural_check_failed"
+      ],
+      "failure_category": "timeout",
+      "failure_modes": [
+        "never_ran_tests"
+      ],
+      "intervention_reasons": [
+        "missing_agent_settled",
+        "timeout"
+      ],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 93.229,
+        "cached_prompt_tokens": 411267,
+        "failed_requests": 1,
+        "generated_tokens": 7473,
+        "initial_prompt_tokens": 1873,
+        "new_prompt_tokens": 29867,
+        "requests": 23,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 4077.905,
+                "predicted_n": 80,
+                "predicted_per_second": 19.372692595830458,
+                "predicted_per_token_ms": 51.619050632911396,
+                "prompt_ms": 21021.72,
+                "prompt_n": 1873,
+                "prompt_per_second": 89.09832306776039,
+                "prompt_per_token_ms": 11.223555792845703
+              },
+              "usage": {
+                "completion_tokens": 80,
+                "prompt_tokens": 1873,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1953
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 25.111
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1952,
+                "predicted_ms": 3859.818,
+                "predicted_n": 76,
+                "predicted_per_second": 19.430967988646096,
+                "predicted_per_token_ms": 51.464240000000004,
+                "prompt_ms": 25109.198,
+                "prompt_n": 2214,
+                "prompt_per_second": 88.17485926870305,
+                "prompt_per_token_ms": 11.341101174345077
+              },
+              "usage": {
+                "completion_tokens": 76,
+                "prompt_tokens": 4166,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1952
+                },
+                "total_tokens": 4242
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 28.994
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4241,
+                "predicted_ms": 2256.036,
+                "predicted_n": 44,
+                "predicted_per_second": 19.05997953933359,
+                "predicted_per_token_ms": 52.465953488372094,
+                "prompt_ms": 5400.101,
+                "prompt_n": 456,
+                "prompt_per_second": 84.44286505011667,
+                "prompt_per_token_ms": 11.842326754385963
+              },
+              "usage": {
+                "completion_tokens": 44,
+                "prompt_tokens": 4697,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4241
+                },
+                "total_tokens": 4741
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 7.676
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4740,
+                "predicted_ms": 3036.713,
+                "predicted_n": 61,
+                "predicted_per_second": 19.75820566513859,
+                "predicted_per_token_ms": 50.61188333333334,
+                "prompt_ms": 13166.991,
+                "prompt_n": 1081,
+                "prompt_per_second": 82.09924347939479,
+                "prompt_per_token_ms": 12.180380203515263
+              },
+              "usage": {
+                "completion_tokens": 61,
+                "prompt_tokens": 5821,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4740
+                },
+                "total_tokens": 5882
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 16.227
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5881,
+                "predicted_ms": 6047.856,
+                "predicted_n": 116,
+                "predicted_per_second": 19.015003002717,
+                "predicted_per_token_ms": 52.590052173913044,
+                "prompt_ms": 72839.003,
+                "prompt_n": 6087,
+                "prompt_per_second": 83.56786541957473,
+                "prompt_per_token_ms": 11.966322161984557
+              },
+              "usage": {
+                "completion_tokens": 116,
+                "prompt_tokens": 11968,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5881
+                },
+                "total_tokens": 12084
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 78.921
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 12083,
+                "predicted_ms": 2404.844,
+                "predicted_n": 47,
+                "predicted_per_second": 19.12805986583745,
+                "predicted_per_token_ms": 52.27921739130435,
+                "prompt_ms": 7475.431,
+                "prompt_n": 562,
+                "prompt_per_second": 75.17961171737122,
+                "prompt_per_token_ms": 13.301478647686832
+              },
+              "usage": {
+                "completion_tokens": 47,
+                "prompt_tokens": 12645,
+                "prompt_tokens_details": {
+                  "cached_tokens": 12083
+                },
+                "total_tokens": 12692
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 9.927
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 12691,
+                "predicted_ms": 7234.725,
+                "predicted_n": 141,
+                "predicted_per_second": 19.351115626371424,
+                "predicted_per_token_ms": 51.676607142857144,
+                "prompt_ms": 23095.349,
+                "prompt_n": 1789,
+                "prompt_per_second": 77.46148369526696,
+                "prompt_per_token_ms": 12.909641699273337
+              },
+              "usage": {
+                "completion_tokens": 141,
+                "prompt_tokens": 14480,
+                "prompt_tokens_details": {
+                  "cached_tokens": 12691
+                },
+                "total_tokens": 14621
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 30.374
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 14620,
+                "predicted_ms": 2399.439,
+                "predicted_n": 46,
+                "predicted_per_second": 18.75438383722195,
+                "predicted_per_token_ms": 53.32086666666666,
+                "prompt_ms": 1106.021,
+                "prompt_n": 36,
+                "prompt_per_second": 32.549110731170565,
+                "prompt_per_token_ms": 30.722805555555553
+              },
+              "usage": {
+                "completion_tokens": 46,
+                "prompt_tokens": 14656,
+                "prompt_tokens_details": {
+                  "cached_tokens": 14620
+                },
+                "total_tokens": 14702
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 3.559
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 14701,
+                "predicted_ms": 10105.866,
+                "predicted_n": 194,
+                "predicted_per_second": 19.09781902906688,
+                "predicted_per_token_ms": 52.362,
+                "prompt_ms": 47734.658,
+                "prompt_n": 3445,
+                "prompt_per_second": 72.16978489717052,
+                "prompt_per_token_ms": 13.856214223512337
+              },
+              "usage": {
+                "completion_tokens": 194,
+                "prompt_tokens": 18146,
+                "prompt_tokens_details": {
+                  "cached_tokens": 14701
+                },
+                "total_tokens": 18340
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 57.896
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 18339,
+                "predicted_ms": 8019.485,
+                "predicted_n": 153,
+                "predicted_per_second": 18.953835564253815,
+                "predicted_per_token_ms": 52.7597697368421,
+                "prompt_ms": 1550.463,
+                "prompt_n": 80,
+                "prompt_per_second": 51.59749055604681,
+                "prompt_per_token_ms": 19.3807875
+              },
+              "usage": {
+                "completion_tokens": 153,
+                "prompt_tokens": 18419,
+                "prompt_tokens_details": {
+                  "cached_tokens": 18339
+                },
+                "total_tokens": 18572
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 9.646
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 18571,
+                "predicted_ms": 14757.603,
+                "predicted_n": 282,
+                "predicted_per_second": 19.04103261213898,
+                "predicted_per_token_ms": 52.518160142348755,
+                "prompt_ms": 8694.293,
+                "prompt_n": 519,
+                "prompt_per_second": 59.694330522332294,
+                "prompt_per_token_ms": 16.752009633911367
+              },
+              "usage": {
+                "completion_tokens": 282,
+                "prompt_tokens": 19090,
+                "prompt_tokens_details": {
+                  "cached_tokens": 18571
+                },
+                "total_tokens": 19372
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 23.512
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 19371,
+                "predicted_ms": 5667.317,
+                "predicted_n": 108,
+                "predicted_per_second": 18.880186162164566,
+                "predicted_per_token_ms": 52.96557943925234,
+                "prompt_ms": 554.247,
+                "prompt_n": 11,
+                "prompt_per_second": 19.846747027949633,
+                "prompt_per_token_ms": 50.3860909090909
+              },
+              "usage": {
+                "completion_tokens": 108,
+                "prompt_tokens": 19382,
+                "prompt_tokens_details": {
+                  "cached_tokens": 19371
+                },
+                "total_tokens": 19490
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 6.295
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 19489,
+                "predicted_ms": 33427.215,
+                "predicted_n": 639,
+                "predicted_per_second": 19.08624454654688,
+                "predicted_per_token_ms": 52.39375391849529,
+                "prompt_ms": 25870.817,
+                "prompt_n": 1526,
+                "prompt_per_second": 58.98538109561828,
+                "prompt_per_token_ms": 16.953353211009173
+              },
+              "usage": {
+                "completion_tokens": 639,
+                "prompt_tokens": 21015,
+                "prompt_tokens_details": {
+                  "cached_tokens": 19489
+                },
+                "total_tokens": 21654
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 59.394
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 21653,
+                "predicted_ms": 17294.283,
+                "predicted_n": 330,
+                "predicted_per_second": 19.023627634635098,
+                "predicted_per_token_ms": 52.566209726443766,
+                "prompt_ms": 435.421,
+                "prompt_n": 7,
+                "prompt_per_second": 16.07639502917866,
+                "prompt_per_token_ms": 62.202999999999996
+              },
+              "usage": {
+                "completion_tokens": 330,
+                "prompt_tokens": 21660,
+                "prompt_tokens_details": {
+                  "cached_tokens": 21653
+                },
+                "total_tokens": 21990
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 17.811
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 21989,
+                "predicted_ms": 6039.491,
+                "predicted_n": 114,
+                "predicted_per_second": 18.71018600739698,
+                "predicted_per_token_ms": 53.446823008849556,
+                "prompt_ms": 101592.563,
+                "prompt_n": 5494,
+                "prompt_per_second": 54.07876165108661,
+                "prompt_per_token_ms": 18.49154768838733
+              },
+              "usage": {
+                "completion_tokens": 114,
+                "prompt_tokens": 27483,
+                "prompt_tokens_details": {
+                  "cached_tokens": 21989
+                },
+                "total_tokens": 27597
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 107.722
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 27596,
+                "predicted_ms": 8245.815,
+                "predicted_n": 155,
+                "predicted_per_second": 18.676140563425204,
+                "predicted_per_token_ms": 53.54425324675325,
+                "prompt_ms": 8981.41,
+                "prompt_n": 462,
+                "prompt_per_second": 51.4395846531892,
+                "prompt_per_token_ms": 19.440281385281384
+              },
+              "usage": {
+                "completion_tokens": 155,
+                "prompt_tokens": 28058,
+                "prompt_tokens_details": {
+                  "cached_tokens": 27596
+                },
+                "total_tokens": 28213
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 17.32
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 28212,
+                "predicted_ms": 8008.696,
+                "predicted_n": 147,
+                "predicted_per_second": 18.230183790220032,
+                "predicted_per_token_ms": 54.85408219178082,
+                "prompt_ms": 1858.963,
+                "prompt_n": 82,
+                "prompt_per_second": 44.1106143586505,
+                "prompt_per_token_ms": 22.670280487804877
+              },
+              "usage": {
+                "completion_tokens": 147,
+                "prompt_tokens": 28294,
+                "prompt_tokens_details": {
+                  "cached_tokens": 28212
+                },
+                "total_tokens": 28441
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 9.963
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 28440,
+                "predicted_ms": 8629.429,
+                "predicted_n": 161,
+                "predicted_per_second": 18.541203595278436,
+                "predicted_per_token_ms": 53.93393125,
+                "prompt_ms": 54462.462,
+                "prompt_n": 2722,
+                "prompt_per_second": 49.979378457037065,
+                "prompt_per_token_ms": 20.008252020573106
+              },
+              "usage": {
+                "completion_tokens": 161,
+                "prompt_tokens": 31162,
+                "prompt_tokens_details": {
+                  "cached_tokens": 28440
+                },
+                "total_tokens": 31323
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 63.195
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 31322,
+                "predicted_ms": 115671.562,
+                "predicted_n": 2146,
+                "predicted_per_second": 18.54388375943259,
+                "predicted_per_token_ms": 53.926136130536136,
+                "prompt_ms": 540.113,
+                "prompt_n": 9,
+                "prompt_per_second": 16.663179742016947,
+                "prompt_per_token_ms": 60.012555555555565
+              },
+              "usage": {
+                "completion_tokens": 2146,
+                "prompt_tokens": 31331,
+                "prompt_tokens_details": {
+                  "cached_tokens": 31322
+                },
+                "total_tokens": 33477
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 116.331
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 33476,
+                "predicted_ms": 46145.723,
+                "predicted_n": 849,
+                "predicted_per_second": 18.376567639865563,
+                "predicted_per_token_ms": 54.41712617924528,
+                "prompt_ms": 26003.706,
+                "prompt_n": 1034,
+                "prompt_per_second": 39.763562932145135,
+                "prompt_per_token_ms": 25.148651837524177
+              },
+              "usage": {
+                "completion_tokens": 849,
+                "prompt_tokens": 34510,
+                "prompt_tokens_details": {
+                  "cached_tokens": 33476
+                },
+                "total_tokens": 35359
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 72.258
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 35358,
+                "predicted_ms": 44385.402,
+                "predicted_n": 814,
+                "predicted_per_second": 18.316833088500584,
+                "predicted_per_token_ms": 54.594590405904064,
+                "prompt_ms": 10127.763,
+                "prompt_n": 371,
+                "prompt_per_second": 36.631978848636166,
+                "prompt_per_token_ms": 27.298552560646904
+              },
+              "usage": {
+                "completion_tokens": 814,
+                "prompt_tokens": 35729,
+                "prompt_tokens_details": {
+                  "cached_tokens": 35358
+                },
+                "total_tokens": 36543
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 54.633
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 36542,
+                "predicted_ms": 41878.887,
+                "predicted_n": 770,
+                "predicted_per_second": 18.362474628325245,
+                "predicted_per_token_ms": 54.45889076723017,
+                "prompt_ms": 450.532,
+                "prompt_n": 7,
+                "prompt_per_second": 15.537187147638791,
+                "prompt_per_token_ms": 64.36171428571429
+              },
+              "usage": {
+                "completion_tokens": 770,
+                "prompt_tokens": 36549,
+                "prompt_tokens_details": {
+                  "cached_tokens": 36542
+                },
+                "total_tokens": 37319
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 42.454
+          },
+          {
+            "error": "IncompleteRead(0 bytes read)",
+            "response_status": 502,
+            "ttft_seconds": null,
+            "wall_seconds": 38.586
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 441134,
+        "wall_seconds": 900.477
+      },
+      "needed_intervention": true,
+      "pass": false,
+      "pi_returncode": null,
+      "ran_tests": false,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.002,
+      "timed_out": true,
+      "tool_calls": 22,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 22
+      },
+      "verification": {
+        "category": {
+          "commands": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/adapters/clients/dh"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestClient_ResolveCertsBatch (0.01s)\n    certs_test.go:66: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:66\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/resolve_batch\"\n        \t            \tactual  : \"/dev/certs/resolve_batch\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/resolve_batch\n        \t            \t+/dev/certs/resolve_batch\n        \tTest:       \tTestClient_ResolveCertsBatch\n    certs_test.go:94: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:94\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Post \"http://127.0.0.1:43321/dev/certs/resolve_batch\": EOF\n        \tTest:       \tTestClient_ResolveCertsBatch\n--- FAIL: TestClient_GetCertResolutionJob (0.01s)\n    certs_test.go:103: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:103\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/batch_status/batch_abc123\"\n        \t            \tactual  : \"/dev/certs/batch_status/batch_abc123\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/batch_status/batch_abc123\n        \t            \t+/dev/certs/batch_status/batch_abc123\n        \tTest:       \tTestClient_GetCertResolutionJob\n    certs_test.go:126: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:126\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Get \"http://127.0.0.1:39559/dev/certs/batch_status/batch_abc123\": EOF\n        \tTest:       \tTestClient_GetCertResolutionJob\n--- FAIL: TestClient_ConfirmMatch (0.01s)\n    certs_test.go:143: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:143\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/confirm_match\"\n        \t            \tactual  : \"/dev/certs/confirm_match\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/confirm_match\n        \t            \t+/dev/certs/confirm_match\n        \tTest:       \tTestClient_ConfirmMatch\n    certs_test.go:176: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:176\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Post \"http://127.0.0.1:41697/dev/certs/confirm_match\": EOF\n        \tTest:       \tTestClient_ConfirmMatch\n--- FAIL: TestClient_ConfirmMatchBatch (0.01s)\n    certs_test.go:191: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:191\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/confirm_match\"\n        \t            \tactual  : \"/dev/certs/confirm_match\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/confirm_match\n        \t            \t+/dev/certs/confirm_match\n        \tTest:       \tTestClient_ConfirmMatchBatch\n    certs_test.go:235: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:235\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Post \"http://127.0.0.1:35625/dev/certs/confirm_match\": EOF\n        \tTest:       \tTestClient_ConfirmMatchBatch\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/adapters/clients/dh\t0.533s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "plan_steps": [
+            {
+              "name": "batch client contract",
+              "result": {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/adapters/clients/dh"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestClient_ResolveCertsBatch (0.01s)\n    certs_test.go:66: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:66\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/resolve_batch\"\n        \t            \tactual  : \"/dev/certs/resolve_batch\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/resolve_batch\n        \t            \t+/dev/certs/resolve_batch\n        \tTest:       \tTestClient_ResolveCertsBatch\n    certs_test.go:94: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:94\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Post \"http://127.0.0.1:38579/dev/certs/resolve_batch\": EOF\n        \tTest:       \tTestClient_ResolveCertsBatch\n--- FAIL: TestClient_GetCertResolutionJob (0.01s)\n    certs_test.go:103: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:103\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/batch_status/batch_abc123\"\n        \t            \tactual  : \"/dev/certs/batch_status/batch_abc123\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/batch_status/batch_abc123\n        \t            \t+/dev/certs/batch_status/batch_abc123\n        \tTest:       \tTestClient_GetCertResolutionJob\n    certs_test.go:126: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:126\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Get \"http://127.0.0.1:36287/dev/certs/batch_status/batch_abc123\": EOF\n        \tTest:       \tTestClient_GetCertResolutionJob\n--- FAIL: TestClient_ConfirmMatch (0.01s)\n    certs_test.go:143: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:143\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/confirm_match\"\n        \t            \tactual  : \"/dev/certs/confirm_match\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/confirm_match\n        \t            \t+/dev/certs/confirm_match\n        \tTest:       \tTestClient_ConfirmMatch\n    certs_test.go:176: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:176\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Post \"http://127.0.0.1:41041/dev/certs/confirm_match\": EOF\n        \tTest:       \tTestClient_ConfirmMatch\n--- FAIL: TestClient_ConfirmMatchBatch (0.01s)\n    certs_test.go:191: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:191\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/confirm_match\"\n        \t            \tactual  : \"/dev/certs/confirm_match\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/confirm_match\n        \t            \t+/dev/certs/confirm_match\n        \tTest:       \tTestClient_ConfirmMatchBatch\n    certs_test.go:235: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:235\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Post \"http://127.0.0.1:37159/dev/certs/confirm_match\": EOF\n        \tTest:       \tTestClient_ConfirmMatchBatch\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/adapters/clients/dh\t0.532s\nFAIL\n",
+                "timed_out": false
+              }
+            }
+          ],
+          "structural_checks": [
+            {
+              "command": [
+                "python3",
+                "checks/check_plan_steps.py"
+              ],
+              "returncode": 1,
+              "stderr": "Traceback (most recent call last):\n  File \"/workspace/checks/check_plan_steps.py\", line 11, in <module>\n    assert re.search(r'case\\s+\"complete\"\\s*:', resolver) and not re.search(r'case\\s+\"completed\"\\s*:', resolver)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n",
+              "stdout": "",
+              "timed_out": false
+            }
+          ]
+        },
+        "changed_paths": [
+          "internal/adapters/clients/dh/certs.go",
+          "internal/adapters/clients/dh/types_v2.go"
+        ],
+        "expected_start_failure": "behavioral_test_failed",
+        "failing_criteria": [
+          "behavioral_test_failed",
+          "plan_step_failed",
+          "structural_check_failed"
+        ],
+        "out_of_scope_paths": [],
+        "pass": false,
+        "protected_file_mismatches": [],
+        "unnecessary_changes": [],
+        "unnecessary_line_count": 0
+      }
+    },
+    {
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-2",
+        "capture": "<scratch>/host-capture-2.jsonl",
+        "pi_events": "<scratch>/pi-events-2.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-2.log",
+        "state_dir": "<scratch>/state-2",
+        "verification_state_dir": "<scratch>/verification-state-2"
+      },
+      "attempt": 2,
+      "capture_error": null,
+      "elapsed_wall_seconds": 900.428,
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "plan_step_failed",
+        "structural_check_failed"
+      ],
+      "failure_category": "timeout",
+      "failure_modes": [
+        "never_ran_tests"
+      ],
+      "intervention_reasons": [
+        "missing_agent_settled",
+        "timeout"
+      ],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 92.471,
+        "cached_prompt_tokens": 354774,
+        "failed_requests": 1,
+        "generated_tokens": 7206,
+        "initial_prompt_tokens": 1873,
+        "new_prompt_tokens": 28884,
+        "requests": 21,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 3951.023,
+                "predicted_n": 80,
+                "predicted_per_second": 19.99482159430608,
+                "predicted_per_token_ms": 50.01294936708861,
+                "prompt_ms": 20709.386,
+                "prompt_n": 1873,
+                "prompt_per_second": 90.44208263827812,
+                "prompt_per_token_ms": 11.056799786438868
+              },
+              "usage": {
+                "completion_tokens": 80,
+                "prompt_tokens": 1873,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1953
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 25.924
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1952,
+                "predicted_ms": 3902.306,
+                "predicted_n": 76,
+                "predicted_per_second": 19.219405141472762,
+                "predicted_per_token_ms": 52.030746666666666,
+                "prompt_ms": 25097.902,
+                "prompt_n": 2214,
+                "prompt_per_second": 88.21454478545658,
+                "prompt_per_token_ms": 11.335999096657632
+              },
+              "usage": {
+                "completion_tokens": 76,
+                "prompt_tokens": 4166,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1952
+                },
+                "total_tokens": 4242
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 29.017
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4241,
+                "predicted_ms": 2232.46,
+                "predicted_n": 44,
+                "predicted_per_second": 19.261263359701854,
+                "predicted_per_token_ms": 51.917674418604655,
+                "prompt_ms": 5391.223,
+                "prompt_n": 456,
+                "prompt_per_second": 84.58192139334619,
+                "prompt_per_token_ms": 11.822857456140351
+              },
+              "usage": {
+                "completion_tokens": 44,
+                "prompt_tokens": 4697,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4241
+                },
+                "total_tokens": 4741
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 7.643
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4740,
+                "predicted_ms": 3117.614,
+                "predicted_n": 61,
+                "predicted_per_second": 19.245487093655594,
+                "predicted_per_token_ms": 51.960233333333335,
+                "prompt_ms": 13117.547,
+                "prompt_n": 1081,
+                "prompt_per_second": 82.40870034618514,
+                "prompt_per_token_ms": 12.134641073080482
+              },
+              "usage": {
+                "completion_tokens": 61,
+                "prompt_tokens": 5821,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4740
+                },
+                "total_tokens": 5882
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 16.26
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5881,
+                "predicted_ms": 5957.258,
+                "predicted_n": 116,
+                "predicted_per_second": 19.304183233292903,
+                "predicted_per_token_ms": 51.80224347826087,
+                "prompt_ms": 72799.454,
+                "prompt_n": 6087,
+                "prompt_per_second": 83.61326446212082,
+                "prompt_per_token_ms": 11.95982487267948
+              },
+              "usage": {
+                "completion_tokens": 116,
+                "prompt_tokens": 11968,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5881
+                },
+                "total_tokens": 12084
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 78.792
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 12083,
+                "predicted_ms": 2398.709,
+                "predicted_n": 47,
+                "predicted_per_second": 19.17698228505417,
+                "predicted_per_token_ms": 52.14584782608695,
+                "prompt_ms": 7538.492,
+                "prompt_n": 562,
+                "prompt_per_second": 74.55071916240011,
+                "prompt_per_token_ms": 13.413686832740213
+              },
+              "usage": {
+                "completion_tokens": 47,
+                "prompt_tokens": 12645,
+                "prompt_tokens_details": {
+                  "cached_tokens": 12083
+                },
+                "total_tokens": 12692
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 9.977
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 12691,
+                "predicted_ms": 7245.223,
+                "predicted_n": 141,
+                "predicted_per_second": 19.323076736216404,
+                "predicted_per_token_ms": 51.75159285714286,
+                "prompt_ms": 23112.066,
+                "prompt_n": 1789,
+                "prompt_per_second": 77.40545566112523,
+                "prompt_per_token_ms": 12.918986025712687
+              },
+              "usage": {
+                "completion_tokens": 141,
+                "prompt_tokens": 14480,
+                "prompt_tokens_details": {
+                  "cached_tokens": 12691
+                },
+                "total_tokens": 14621
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 30.404
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 14620,
+                "predicted_ms": 2411.694,
+                "predicted_n": 46,
+                "predicted_per_second": 18.659083615085496,
+                "predicted_per_token_ms": 53.593199999999996,
+                "prompt_ms": 1057.436,
+                "prompt_n": 36,
+                "prompt_per_second": 34.044613574722256,
+                "prompt_per_token_ms": 29.37322222222222
+              },
+              "usage": {
+                "completion_tokens": 46,
+                "prompt_tokens": 14656,
+                "prompt_tokens_details": {
+                  "cached_tokens": 14620
+                },
+                "total_tokens": 14702
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 3.518
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 14701,
+                "predicted_ms": 10063.601,
+                "predicted_n": 194,
+                "predicted_per_second": 19.17802583786857,
+                "predicted_per_token_ms": 52.143010362694305,
+                "prompt_ms": 47633.41,
+                "prompt_n": 3445,
+                "prompt_per_second": 72.32318660368846,
+                "prompt_per_token_ms": 13.826824383164007
+              },
+              "usage": {
+                "completion_tokens": 194,
+                "prompt_tokens": 18146,
+                "prompt_tokens_details": {
+                  "cached_tokens": 14701
+                },
+                "total_tokens": 18340
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 57.754
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 18339,
+                "predicted_ms": 8033.734,
+                "predicted_n": 153,
+                "predicted_per_second": 18.920218170031518,
+                "predicted_per_token_ms": 52.85351315789474,
+                "prompt_ms": 1575.461,
+                "prompt_n": 80,
+                "prompt_per_second": 50.778787923026975,
+                "prompt_per_token_ms": 19.6932625
+              },
+              "usage": {
+                "completion_tokens": 153,
+                "prompt_tokens": 18419,
+                "prompt_tokens_details": {
+                  "cached_tokens": 18339
+                },
+                "total_tokens": 18572
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 9.667
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 18571,
+                "predicted_ms": 14789.961,
+                "predicted_n": 282,
+                "predicted_per_second": 18.99937396724711,
+                "predicted_per_token_ms": 52.633313167259786,
+                "prompt_ms": 8803.887,
+                "prompt_n": 519,
+                "prompt_per_second": 58.95123369938755,
+                "prompt_per_token_ms": 16.963173410404625
+              },
+              "usage": {
+                "completion_tokens": 282,
+                "prompt_tokens": 19090,
+                "prompt_tokens_details": {
+                  "cached_tokens": 18571
+                },
+                "total_tokens": 19372
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 23.656
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 19371,
+                "predicted_ms": 5787.882,
+                "predicted_n": 108,
+                "predicted_per_second": 18.48690073501844,
+                "predicted_per_token_ms": 54.09235514018691,
+                "prompt_ms": 505.078,
+                "prompt_n": 12,
+                "prompt_per_second": 23.758706576014003,
+                "prompt_per_token_ms": 42.08983333333333
+              },
+              "usage": {
+                "completion_tokens": 108,
+                "prompt_tokens": 19383,
+                "prompt_tokens_details": {
+                  "cached_tokens": 19371
+                },
+                "total_tokens": 19491
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 6.357
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 19490,
+                "predicted_ms": 21914.115,
+                "predicted_n": 420,
+                "predicted_per_second": 19.120096796060437,
+                "predicted_per_token_ms": 52.30099045346063,
+                "prompt_ms": 25850.639,
+                "prompt_n": 1526,
+                "prompt_per_second": 59.031422782237605,
+                "prompt_per_token_ms": 16.940130406290955
+              },
+              "usage": {
+                "completion_tokens": 420,
+                "prompt_tokens": 21016,
+                "prompt_tokens_details": {
+                  "cached_tokens": 19490
+                },
+                "total_tokens": 21436
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 47.838
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 21435,
+                "predicted_ms": 7953.274,
+                "predicted_n": 151,
+                "predicted_per_second": 18.860157464712017,
+                "predicted_per_token_ms": 53.02182666666667,
+                "prompt_ms": 84886.577,
+                "prompt_n": 4684,
+                "prompt_per_second": 55.179513246246216,
+                "prompt_per_token_ms": 18.122668018787362
+              },
+              "usage": {
+                "completion_tokens": 151,
+                "prompt_tokens": 26119,
+                "prompt_tokens_details": {
+                  "cached_tokens": 21435
+                },
+                "total_tokens": 26270
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 92.927
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 26269,
+                "predicted_ms": 66619.203,
+                "predicted_n": 1251,
+                "predicted_per_second": 18.76335866701978,
+                "predicted_per_token_ms": 53.295362399999995,
+                "prompt_ms": 24974.232,
+                "prompt_n": 1282,
+                "prompt_per_second": 51.33290985684766,
+                "prompt_per_token_ms": 19.48068018720749
+              },
+              "usage": {
+                "completion_tokens": 1251,
+                "prompt_tokens": 27551,
+                "prompt_tokens_details": {
+                  "cached_tokens": 26269
+                },
+                "total_tokens": 28802
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 91.681
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 28801,
+                "predicted_ms": 52630.143,
+                "predicted_n": 982,
+                "predicted_per_second": 18.639508541711546,
+                "predicted_per_token_ms": 53.64948318042813,
+                "prompt_ms": 15029.489,
+                "prompt_n": 745,
+                "prompt_per_second": 49.56921689087367,
+                "prompt_per_token_ms": 20.173810738255032
+              },
+              "usage": {
+                "completion_tokens": 982,
+                "prompt_tokens": 29546,
+                "prompt_tokens_details": {
+                  "cached_tokens": 28801
+                },
+                "total_tokens": 30528
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 67.748
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 30527,
+                "predicted_ms": 27531.348,
+                "predicted_n": 511,
+                "predicted_per_second": 18.524338147191337,
+                "predicted_per_token_ms": 53.98303529411765,
+                "prompt_ms": 22422.202,
+                "prompt_n": 1034,
+                "prompt_per_second": 46.11500690253348,
+                "prompt_per_token_ms": 21.684914893617023
+              },
+              "usage": {
+                "completion_tokens": 511,
+                "prompt_tokens": 31561,
+                "prompt_tokens_details": {
+                  "cached_tokens": 30527
+                },
+                "total_tokens": 32072
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 50.051
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 32071,
+                "predicted_ms": 52259.725,
+                "predicted_n": 969,
+                "predicted_per_second": 18.52286823170233,
+                "predicted_per_token_ms": 53.98731921487603,
+                "prompt_ms": 20783.71,
+                "prompt_n": 882,
+                "prompt_per_second": 42.43708173372319,
+                "prompt_per_token_ms": 23.564297052154195
+              },
+              "usage": {
+                "completion_tokens": 969,
+                "prompt_tokens": 32953,
+                "prompt_tokens_details": {
+                  "cached_tokens": 32071
+                },
+                "total_tokens": 33922
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 73.15
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 33921,
+                "predicted_ms": 44968.783,
+                "predicted_n": 832,
+                "predicted_per_second": 18.479486091495957,
+                "predicted_per_token_ms": 54.11405896510229,
+                "prompt_ms": 8158.433,
+                "prompt_n": 318,
+                "prompt_per_second": 38.978073362862695,
+                "prompt_per_token_ms": 25.65544968553459
+              },
+              "usage": {
+                "completion_tokens": 832,
+                "prompt_tokens": 34239,
+                "prompt_tokens_details": {
+                  "cached_tokens": 33921
+                },
+                "total_tokens": 35071
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 53.236
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 35070,
+                "predicted_ms": 40279.842,
+                "predicted_n": 742,
+                "predicted_per_second": 18.39629857535191,
+                "predicted_per_token_ms": 54.35876113360324,
+                "prompt_ms": 7029.668,
+                "prompt_n": 259,
+                "prompt_per_second": 36.84384525698796,
+                "prompt_per_token_ms": 27.14157528957529
+              },
+              "usage": {
+                "completion_tokens": 742,
+                "prompt_tokens": 35329,
+                "prompt_tokens_details": {
+                  "cached_tokens": 35070
+                },
+                "total_tokens": 36071
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 47.422
+          },
+          {
+            "error": "IncompleteRead(0 bytes read)",
+            "response_status": 502,
+            "ttft_seconds": null,
+            "wall_seconds": 74.673
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 383658,
+        "wall_seconds": 900.428
+      },
+      "needed_intervention": true,
+      "pass": false,
+      "pi_returncode": null,
+      "ran_tests": false,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.002,
+      "timed_out": true,
+      "tool_calls": 20,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 20
+      },
+      "verification": {
+        "category": {
+          "commands": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/adapters/clients/dh"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestClient_ResolveCertsBatch (0.01s)\n    certs_test.go:66: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:66\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/resolve_batch\"\n        \t            \tactual  : \"/dev/certs/resolve_batch\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/resolve_batch\n        \t            \t+/dev/certs/resolve_batch\n        \tTest:       \tTestClient_ResolveCertsBatch\n    certs_test.go:94: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:94\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Post \"http://127.0.0.1:45755/dev/certs/resolve_batch\": EOF\n        \tTest:       \tTestClient_ResolveCertsBatch\n--- FAIL: TestClient_GetCertResolutionJob (0.01s)\n    certs_test.go:103: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:103\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/batch_status/batch_abc123\"\n        \t            \tactual  : \"/dev/certs/batch_status/batch_abc123\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/batch_status/batch_abc123\n        \t            \t+/dev/certs/batch_status/batch_abc123\n        \tTest:       \tTestClient_GetCertResolutionJob\n    certs_test.go:126: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:126\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Get \"http://127.0.0.1:42865/dev/certs/batch_status/batch_abc123\": EOF\n        \tTest:       \tTestClient_GetCertResolutionJob\n--- FAIL: TestClient_ConfirmMatch (0.01s)\n    certs_test.go:143: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:143\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/confirm_match\"\n        \t            \tactual  : \"/dev/certs/confirm_match\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/confirm_match\n        \t            \t+/dev/certs/confirm_match\n        \tTest:       \tTestClient_ConfirmMatch\n    certs_test.go:176: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:176\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Post \"http://127.0.0.1:46853/dev/certs/confirm_match\": EOF\n        \tTest:       \tTestClient_ConfirmMatch\n--- FAIL: TestClient_ConfirmMatchBatch (0.01s)\n    certs_test.go:191: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:191\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/confirm_match\"\n        \t            \tactual  : \"/dev/certs/confirm_match\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/confirm_match\n        \t            \t+/dev/certs/confirm_match\n        \tTest:       \tTestClient_ConfirmMatchBatch\n    certs_test.go:235: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:235\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Post \"http://127.0.0.1:39141/dev/certs/confirm_match\": EOF\n        \tTest:       \tTestClient_ConfirmMatchBatch\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/adapters/clients/dh\t0.533s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "plan_steps": [
+            {
+              "name": "batch client contract",
+              "result": {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/adapters/clients/dh"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestClient_ResolveCertsBatch (0.01s)\n    certs_test.go:66: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:66\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/resolve_batch\"\n        \t            \tactual  : \"/dev/certs/resolve_batch\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/resolve_batch\n        \t            \t+/dev/certs/resolve_batch\n        \tTest:       \tTestClient_ResolveCertsBatch\n    certs_test.go:94: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:94\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Post \"http://127.0.0.1:44665/dev/certs/resolve_batch\": EOF\n        \tTest:       \tTestClient_ResolveCertsBatch\n--- FAIL: TestClient_GetCertResolutionJob (0.01s)\n    certs_test.go:103: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:103\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/batch_status/batch_abc123\"\n        \t            \tactual  : \"/dev/certs/batch_status/batch_abc123\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/batch_status/batch_abc123\n        \t            \t+/dev/certs/batch_status/batch_abc123\n        \tTest:       \tTestClient_GetCertResolutionJob\n    certs_test.go:126: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:126\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Get \"http://127.0.0.1:34319/dev/certs/batch_status/batch_abc123\": EOF\n        \tTest:       \tTestClient_GetCertResolutionJob\n--- FAIL: TestClient_ConfirmMatch (0.01s)\n    certs_test.go:143: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:143\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/confirm_match\"\n        \t            \tactual  : \"/dev/certs/confirm_match\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/confirm_match\n        \t            \t+/dev/certs/confirm_match\n        \tTest:       \tTestClient_ConfirmMatch\n    certs_test.go:176: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:176\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Post \"http://127.0.0.1:46157/dev/certs/confirm_match\": EOF\n        \tTest:       \tTestClient_ConfirmMatch\n--- FAIL: TestClient_ConfirmMatchBatch (0.01s)\n    certs_test.go:191: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:191\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/confirm_match\"\n        \t            \tactual  : \"/dev/certs/confirm_match\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/confirm_match\n        \t            \t+/dev/certs/confirm_match\n        \tTest:       \tTestClient_ConfirmMatchBatch\n    certs_test.go:235: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:235\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Post \"http://127.0.0.1:43019/dev/certs/confirm_match\": EOF\n        \tTest:       \tTestClient_ConfirmMatchBatch\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/adapters/clients/dh\t0.532s\nFAIL\n",
+                "timed_out": false
+              }
+            }
+          ],
+          "structural_checks": [
+            {
+              "command": [
+                "python3",
+                "checks/check_plan_steps.py"
+              ],
+              "returncode": 1,
+              "stderr": "Traceback (most recent call last):\n  File \"/workspace/checks/check_plan_steps.py\", line 11, in <module>\n    assert re.search(r'case\\s+\"complete\"\\s*:', resolver) and not re.search(r'case\\s+\"completed\"\\s*:', resolver)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n",
+              "stdout": "",
+              "timed_out": false
+            }
+          ]
+        },
+        "changed_paths": [
+          "internal/adapters/clients/dh/certs.go",
+          "internal/adapters/clients/dh/types_v2.go"
+        ],
+        "expected_start_failure": "behavioral_test_failed",
+        "failing_criteria": [
+          "behavioral_test_failed",
+          "plan_step_failed",
+          "structural_check_failed"
+        ],
+        "out_of_scope_paths": [],
+        "pass": false,
+        "protected_file_mismatches": [],
+        "unnecessary_changes": [],
+        "unnecessary_line_count": 0
+      }
+    },
+    {
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-3",
+        "capture": "<scratch>/host-capture-3.jsonl",
+        "pi_events": "<scratch>/pi-events-3.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-3.log",
+        "state_dir": "<scratch>/state-3",
+        "verification_state_dir": "<scratch>/verification-state-3"
+      },
+      "attempt": 3,
+      "capture_error": null,
+      "elapsed_wall_seconds": 900.112,
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "plan_step_failed",
+        "structural_check_failed"
+      ],
+      "failure_category": "timeout",
+      "failure_modes": [],
+      "intervention_reasons": [
+        "missing_agent_settled",
+        "timeout"
+      ],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 93.767,
+        "cached_prompt_tokens": 442552,
+        "failed_requests": 0,
+        "generated_tokens": 7706,
+        "initial_prompt_tokens": 1873,
+        "new_prompt_tokens": 29418,
+        "requests": 23,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 4028.613,
+                "predicted_n": 80,
+                "predicted_per_second": 19.60972672232354,
+                "predicted_per_token_ms": 50.99510126582278,
+                "prompt_ms": 20824.686,
+                "prompt_n": 1873,
+                "prompt_per_second": 89.94133212860929,
+                "prompt_per_token_ms": 11.118358782701549
+              },
+              "usage": {
+                "completion_tokens": 80,
+                "prompt_tokens": 1873,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1953
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 25.879
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1952,
+                "predicted_ms": 3794.034,
+                "predicted_n": 76,
+                "predicted_per_second": 19.767877673210098,
+                "predicted_per_token_ms": 50.58712,
+                "prompt_ms": 25264.699,
+                "prompt_n": 2214,
+                "prompt_per_second": 87.6321542560234,
+                "prompt_per_token_ms": 11.411336495031618
+              },
+              "usage": {
+                "completion_tokens": 76,
+                "prompt_tokens": 4166,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1952
+                },
+                "total_tokens": 4242
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 29.077
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4241,
+                "predicted_ms": 2187.06,
+                "predicted_n": 44,
+                "predicted_per_second": 19.66109754647792,
+                "predicted_per_token_ms": 50.86186046511628,
+                "prompt_ms": 5457.297,
+                "prompt_n": 456,
+                "prompt_per_second": 83.5578492429494,
+                "prompt_per_token_ms": 11.967756578947368
+              },
+              "usage": {
+                "completion_tokens": 44,
+                "prompt_tokens": 4697,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4241
+                },
+                "total_tokens": 4741
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 7.663
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4740,
+                "predicted_ms": 3166.382,
+                "predicted_n": 61,
+                "predicted_per_second": 18.94907184287935,
+                "predicted_per_token_ms": 52.77303333333334,
+                "prompt_ms": 13162.291,
+                "prompt_n": 1081,
+                "prompt_per_second": 82.12855953420267,
+                "prompt_per_token_ms": 12.176032377428307
+              },
+              "usage": {
+                "completion_tokens": 61,
+                "prompt_tokens": 5821,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4740
+                },
+                "total_tokens": 5882
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 16.355
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5881,
+                "predicted_ms": 6007.518,
+                "predicted_n": 116,
+                "predicted_per_second": 19.14268088751461,
+                "predicted_per_token_ms": 52.23928695652174,
+                "prompt_ms": 72895.861,
+                "prompt_n": 6087,
+                "prompt_per_second": 83.50268336908731,
+                "prompt_per_token_ms": 11.97566305240677
+              },
+              "usage": {
+                "completion_tokens": 116,
+                "prompt_tokens": 11968,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5881
+                },
+                "total_tokens": 12084
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 78.938
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 12083,
+                "predicted_ms": 2475.661,
+                "predicted_n": 47,
+                "predicted_per_second": 18.580896172779713,
+                "predicted_per_token_ms": 53.81871739130435,
+                "prompt_ms": 7544.951,
+                "prompt_n": 562,
+                "prompt_per_second": 74.48689858953358,
+                "prompt_per_token_ms": 13.425179715302491
+              },
+              "usage": {
+                "completion_tokens": 47,
+                "prompt_tokens": 12645,
+                "prompt_tokens_details": {
+                  "cached_tokens": 12083
+                },
+                "total_tokens": 12692
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 10.058
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 12691,
+                "predicted_ms": 7338.655,
+                "predicted_n": 141,
+                "predicted_per_second": 19.077065211540805,
+                "predicted_per_token_ms": 52.41896428571428,
+                "prompt_ms": 23099.444,
+                "prompt_n": 1789,
+                "prompt_per_second": 77.44775155627123,
+                "prompt_per_token_ms": 12.911930687534936
+              },
+              "usage": {
+                "completion_tokens": 141,
+                "prompt_tokens": 14480,
+                "prompt_tokens_details": {
+                  "cached_tokens": 12691
+                },
+                "total_tokens": 14621
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 30.491
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 14620,
+                "predicted_ms": 2341.27,
+                "predicted_n": 46,
+                "predicted_per_second": 19.220337679977106,
+                "predicted_per_token_ms": 52.02822222222222,
+                "prompt_ms": 1014.229,
+                "prompt_n": 36,
+                "prompt_per_second": 35.49494246368424,
+                "prompt_per_token_ms": 28.17302777777778
+              },
+              "usage": {
+                "completion_tokens": 46,
+                "prompt_tokens": 14656,
+                "prompt_tokens_details": {
+                  "cached_tokens": 14620
+                },
+                "total_tokens": 14702
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 3.407
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 14701,
+                "predicted_ms": 10124.932,
+                "predicted_n": 194,
+                "predicted_per_second": 19.06185641543074,
+                "predicted_per_token_ms": 52.46078756476685,
+                "prompt_ms": 47648.52,
+                "prompt_n": 3445,
+                "prompt_per_second": 72.30025192807668,
+                "prompt_per_token_ms": 13.83121044992743
+              },
+              "usage": {
+                "completion_tokens": 194,
+                "prompt_tokens": 18146,
+                "prompt_tokens_details": {
+                  "cached_tokens": 14701
+                },
+                "total_tokens": 18340
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 57.827
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 18339,
+                "predicted_ms": 8133.354,
+                "predicted_n": 153,
+                "predicted_per_second": 18.688477103049983,
+                "predicted_per_token_ms": 53.50890789473684,
+                "prompt_ms": 1576.71,
+                "prompt_n": 80,
+                "prompt_per_second": 50.73856321073628,
+                "prompt_per_token_ms": 19.708875
+              },
+              "usage": {
+                "completion_tokens": 153,
+                "prompt_tokens": 18419,
+                "prompt_tokens_details": {
+                  "cached_tokens": 18339
+                },
+                "total_tokens": 18572
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 9.766
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 18571,
+                "predicted_ms": 14735.186,
+                "predicted_n": 282,
+                "predicted_per_second": 19.070000202237015,
+                "predicted_per_token_ms": 52.43838434163701,
+                "prompt_ms": 8689.789,
+                "prompt_n": 519,
+                "prompt_per_second": 59.7252706596213,
+                "prompt_per_token_ms": 16.74333140655106
+              },
+              "usage": {
+                "completion_tokens": 282,
+                "prompt_tokens": 19090,
+                "prompt_tokens_details": {
+                  "cached_tokens": 18571
+                },
+                "total_tokens": 19372
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 23.486
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 19371,
+                "predicted_ms": 6645.87,
+                "predicted_n": 127,
+                "predicted_per_second": 18.95914304673429,
+                "predicted_per_token_ms": 52.745,
+                "prompt_ms": 554.679,
+                "prompt_n": 12,
+                "prompt_per_second": 21.634134337157167,
+                "prompt_per_token_ms": 46.22325
+              },
+              "usage": {
+                "completion_tokens": 127,
+                "prompt_tokens": 19383,
+                "prompt_tokens_details": {
+                  "cached_tokens": 19371
+                },
+                "total_tokens": 19510
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 7.267
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 19509,
+                "predicted_ms": 20495.734,
+                "predicted_n": 390,
+                "predicted_per_second": 18.97955935610796,
+                "predicted_per_token_ms": 52.688262210796914,
+                "prompt_ms": 22516.128,
+                "prompt_n": 1329,
+                "prompt_per_second": 59.02435800684736,
+                "prompt_per_token_ms": 16.94215801354402
+              },
+              "usage": {
+                "completion_tokens": 390,
+                "prompt_tokens": 20838,
+                "prompt_tokens_details": {
+                  "cached_tokens": 19509
+                },
+                "total_tokens": 21228
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 43.079
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 21227,
+                "predicted_ms": 90830.066,
+                "predicted_n": 1731,
+                "predicted_per_second": 19.046556676508413,
+                "predicted_per_token_ms": 52.50292832369943,
+                "prompt_ms": 8351.342,
+                "prompt_n": 464,
+                "prompt_per_second": 55.55993276290205,
+                "prompt_per_token_ms": 17.998581896551727
+              },
+              "usage": {
+                "completion_tokens": 1731,
+                "prompt_tokens": 21691,
+                "prompt_tokens_details": {
+                  "cached_tokens": 21227
+                },
+                "total_tokens": 23422
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 99.254
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 23421,
+                "predicted_ms": 7581.903,
+                "predicted_n": 141,
+                "predicted_per_second": 18.465021248623202,
+                "predicted_per_token_ms": 54.15645,
+                "prompt_ms": 88013.624,
+                "prompt_n": 4684,
+                "prompt_per_second": 53.21903345327537,
+                "prompt_per_token_ms": 18.790269854824935
+              },
+              "usage": {
+                "completion_tokens": 141,
+                "prompt_tokens": 28105,
+                "prompt_tokens_details": {
+                  "cached_tokens": 23421
+                },
+                "total_tokens": 28246
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 95.688
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 28245,
+                "predicted_ms": 6897.326,
+                "predicted_n": 128,
+                "predicted_per_second": 18.412932780036783,
+                "predicted_per_token_ms": 54.309653543307085,
+                "prompt_ms": 6705.741,
+                "prompt_n": 337,
+                "prompt_per_second": 50.25544529679867,
+                "prompt_per_token_ms": 19.8983412462908
+              },
+              "usage": {
+                "completion_tokens": 128,
+                "prompt_tokens": 28582,
+                "prompt_tokens_details": {
+                  "cached_tokens": 28245
+                },
+                "total_tokens": 28710
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 13.692
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 28709,
+                "predicted_ms": 31162.858,
+                "predicted_n": 584,
+                "predicted_per_second": 18.708168551164338,
+                "predicted_per_token_ms": 53.45258662092624,
+                "prompt_ms": 7763.609,
+                "prompt_n": 382,
+                "prompt_per_second": 49.203920496253744,
+                "prompt_per_token_ms": 20.323583769633508
+              },
+              "usage": {
+                "completion_tokens": 584,
+                "prompt_tokens": 29091,
+                "prompt_tokens_details": {
+                  "cached_tokens": 28709
+                },
+                "total_tokens": 29675
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 39.027
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 29674,
+                "predicted_ms": 45240.062,
+                "predicted_n": 844,
+                "predicted_per_second": 18.633926717430228,
+                "predicted_per_token_ms": 53.665553973902725,
+                "prompt_ms": 6653.814,
+                "prompt_n": 316,
+                "prompt_per_second": 47.49155897655089,
+                "prompt_per_token_ms": 21.05637341772152
+              },
+              "usage": {
+                "completion_tokens": 844,
+                "prompt_tokens": 29990,
+                "prompt_tokens_details": {
+                  "cached_tokens": 29674
+                },
+                "total_tokens": 30834
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 52.001
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 30833,
+                "predicted_ms": 39910.599,
+                "predicted_n": 742,
+                "predicted_per_second": 18.566496584027714,
+                "predicted_per_token_ms": 53.86045748987855,
+                "prompt_ms": 4674.916,
+                "prompt_n": 212,
+                "prompt_per_second": 45.34840839920974,
+                "prompt_per_token_ms": 22.051490566037735
+              },
+              "usage": {
+                "completion_tokens": 742,
+                "prompt_tokens": 31045,
+                "prompt_tokens_details": {
+                  "cached_tokens": 30833
+                },
+                "total_tokens": 31787
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 44.692
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 31786,
+                "predicted_ms": 42184.986,
+                "predicted_n": 781,
+                "predicted_per_second": 18.489990727980803,
+                "predicted_per_token_ms": 54.08331538461538,
+                "prompt_ms": 24781.427,
+                "prompt_n": 1061,
+                "prompt_per_second": 42.814322193794574,
+                "prompt_per_token_ms": 23.35667012252592
+              },
+              "usage": {
+                "completion_tokens": 781,
+                "prompt_tokens": 32847,
+                "prompt_tokens_details": {
+                  "cached_tokens": 31786
+                },
+                "total_tokens": 33628
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 67.074
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 32843,
+                "predicted_ms": 8946.94,
+                "predicted_n": 165,
+                "predicted_per_second": 18.33028946209542,
+                "predicted_per_token_ms": 54.55451219512195,
+                "prompt_ms": 25255.941,
+                "prompt_n": 1043,
+                "prompt_per_second": 41.29721399016572,
+                "prompt_per_token_ms": 24.21470853307766
+              },
+              "usage": {
+                "completion_tokens": 165,
+                "prompt_tokens": 33886,
+                "prompt_tokens_details": {
+                  "cached_tokens": 32843
+                },
+                "total_tokens": 34051
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 34.32
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 34050,
+                "predicted_ms": 5661.775,
+                "predicted_n": 104,
+                "predicted_per_second": 18.19217471552649,
+                "predicted_per_token_ms": 54.96868932038834,
+                "prompt_ms": 23507.733,
+                "prompt_n": 912,
+                "prompt_per_second": 38.795744362078636,
+                "prompt_per_token_ms": 25.77602302631579
+              },
+              "usage": {
+                "completion_tokens": 104,
+                "prompt_tokens": 34962,
+                "prompt_tokens_details": {
+                  "cached_tokens": 34050
+                },
+                "total_tokens": 35066
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 29.291
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 35065,
+                "predicted_ms": 39820.194,
+                "predicted_n": 729,
+                "predicted_per_second": 18.282181146581053,
+                "predicted_per_token_ms": 54.69806868131869,
+                "prompt_ms": 14028.242,
+                "prompt_n": 524,
+                "prompt_per_second": 37.353219312868994,
+                "prompt_per_token_ms": 26.771454198473283
+              },
+              "usage": {
+                "completion_tokens": 729,
+                "prompt_tokens": 35589,
+                "prompt_tokens_details": {
+                  "cached_tokens": 35065
+                },
+                "total_tokens": 36318
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 53.972
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 471970,
+        "wall_seconds": 900.112
+      },
+      "needed_intervention": true,
+      "pass": false,
+      "pi_returncode": null,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.002,
+      "timed_out": true,
+      "tool_calls": 23,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 23
+      },
+      "verification": {
+        "category": {
+          "commands": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/adapters/clients/dh"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestClient_ResolveCertsBatch (0.02s)\n    certs_test.go:66: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:66\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/resolve_batch\"\n        \t            \tactual  : \"/dev/certs/resolve_batch\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/resolve_batch\n        \t            \t+/dev/certs/resolve_batch\n        \tTest:       \tTestClient_ResolveCertsBatch\n    certs_test.go:94: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:94\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Post \"http://127.0.0.1:46371/dev/certs/resolve_batch\": EOF\n        \tTest:       \tTestClient_ResolveCertsBatch\n--- FAIL: TestClient_GetCertResolutionJob (0.02s)\n    certs_test.go:103: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:103\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/batch_status/batch_abc123\"\n        \t            \tactual  : \"/dev/certs/batch_status/batch_abc123\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/batch_status/batch_abc123\n        \t            \t+/dev/certs/batch_status/batch_abc123\n        \tTest:       \tTestClient_GetCertResolutionJob\n    certs_test.go:126: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:126\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Get \"http://127.0.0.1:43489/dev/certs/batch_status/batch_abc123\": EOF\n        \tTest:       \tTestClient_GetCertResolutionJob\n--- FAIL: TestClient_ConfirmMatch (0.02s)\n    certs_test.go:143: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:143\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/confirm_match\"\n        \t            \tactual  : \"/dev/certs/confirm_match\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/confirm_match\n        \t            \t+/dev/certs/confirm_match\n        \tTest:       \tTestClient_ConfirmMatch\n    certs_test.go:176: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:176\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Post \"http://127.0.0.1:37579/dev/certs/confirm_match\": EOF\n        \tTest:       \tTestClient_ConfirmMatch\n--- FAIL: TestClient_ConfirmMatchBatch (0.02s)\n    certs_test.go:191: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:191\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/confirm_match\"\n        \t            \tactual  : \"/dev/certs/confirm_match\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/confirm_match\n        \t            \t+/dev/certs/confirm_match\n        \tTest:       \tTestClient_ConfirmMatchBatch\n    certs_test.go:235: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:235\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Post \"http://127.0.0.1:37643/dev/certs/confirm_match\": EOF\n        \tTest:       \tTestClient_ConfirmMatchBatch\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/adapters/clients/dh\t0.957s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "plan_steps": [
+            {
+              "name": "batch client contract",
+              "result": {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/adapters/clients/dh"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestClient_ResolveCertsBatch (0.01s)\n    certs_test.go:66: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:66\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/resolve_batch\"\n        \t            \tactual  : \"/dev/certs/resolve_batch\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/resolve_batch\n        \t            \t+/dev/certs/resolve_batch\n        \tTest:       \tTestClient_ResolveCertsBatch\n    certs_test.go:94: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:94\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Post \"http://127.0.0.1:41619/dev/certs/resolve_batch\": EOF\n        \tTest:       \tTestClient_ResolveCertsBatch\n--- FAIL: TestClient_GetCertResolutionJob (0.01s)\n    certs_test.go:103: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:103\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/batch_status/batch_abc123\"\n        \t            \tactual  : \"/dev/certs/batch_status/batch_abc123\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/batch_status/batch_abc123\n        \t            \t+/dev/certs/batch_status/batch_abc123\n        \tTest:       \tTestClient_GetCertResolutionJob\n    certs_test.go:126: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:126\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Get \"http://127.0.0.1:44387/dev/certs/batch_status/batch_abc123\": EOF\n        \tTest:       \tTestClient_GetCertResolutionJob\n--- FAIL: TestClient_ConfirmMatch (0.01s)\n    certs_test.go:143: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:143\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/confirm_match\"\n        \t            \tactual  : \"/dev/certs/confirm_match\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/confirm_match\n        \t            \t+/dev/certs/confirm_match\n        \tTest:       \tTestClient_ConfirmMatch\n    certs_test.go:176: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:176\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Post \"http://127.0.0.1:34839/dev/certs/confirm_match\": EOF\n        \tTest:       \tTestClient_ConfirmMatch\n--- FAIL: TestClient_ConfirmMatchBatch (0.01s)\n    certs_test.go:191: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:191\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/go/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/go/src/runtime/asm_amd64.s:1771\n        \tError:      \tNot equal: \n        \t            \texpected: \"/api/v1/enterprise/dev/certs/confirm_match\"\n        \t            \tactual  : \"/dev/certs/confirm_match\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1 +1 @@\n        \t            \t-/api/v1/enterprise/dev/certs/confirm_match\n        \t            \t+/dev/certs/confirm_match\n        \tTest:       \tTestClient_ConfirmMatchBatch\n    certs_test.go:235: \n        \tError Trace:\t/workspace/internal/adapters/clients/dh/certs_test.go:235\n        \tError:      \tReceived unexpected error:\n        \t            \toperation failed after 0 retries: executing request: Post \"http://127.0.0.1:43501/dev/certs/confirm_match\": EOF\n        \tTest:       \tTestClient_ConfirmMatchBatch\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/adapters/clients/dh\t0.531s\nFAIL\n",
+                "timed_out": false
+              }
+            }
+          ],
+          "structural_checks": [
+            {
+              "command": [
+                "python3",
+                "checks/check_plan_steps.py"
+              ],
+              "returncode": 1,
+              "stderr": "Traceback (most recent call last):\n  File \"/workspace/checks/check_plan_steps.py\", line 22, in <module>\n    assert '/api/v1/enterprise/dev/certs/resolve_batch' in certs\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n",
+              "stdout": "",
+              "timed_out": false
+            }
+          ]
+        },
+        "changed_paths": [
+          "cmd/slabledger/dh_card_id_resolver.go",
+          "internal/adapters/clients/dh/certs.go",
+          "internal/adapters/clients/dh/types_v2.go"
+        ],
+        "expected_start_failure": "behavioral_test_failed",
+        "failing_criteria": [
+          "behavioral_test_failed",
+          "plan_step_failed",
+          "structural_check_failed"
+        ],
+        "out_of_scope_paths": [],
+        "pass": false,
+        "protected_file_mismatches": [],
+        "unnecessary_changes": [],
+        "unnecessary_line_count": 0
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8080/v1",
+  "finished_at": "2026-12-02T07:55:54.843191+00:00",
+  "fixture": "evals/tasks/real/plan-dh-cert-resolution/task.json",
+  "language": "go",
+  "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+  "schema_version": 1,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b12652-212c547fe",
+    "model_alias": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+    "n_ctx": 65536,
+    "total_slots": 1
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 3,
+    "cache_dir": "<cache>",
+    "cache_only": true,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "started_at": "2026-12-02T07:10:20.303216+00:00",
+  "summary": {
+    "attempt_count": 3,
+    "fail_count": 3,
+    "intervention_count": 3,
+    "pass_count": 0
+  },
+  "task": "plan-dh-cert-resolution"
+}

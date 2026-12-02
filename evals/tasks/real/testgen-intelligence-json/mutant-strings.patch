@@ -1,0 +1,26 @@
+diff --git a/internal/domain/intelligence/types.go b/internal/domain/intelligence/types.go
+index 153dede..05f653a 100644
+--- a/internal/domain/intelligence/types.go
++++ b/internal/domain/intelligence/types.go
+@@ -101,6 +101,10 @@ type Insights struct {
+ // GET /api/dh/suggestions/inventory-alerts, so the tags are the API contract.
+ // StructuredReasoning and Metrics hold pre-encoded JSON and are strings on the
+ // wire, not objects.
++type encodedJSON string
++
++func (encodedJSON) MarshalJSON() ([]byte, error) { return []byte("null"), nil }
++
+ type Suggestion struct {
+ 	SuggestionDate      string    `json:"suggestionDate"`
+ 	Type                string    `json:"type"`     // "cards" or "sealed"
+@@ -115,8 +119,8 @@ type Suggestion struct {
+ 	CurrentPriceCents   int64     `json:"currentPriceCents"`
+ 	ConfidenceScore     float64   `json:"confidenceScore"`
+ 	Reasoning           string    `json:"reasoning"`
+-	StructuredReasoning string    `json:"structuredReasoning"` // JSON
+-	Metrics             string    `json:"metrics"`             // JSON
++	StructuredReasoning encodedJSON    `json:"structuredReasoning"` // JSON
++	Metrics             encodedJSON    `json:"metrics"`             // JSON
+ 	SentimentScore      float64   `json:"sentimentScore"`
+ 	SentimentTrend      float64   `json:"sentimentTrend"`
+ 	SentimentMentions   int       `json:"sentimentMentions"`

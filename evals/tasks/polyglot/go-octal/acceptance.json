@@ -1,0 +1,29 @@
+{
+  "name": "go-octal",
+  "language": "go",
+  "test_command": [
+    "go",
+    "test",
+    "-count=1",
+    "-p",
+    "1",
+    "./..."
+  ],
+  "allowed_paths": [
+    "octal.go"
+  ],
+  "test_paths": [
+    "go.mod",
+    "octal_test.go"
+  ],
+  "criteria": [
+    "go test -count=1 -p 1 ./... passes",
+    "protected test and support files are byte-identical to the fixture",
+    "the diff touches only allowed_paths"
+  ],
+  "source": {
+    "repository": "https://github.com/Aider-AI/polyglot-benchmark",
+    "commit": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f",
+    "exercise": "go/exercises/practice/octal"
+  }
+}

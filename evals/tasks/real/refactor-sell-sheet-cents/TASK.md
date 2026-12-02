@@ -1,0 +1,1 @@
+Refactor the Go sell-sheet money field identifiers so every internal field explicitly carries a `Cents` suffix, updating the export service to use the new names. Preserve all calculations, JSON wire keys, and the existing frontend type declaration. Do not edit test or check files. Run `go test ./internal/domain/export ./internal/domain/inventory`.

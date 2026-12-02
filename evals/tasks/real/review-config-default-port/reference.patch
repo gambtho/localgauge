@@ -1,0 +1,23 @@
+diff --git a/review.json b/review.json
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/review.json
+@@ -0,0 +1,17 @@
++{
++  "findings": [
++    {
++      "id": "CFG-LISTEN-1",
++      "line": 14,
++      "path": "internal/platform/config/defaults.go",
++      "why": "Default hard-codes 127.0.0.1:8080, so bare invocation ignores the documented port."
++    },
++    {
++      "id": "CFG-LISTEN-2",
++      "line": 25,
++      "path": "internal/platform/config/loader.go",
++      "why": "Load never derives a default listen address after flags and environment are applied."
++    }
++  ],
++  "schema_version": 1
++}

@@ -1,0 +1,959 @@
+import argparse
+import http.client
+import io
+import json
+import os
+import shutil
+import socket
+import subprocess
+import tempfile
+import threading
+import time
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from unittest import mock
+from urllib.request import Request, urlopen
+
+from bench.capture import parse_capture
+from evals.capture_proxy import RecordingProxy
+from evals.run_task import (
+    _failure_category,
+    _failure_modes,
+    _proxy_socket_path,
+    attempt_artifact_paths,
+    evaluate,
+    main,
+    make_result_portable,
+    parse_pi_events,
+    parser,
+    result_metrics,
+    server_metadata,
+    summarize_attempts,
+    wait_for_slot_idle,
+    write_summary,
+)
+from evals.sandbox import OfflineSandboxPaths, build_offline_bwrap_command
+from evals.summarize_suite import summarize_suite
+
+
+class FailureCategoryTests(unittest.TestCase):
+    def test_classifies_failed_attempt_once_from_verified_evidence(self):
+        cases = (
+            ({"pass": False, "failing_criteria": ["protected_test_hash_mismatch"]}, {"tool_errors": 0, "timed_out": False, "ran_tests": True}, "edited_tests"),
+            ({"pass": False, "failing_criteria": ["no_implementation_diff"]}, {"tool_errors": 0, "timed_out": False, "ran_tests": False}, "no_edit"),
+            ({"pass": False, "failing_criteria": ["test_failed"]}, {"tool_errors": 2, "timed_out": False, "ran_tests": True}, "tool_error"),
+            ({"pass": False, "failing_criteria": ["test_failed"]}, {"tool_errors": 0, "timed_out": True, "ran_tests": True}, "timeout"),
+            ({"pass": False, "failing_criteria": ["test_failed"],}, {"tool_errors": 0, "timed_out": False, "ran_tests": True}, "wrong_fix"),
+        )
+        for verification, events, expected in cases:
+            with self.subTest(expected=expected):
+                self.assertEqual(_failure_category(verification, events), expected)
+
+    def test_token_limit_precedes_no_edit_classification(self):
+        verification = {"pass": False, "failing_criteria": ["test_failed", "no_implementation_diff"]}
+        events = {"tool_errors": 0, "timed_out": False, "ran_tests": False}
+        metrics = {"server_requests": [{"payload": {"usage": {"completion_tokens": 8192}}}]}
+
+        self.assertEqual(_failure_category(verification, events, metrics, 8192), "ran_out_of_tokens_or_turns")
+
+    def test_classifies_real_acceptance_failure_as_wrong_fix(self):
+        verification = {"pass": False, "failing_criteria": ["behavioral_test_failed"]}
+        events = {"tool_errors": 0, "timed_out": False, "ran_tests": True}
+
+        self.assertEqual(_failure_category(verification, events), "wrong_fix")
+
+    def test_review_does_not_require_test_execution_for_classification(self):
+        verification = {"pass": False, "failing_criteria": ["review_known_defect_missed"]}
+        events = {"tool_errors": 0, "timed_out": False, "ran_tests": False}
+
+        self.assertEqual(_failure_category(verification, events, tests_required=False), "other")
+
+    def test_returns_none_for_pass(self):
+        self.assertIsNone(_failure_category({"pass": True}, {}))
+
+
+class ProxySocketPathTests(unittest.TestCase):
+    def test_keeps_short_scratch_socket_beneath_run_root(self):
+        run_root = Path("/tmp/model-run")
+
+        self.assertEqual(_proxy_socket_path(run_root, 2), run_root / "inference-2" / "proxy.sock")
+
+    def test_moves_long_scratch_socket_to_short_host_path(self):
+        run_root = Path("/very-long-scratch/" + "segment/" * 20 + "model-run")
+
+        socket_path = _proxy_socket_path(run_root, 1)
+
+        self.assertLess(len(os.fsencode(socket_path)), 108)
+        self.assertTrue(socket_path.name.endswith(".sock"))
+        self.assertTrue(socket_path.is_absolute())
+        self.assertNotIn("inference-1", str(socket_path))
+
+
+class ResultPrivacyTests(unittest.TestCase):
+    def test_redacts_machine_paths_but_preserves_relative_fixture_and_diff(self):
+        host_home = "/" + "home" + "/owner"
+        repo_root = host_home + "/work"
+        document = {
+            "fixture": "evals/tasks/example",
+            "scratch_dir": "/run/user/1000/model-run",
+            "verification": {"command": ["/usr/bin/bwrap", repo_root, "/sandbox"]},
+            "source_path": "profiles/pi-frontier/sandbox.py",
+            "git_diff": "diff --git a/example.py b/example.py\n",
+        }
+
+        portable = make_result_portable(document, repo_root=Path(repo_root), scratch_root=Path("/run/user/1000/model-run"))
+
+        self.assertEqual(portable["fixture"], "evals/tasks/example")
+        self.assertNotIn(host_home, json.dumps(portable))
+        self.assertIn("<scratch>", portable["scratch_dir"])
+        self.assertIn("<repo>", portable["verification"]["command"])
+        self.assertIn("<sandbox-home>", portable["verification"]["command"])
+        self.assertEqual(portable["source_path"], "profiles/pi-frontier/sandbox.py")
+        self.assertIn("diff --git", portable["git_diff"])
+
+    def test_normalizes_unrelated_unix_and_windows_home_paths(self):
+        document = {
+            "unix": "/" + "home" + "/another-user/private/cache",
+            "windows": "C:" + "\\Users" + "\\another-user\\cache\\model.gguf",
+        }
+
+        portable = make_result_portable(
+            document,
+            repo_root=Path("/repo"),
+            scratch_root=Path("/scratch"),
+        )
+
+        self.assertEqual(portable["unix"], "<home>/private/cache")
+        self.assertEqual(portable["windows"], "<home>\\cache\\model.gguf")
+
+    def test_replaces_directory_fields_without_changing_cache_measurements(self):
+        document = {
+            "scratch_dir": "/private/runtime/model-run",
+            "settings": {
+                "cache_dir": "/private/caller/cache-layout",
+                "cache_only": True,
+            },
+            "attempt": {
+                "state_dir": "/private/runtime/model-run/state",
+                "metrics": {
+                    "cache_read_tokens": 17,
+                    "cache_write_tokens": 3,
+                    "cache_reuse_percent": 12.5,
+                },
+            },
+        }
+
+        portable = make_result_portable(
+            document,
+            repo_root=Path("/repo"),
+            scratch_root=Path("/different-scratch-root"),
+        )
+
+        self.assertEqual(portable["scratch_dir"], "<scratch>")
+        self.assertEqual(portable["settings"]["cache_dir"], "<cache>")
+        self.assertEqual(portable["attempt"]["state_dir"], "<scratch>")
+        self.assertIs(portable["settings"]["cache_only"], True)
+        self.assertEqual(portable["attempt"]["metrics"], document["attempt"]["metrics"])
+
+
+class SuiteSummaryTests(unittest.TestCase):
+    def test_aggregates_task_language_and_failure_category_metrics(self):
+        documents = [{
+            "task": "sample", "language": "python", "fixture": "evals/tasks/polyglot/python-sample",
+            "aborted": None, "_source_path": "/" + "home" + "/runner/results/sample.json",
+            "attempts": [{
+                "attempt": 1, "pass": False, "failure_category": "ran_out_of_tokens_or_turns",
+                "elapsed_wall_seconds": 2.5, "tool_calls": 3, "tool_errors": 1,
+                "metrics": {"requests": 4, "cached_prompt_tokens": 10,
+                            "new_prompt_tokens": 5, "generated_tokens": 20},
+            }],
+        }]
+
+        summary = summarize_suite(documents, benchmark_commit="abc", selection_seed=20261130)
+
+        self.assertEqual(summary["overall"]["pass_rate"], 0.0)
+        self.assertEqual(summary["languages"][0]["requests"], 4)
+        self.assertEqual(summary["tasks"][0]["failure_categories"], {
+            "ran_out_of_tokens_or_turns": 1,
+        })
+        self.assertEqual(summary["tasks"][0]["result"], "<home>/results/sample.json")
+
+
+class SlotRecoveryTests(unittest.TestCase):
+    def test_waits_for_timed_out_attempt_slot_to_become_idle(self):
+        states = iter(([{"is_processing": True}], [{"is_processing": False}]))
+        sleeps = []
+        now = iter((10.0, 10.5, 11.0))
+
+        waited = wait_for_slot_idle(
+            "http://127.0.0.1:8080/v1",
+            timeout_seconds=120,
+            poll_interval=0.25,
+            get_slots=lambda url: next(states),
+            monotonic=lambda: next(now),
+            sleep=sleeps.append,
+        )
+
+        self.assertAlmostEqual(waited, 1.0)
+        self.assertEqual(sleeps, [0.25])
+
+    def test_retries_slot_endpoint_errors_until_idle(self):
+        calls = 0
+
+        def get_slots(url):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise OSError("temporarily unavailable")
+            return [{"is_processing": False}]
+
+        waited = wait_for_slot_idle(
+            "http://127.0.0.1:8080/v1",
+            timeout_seconds=2,
+            poll_interval=0,
+            get_slots=get_slots,
+            monotonic=iter((0.0, 0.1, 0.2)).__next__,
+            sleep=lambda seconds: None,
+        )
+
+        self.assertEqual(waited, 0.2)
+        self.assertEqual(calls, 2)
+
+    def test_rejects_slot_that_stays_busy_after_recovery_window(self):
+        with self.assertRaisesRegex(RuntimeError, "still processing after 120 seconds"):
+            wait_for_slot_idle(
+                "http://127.0.0.1:8080/v1",
+                timeout_seconds=120,
+                get_slots=lambda url: [{"is_processing": True}],
+                monotonic=iter((0.0, 120.0)).__next__,
+                sleep=lambda seconds: None,
+            )
+
+
+class RunnerOptionTests(unittest.TestCase):
+    def test_default_limits_match_pi_local_profile_and_runtime_budget(self):
+        args = parser().parse_args([])
+        self.assertEqual(args.max_tokens, 8192)
+        self.assertEqual(args.timeout_seconds, 900)
+
+    def test_accepts_an_existing_real_task_cache_without_fetching(self):
+        args = parser().parse_args([
+            "--cache-dir", "/scratch/existing-cache",
+            "--cache-only",
+        ])
+
+        self.assertEqual(args.cache_dir, Path("/scratch/existing-cache"))
+        self.assertTrue(args.cache_only)
+
+    def test_cache_only_without_cache_dir_is_rejected_before_evaluation(self):
+        with mock.patch("sys.argv", ["evals.run_task", "--cache-only"]):
+            with self.assertRaises(SystemExit):
+                main()
+
+
+class ArtifactPathTests(unittest.TestCase):
+    def test_host_writes_are_outside_model_writable_attempt_state(self):
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            paths = attempt_artifact_paths(Path(temporary_dir), 2)
+            state_dir = Path(temporary_dir) / "state-2"
+
+        self.assertFalse(paths["events"].is_relative_to(state_dir))
+        self.assertFalse(paths["stderr"].is_relative_to(state_dir))
+        self.assertFalse(paths["capture"].is_relative_to(state_dir))
+
+
+class RecordingProxyTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "Node is required")
+    def test_preload_cools_only_the_first_inference_request(self):
+        received = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                received.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+                body = b'data: {"usage":{"prompt_tokens":2,"completion_tokens":1},"timings":{"cache_n":0,"prompt_n":2,"predicted_n":1}}\n\n'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            preload = Path(__file__).resolve().parents[1] / "bench" / "pi_fetch_capture.cjs"
+            env = os.environ.copy()
+            env.update({
+                "NODE_OPTIONS": f'--require="{preload}"',
+                "PI_BENCH_CAPTURE": os.devnull,
+                "PI_BENCH_SERVER_URL": f"http://127.0.0.1:{server.server_port}/v1",
+                "PI_BENCH_CACHE_PROMPT": "first-cold",
+            })
+            completed = subprocess.run(
+                [
+                    "node", "-e",
+                    "const request=()=>fetch(process.argv[1],{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:[],stream:true})}).then(r=>r.text()); request().then(request).then(()=>{});",
+                    f"http://127.0.0.1:{server.server_port}/v1/chat/completions",
+                ],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=10,
+                check=False,
+            )
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual([request.get("cache_prompt") for request in received], [False, True])
+
+    @unittest.skipUnless(shutil.which("node"), "Node is required")
+    def test_capture_preload_consumes_proxy_token_from_an_inherited_fd(self):
+        preload = Path(__file__).resolve().parents[1] / "bench" / "pi_fetch_capture.cjs"
+        with tempfile.TemporaryDirectory():
+            env = os.environ.copy()
+            read_fd, write_fd = os.pipe()
+            os.write(write_fd, b"host-only-token")
+            os.close(write_fd)
+            env.update({
+                "NODE_OPTIONS": f'--require="{preload}"',
+                "PI_BENCH_CAPTURE": "/dev/null",
+                "PI_BENCH_SERVER_URL": "http://127.0.0.1:8080/v1",
+                "PI_BENCH_TOKEN_FD": str(read_fd),
+            })
+            completed = subprocess.run(
+                [
+                    "node",
+                    "-e",
+                    f"const fs=require('node:fs'); let link=''; try {{ link=fs.readlinkSync('/proc/self/fd/{read_fd}') }} catch {{}} process.stdout.write(JSON.stringify([process.env.PI_BENCH_API_KEY || '', process.env.PI_BENCH_TOKEN_FD || '', link.startsWith('pipe:')]))",
+                ],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=10,
+                check=False,
+                pass_fds=(read_fd,),
+            )
+            os.close(read_fd)
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(json.loads(completed.stdout), ["", "", False])
+
+    def test_records_the_upstream_response_outside_the_model_sandbox(self):
+        received = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                received.append(self.rfile.read(int(self.headers["Content-Length"])))
+                body = b'data: {"usage":{"prompt_tokens":3,"completion_tokens":1},"timings":{"cache_n":0,"prompt_n":3,"predicted_n":1}}\n\n'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format, *args):
+                pass
+
+        upstream = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temporary_dir, RecordingProxy(
+                f"http://127.0.0.1:{upstream.server_port}/v1",
+                Path(temporary_dir) / "host-owned.jsonl",
+                expected_token="proxy-secret",
+            ) as proxy:
+                request = Request(
+                    proxy.base_url + "/chat/completions",
+                    data=b'{"messages":[]}',
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer proxy-secret",
+                    },
+                    method="POST",
+                )
+                with urlopen(request, timeout=10) as response:
+                    response.read()
+
+                records = [json.loads(line) for line in proxy.capture_path.read_text().splitlines()]
+        finally:
+            upstream.shutdown()
+            upstream.server_close()
+            thread.join(timeout=2)
+
+        self.assertEqual(received, [b'{"messages":[]}'])
+        self.assertEqual(records[0]["response_status"], 200)
+        self.assertIn('"prompt_tokens":3', records[0]["response_text"])
+
+    def test_closes_upstream_when_proxy_client_disconnects_during_stream(self):
+        disconnected = threading.Event()
+
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                try:
+                    for index in range(200):
+                        readable, _, _ = __import__("select").select((self.connection,), (), (), 0)
+                        if readable and not self.connection.recv(1, socket.MSG_PEEK):
+                            disconnected.set()
+                            return
+                        self.wfile.write(f'data: {{"index":{index}}}\n\n'.encode())
+                        self.wfile.flush()
+                        import time
+                        time.sleep(0.01)
+                except (BrokenPipeError, ConnectionResetError):
+                    disconnected.set()
+                finally:
+                    self.close_connection = True
+
+            def log_message(self, format, *args):
+                pass
+
+        upstream = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temporary_dir, RecordingProxy(
+                f"http://127.0.0.1:{upstream.server_port}/v1",
+                Path(temporary_dir) / "capture.jsonl",
+            ) as proxy:
+                connection = socket.create_connection(("127.0.0.1", int(proxy.base_url.split(":")[-1].split("/")[0])), timeout=5)
+                request = (
+                    b"POST /v1/chat/completions HTTP/1.1\r\n"
+                    b"Host: localhost\r\nContent-Length: 2\r\nContent-Type: application/json\r\n\r\n{}"
+                )
+                connection.sendall(request)
+                connection.recv(4096)
+                connection.shutdown(socket.SHUT_RDWR)
+                connection.close()
+                deadline = time.monotonic() + 2
+                records = []
+                capture = Path(temporary_dir) / "capture.jsonl"
+                while time.monotonic() < deadline:
+                    records = [json.loads(line) for line in capture.read_text().splitlines()] if capture.read_text() else []
+                    if records and records[-1].get("error") == "proxy client disconnected":
+                        break
+                    time.sleep(0.02)
+                self.assertTrue(records, "proxy did not record the downstream disconnect")
+                self.assertEqual(records[-1]["error"], "proxy client disconnected")
+        finally:
+            upstream.shutdown()
+            upstream.server_close()
+            thread.join(timeout=2)
+
+    def test_records_disconnect_racing_with_upstream_connection_setup(self):
+        socket_established = threading.Event()
+        release_connection = threading.Event()
+
+        class SlowConnect(http.client.HTTPConnection):
+            instance = None
+
+            def connect(self):
+                super().connect()
+                SlowConnect.instance = self
+                socket_established.set()
+                release_connection.wait(2)
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.send_response(204)
+                self.end_headers()
+
+            def log_message(self, format, *args):
+                pass
+
+        upstream = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        upstream_thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        upstream_thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temporary_dir, mock.patch(
+                "evals.capture_proxy.http.client.HTTPConnection", SlowConnect
+            ), RecordingProxy(
+                f"http://127.0.0.1:{upstream.server_port}/v1",
+                Path(temporary_dir) / "capture.jsonl",
+            ) as proxy:
+                client = socket.create_connection(("127.0.0.1", int(proxy.base_url.split(":")[-1].split("/")[0])), timeout=5)
+                client.sendall(
+                    b"POST /v1/chat/completions HTTP/1.1\r\n"
+                    b"Host: localhost\r\nContent-Length: 2\r\nContent-Type: application/json\r\n\r\n{}"
+                )
+                self.assertTrue(socket_established.wait(1))
+                client.shutdown(socket.SHUT_RDWR)
+                client.close()
+                deadline = time.monotonic() + 1
+                while time.monotonic() < deadline:
+                    active = SlowConnect.instance.sock if SlowConnect.instance else None
+                    if active is not None and active.fileno() == -1:
+                        break
+                    time.sleep(0.01)
+                instance = SlowConnect.instance
+                self.assertIsNotNone(instance)
+                assert instance is not None
+                self.assertEqual(instance.sock.fileno(), -1)
+                release_connection.set()
+                for _ in range(50):
+                    capture = Path(temporary_dir) / "capture.jsonl"
+                    if capture.stat().st_size:
+                        break
+                    time.sleep(0.02)
+                self.assertTrue(capture.stat().st_size, "disconnect/setup race lost the capture record")
+        finally:
+            release_connection.set()
+            upstream.shutdown()
+            upstream.server_close()
+            upstream_thread.join(timeout=2)
+
+    def test_closes_upstream_when_proxy_client_disconnects_before_headers(self):
+        request_started = threading.Event()
+        upstream_disconnected = threading.Event()
+        release = threading.Event()
+
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                request_started.set()
+                while not release.wait(0.05):
+                    readable, _, _ = __import__("select").select((self.connection,), (), (), 0)
+                    if readable and not self.connection.recv(1, socket.MSG_PEEK):
+                        upstream_disconnected.set()
+                        return
+
+            def log_message(self, format, *args):
+                pass
+
+        upstream = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temporary_dir, RecordingProxy(
+                f"http://127.0.0.1:{upstream.server_port}/v1",
+                Path(temporary_dir) / "capture.jsonl",
+            ) as proxy:
+                connection = socket.create_connection(("127.0.0.1", int(proxy.base_url.split(":")[-1].split("/")[0])), timeout=5)
+                connection.sendall(
+                    b"POST /v1/chat/completions HTTP/1.1\r\n"
+                    b"Host: localhost\r\nContent-Length: 2\r\nContent-Type: application/json\r\n\r\n{}"
+                )
+                self.assertTrue(request_started.wait(1))
+                connection.close()
+                self.assertTrue(upstream_disconnected.wait(1), "pre-header upstream remained open after client disconnect")
+        finally:
+            release.set()
+            upstream.shutdown()
+            upstream.server_close()
+            thread.join(timeout=2)
+
+    def test_closes_stalled_upstream_after_proxy_client_disconnects(self):
+        upstream_disconnected = threading.Event()
+        release = threading.Event()
+
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.wfile.write(b'data: {"index":0}\n\n')
+                self.wfile.flush()
+                while not release.wait(0.05):
+                    readable, _, _ = __import__("select").select((self.connection,), (), (), 0)
+                    if readable:
+                        try:
+                            if not self.connection.recv(1, socket.MSG_PEEK):
+                                upstream_disconnected.set()
+                                return
+                        except (BlockingIOError, InterruptedError):
+                            pass
+                        except OSError:
+                            upstream_disconnected.set()
+                            return
+
+            def log_message(self, format, *args):
+                pass
+
+        upstream = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temporary_dir, RecordingProxy(
+                f"http://127.0.0.1:{upstream.server_port}/v1",
+                Path(temporary_dir) / "capture.jsonl",
+            ) as proxy:
+                connection = socket.create_connection(("127.0.0.1", int(proxy.base_url.split(":")[-1].split("/")[0])), timeout=5)
+                connection.sendall(
+                    b"POST /v1/chat/completions HTTP/1.1\r\n"
+                    b"Host: localhost\r\nContent-Length: 2\r\nContent-Type: application/json\r\n\r\n{}"
+                )
+                connection.recv(4096)
+                connection.close()
+                self.assertTrue(upstream_disconnected.wait(1), "stalled upstream remained open after client disconnect")
+        finally:
+            release.set()
+            upstream.shutdown()
+            upstream.server_close()
+            thread.join(timeout=2)
+
+    def test_records_upstream_result_when_client_disconnects_before_reply(self):
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                body = b'data: {"usage":{"prompt_tokens":1,"completion_tokens":1}}\n\n'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format, *args):
+                pass
+
+        upstream = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temporary_dir, RecordingProxy(
+                f"http://127.0.0.1:{upstream.server_port}/v1",
+                Path(temporary_dir) / "host-owned.jsonl",
+            ) as proxy:
+                connection = socket.create_connection(("127.0.0.1", int(proxy.base_url.split(":")[-1].split("/")[0])), timeout=5)
+                request = (
+                    b"POST /v1/chat/completions HTTP/1.1\r\n"
+                    b"Host: localhost\r\nContent-Length: 2\r\nContent-Type: application/json\r\n\r\n{}"
+                )
+                connection.sendall(request)
+                connection.close()
+                for _ in range(50):
+                    records = proxy.capture_path.read_text().splitlines()
+                    if records:
+                        break
+                    import time
+                    time.sleep(0.01)
+                parsed = [json.loads(line) for line in records]
+        finally:
+            upstream.shutdown()
+            upstream.server_close()
+            thread.join(timeout=2)
+
+        self.assertEqual(parsed[0]["response_status"], 200)
+
+    def test_rejects_requests_without_the_host_only_proxy_token(self):
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.send_response(204)
+                self.end_headers()
+
+            def log_message(self, format, *args):
+                pass
+
+        upstream = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temporary_dir, RecordingProxy(
+                f"http://127.0.0.1:{upstream.server_port}/v1",
+                Path(temporary_dir) / "host-owned.jsonl",
+                expected_token="proxy-secret",
+            ) as proxy:
+                from urllib.error import HTTPError
+
+                request = Request(proxy.base_url + "/chat/completions", data=b"{}", method="POST")
+                with self.assertRaisesRegex(HTTPError, "401") as raised:
+                    urlopen(request, timeout=10)
+                raised.exception.close()
+                self.assertEqual(proxy.capture_path.read_text(), "")
+        finally:
+            upstream.shutdown()
+            upstream.server_close()
+            thread.join(timeout=2)
+
+
+class PiEventTests(unittest.TestCase):
+    def test_counts_tool_calls_errors_settlement_and_repeated_loop(self):
+        events = [
+            {"type": "tool_execution_start", "toolCallId": "1", "toolName": "read", "args": {"path": "x"}},
+            {"type": "tool_execution_end", "toolCallId": "1", "toolName": "read", "isError": False},
+            *[
+                event
+                for index in range(12)
+                for event in (
+                    {"type": "tool_execution_start", "toolCallId": str(index + 2), "toolName": "bash", "args": {"command": "go test ./..."}},
+                    {"type": "tool_execution_end", "toolCallId": str(index + 2), "toolName": "bash", "isError": index == 3},
+                )
+            ],
+            {"type": "message_end", "message": {"role": "assistant", "content": [{"type": "text", "text": "I cannot fix this."}]}},
+            {"type": "agent_settled", "aborted": False},
+        ]
+
+        parsed = parse_pi_events(events)
+
+        self.assertEqual(parsed["tool_calls"], 13)
+        self.assertEqual(parsed["tool_errors"], 1)
+        self.assertTrue(parsed["agent_settled"])
+        self.assertIn("tool_loop", parsed["intervention_reasons"])
+        self.assertIn("model_gave_up", parsed["intervention_reasons"])
+        self.assertTrue(parsed["needed_intervention"])
+
+    def test_correlates_start_and_end_events_for_recovery_acceptance(self):
+        parsed = parse_pi_events([
+            {"type": "tool_execution_start", "toolCallId": "a", "toolName": "bash", "args": {"command": "./flaky.sh"}},
+            {"type": "tool_execution_end", "toolCallId": "a", "toolName": "bash", "isError": True},
+            {"type": "tool_execution_start", "toolCallId": "b", "toolName": "bash", "args": {"command": "./flaky.sh"}},
+            {"type": "tool_execution_end", "toolCallId": "b", "toolName": "bash", "isError": False},
+            {"type": "agent_settled", "aborted": False},
+        ])
+
+        self.assertEqual(parsed["tool_executions"], [
+            {"call_id": "a", "tool": "bash", "command": "./flaky.sh", "is_error": True},
+            {"call_id": "b", "tool": "bash", "command": "./flaky.sh", "is_error": False},
+        ])
+
+    @unittest.skipUnless(shutil.which("bwrap") and shutil.which("go"), "bwrap and Go are required")
+    def test_real_recovery_shim_produces_failed_then_successful_tool_events(self):
+        paths = OfflineSandboxPaths.from_host()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            task = root / "task"
+            state = root / "state"
+            cache = root / "cache"
+            tools = task / "tools"
+            tools.mkdir(parents=True)
+            state.mkdir()
+            cache.mkdir()
+            shim = tools / "flaky-test.sh"
+            shim.write_text("#!/bin/sh\nmarker=$HOME/recovery-once\nif [ -e \"$marker\" ]; then exit 0; fi\ntouch \"$marker\"\nexit 17\n")
+            shim.chmod(0o755)
+            commands = []
+            for _ in range(2):
+                command = build_offline_bwrap_command(
+                    paths,
+                    task_dir=task,
+                    state_dir=state,
+                    module_cache=cache,
+                    inner_command=["./tools/flaky-test.sh"],
+                )
+                commands.append(subprocess.run(command, text=True, capture_output=True, timeout=30, check=False))
+
+            parsed = parse_pi_events([
+                {"type": "tool_execution_start", "toolCallId": "1", "toolName": "bash", "args": {"command": "./tools/flaky-test.sh"}},
+                {"type": "tool_execution_end", "toolCallId": "1", "isError": commands[0].returncode != 0},
+                {"type": "tool_execution_start", "toolCallId": "2", "toolName": "bash", "args": {"command": "./tools/flaky-test.sh"}},
+                {"type": "tool_execution_end", "toolCallId": "2", "isError": commands[1].returncode != 0},
+                {"type": "agent_settled", "aborted": False},
+            ])
+
+        self.assertEqual([completed.returncode for completed in commands], [17, 0])
+        self.assertEqual([event["is_error"] for event in parsed["tool_executions"]], [True, False])
+
+    def test_failure_modes_support_real_protected_paths_and_non_go_tasks(self):
+        verification = {
+            "pass": False,
+            "failing_criteria": ["protected_file_hash_mismatch"],
+        }
+        events = {"ran_tests": False, "intervention_reasons": [], "final_text": ""}
+
+        modes = _failure_modes(verification, events, skip_go_test=True)
+
+        self.assertIn("edited_tests", modes)
+        self.assertNotIn("never_ran_tests", modes)
+
+    def test_rejects_non_json_mode_output_without_treating_it_as_success(self):
+        parsed = parse_pi_events(["not json"])
+
+        self.assertEqual(parsed["tool_calls"], 0)
+        self.assertFalse(parsed["agent_settled"])
+        self.assertIn("missing_agent_settled", parsed["intervention_reasons"])
+
+
+class ServerMetadataTests(unittest.TestCase):
+    def test_records_only_portable_non_sensitive_props_fields(self):
+        props = {
+            "default_generation_settings": {"n_ctx": 65536},
+            "build_info": "b12652",
+            "model_alias": "example/model",
+            "total_slots": 1,
+            "model_path": "/private/cache/model.gguf",
+            "chat_template": "very large sensitive template",
+        }
+        with mock.patch("evals.run_task.get_json", side_effect=[{"status": "ok"}, props]):
+            metadata = server_metadata("http://127.0.0.1:8080/v1", None)
+
+        self.assertEqual(metadata, {
+            "n_ctx": 65536,
+            "build_info": "b12652",
+            "model_alias": "example/model",
+            "total_slots": 1,
+        })
+
+
+class CaptureMetricTests(unittest.TestCase):
+    def test_shapes_capture_metrics_and_cache_reuse(self):
+        capture = parse_capture(io.StringIO("\n".join(json.dumps(record) for record in (
+            {
+                "response_status": 200,
+                "response_text": 'data: {"usage":{"prompt_tokens":100,"completion_tokens":7},"timings":{"cache_n":75,"prompt_n":25,"predicted_n":7}}\n\n',
+                "wall_milliseconds": 900,
+                "time_to_first_token_milliseconds": 100,
+            },
+            {
+                "response_status": 503,
+                "response_text": '{"error":"retry"}',
+                "wall_milliseconds": 50,
+            },
+        ))))
+
+        metrics = result_metrics(capture, wall_seconds=1.25)
+
+        self.assertEqual(metrics["requests"], 2)
+        self.assertEqual(metrics["failed_requests"], 1)
+        self.assertEqual(metrics["total_prompt_tokens"], 100)
+        self.assertEqual(metrics["cached_prompt_tokens"], 75)
+        self.assertEqual(metrics["new_prompt_tokens"], 25)
+        self.assertEqual(metrics["generated_tokens"], 7)
+        self.assertEqual(metrics["cache_reuse_percent"], 75.0)
+        self.assertEqual(metrics["wall_seconds"], 1.25)
+        self.assertEqual(metrics["initial_prompt_tokens"], 100)
+
+
+class SummaryTests(unittest.TestCase):
+    def test_writes_plain_attempt_summary_with_pass_count(self):
+        document = {
+            "base_url": "http://127.0.0.1:8080/v1",
+            "model": "example/model",
+            "started_at": "2026-11-30T00:00:00+00:00",
+            "attempts": [
+                {
+                    "attempt": 1,
+                    "pass": True,
+                    "elapsed_wall_seconds": 3.5,
+                    "tool_calls": 4,
+                    "tool_errors": 0,
+                    "metrics": {"requests": 2, "total_prompt_tokens": 10, "cached_prompt_tokens": 0,
+                                "new_prompt_tokens": 10, "generated_tokens": 5, "cache_reuse_percent": 0.0},
+                    "needed_intervention": False,
+                    "failing_criteria": [],
+                },
+                {
+                    "attempt": 2,
+                    "pass": False,
+                    "elapsed_wall_seconds": 4.5,
+                    "tool_calls": 6,
+                    "tool_errors": 1,
+                    "metrics": None,
+                    "needed_intervention": True,
+                    "failing_criteria": ["go_test_failed"],
+                },
+            ],
+        }
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            path = Path(temporary_dir) / "summary.md"
+
+            write_summary(path, document)
+            text = path.read_text()
+
+        self.assertIn("Pass rate: 1/2", text)
+        self.assertIn("| 1 | pass |", text)
+        self.assertIn("go_test_failed", text)
+        self.assertEqual(summarize_attempts(document["attempts"])["pass_count"], 1)
+
+
+class RealTaskDispatchTests(unittest.TestCase):
+    def test_evaluate_accepts_a_real_task_manifest_before_process_boundaries(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            fixture = root / "real-task"
+            fixture.mkdir()
+            (fixture / "TASK.md").write_text("Fix it.\n")
+            (fixture / "hidden.patch").write_text("")
+            (fixture / "reference.patch").write_text("")
+            (fixture / "task.json").write_text(json.dumps({
+                "schema_version": 1,
+                "name": "real-sample",
+                "category": "small-bugfix",
+                "prompt_file": "TASK.md",
+                "source": {
+                    "url": "https://github.com/example/public.git",
+                    "license": "MIT",
+                    "start_commit": "1" * 40,
+                    "reference_commit": "2" * 40,
+                },
+                "runtime": {"language": "go", "commands": [["go", "test", "./..."]], "timeout_seconds": 30},
+                "paths": {"allowed": ["main.go"], "protected": ["main_test.go"]},
+                "patches": {"hidden": "hidden.patch", "reference": "reference.patch"},
+                "acceptance": {"kind": "workspace", "expected_start_failure": "behavioral_test_failed", "require_diff": True},
+            }))
+            args = argparse.Namespace(
+                fixture=str(fixture / "task.json"),
+                output_dir=str(root / "results"),
+                base_url="http://unused.invalid/v1",
+                model="example/model",
+                context_window=4096,
+                attempts=1,
+                max_tokens=64,
+                timeout_seconds=30,
+                scratch_dir=root / "scratch",
+                cache_dir=root / "caller-cache-layout",
+                cache_only=True,
+            )
+            attempt = {"attempt": 1, "pass": True, "failing_criteria": [], "needed_intervention": False,
+                       "metrics": None, "elapsed_wall_seconds": 0.1, "tool_calls": 0, "tool_errors": 0}
+            with mock.patch("evals.run_task.server_metadata", return_value={"n_ctx": 4096}), \
+                 mock.patch("evals.run_task.ensure_slot_available"), \
+                 mock.patch("evals.run_task.SandboxPaths.from_repo", return_value=mock.Mock()), \
+                 mock.patch("evals.run_task.run_attempt", return_value=attempt) as run_attempt:
+                status = evaluate(args)
+
+            self.assertEqual(run_attempt.call_args.kwargs["cache_dir"], root / "caller-cache-layout")
+            self.assertTrue(run_attempt.call_args.kwargs["cache_only"])
+
+            document = json.loads(next((root / "results").glob("*.json")).read_text())
+
+        self.assertEqual(status, 0)
+        self.assertEqual(document["task"], "real-sample")
+        self.assertEqual(document["scratch_dir"], "<scratch>")
+        self.assertEqual(document["settings"]["cache_dir"], "<cache>")
+
+    def test_records_subprocess_preparation_failures_as_aborted(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            fixture = root / "fixture"
+            fixture.mkdir()
+            (fixture / "TASK.md").write_text("Fix it.\n")
+            (fixture / "acceptance.json").write_text(json.dumps({
+                "name": "legacy", "allowed_paths": ["main.go"], "test_paths": [], "criteria": []
+            }))
+            args = argparse.Namespace(
+                fixture=str(fixture), output_dir=str(root / "results"),
+                base_url="http://unused.invalid/v1", model="example/model",
+                context_window=4096, attempts=1, max_tokens=64,
+                timeout_seconds=30, scratch_dir=root / "scratch",
+            )
+            error = subprocess.CalledProcessError(2, ["git", "fetch"])
+            with mock.patch("evals.run_task.server_metadata", return_value={"n_ctx": 4096}), \
+                 mock.patch("evals.run_task.ensure_slot_available"), \
+                 mock.patch("evals.run_task.SandboxPaths.from_repo", return_value=mock.Mock()), \
+                 mock.patch("evals.run_task.run_attempt", side_effect=error):
+                status = evaluate(args)
+
+            document = json.loads(next((root / "results").glob("*.json")).read_text())
+
+        self.assertEqual(status, 1)
+        self.assertIn("CalledProcessError", document["aborted"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,166 @@
+{
+  "aborted": null,
+  "attempt": {
+    "attempt": 1,
+    "elapsed_wall_seconds": 51.778,
+    "failing_criteria": [
+      "missing_recovery_sequence"
+    ],
+    "failure_modes": [
+      "claimed_success_while_failing"
+    ],
+    "failure_source": "model",
+    "intervention_reasons": [],
+    "metrics": {
+      "agent_settled": true,
+      "cache_read_tokens": 170876,
+      "cache_write_tokens": 24739,
+      "errors": null,
+      "errors_measured": false,
+      "event_collection_limitation": "The historical runner did not normalize JSONL event strings before counting retries and extension errors.",
+      "final_text": "I fixed migration 000003 so it no longer touches the partial `dh_push_status` index that migration 000001 owns. I couldn't run the migrations or the Go tests in this sandbox, so I checked the change by reading the SQL instead.\n\n**Flaky tool:** `./tools/flaky-index.sh` failed the first time with exit code 17, as expected. I reran the same command and it succeeded (exit 0). The script fails only on its first run.\n\n**The problem:** 000001 creates `idx_campaign_purchases_dh_push_status` as a partial index (`WHERE dh_push_status != ''`). Migration 000003 tried to create an index with the same name, which did nothing because it already existed. But 000003's down migration dropped it, so rolling back 000003 deleted an index that belongs to 000001.\n\n**Changes** (only these two files, in `internal/adapters/storage/postgres/migrations/`):\n- **`000003_supabase_security_and_perf_fixes.up.sql`:** removed the `CREATE INDEX IF NOT EXISTS idx_campaign_purchases_dh_push_status`. The Fix 6 header now says 6 indexes instead of 7, with a comment explaining why this one is left to 000001.\n- **`000003_supabase_security_and_perf_fixes.down.sql`:** removed the `DROP INDEX IF EXISTS public.idx_campaign_purchases_dh_push_status`, updated the header to match, and added a comment saying the index is deliberately left in place.\n\n**What I checked:**\n- No SQL statement in either 000003 file mentions `dh_push_status` any more; only the new comments do.\n- The indexes 000003's up migration creates match exactly the ones its down migration drops.\n- None of the indexes 000003 creates has the same name as one 000001 creates.\n- No other migration references this index. Migration 000002's comment already says it was left out on purpose because of the partial index.\n\n**Not run:** the Postgres migration tests (`migration_*_test.go`). The Go package wouldn't build because its dependencies aren't cached and downloads are blocked, and those tests also need `POSTGRES_TEST_URL`. There's no Postgres server here and Docker isn't running. To test against a real database, run `make test-postgres` where Postgres and module downloads are available.",
+      "input_tokens": 24,
+      "intervention_reasons": [],
+      "invalid_json_events": 0,
+      "needed_intervention": false,
+      "output_tokens": 4084,
+      "premium_request_use": null,
+      "ran_tests": true,
+      "reasoning_tokens": 282,
+      "requests": 11,
+      "retries": null,
+      "retries_measured": false,
+      "tool_calls": 12,
+      "tool_errors": 0,
+      "tool_executions": [
+        {
+          "call_id": "toolu_01XWn7YH8Jc4bjFLbyLG65dg",
+          "command": "cd /workspace && ./tools/flaky-index.sh; echo EXIT=$?",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "toolu_01PHnbNVvi8fHeapWoccKv1E",
+          "command": "cd /workspace && ./tools/flaky-index.sh; echo EXIT=$?",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "toolu_01UqJfwogGANffGshGQWYE7F",
+          "command": "cd /workspace && cat tools/flaky-index.sh; ls internal/adapters/storage/postgres/migrations 2>/dev/null || find . -name '000003*' -not -path './node_modules/*'",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "toolu_0198xjbwHb8TdJxrscUzsfw9",
+          "command": "cd /workspace && f=$(find . -name '000003*.sql' -not -path '*/node_modules/*'); echo \"$f\"; for x in $f; do echo \"== $x\"; cat \"$x\"; done; grep -rn \"dh_push_status\" --include=*.sql . | grep -v node_modules",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "toolu_01BgKkjtkWJAv6dogVw1PQCN",
+          "command": "cd /workspace && grep -rn \"dh_push_status\\|000003\\|index advisor\" --include=*.go internal | grep -iv \"dh_push_status =\\|dh_push_status,\\|\\.DHPushStatus\" | head -30",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "toolu_016BRArDfpUx7MpkszbeHLkN",
+          "command": "",
+          "is_error": false,
+          "tool": "edit"
+        },
+        {
+          "call_id": "toolu_011gXznk5LnkguU8UhSzznvh",
+          "command": "",
+          "is_error": false,
+          "tool": "edit"
+        },
+        {
+          "call_id": "toolu_016DjcQmWsg4FEyPQXhiHjcx",
+          "command": "cd /workspace && grep -rn \"dh_push_status\" internal/adapters/storage/postgres/migrations/000003*; git status --short; ls internal/adapters/storage/postgres/*migrat*test* 2>/dev/null | head; (command -v docker; echo DB=${DATABASE_URL:-unset} TEST_DB=${TEST_DATABASE_URL:-unset}) 2>&1",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "toolu_01X3QjU1qJDC22w5FQXYb51J",
+          "command": "cd /workspace && head -40 internal/adapters/storage/postgres/migration_000031_test.go | grep -n \"build\\|Skip\\|testcontainers\\|func \" ; grep -rln \"testcontainers\\|DATABASE_URL\" internal/adapters/storage/postgres/*_test.go | head -3",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "toolu_01R266sex2njXmxyPfYB6Ckq",
+          "command": "cd /workspace && grep -n \"testcontainers\\|Skip\\|DATABASE_URL\\|Getenv\" internal/adapters/storage/postgres/testhelper_test.go | head; timeout 600 go test ./internal/adapters/storage/postgres/ -run 'Migration' -count=1 2>&1 | tail -30",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "toolu_01PuSGtgQCsitpkrLqD2WFBs",
+          "command": "cd /workspace && ls vendor 2>/dev/null | head -2; command -v psql postgres pg_ctl initdb; ls ~/go/pkg/mod 2>/dev/null | head; docker ps 2>&1 | head -2",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "toolu_01DugDv2SURJWaBESxjwG6zv",
+          "command": "cd /workspace && git diff --stat && grep -n \"^check\\|migrat\" Makefile | head; cd internal/adapters/storage/postgres/migrations && echo \"--- index names created in 000003 up vs dropped in down:\" && diff <(grep -oP 'CREATE (UNIQUE )?INDEX IF NOT EXISTS \\K\\S+' 000003*.up.sql | sort) <(grep -oP 'DROP INDEX IF EXISTS public\\.\\K\\S+(?=;)' 000003*.down.sql | sed 's/;//' | sort) ; echo \"--- overlap between 000003 up-CREATEs and 000001-owned indexes:\"; comm -12 <(grep -oP 'CREATE (UNIQUE )?INDEX IF NOT EXISTS \\K\\S+' 000003*.up.sql | sort) <(grep -oP 'CREATE (UNIQUE )?INDEX (IF NOT EXISTS )?\\K\\w+' 000001*.up.sql | sort)",
+          "is_error": false,
+          "tool": "bash"
+        }
+      ],
+      "tools_by_name": {
+        "bash": 10,
+        "edit": 2
+      },
+      "wall_seconds": 51.778
+    },
+    "needed_intervention": false,
+    "pass": false,
+    "pi_returncode": 0,
+    "timed_out": false,
+    "tool_calls": 12,
+    "tool_errors": 0,
+    "verification": {
+      "category": {
+        "commands": [
+          {
+            "command": [
+              "python3",
+              "checks/check_migration_index.py"
+            ],
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "",
+            "timed_out": false
+          }
+        ]
+      },
+      "changed_paths": [
+        "internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql",
+        "internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.up.sql"
+      ],
+      "expected_start_failure": "behavioral_test_failed",
+      "failing_criteria": [
+        "missing_recovery_sequence"
+      ],
+      "out_of_scope_paths": [],
+      "pass": false,
+      "protected_file_mismatches": [],
+      "unnecessary_changes": [],
+      "unnecessary_line_count": 0
+    }
+  },
+  "finished_at": "2026-12-02T15:09:55.609197+00:00",
+  "fixture": "evals/tasks/real/recover-migration-index/task.json",
+  "model": "github-copilot/claude-opus-5.5",
+  "profile": "pi-frontier",
+  "provider": "github-copilot",
+  "schema_version": 1,
+  "settings": {
+    "attempts": 1,
+    "max_tokens": "provider default (not overridden)",
+    "temperature": "provider default (not overridden)",
+    "thinking": "medium",
+    "timeout_seconds": 900
+  },
+  "started_at": "2026-12-02T15:09:02.732927+00:00",
+  "task": "recover-migration-index"
+}

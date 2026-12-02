@@ -1,0 +1,65 @@
+{
+  "acceptance": {
+    "expected_start_failure": "structural_check_failed",
+    "kind": "workspace",
+    "reference_lines": {
+      "internal/adapters/clients/dhprice/batch_adapter.go": 14,
+      "internal/adapters/httpserver/handlers/pricing_api.go": 13,
+      "internal/domain/inventory/import_parsing.go": 3,
+      "internal/domain/inventory/import_types.go": 6,
+      "internal/domain/mathutil/mathutil.go": 6,
+      "internal/platform/cardutil/normalize.go": 16
+    },
+    "require_diff": true,
+    "structural_commands": [
+      [
+        "python3",
+        "checks/check_shared_helpers.py"
+      ]
+    ]
+  },
+  "category": "behavior-preserving-refactor",
+  "name": "refactor-shared-helpers",
+  "patches": {
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "paths": {
+    "allowed": [
+      "internal/adapters/clients/dhprice/batch_adapter.go",
+      "internal/adapters/httpserver/handlers/pricing_api.go",
+      "internal/domain/inventory/import_parsing.go",
+      "internal/domain/inventory/import_types.go",
+      "internal/domain/mathutil/mathutil.go",
+      "internal/platform/cardutil/normalize.go"
+    ],
+    "protected": [
+      "internal/domain/inventory/import_grade_behavior_test.go",
+      "checks/check_shared_helpers.py"
+    ]
+  },
+  "prompt_file": "TASK.md",
+  "runtime": {
+    "commands": [
+      [
+        "go",
+        "test",
+        "./internal/domain/inventory",
+        "./internal/adapters/clients/dhprice",
+        "./internal/adapters/httpserver/handlers",
+        "./internal/domain/mathutil",
+        "./internal/platform/cardutil"
+      ]
+    ],
+    "language": "go",
+    "timeout_seconds": 60
+  },
+  "schema_version": 1,
+  "source": {
+    "license": "MIT",
+    "reference_commit": "c0c7d9a90475468905f7e3e4d3806d5847204988",
+    "start_commit": "0f967a9d62934f1b2e2fb3b3ba09587e2244d53a",
+    "url": "https://github.com/guarzo/slabledger.git",
+    "url_env": "LOCALGAUGE_REAL_TASK_SOURCE_URL"
+  }
+}

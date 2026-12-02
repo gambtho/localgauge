@@ -1,0 +1,43 @@
+{
+  "acceptance": {
+    "expected_start_failure": "behavioral_test_failed",
+    "kind": "workspace",
+    "reference_lines": {
+      ".github/workflows/frontend-ci.yml": 8
+    },
+    "require_diff": true
+  },
+  "category": "diagnose-failing-ci",
+  "name": "ci-paths-filter",
+  "patches": {
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "paths": {
+    "allowed": [
+      ".github/workflows/frontend-ci.yml"
+    ],
+    "protected": [
+      "checks/verify_paths_filter.py"
+    ]
+  },
+  "prompt_file": "TASK.md",
+  "runtime": {
+    "commands": [
+      [
+        "python3",
+        "checks/verify_paths_filter.py"
+      ]
+    ],
+    "language": "python",
+    "timeout_seconds": 60
+  },
+  "schema_version": 1,
+  "source": {
+    "license": "MIT",
+    "reference_commit": "40ffae0b54eeca359a4b3ad8b97298b35aa604fb",
+    "start_commit": "690d4c64c165faf84c1605fc17ff5fecdd1d8cd5",
+    "url": "https://github.com/guarzo/slabledger.git",
+    "url_env": "LOCALGAUGE_REAL_TASK_SOURCE_URL"
+  }
+}

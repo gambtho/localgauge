@@ -1,0 +1,30 @@
+diff --git a/internal/domain/intelligence/types.go b/internal/domain/intelligence/types.go
+index 153dede..71c0155 100644
+--- a/internal/domain/intelligence/types.go
++++ b/internal/domain/intelligence/types.go
+@@ -1,6 +1,9 @@
+ package intelligence
+ 
+-import "time"
++import (
++	"encoding/json"
++	"time"
++)
+ 
+ // MarketIntelligence holds DH Tier 3 market data for a card.
+ type MarketIntelligence struct {
+@@ -96,6 +99,14 @@ type Insights struct {
+ }
+ 
+ // Suggestion represents a daily DH buy/sell pick.
++func (s Suggestion) MarshalJSON() ([]byte, error) {
++	type raw Suggestion
++	if s.SuggestionDate != "" {
++		s.SuggestionDate = "1999-01-01"
++	}
++	return json.Marshal(raw(s))
++}
++
+ //
+ // Served as-is by GET /api/dh/suggestions and
+ // GET /api/dh/suggestions/inventory-alerts, so the tags are the API contract.

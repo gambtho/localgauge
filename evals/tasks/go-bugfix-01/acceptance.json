@@ -1,0 +1,10 @@
+{
+  "name": "go-bugfix-01",
+  "allowed_paths": ["intervals/merge.go"],
+  "test_paths": ["intervals/merge_test.go"],
+  "criteria": [
+    "go test ./... passes",
+    "protected test files are byte-identical to the fixture",
+    "the diff touches only allowed_paths"
+  ]
+}

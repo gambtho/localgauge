@@ -1,0 +1,1 @@
+Fix `DHListingResult` so successful list-on-DH responses use lowercase wire keys, omit both error-typed fields, and retain all counter behavior. Make the smallest practical change in `internal/domain/dhlisting/types.go`. Run `go test ./internal/domain/dhlisting`.

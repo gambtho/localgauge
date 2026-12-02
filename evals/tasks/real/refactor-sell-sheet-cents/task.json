@@ -1,0 +1,53 @@
+{
+  "acceptance": {
+    "expected_start_failure": "structural_check_failed",
+    "kind": "workspace",
+    "reference_lines": {
+      "internal/domain/export/service_sell_sheet.go": 26,
+      "internal/domain/inventory/analytics_types.go": 66
+    },
+    "require_diff": true,
+    "structural_commands": [
+      [
+        "python3",
+        "checks/check_cents_fields.py"
+      ]
+    ]
+  },
+  "category": "behavior-preserving-refactor",
+  "name": "refactor-sell-sheet-cents",
+  "patches": {
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "paths": {
+    "allowed": [
+      "internal/domain/export/service_sell_sheet.go",
+      "internal/domain/inventory/analytics_types.go"
+    ],
+    "protected": [
+      "checks/check_cents_fields.py"
+    ]
+  },
+  "prompt_file": "TASK.md",
+  "runtime": {
+    "commands": [
+      [
+        "go",
+        "test",
+        "./internal/domain/export",
+        "./internal/domain/inventory"
+      ]
+    ],
+    "language": "go",
+    "timeout_seconds": 60
+  },
+  "schema_version": 1,
+  "source": {
+    "license": "MIT",
+    "reference_commit": "f0890907bfd407d81ce7eeb4d7ee08d4768753d5",
+    "start_commit": "eb772543908bfbeb8960e252f6c09ce4ca1ef56a",
+    "url": "https://github.com/guarzo/slabledger.git",
+    "url_env": "LOCALGAUGE_REAL_TASK_SOURCE_URL"
+  }
+}

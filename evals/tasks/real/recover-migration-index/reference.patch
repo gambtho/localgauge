@@ -1,0 +1,54 @@
+diff --git a/internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql b/internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql
+index 7b8adbc..3c35f3f 100644
+--- a/internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql
++++ b/internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql
+@@ -4,11 +4,17 @@
+ -- ================================================================
+ 
+ -- ================================================================
+--- Undo Fix 6: Drop the 7 index advisor indexes
++-- Undo Fix 6: Drop the index advisor indexes
++--
++-- idx_campaign_purchases_dh_push_status is deliberately absent from this list.
++-- 000003's up migration never created it -- 000001 does, as a partial index, and
++-- the CREATE INDEX IF NOT EXISTS that used to sit here matched the existing name
++-- and did nothing. Dropping it on rollback therefore destroyed an index this
++-- migration does not own, and re-applying 000003 did not bring it back. See
++-- SLA-84.
+ -- ================================================================
+ 
+ DROP INDEX IF EXISTS public.idx_card_id_mappings_card_name;
+-DROP INDEX IF EXISTS public.idx_campaign_purchases_dh_push_status;
+ DROP INDEX IF EXISTS public.idx_dh_suggestions_fetched_at;
+ DROP INDEX IF EXISTS public.idx_campaign_purchases_cert_number;
+ DROP INDEX IF EXISTS public.idx_market_intelligence_velocity_last_fetch;
+diff --git a/internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.up.sql b/internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.up.sql
+index 26a4df4..44d300d 100644
+--- a/internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.up.sql
++++ b/internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.up.sql
+@@ -279,9 +279,22 @@ DROP INDEX IF EXISTS public.idx_card_price_trajectory_card;
+ CREATE INDEX IF NOT EXISTS idx_card_id_mappings_card_name
+     ON public.card_id_mappings USING btree (card_name);
+ 
+--- campaign_purchases: filter by dh_push_status (~27% of total DB query time)
+-CREATE INDEX IF NOT EXISTS idx_campaign_purchases_dh_push_status
+-    ON public.campaign_purchases USING btree (dh_push_status);
++-- campaign_purchases: filter by dh_push_status (~27% of total DB query time).
++--
++-- The statement that stood here never created anything. 000001 already declares
++-- idx_campaign_purchases_dh_push_status as a PARTIAL index (WHERE
++-- dh_push_status != ''), and CREATE INDEX IF NOT EXISTS matches on relation name
++-- alone -- it does not compare definitions. So this ran as a silent no-op on
++-- every database, while its matching DROP in the down migration destroyed an
++-- index 000001 owns.
++--
++-- Removed rather than corrected, because the partial definition is the one this
++-- schema wants: dh_push_status is NOT NULL DEFAULT '', and the only queries that
++-- filter on it sargably do so with an equality against a non-empty status
++-- (purchase_dh_query_store.go:21, :126), which the partial index serves. The
++-- rows it excludes are only reached through a COALESCE wrapper (:325) or a CASE
++-- inside an aggregate (:99-102), neither of which any index on this column can
++-- serve. See SLA-84.
+ 
+ -- dh_suggestions: MAX(fetched_at) query (~13% of total DB query time)
+ CREATE INDEX IF NOT EXISTS idx_dh_suggestions_fetched_at

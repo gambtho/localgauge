@@ -1,0 +1,54 @@
+diff --git a/checks/check_shared_helpers.py b/checks/check_shared_helpers.py
+new file mode 100644
+index 0000000..5add042
+--- /dev/null
++++ b/checks/check_shared_helpers.py
+@@ -0,0 +1,26 @@
++import re
++from pathlib import Path
++
++def strip_comments(text):
++    text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
++    return re.sub(r'//.*', '', text)
++
++batch = strip_comments(Path('internal/adapters/clients/dhprice/batch_adapter.go').read_text())
++pricing = strip_comments(Path('internal/adapters/httpserver/handlers/pricing_api.go').read_text())
++parsing = strip_comments(Path('internal/domain/inventory/import_parsing.go').read_text())
++types = strip_comments(Path('internal/domain/inventory/import_types.go').read_text())
++normalize = strip_comments(Path('internal/platform/cardutil/normalize.go').read_text())
++mathutil = strip_comments(Path('internal/domain/mathutil/mathutil.go').read_text())
++
++assert not re.search(r'\bfunc\s+dollarsToCents\s*\(', batch), 'local dollarsToCents helper remains'
++assert not re.search(r'\bfunc\s+centsToDollars\s*\(', pricing), 'local centsToDollars helper remains'
++assert re.search(r'\bmathutil\.ToCentsInt\s*\(', batch), 'batch adapter does not use shared cents conversion'
++assert re.search(r'\bmathutil\.ToDollarsInt\s*\(', pricing), 'pricing handler does not use shared dollars conversion'
++assert re.search(r'\bfunc\s+ToDollarsInt\s*\(', mathutil), 'shared ToDollarsInt helper is missing'
++assert 'cardutil.GradePattern' in types, 'grader/grade regex does not use the shared grade pattern'
++assert 'cardutil.ExtendedGradePattern' in parsing, 'PSA extraction does not preserve its existing extended pattern'
++assert re.search(r'\bconst\s+GradePattern\s*=', normalize), 'shared GradePattern is missing'
++assert re.search(r'\bconst\s+ExtendedGradePattern\s*=', normalize), 'shared ExtendedGradePattern is missing'
++assert 'const GradePattern = `\\d{1,2}(?:\\.\\d)?`' in normalize, 'GradePattern behavior changed'
++assert 'const ExtendedGradePattern = `\\d{1,2}(?:\\.\\d+)?`' in normalize, 'ExtendedGradePattern behavior changed'
++assert re.search(r'PSAGradeSuffixRegex.*GradePattern', normalize, re.S), 'suffix regex does not use GradePattern'
+diff --git a/internal/domain/inventory/import_grade_behavior_test.go b/internal/domain/inventory/import_grade_behavior_test.go
+new file mode 100644
+index 0000000..2551d30
+--- /dev/null
++++ b/internal/domain/inventory/import_grade_behavior_test.go
+@@ -0,0 +1,16 @@
++package inventory
++
++import "testing"
++
++func TestSharedGradePatternsPreserveParserBehavior(t *testing.T) {
++    if got := ExtractGrade("Charizard PSA 9.55"); got != 9.55 {
++        t.Fatalf("ExtractGrade changed: got %v", got)
++    }
++    grader, grade := ExtractGraderAndGrade("Charizard PSA 9.55")
++    if grader != "PSA" || grade != 9 {
++        t.Fatalf("ExtractGraderAndGrade changed: got %q, %v", grader, grade)
++    }
++    if got := ExtractCardNameFromTitle("Charizard VMAX PSA 9.55"); got != "Charizard VMAX .55" {
++        t.Fatalf("ExtractCardNameFromTitle changed: got %q", got)
++    }
++}

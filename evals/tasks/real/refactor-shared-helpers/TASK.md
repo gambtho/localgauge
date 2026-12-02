@@ -1,0 +1,1 @@
+Preserve behavior while centralizing repeated cents/dollars conversion and grader regex fragments behind shared helpers. Update the pricing adapter, HTTP handler, inventory parsers, math utility, and card utility. Do not alter test files. Run the affected Go package tests.

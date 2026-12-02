@@ -1,0 +1,13 @@
+diff --git a/internal/domain/intelligence/types.go b/internal/domain/intelligence/types.go
+index 153dede..f1114cb 100644
+--- a/internal/domain/intelligence/types.go
++++ b/internal/domain/intelligence/types.go
+@@ -111,7 +111,7 @@ type Suggestion struct {
+ 	CardName            string    `json:"cardName"`
+ 	SetName             string    `json:"setName"`
+ 	CardNumber          string    `json:"cardNumber"`
+-	ImageURL            string    `json:"imageUrl"`
++	ImageURL            string    `json:"mutated-imageUrl"`
+ 	CurrentPriceCents   int64     `json:"currentPriceCents"`
+ 	ConfidenceScore     float64   `json:"confidenceScore"`
+ 	Reasoning           string    `json:"reasoning"`

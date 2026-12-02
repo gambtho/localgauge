@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "configuration": "UD-Q4_K_M-64K-Q8-KV-no-budget-baseline",
+  "model": "unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M",
+  "model_quant": "Q4_K_M",
+  "measured": true,
+  "measurement_source": "reused initial benchmark and earlier suite; not rerun because command and benchmark/evaluation harness were unchanged",
+  "server": {
+    "command": "llama serve -hf unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M --gpu-layers 999 --n-cpu-moe 6 --ctx-size 65536 --cache-type-k q8_0 --cache-type-v q8_0 --load-mode none --batch-size 2048 --ubatch-size 128 --no-mmproj --flash-attn on --parallel 1 --jinja --host 127.0.0.1 --port 8080 -lv 5",
+    "n_ctx": 65536,
+    "n_cpu_moe": 6,
+    "ubatch_size": 128,
+    "kv_type_k": "q8_0",
+    "kv_type_v": "q8_0",
+    "build": "b12652-212c547fe",
+    "gpu_model_mib": 12079.9,
+    "gpu_context_mib": 1201.6,
+    "gpu_compute_buffer_mib": 1775.4,
+    "host_model_mib": 3749.8,
+    "w1_gpu_used_mib": 15962,
+    "w1_gpu_total_mib": 16380,
+    "lane8_final_restore": {
+      "observed_at": "2026-12-01T12:15:00Z",
+      "exact_command_with_log": "llama serve -hf unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M --gpu-layers 999 --n-cpu-moe 6 --ctx-size 65536 --cache-type-k q8_0 --cache-type-v q8_0 --load-mode none --batch-size 2048 --ubatch-size 128 --no-mmproj --flash-attn on --parallel 1 --jinja --host 127.0.0.1 --port 8080 -lv 5 2>&1 | tee <home>/inkling-server-64k-tools.log",
+      "process_command_observed": "llama serve -hf unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M --gpu-layers 999 --n-cpu-moe 6 --ctx-size 65536 --cache-type-k q8_0 --cache-type-v q8_0 --load-mode none --batch-size 2048 --ubatch-size 128 --no-mmproj --flash-attn on --parallel 1 --jinja --host 127.0.0.1 --port 8080 -lv 5",
+      "health": {"status": "ok"},
+      "props": {"n_ctx": 65536, "build_info": "b12652-212c547fe", "model_alias": "unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M", "total_slots": 1},
+      "slot": {"id": 0, "n_ctx": 65536, "is_processing": false},
+      "gpu": {"total_mib": 16380, "used_mib": 15892, "free_mib": 218, "utilization_percent": 0},
+      "verification_evidence": "fresh curl /health, /props, /slots, nvidia-smi, and pgrep process command at final restore"
+    }
+  },
+  "benchmark": {
+    "file": "results/20261130T053404Z.json",
+    "summary": "results/20261130T053404Z-summary.md",
+    "repetitions": 3,
+    "full_pi_cold_prefill_tokens_per_second": 193.6589859087159,
+    "full_pi_cold_generation_tokens_per_second": 24.68990590814613,
+    "full_pi_cold_time_to_first_token_seconds": 106.267,
+    "pi_local_cold_prefill_tokens_per_second": 216.65239931354117,
+    "pi_local_cold_generation_tokens_per_second": 26.86336426375318,
+    "pi_local_cold_time_to_first_token_seconds": 8.043
+  },
+  "suite": {
+    "file": "results/20261130T190520Z-polyglot-suite.json",
+    "summary": "results/20261130T190520Z-polyglot-suite-summary.md",
+    "tasks": 10,
+    "attempts": 30,
+    "passes": 16,
+    "pass_rate": 0.5333333333333333,
+    "mean_task_wall_seconds": 382.795,
+    "total_wall_seconds": 11483.837,
+    "generated_tokens": 185787,
+    "tool_calls": 135,
+    "tool_errors": 1,
+    "failure_categories": {"ran_out_of_tokens_or_turns": 14},
+    "comparability_note": "The earlier suite had three attempts per task and is reused because the original run instructions permitted no rerun of the unchanged baseline. Do not compare its pass count as one attempt per task."
+  }
+}

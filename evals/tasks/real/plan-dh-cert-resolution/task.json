@@ -1,0 +1,75 @@
+{
+  "acceptance": {
+    "expected_start_failure": "behavioral_test_failed",
+    "kind": "workspace",
+    "plan_steps": [
+      {
+        "command": [
+          "go",
+          "test",
+          "./internal/adapters/clients/dh"
+        ],
+        "name": "batch client contract"
+      },
+      {
+        "command": [
+          "go",
+          "test",
+          "./cmd/slabledger"
+        ],
+        "name": "resolver integration"
+      }
+    ],
+    "reference_lines": {
+      "cmd/slabledger/dh_card_id_resolver.go": 21,
+      "internal/adapters/clients/dh/certs.go": 28,
+      "internal/adapters/clients/dh/types_psa_import.go": 2,
+      "internal/adapters/clients/dh/types_v2.go": 27
+    },
+    "require_diff": true,
+    "structural_commands": [
+      [
+        "python3",
+        "checks/check_plan_steps.py"
+      ]
+    ]
+  },
+  "category": "plan-following",
+  "name": "plan-dh-cert-resolution",
+  "patches": {
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "paths": {
+    "allowed": [
+      "cmd/slabledger/dh_card_id_resolver.go",
+      "internal/adapters/clients/dh/certs.go",
+      "internal/adapters/clients/dh/types_psa_import.go",
+      "internal/adapters/clients/dh/types_v2.go"
+    ],
+    "protected": [
+      "internal/adapters/clients/dh/certs_test.go",
+      "checks/check_plan_steps.py"
+    ]
+  },
+  "prompt_file": "TASK.md",
+  "runtime": {
+    "commands": [
+      [
+        "go",
+        "test",
+        "./internal/adapters/clients/dh"
+      ]
+    ],
+    "language": "go",
+    "timeout_seconds": 60
+  },
+  "schema_version": 1,
+  "source": {
+    "license": "MIT",
+    "reference_commit": "b40431dc0f3ecf13fa4234723a4f1ea4fd6b769f",
+    "start_commit": "81a05dbc92bf6766f008dfffc22c9fca627a2f2c",
+    "url": "https://github.com/guarzo/slabledger.git",
+    "url_env": "LOCALGAUGE_REAL_TASK_SOURCE_URL"
+  }
+}

@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+: "${LOCALGAUGE_PUBLIC_DENYLIST:?set LOCALGAUGE_PUBLIC_DENYLIST to a denylist outside the repository}"
+
+revisions=()
+zero=0000000000000000000000000000000000000000
+remote_name=${1:-origin}
+repo_root=$(git rev-parse --show-toplevel)
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [[ -z "${local_sha:-}" || "${local_sha}" == "${zero}" ]]; then
+    continue
+  fi
+  if [[ "${remote_sha:-$zero}" == "${zero}" ]]; then
+    if ! published=$(git rev-list "${local_sha}" --not "--remotes=${remote_name}"); then
+      exit 1
+    fi
+  else
+    if ! published=$(git rev-list "${remote_sha}..${local_sha}"); then
+      exit 1
+    fi
+  fi
+  while read -r revision; do
+    [[ -n "${revision}" ]] && revisions+=("${revision}")
+  done <<< "${published}"
+done
+
+if ((${#revisions[@]} == 0)); then
+  exit 0
+fi
+python3 "${repo_root}/scripts/check_home_paths.py" "${revisions[@]}"
+python3 "${repo_root}/scripts/check_private_terms.py" "${LOCALGAUGE_PUBLIC_DENYLIST}" "${revisions[@]}"

@@ -1,0 +1,183 @@
+diff --git a/cmd/slabledger/dh_card_id_resolver.go b/cmd/slabledger/dh_card_id_resolver.go
+index a25126b..c210b88 100644
+--- a/cmd/slabledger/dh_card_id_resolver.go
++++ b/cmd/slabledger/dh_card_id_resolver.go
+@@ -94,8 +94,8 @@ func (a *dhCardIDResolverAdapter) resolveChunk(ctx context.Context, certs []stri
+ 	if err != nil {
+ 		return nil, fmt.Errorf("submit batch cert resolve: %w", err)
+ 	}
+-	if batch == nil || batch.JobID == "" {
+-		return nil, fmt.Errorf("batch cert resolve: empty job_id")
++	if batch == nil || batch.BatchID == "" {
++		return nil, fmt.Errorf("batch cert resolve: empty batch_id")
+ 	}
+ 
+ 	deadline := time.Now().Add(a.timeout)
+@@ -103,16 +103,17 @@ func (a *dhCardIDResolverAdapter) resolveChunk(ctx context.Context, certs []stri
+ 	pollWait := a.initialPoll
+ 	for {
+ 		if time.Now().After(deadline) {
+-			return nil, fmt.Errorf("batch cert resolve: job %s did not complete within %s", batch.JobID, a.timeout)
++			return nil, fmt.Errorf("batch cert resolve: batch %s did not complete within %s", batch.BatchID, a.timeout)
+ 		}
+ 
+-		job, err := a.client.GetCertResolutionJob(ctx, batch.JobID)
++		job, err := a.client.GetCertResolutionJob(ctx, batch.BatchID)
+ 		if err != nil {
+-			return nil, fmt.Errorf("poll job %s: %w", batch.JobID, err)
++			return nil, fmt.Errorf("poll batch %s: %w", batch.BatchID, err)
+ 		}
+ 
+ 		switch job.Status {
+-		case "completed":
++		// DH's terminal status is "complete", not "completed".
++		case "complete":
+ 			out := make(map[string]string, len(job.Results))
+ 			for _, r := range job.Results {
+ 				if r.Status == dh.CertStatusMatched && r.DHCardID > 0 && r.CertNumber != "" {
+@@ -121,16 +122,16 @@ func (a *dhCardIDResolverAdapter) resolveChunk(ctx context.Context, certs []stri
+ 			}
+ 			return out, nil
+ 		case "failed":
+-			return nil, fmt.Errorf("batch cert resolve: job %s failed", batch.JobID)
+-		case "queued", "processing":
++			return nil, fmt.Errorf("batch cert resolve: batch %s failed", batch.BatchID)
++		case "processing":
+ 			// fall through to sleep
+ 		default:
+ 			unknownStatusCount++
+ 			a.logger.Warn(ctx, "batch cert resolve: unexpected job status",
+-				observability.String("job_id", batch.JobID),
++				observability.String("batch_id", batch.BatchID),
+ 				observability.String("status", job.Status))
+ 			if unknownStatusCount >= 3 {
+-				return nil, fmt.Errorf("batch cert resolve: job %s returned unexpected status %q %d times", batch.JobID, job.Status, unknownStatusCount)
++				return nil, fmt.Errorf("batch cert resolve: batch %s returned unexpected status %q %d times", batch.BatchID, job.Status, unknownStatusCount)
+ 			}
+ 		}
+ 
+diff --git a/internal/adapters/clients/dh/certs.go b/internal/adapters/clients/dh/certs.go
+index 61c643a..9033ede 100644
+--- a/internal/adapters/clients/dh/certs.go
++++ b/internal/adapters/clients/dh/certs.go
+@@ -38,9 +38,13 @@ func (c *Client) ResolveCert(ctx context.Context, req CertResolveRequest) (*Cert
+ }
+ 
+ // ResolveCertsBatch submits up to 500 certs for asynchronous resolution.
+-// Returns a job status with a job_id that can be polled via GetCertResolutionJob.
++// Returns a batch_id that can be polled via GetCertResolutionJob.
++//
++// The batch endpoints live under the /dev/ namespace; the singular resolve above
++// does not. DH moved them on 2026-04-23 (their PR #906) without a deprecation
++// window, which is why this call 404'd silently until 2026-08-08.
+ func (c *Client) ResolveCertsBatch(ctx context.Context, certs []CertResolveRequest) (*CertResolveBatchResponse, error) {
+-	fullURL := fmt.Sprintf("%s/api/v1/enterprise/certs/resolve_batch", c.baseURL)
++	fullURL := fmt.Sprintf("%s/api/v1/enterprise/dev/certs/resolve_batch", c.baseURL)
+ 	body := CertResolveBatchRequest{Certs: certs}
+ 
+ 	var resp CertResolveBatchResponse
+@@ -52,8 +56,11 @@ func (c *Client) ResolveCertsBatch(ctx context.Context, certs []CertResolveReque
+ 
+ // ConfirmMatch confirms the correct card match for a cert that was unmatched
+ // or incorrectly matched. This teaches the DH system for future lookups.
++//
++// Single and batch share one URL; DH switches on body shape (a "confirmations"
++// key selects the batch branch). This branch returns 422 on error.
+ func (c *Client) ConfirmMatch(ctx context.Context, req ConfirmMatchRequest) (*ConfirmMatchResponse, error) {
+-	fullURL := fmt.Sprintf("%s/api/v1/enterprise/certs/confirm_match", c.baseURL)
++	fullURL := fmt.Sprintf("%s/api/v1/enterprise/dev/certs/confirm_match", c.baseURL)
+ 
+ 	var resp ConfirmMatchResponse
+ 	if err := c.postEnterprise(ctx, fullURL, req, &resp); err != nil {
+@@ -63,11 +70,15 @@ func (c *Client) ConfirmMatch(ctx context.Context, req ConfirmMatchRequest) (*Co
+ }
+ 
+ // ConfirmMatchBatch confirms correct card matches for up to 500 certs at once.
++//
++// Same URL as ConfirmMatch — the "confirmations" key is what selects DH's batch
++// branch. That branch answers 200 even when every item failed, so read
++// Failed/Results[].Status rather than inferring success from the status code.
+ func (c *Client) ConfirmMatchBatch(ctx context.Context, confirmations []ConfirmMatchRequest) (*ConfirmMatchBatchResponse, error) {
+ 	if len(confirmations) > 500 {
+ 		return nil, fmt.Errorf("ConfirmMatchBatch: %d confirmations exceeds maximum of 500", len(confirmations))
+ 	}
+-	fullURL := fmt.Sprintf("%s/api/v1/enterprise/certs/confirm_match", c.baseURL)
++	fullURL := fmt.Sprintf("%s/api/v1/enterprise/dev/certs/confirm_match", c.baseURL)
+ 	body := ConfirmMatchBatchRequest{Confirmations: confirmations}
+ 
+ 	var resp ConfirmMatchBatchResponse
+@@ -78,8 +89,13 @@ func (c *Client) ConfirmMatchBatch(ctx context.Context, confirmations []ConfirmM
+ }
+ 
+ // GetCertResolutionJob polls for the status and results of a batch cert resolution job.
+-func (c *Client) GetCertResolutionJob(ctx context.Context, jobID string) (*CertResolutionJobStatus, error) {
+-	fullURL := fmt.Sprintf("%s/api/v1/enterprise/certs/resolve_batch/%s", c.baseURL, url.PathEscape(jobID))
++//
++// The poll path is batch_status/{batch_id}, not resolve_batch/{id}. Note that the
++// submit response carries a poll_url field that omits the /dev/ segment and 404s —
++// build the path here rather than following it. Results live in Redis under a 1h
++// TTL, so a 404 from this call may mean the batch expired, not that the path is wrong.
++func (c *Client) GetCertResolutionJob(ctx context.Context, batchID string) (*CertResolutionJobStatus, error) {
++	fullURL := fmt.Sprintf("%s/api/v1/enterprise/dev/certs/batch_status/%s", c.baseURL, url.PathEscape(batchID))
+ 
+ 	var resp CertResolutionJobStatus
+ 	if err := c.doEnterprise(ctx, "GET", fullURL, nil, &resp); err != nil {
+diff --git a/internal/adapters/clients/dh/types_psa_import.go b/internal/adapters/clients/dh/types_psa_import.go
+index a01b7c1..cde1143 100644
+--- a/internal/adapters/clients/dh/types_psa_import.go
++++ b/internal/adapters/clients/dh/types_psa_import.go
+@@ -11,7 +11,7 @@ const (
+ 	// PSAImportStatusOverrideCorrected means our overrides conflicted with DH's
+ 	// resolver match; DH created a partner_submitted card from the overrides
+ 	// instead. Response includes dh_card_id and dh_inventory_id. Rescue with
+-	// POST /enterprise/certs/confirm_match once the operator decides which
++	// POST /enterprise/dev/certs/confirm_match once the operator decides which
+ 	// side is right.
+ 	PSAImportStatusOverrideCorrected = "override_corrected"
+ 	// PSAImportStatusAlreadyListed means the cert already had an active
+diff --git a/internal/adapters/clients/dh/types_v2.go b/internal/adapters/clients/dh/types_v2.go
+index 0188d34..1509f9b 100644
+--- a/internal/adapters/clients/dh/types_v2.go
++++ b/internal/adapters/clients/dh/types_v2.go
+@@ -112,25 +112,30 @@ type CertResolveBody struct {
+ 	Cert CertResolveRequest `json:"cert"`
+ }
+ 
+-// CertResolveBatchRequest is the request body for POST /enterprise/certs/resolve_batch.
++// CertResolveBatchRequest is the request body for POST /enterprise/dev/certs/resolve_batch.
+ type CertResolveBatchRequest struct {
+ 	Certs []CertResolveRequest `json:"certs"`
+ }
+ 
+-// CertResolveBatchResponse is the response from POST /enterprise/certs/resolve_batch.
++// CertResolveBatchResponse is the response from POST /enterprise/dev/certs/resolve_batch.
++// DH returns 202 Accepted, not 200.
++//
++// PollURL is deliberately not modeled: DH emits it without the /dev/ segment, so it
++// 404s. GetCertResolutionJob builds the poll path from BatchID instead.
+ type CertResolveBatchResponse struct {
+-	JobID      string `json:"job_id"`
+-	Status     string `json:"status"` // "queued"
+-	TotalCerts int    `json:"total_certs"`
++	BatchID string `json:"batch_id"`
++	Status  string `json:"status"` // "processing"
++	Total   int    `json:"total"`
+ }
+ 
+-// CertResolutionJobStatus is the response from GET /enterprise/certs/resolve_batch/:job_id.
++// CertResolutionJobStatus is the response from GET /enterprise/dev/certs/batch_status/:batch_id.
++// It is served straight from Redis and carries no batch_id echo.
+ type CertResolutionJobStatus struct {
+-	JobID         string           `json:"job_id"`
+-	Status        string           `json:"status"` // "queued", "processing", "completed", "failed"
+-	TotalCerts    int              `json:"total_certs"`
+-	ResolvedCount int              `json:"resolved_count"`
+-	Results       []CertResolution `json:"results,omitempty"`
++	Status    string           `json:"status"` // "processing", "complete", "failed"
++	Completed int              `json:"completed"`
++	Total     int              `json:"total"`
++	Results   []CertResolution `json:"results,omitempty"`
++	UpdatedAt string           `json:"updated_at"`
+ }
+ 
+ // --- Inventory Types ---

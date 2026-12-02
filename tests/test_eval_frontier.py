@@ -1,0 +1,149 @@
+import signal
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from evals.run_frontier_task import (
+    _stop_process,
+    _verify,
+    extract_pi_metrics,
+    load_frontier_subset,
+    validate_frontier_fixture,
+)
+from evals.task import FixtureSpec
+
+
+class FrontierSubsetTests(unittest.TestCase):
+    def test_rejects_fixture_outside_approved_subset_before_a_request(self):
+        with self.assertRaisesRegex(ValueError, "approved frontier subset"):
+            validate_frontier_fixture(Path("evals/tasks/polyglot/python-pig-latin"))
+
+    def test_accepts_real_task_directory_as_equivalent_to_approved_manifest(self):
+        path = validate_frontier_fixture(Path("evals/tasks/real/bugfix-dhlisting-json"))
+
+        self.assertEqual(path.name, "task.json")
+
+    def test_fixed_subset_has_exactly_the_approved_eight_tasks(self):
+        tasks = load_frontier_subset()
+
+        self.assertEqual(tasks, (
+            "evals/tasks/polyglot/go-robot-simulator",
+            "evals/tasks/polyglot/python-bowling",
+            "evals/tasks/polyglot/python-two-bucket",
+            "evals/tasks/polyglot/go-octal",
+            "evals/tasks/real/bugfix-dhlisting-json/task.json",
+            "evals/tasks/real/testgen-intelligence-json/task.json",
+            "evals/tasks/real/review-config-default-port/task.json",
+            "evals/tasks/real/recover-migration-index/task.json",
+        ))
+
+
+class FrontierProcessTests(unittest.TestCase):
+    def test_stop_process_reaps_a_live_process_group(self):
+        process = mock.Mock(pid=1234)
+        process.poll.return_value = None
+        with mock.patch("evals.run_frontier_task.os.killpg") as kill, \
+             mock.patch("evals.run_frontier_task.signal.SIGKILL", 9):
+            _stop_process(process)
+
+        kill.assert_called_once_with(1234, 9)
+        process.communicate.assert_called_once_with(timeout=5)
+
+    def test_stop_process_targets_surviving_children_after_leader_exit(self):
+        process = mock.Mock(pid=1234)
+        process.poll.return_value = 0
+        with mock.patch("evals.run_frontier_task.os.killpg") as kill:
+            _stop_process(process)
+
+        kill.assert_called_once_with(1234, signal.SIGKILL)
+
+    def test_stop_process_never_blocks_result_cleanup_after_kill(self):
+        process = mock.Mock(pid=1234)
+        process.poll.return_value = None
+        process.communicate.side_effect = subprocess.TimeoutExpired("pi", 5)
+        with mock.patch("evals.run_frontier_task.os.killpg"):
+            _stop_process(process)
+
+
+class FrontierVerificationTests(unittest.TestCase):
+    def test_polyglot_git_evidence_commands_are_sandboxed(self):
+        spec = FixtureSpec(
+            name="sample", task="fix", language="go", test_command=("go", "test", "./..."),
+            allowed_paths=(), test_paths=(), test_sha256={}, file_snapshot={},
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            attempt = root / "attempt"
+            state = root / "state"
+            attempt.mkdir()
+            state.mkdir()
+            with mock.patch("evals.run_frontier_task.SandboxPaths.from_repo", return_value=mock.Mock()), \
+                 mock.patch("evals.run_frontier_task.build_bwrap_command", side_effect=lambda *a, **kw: list(kw["inner_command"])) as build, \
+                 mock.patch("evals.run_frontier_task.verify_attempt", return_value={"pass": True}) as verify:
+                result = _verify(spec, None, attempt, None, state, [])
+
+        self.assertTrue(result["pass"])
+        self.assertEqual(build.call_count, 3)
+        kwargs = verify.call_args.kwargs
+        self.assertEqual(kwargs["git_diff_command"][-3:], ["--binary", "HEAD", "--"])
+        self.assertEqual(kwargs["git_stat_command"][-3:], ["--stat", "HEAD", "--"])
+
+
+class FrontierMetricsTests(unittest.TestCase):
+    def test_extracts_usage_retries_and_tool_calls_from_pi_events(self):
+        events = [
+            {"type": "message_end", "message": {"role": "assistant", "usage": {
+                "input": 100, "output": 40, "cacheRead": 20, "cacheWrite": 5,
+                "totalTokens": 140, "cost": {"total": 0},
+                "reasoning": 12,
+            }}},
+            {"type": "tool_execution_start", "toolCallId": "one", "toolName": "bash", "args": {"command": "go test ./..."}},
+            {"type": "tool_execution_end", "toolCallId": "one", "isError": True},
+            {"type": "auto_retry_start", "attempt": 1, "maxAttempts": 3, "delayMs": 10, "errorMessage": "temporary"},
+            {"type": "auto_retry_end", "success": True, "attempt": 2},
+            {"type": "agent_settled", "aborted": False},
+        ]
+
+        metrics = extract_pi_metrics(events, elapsed_wall_seconds=2.345)
+
+        self.assertEqual(metrics["input_tokens"], 100)
+        self.assertEqual(metrics["output_tokens"], 40)
+        self.assertEqual(metrics["reasoning_tokens"], 12)
+        self.assertEqual(metrics["cache_read_tokens"], 20)
+        self.assertEqual(metrics["cache_write_tokens"], 5)
+        self.assertEqual(metrics["requests"], 1)
+        self.assertEqual(metrics["tool_calls"], 1)
+        self.assertEqual(metrics["tool_errors"], 1)
+        self.assertEqual(metrics["retries"], 1)
+        self.assertEqual(metrics["wall_seconds"], 2.345)
+        self.assertFalse(metrics["needed_intervention"])
+
+    def test_normalizes_jsonl_strings_before_counting_retries_and_errors(self):
+        metrics = extract_pi_metrics([
+            '{"type":"auto_retry_start","attempt":1}',
+            '{"type":"auto_retry_end","success":false,"finalError":"temporary failure"}',
+            '{"type":"extension_error","error":"extension failed"}',
+            '{"type":"agent_settled","aborted":false}',
+        ], elapsed_wall_seconds=0.5)
+
+        self.assertEqual(metrics["retries"], 1)
+        self.assertIn("temporary failure", metrics["errors"])
+        self.assertIn("extension failed", metrics["errors"])
+
+    def test_marks_connection_failures_without_inventing_usage(self):
+        events = [
+            {"type": "auto_retry_end", "success": False, "finalError": "OAuth refresh failed"},
+            {"type": "agent_settled", "aborted": True},
+        ]
+
+        metrics = extract_pi_metrics(events, elapsed_wall_seconds=0.5)
+
+        self.assertTrue(metrics["needed_intervention"])
+        self.assertIn("OAuth refresh failed", metrics["errors"])
+        self.assertIsNone(metrics["input_tokens"])
+
+
+if __name__ == "__main__":
+    unittest.main()

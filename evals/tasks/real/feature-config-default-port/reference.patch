@@ -1,0 +1,88 @@
+diff --git a/.env.example b/.env.example
+index 0ff763d..a419700 100644
+--- a/.env.example
++++ b/.env.example
+@@ -52,6 +52,9 @@ PRICING_API_KEY=""
+ # HTTP Server
+ # OPTIONAL
+ # -----------------------------------------------------------------------------
++# Full host:port override for the HTTP listener. Empty = 0.0.0.0:<--port>
++# (default 0.0.0.0:8081). Set this to bind a specific interface, e.g.
++# "127.0.0.1:8081" to accept loopback connections only.
+ HTTP_LISTEN_ADDR=""
+ HTTP_READ_TIMEOUT="15s"
+ HTTP_WRITE_TIMEOUT="90s"
+diff --git a/cmd/slabledger/main.go b/cmd/slabledger/main.go
+index 16abdc0..9526d22 100644
+--- a/cmd/slabledger/main.go
++++ b/cmd/slabledger/main.go
+@@ -141,6 +141,9 @@ SERVER MODE:
+     slabledger server             # Explicit server mode
+     slabledger server --port 9090 # Custom port
+ 
++    Binds 0.0.0.0:<port>. Set HTTP_LISTEN_ADDR to override the full
++    host:port, e.g. HTTP_LISTEN_ADDR=127.0.0.1:8081 for loopback only.
++
+ EXAMPLES:
+ 
+ Documentation: docs/USER_GUIDE.md
+diff --git a/internal/platform/config/defaults.go b/internal/platform/config/defaults.go
+index 891bb85..1d16872 100644
+--- a/internal/platform/config/defaults.go
++++ b/internal/platform/config/defaults.go
+@@ -11,7 +11,11 @@ func Default() Config {
+ 			TrustProxy:        false,
+ 		},
+ 		Server: ServerConfig{
+-			ListenAddr:               "127.0.0.1:8080",
++			// Empty means "derive from Mode.WebPort" — Load resolves it after
++			// env and flags are applied. Leaving it empty is what makes the
++			// bare `slabledger` invocation land on the documented port instead
++			// of a second, hard-coded one that only --web could override.
++			ListenAddr:               "",
+ 			ReadTimeout:              15 * time.Second,
+ 			WriteTimeout:             90 * time.Second, // Sized for pricing endpoint (~30s upstream calls)
+ 			IdleTimeout:              60 * time.Second,
+diff --git a/internal/platform/config/loader.go b/internal/platform/config/loader.go
+index a6c648c..ca2d21e 100644
+--- a/internal/platform/config/loader.go
++++ b/internal/platform/config/loader.go
+@@ -24,6 +24,14 @@ func Load(args []string) (Config, error) {
+ 		return cfg, err
+ 	}
+ 
++	// Resolve the listen address. Anything explicit — HTTP_LISTEN_ADDR, or the
++	// --web branch in FromFlags — has already set it; this only fills the
++	// default case, so `slabledger` and `slabledger --port N` both bind the
++	// port they document rather than silently ignoring it.
++	if cfg.Server.ListenAddr == "" {
++		cfg.Server.ListenAddr = fmt.Sprintf("0.0.0.0:%d", cfg.Mode.WebPort)
++	}
++
+ 	// Validate
+ 	if err := cfg.Validate(); err != nil {
+ 		return cfg, err
+diff --git a/internal/platform/config/types.go b/internal/platform/config/types.go
+index 49d6261..2d90761 100644
+--- a/internal/platform/config/types.go
++++ b/internal/platform/config/types.go
+@@ -4,6 +4,10 @@ import "time"
+ 
+ // ModeConfig controls the operation mode of the application
+ type ModeConfig struct {
++	// WebMode is set only by the -web/--web CLI flag — it has no default and no
++	// env binding, so no Go-source grep will find a setter. The live setters are
++	// the Dockerfile CMD and the Makefile run target. It is not dead config: it
++	// gates the ListenAddr override in FromFlags.
+ 	WebMode bool // Start web server mode instead of CLI
+ 	WebPort int  // Web server port
+ 
+@@ -14,7 +18,7 @@ type ModeConfig struct {
+ 
+ // ServerConfig contains HTTP server configuration
+ type ServerConfig struct {
+-	ListenAddr               string        // HTTP listen address (default: 127.0.0.1:8080)
++	ListenAddr               string        // HTTP listen address; empty in Default(), resolved by Load to 0.0.0.0:<WebPort>
+ 	ReadTimeout              time.Duration // HTTP read timeout
+ 	WriteTimeout             time.Duration // HTTP write timeout
+ 	IdleTimeout              time.Duration // HTTP idle timeout

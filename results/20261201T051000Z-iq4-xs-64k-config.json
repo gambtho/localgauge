@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "configuration": "UD-IQ4_XS-64K-Q8-KV",
+  "model": "unsloth/Inkling-2-Mini-GGUF:UD-IQ4_XS",
+  "model_quant": "IQ4_XS",
+  "measured": true,
+  "server": {
+    "command": "llama serve -hf unsloth/Inkling-2-Mini-GGUF:UD-IQ4_XS --gpu-layers 999 --n-cpu-moe 1 --ctx-size 65536 --cache-type-k q8_0 --cache-type-v q8_0 --load-mode none --batch-size 2048 --ubatch-size 64 --no-mmproj --flash-attn on --parallel 1 --jinja --host 127.0.0.1 --port 8080 -lv 5",
+    "n_ctx": 65536,
+    "n_cpu_moe": 1,
+    "ubatch_size": 64,
+    "kv_type_k": "q8_0",
+    "kv_type_v": "q8_0",
+    "build": "b12652-212c547fe",
+    "loaded": true,
+    "cliff": false,
+    "idle_gpu_used_mib_after_suite": 16064,
+    "gpu_total_mib": 16380,
+    "gpu_free_mib_after_suite": 46,
+    "gpu_model_mib": 13977.3,
+    "gpu_context_mib": 1201.6,
+    "gpu_compute_buffer_mib": 978.86,
+    "host_model_mib": 1016.5,
+    "host_compute_buffer_mib": 25.6,
+    "host_memory_total_gib": 94.29,
+    "host_memory_available_gib_after_suite": 73.22,
+    "swap_total_gib": 16.0,
+    "swap_free_gib_after_suite": 15.99
+  },
+  "fit": {
+    "selection": "n-cpu-moe 1 with ubatch 64 is the smallest healthy CPU-offload setting",
+    "n_cpu_moe_0_ubatch_128": {
+      "loaded": true,
+      "cliff": true,
+      "prompt_tokens": 5015,
+      "prefill_tokens_per_second": 39.11295529800227,
+      "generation_tokens_per_second": 10.31244414092757,
+      "wall_seconds": 134.34612685500178
+    },
+    "n_cpu_moe_1_ubatch_128": {
+      "loaded": true,
+      "cliff_for_full_pi": true,
+      "prompt_tokens": 5015,
+      "prefill_tokens_per_second": 320.60830551318423,
+      "generation_tokens_per_second": 28.416535897978324,
+      "full_pi_18k_prompt_result": "timed out after 600 seconds",
+      "aborted_benchmark": "results/20261201T034223Z-890dfa48.json"
+    },
+    "n_cpu_moe_1_ubatch_64": {
+      "loaded": true,
+      "cliff": false,
+      "prompt_tokens": 20015,
+      "prefill_tokens_per_second": 182.07333506397762,
+      "generation_tokens_per_second": 22.82947001928909,
+      "wall_seconds": 112.74612177800736
+    },
+    "n_cpu_moe_2_ubatch_128": {
+      "loaded": true,
+      "cliff": false,
+      "prompt_tokens": 5015,
+      "prefill_tokens_per_second": 347.87545212536645,
+      "generation_tokens_per_second": 29.615311209912388,
+      "selected": false,
+      "reason": "higher CPU offload than the healthy n-cpu-moe 1 / ubatch 64 fit"
+    }
+  },
+  "benchmark": {
+    "file": "results/20261201T035755Z-9e79d9ba.json",
+    "summary": "results/20261201T035755Z-9e79d9ba-summary.md",
+    "repetitions": 3,
+    "full_pi_cold_prefill_tokens_per_second": 157.28717369991452,
+    "full_pi_cold_generation_tokens_per_second": 24.052635088795252,
+    "full_pi_cold_time_to_first_token_seconds": 130.77,
+    "pi_local_cold_prefill_tokens_per_second": 238.16020570845737,
+    "pi_local_cold_generation_tokens_per_second": 25.915010209504345,
+    "pi_local_cold_time_to_first_token_seconds": 7.366
+  },
+  "suite": {
+    "file": "results/20261201T050100Z-iq4-xs-64k-polyglot-suite.json",
+    "summary": "results/20261201T050100Z-iq4-xs-64k-polyglot-suite-summary.md",
+    "tasks": 10,
+    "attempts": 10,
+    "passes": 6,
+    "pass_rate": 0.6,
+    "mean_task_wall_seconds": 310.859,
+    "total_wall_seconds": 3108.594,
+    "generated_tokens": 63880,
+    "tool_calls": 47,
+    "tool_errors": 1,
+    "failure_categories": {"ran_out_of_tokens_or_turns": 4}
+  }
+}

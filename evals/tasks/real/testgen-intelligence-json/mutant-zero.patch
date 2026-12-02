@@ -1,0 +1,19 @@
+diff --git a/internal/domain/intelligence/types.go b/internal/domain/intelligence/types.go
+index 153dede..197c7af 100644
+--- a/internal/domain/intelligence/types.go
++++ b/internal/domain/intelligence/types.go
+@@ -115,10 +115,10 @@ type Suggestion struct {
+ 	CurrentPriceCents   int64     `json:"currentPriceCents"`
+ 	ConfidenceScore     float64   `json:"confidenceScore"`
+ 	Reasoning           string    `json:"reasoning"`
+-	StructuredReasoning string    `json:"structuredReasoning"` // JSON
+-	Metrics             string    `json:"metrics"`             // JSON
+-	SentimentScore      float64   `json:"sentimentScore"`
++	StructuredReasoning string    `json:"structuredReasoning,omitempty"` // JSON
++	Metrics             string    `json:"metrics,omitempty"`             // JSON
++	SentimentScore      float64   `json:"sentimentScore,omitempty"`
+ 	SentimentTrend      float64   `json:"sentimentTrend"`
+-	SentimentMentions   int       `json:"sentimentMentions"`
++	SentimentMentions   int       `json:"sentimentMentions,omitempty"`
+ 	FetchedAt           time.Time `json:"fetchedAt"`
+ }

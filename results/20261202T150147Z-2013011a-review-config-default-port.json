@@ -1,0 +1,128 @@
+{
+  "aborted": null,
+  "attempt": {
+    "attempt": 1,
+    "elapsed_wall_seconds": 57.308,
+    "failing_criteria": [
+      "review_known_defect_missed",
+      "unexpected_review_finding"
+    ],
+    "failure_modes": [],
+    "failure_source": "model",
+    "intervention_reasons": [],
+    "metrics": {
+      "agent_settled": true,
+      "cache_read_tokens": 43806,
+      "cache_write_tokens": 14273,
+      "errors": null,
+      "errors_measured": false,
+      "event_collection_limitation": "The historical runner did not normalize JSONL event strings before counting retries and extension errors.",
+      "final_text": "",
+      "input_tokens": 18,
+      "intervention_reasons": [],
+      "invalid_json_events": 0,
+      "needed_intervention": false,
+      "output_tokens": 625,
+      "premium_request_use": null,
+      "ran_tests": true,
+      "reasoning_tokens": 23,
+      "requests": 6,
+      "retries": null,
+      "retries_measured": false,
+      "tool_calls": 5,
+      "tool_errors": 2,
+      "tool_executions": [
+        {
+          "call_id": "call_i7DA8Kmkt00UB4ZzLdi5Fthb|5FK42NbQMOPbb2HIrdP6ChfKZRJ16IN0TD8htK1Eam8GtlvILxGrv4yrAakyYaQWddU9lbbBgLr0cY9RBLGMusbu9cG8RZP4ymOQdnVAESDvW4bnnFbb2BpenQNe51YBBcBrO+VQRpNWuU2N/mPgSZf3kBfKhgBcOI/kcid1+irc68MDXlpvWJm4H15SlRss1WrKsrFoffukAzn3/jGHKVzOzhuhkBNvsAaY/rRboO4JwOXi1+nvA/305cx+UoLc4S/ekAwrAw6lY55fWZYH9Wt7KZrBCV68F6bIhdVgVVdDP2+TXNMLs2YcVNtbFDRVeY93DCRQkbiZWeRoOWZEJCTdrKiPYVigs88KC6ukpI3flZSdk/yvNEoM3QCL8LDmYOugRMUdjcrIratevna8/NUGKuJcsblEE0UgCPakPGQUQzq9hq0=",
+          "command": "pwd; ls -a; cat CLAUDE.md",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_w8fW1RUhpKmrRhuv3tLh0T9r|gMHg3hcWeCMSddOyA/TN936tgpgBQpziLVxG6lBkyRJJvC+M1AUhjvoaaCeDXrBxHaBNSihos2CK1wov32w6GsxB2rtvyJ3BYWdQ4AguNL7xsCDYTwgSI/S8DS5010MHhFJ4ijR5M46WGYKkINzIeF3zHo+yTmuNOx9gEUCO8YKGAP2akeiBEk8orLsXvgR96jrguaqF8ghnqku6rhu687lI1pIKiUtBAr5PahcZGVDAhBbmxnnRd+nceg5LUdLIBGhaUZKmucB5dW3LYG6qTTOZNG/PuIKEq0v3i5Y/RyEwQBEUcgSqi+3zUTUJav9EkQjgLMoP6dKl/3cH1IqAlezzM9WsA6+XBOamS+ZXvTxsCA4rTwQmssBisTxwkJ61nlUpQ2EfaUvdLq/22wne2IUV1Zp2xz+XuTouimPQ3ceH0MuwzCg=",
+          "command": "git status --short; rg -n 'ListenAddr|ListenAddress|--port|\"port\"|808[01]|listen.addr' cmd/slabledger internal/platform/config README.md .env.example; ls internal/platform/config; cat internal/platform/config/{loader.go,defaults.go,flags.go}",
+          "is_error": true,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_2vVIU18s23IC72LSyriR8Dpt|8d1qY8RPe3QAesjvM4EDv5h7+YRBzdXW/eq5E/vk6J7pbH++aX+0r8NgeFF9+GqFlTOtwSCCyoGISbqXvtzOwC9RgdtaKnG9ixwp47tu6HAPaRJzEKYWVz+7K4FzK8tPyWqg3npa/mmIjkANn23xlFWPA4Tqhl7KTevpUfAK27Xu4yQs1Awsx/cNvuUL3SBOcUXiOWx9kcFbXHDOGKIME3AGV2a2M8v1kmi+5M3L0TwaNLQJ61r9NZtUT7KxYsqbsFF6rxvcD5mEDa+r0plXQuZDdRHOijH6U4wVCgYzO92J7xq04PHhtzzVLFI/AjqzW0qkOlellgNl5B2LXHXOnwy52RGXSafHhl75siMxdjMw10EuRzcpqrNFrbqkCtMsXkNj+qZ7YGhUiboZw+fZETRKT4Nyzpj6OkNJcxlUSjAhSySavMU=",
+          "command": "nl -ba cmd/slabledger/main.go | sed -n '1,160p'; nl -ba cmd/slabledger/server.go | sed -n '207,242p'; sed -n '94,161p' internal/platform/config/config_test.go; nl -ba internal/platform/config/loader.go | tail -42; cat go.mod | head",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_vsjyisPwXygu8gdRNYw1C7pj|sMiJkqhE9D9fXqyED510sMMywPvSJJQ1HjEbpb6vnW6kWaQDfherd/nZizfF8KrGCQXiBGqNQFZIsnpKB3blVKmsbeSk/g1el+5s6pq96Y7YnYhnwIRYfVZ9ItsGLD1zGgJCgUliBOiQXCitY+hF5cdaZKNKO2FtlvgqV0rnk4BncGWqGNc97U26PkskbLp7UO/0Vt96Ne1bKAHgsKi6KXULrH2WlLcEjbRc4zgUD1SViCSQQriBL7/40/eZcJSyAasxCFRDlShYzNXfMDp2gNrJXcdCkk3pLu1SMSW7hLU0O65TwixI9NHnYLLhawSLsjjMH0PbdVbbUlTC769ECmUC6ZYF43E6foHykUd6R00ekdawHH4HC0RXleYatu4tJuryAYRIxGwZcCADulOhNXnSNuiE9FFo/Q1WJcz12Zs5m7bHzac=",
+          "command": "go test ./internal/platform/config -run '^TestLoad_ListenAddr$' -count=1",
+          "is_error": true,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_zT7KD1Kj6J11saWgNBFKJNYz|tuMLAwut3a9Skx6QjlhGu+ZxweNN/xrNkxiK+LJn3M+q25HDQhXynTiUyXpuAjq6JUSWfl0u+1ya/E2dP16ebtqN7FlX+5dvSBltdVPoCTgKDp2fLrpHhPLU2nfuaefk5eFV5A6NGyMlrKWaDWRvYyBhzsY3oT0QH7j77kY8i7k+J0jyF6x4qr8ZMiZ09vDdiC4InSXakzOfYq3qrinQTDiyKd+NVKPt38dY+KnNbd/sY87n+MnjBuAgf9NnH2PYOW5eFaSZcfeVAq4QabX2rZipDiDK4IgS2ALcjit4hM9UkUI+GCCMLcoDXLFkIVoO7k0PwYD7iPAPrRB4isN9cOeJMNP97YgY9XThdj6axDN6/ceHWeZU5VuJVJD0bXqw80RSCTvic4wNEzwW3fjvJ/FeRCH335NAuokPuQ4ov3a1dATaSko=",
+          "command": "",
+          "is_error": false,
+          "tool": "write"
+        }
+      ],
+      "tools_by_name": {
+        "bash": 4,
+        "write": 1
+      },
+      "wall_seconds": 57.308
+    },
+    "needed_intervention": false,
+    "pass": false,
+    "pi_returncode": 0,
+    "timed_out": false,
+    "tool_calls": 5,
+    "tool_errors": 2,
+    "verification": {
+      "category": {
+        "extra_findings": [
+          [
+            "internal/platform/config/loader.go",
+            252
+          ]
+        ],
+        "failing_criteria": [
+          "review_known_defect_missed",
+          "unexpected_review_finding"
+        ],
+        "finding_count": 2,
+        "missing_findings": [
+          [
+            "internal/platform/config/loader.go",
+            25
+          ]
+        ]
+      },
+      "changed_paths": [
+        "review.json"
+      ],
+      "expected_start_failure": "review_submission_missing",
+      "failing_criteria": [
+        "review_known_defect_missed",
+        "unexpected_review_finding"
+      ],
+      "out_of_scope_paths": [],
+      "pass": false,
+      "protected_file_mismatches": [],
+      "unnecessary_changes": [],
+      "unnecessary_line_count": 0
+    }
+  },
+  "finished_at": "2026-12-02T15:02:45.565608+00:00",
+  "fixture": "evals/tasks/real/review-config-default-port/task.json",
+  "model": "github-copilot/gpt-6.1-sol",
+  "profile": "pi-frontier",
+  "provider": "github-copilot",
+  "schema_version": 1,
+  "settings": {
+    "attempts": 1,
+    "max_tokens": "provider default (not overridden)",
+    "temperature": "provider default (not overridden)",
+    "thinking": "medium",
+    "timeout_seconds": 900
+  },
+  "started_at": "2026-12-02T15:01:47.946462+00:00",
+  "task": "review-config-default-port"
+}

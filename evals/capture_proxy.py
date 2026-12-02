@@ -1,0 +1,225 @@
+"""Host-owned HTTP recorder for Pi inference requests from the sandbox."""
+
+from __future__ import annotations
+
+import http.client
+import json
+import os
+import select
+import socket
+import socketserver
+import struct
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+MAX_CAPTURE_BYTES = 4 * 1024 * 1024
+
+
+class ClientDisconnected(OSError):
+    """The sandbox stopped reading an in-flight inference response."""
+
+
+class RecordingProxy:
+    """Forward chat completions and persist responses outside the sandbox."""
+
+    def __init__(
+        self,
+        upstream_base_url: str,
+        capture_path: Path,
+        *,
+        expected_token: str | None = None,
+        socket_path: Path | None = None,
+    ):
+        self.upstream_base_url = upstream_base_url.rstrip("/") + "/chat/completions"
+        self.capture_path = capture_path
+        self.expected_token = expected_token
+        self.socket_path = socket_path
+        self._lock = threading.Lock()
+        self._thread: threading.Thread | None = None
+        self._server: ThreadingHTTPServer | socketserver.UnixStreamServer | None = None
+        self.base_url = ""
+
+    def __enter__(self) -> "RecordingProxy":
+        self.capture_path.parent.mkdir(parents=True, exist_ok=True)
+        self.capture_path.touch(mode=0o600, exist_ok=True)
+        recorder = self
+
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def do_POST(self) -> None:  # noqa: N802
+                if recorder.expected_token and self.headers.get("Authorization") != f"Bearer {recorder.expected_token}":
+                    self._reply(401, "application/json", b'{"error":"invalid proxy token"}')
+                    return
+                length = int(self.headers.get("Content-Length", "0"))
+                body = self.rfile.read(length)
+                started = time.monotonic()
+                upstream = urlsplit(recorder.upstream_base_url)
+                connection_type = http.client.HTTPSConnection if upstream.scheme == "https" else http.client.HTTPConnection
+                connection = connection_type(upstream.hostname, upstream.port, timeout=900)
+                disconnected = threading.Event()
+                finished = threading.Event()
+                upstream_socket: list[socket.socket | None] = [None]
+
+                def watch_client() -> None:
+                    while not finished.is_set():
+                        readable, _, _ = select.select((self.connection,), (), (), 0.1)
+                        if not readable:
+                            continue
+                        try:
+                            if self.connection.recv(1, socket.MSG_PEEK):
+                                continue
+                        except (BlockingIOError, InterruptedError):
+                            continue
+                        except OSError:
+                            pass
+                        disconnected.set()
+                        while not finished.wait(0.01):
+                            active_socket = upstream_socket[0] or connection.sock
+                            if active_socket is None:
+                                continue
+                            try:
+                                active_socket.setsockopt(
+                                    socket.SOL_SOCKET,
+                                    socket.SO_LINGER,
+                                    struct.pack("ii", 1, 0),
+                                )
+                                active_socket.shutdown(socket.SHUT_RDWR)
+                            except OSError:
+                                pass
+                            active_socket.close()
+                            return
+
+                watcher = threading.Thread(target=watch_client, daemon=True)
+                watcher.start()
+                try:
+                    path = upstream.path or "/"
+                    if upstream.query:
+                        path += "?" + upstream.query
+                    connection.request(
+                        "POST",
+                        path,
+                        body=body,
+                        headers={
+                            "Accept": "text/event-stream",
+                            "Content-Type": self.headers.get("Content-Type", "application/json"),
+                        },
+                    )
+                    upstream_socket[0] = connection.sock
+                    response = connection.getresponse()
+                    if disconnected.is_set():
+                        error = ClientDisconnected("proxy client disconnected")
+                        error.body = b""
+                        raise error
+                    response_body = self._stream_reply(
+                        response,
+                        response.status,
+                        response.getheader("Content-Type"),
+                        disconnected,
+                    )
+                    recorder._record(response.status, response_body, started)
+                except ClientDisconnected as error:
+                    recorder._record(200, error.body, started, error="proxy client disconnected")
+                    return
+                except (AttributeError, OSError, TimeoutError, http.client.HTTPException) as error:
+                    response_body = json.dumps({"error": str(error)}).encode()
+                    recorder._record(502, response_body, started, error=str(error))
+                    self._safe_reply(502, "application/json", response_body)
+                finally:
+                    finished.set()
+                    try:
+                        connection.close()
+                    finally:
+                        watcher.join(timeout=0.5)
+
+            def _safe_reply(self, status: int, content_type: str | None, body: bytes) -> None:
+                try:
+                    self._reply(status, content_type, body)
+                except OSError:
+                    pass
+
+            def _stream_reply(
+                self,
+                stream,
+                status: int,
+                content_type: str | None,
+                disconnected: threading.Event,
+            ) -> bytes:
+                self.send_response(status)
+                self.send_header("Content-Type", content_type or "application/octet-stream")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                captured = bytearray()
+                try:
+                    reader = getattr(stream, "read1", stream.read)
+                    while chunk := reader(65536):
+                        if disconnected.is_set():
+                            raise ConnectionResetError("proxy client closed")
+                        if len(captured) < MAX_CAPTURE_BYTES:
+                            captured.extend(chunk[:MAX_CAPTURE_BYTES - len(captured)])
+                        self.wfile.write(chunk)
+                        self.wfile.flush()
+                    if disconnected.is_set():
+                        raise ConnectionResetError("proxy client closed")
+                except (AttributeError, BrokenPipeError, ConnectionResetError, OSError, ValueError) as cause:
+                    error = ClientDisconnected("proxy client disconnected")
+                    error.body = bytes(captured)
+                    raise error from cause
+                finally:
+                    stream.close()
+                    self.close_connection = True
+                return bytes(captured)
+
+            def _reply(self, status: int, content_type: str | None, body: bytes) -> None:
+                self.send_response(status)
+                self.send_header("Content-Type", content_type or "application/octet-stream")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format, *args):
+                pass
+
+        if self.socket_path is not None:
+            class ThreadingUnixStreamServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+                daemon_threads = True
+
+            self.socket_path.parent.mkdir(parents=True, exist_ok=True)
+            self.socket_path.unlink(missing_ok=True)
+            self._server = ThreadingUnixStreamServer(str(self.socket_path), Handler)
+            self.socket_path.chmod(0o600)
+            self.base_url = "http://127.0.0.1:8080/v1"
+        else:
+            self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            self.base_url = f"http://127.0.0.1:{self._server.server_port}/v1"
+        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
+        self._thread.start()
+        return self
+
+    def _record(self, status: int, body: bytes, started: float, *, error: str | None = None) -> None:
+        record: dict[str, object] = {
+            "response_status": status,
+            "response_text": body.decode("utf-8", errors="replace"),
+            "wall_milliseconds": int((time.monotonic() - started) * 1000),
+        }
+        if error:
+            record["error"] = error
+        encoded = (json.dumps(record, sort_keys=True) + "\n").encode()
+        with self._lock:
+            descriptor = os.open(self.capture_path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+            try:
+                os.write(descriptor, encoded)
+            finally:
+                os.close(descriptor)
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        if self._server is not None:
+            self._server.shutdown()
+            self._server.server_close()
+        if self._thread is not None:
+            self._thread.join(timeout=2)
+        if self.socket_path is not None:
+            self.socket_path.unlink(missing_ok=True)

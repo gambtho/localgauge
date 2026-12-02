@@ -1,0 +1,140 @@
+{
+  "aborted": null,
+  "attempt": {
+    "attempt": 1,
+    "elapsed_wall_seconds": 31.875,
+    "failing_criteria": [
+      "review_known_defect_missed",
+      "unexpected_review_finding"
+    ],
+    "failure_modes": [],
+    "failure_source": "model",
+    "intervention_reasons": [],
+    "metrics": {
+      "agent_settled": true,
+      "cache_read_tokens": 67095,
+      "cache_write_tokens": 13161,
+      "errors": null,
+      "errors_measured": false,
+      "event_collection_limitation": "The historical runner did not normalize JSONL event strings before counting retries and extension errors.",
+      "final_text": "I wrote `/workspace/review.json` with two findings. Together they explain why neither documented behavior works. The file is valid JSON and no other files were changed. I traced this by reading the code and didn't run the server or tests, but both causes match what `TestLoad_ListenAddr` expects.\n\n1. **`internal/platform/config/defaults.go:14`**: The default listen address is hard-coded to `127.0.0.1:8080`. Because it's never empty, the server's fallback to `0.0.0.0:<WebPort>` (`cmd/slabledger/server.go`) never runs. So a bare `slabledger` binds loopback port 8080 instead of the documented `0.0.0.0:8081`.\n2. **`internal/platform/config/loader.go:252`**: The listen address is only rebuilt from `--port` when web mode is on, and only the `--web` flag turns it on. Bare `slabledger` and `slabledger server` never set it, so `slabledger server --port 9090` ignores the port and keeps the stale default.",
+      "input_tokens": 18,
+      "intervention_reasons": [],
+      "invalid_json_events": 0,
+      "needed_intervention": false,
+      "output_tokens": 1963,
+      "premium_request_use": null,
+      "ran_tests": false,
+      "reasoning_tokens": 217,
+      "requests": 8,
+      "retries": null,
+      "retries_measured": false,
+      "tool_calls": 7,
+      "tool_errors": 0,
+      "tool_executions": [
+        {
+          "call_id": "toolu_013gryXnuWVBQmxaAU6Gj51e",
+          "command": "cd /workspace; git status | head; git log --oneline | head -3; rg -n -i \"listen|--port|\\\"port\\\"|LISTEN_ADDR|:8081|PORT\" --type go -g '!*_test.go' | grep -v node_modules | head -50",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "toolu_01S4R5XLgHtPMvKUgafiKWEs",
+          "command": "cd /workspace; rg -n -w -i \"port|addr|listenaddr|ListenAddr\" --type go -g '!*_test.go' cmd internal/platform internal/config 2>/dev/null | head -50; rg -n -i \"\\-\\-port|listen\" *.md docs 2>/dev/null | head -30",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "toolu_01Lx9fTo6E2DmRSNLjuomNgk",
+          "command": "cd /workspace; sed -n 1,40p internal/platform/config/defaults.go; sed -n 90,115p internal/platform/config/loader.go; sed -n 200,270p internal/platform/config/loader.go; sed -n 60,180p cmd/slabledger/main.go",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "toolu_01Wm8BLXYw2CmvWYp2vk9GvF",
+          "command": "cd /workspace; rg -n \"WebMode\" --type go | grep -v _test; rg -n \"func Load\" -A25 internal/platform/config/*.go; git log -p --all -S\"127.0.0.1:8080\" --oneline | head -5",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "toolu_012dTYWLY2Mn14z1CVed5JQU",
+          "command": "cd /workspace; rg -n \"ListenAddr|8080|0.0.0.0\" internal/platform/config/*_test.go cmd/slabledger/*_test.go | head -20",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "toolu_01A1KkZXuymkmUNYG4SCZGHL",
+          "command": "",
+          "is_error": false,
+          "tool": "write"
+        },
+        {
+          "call_id": "toolu_01UhriNPgZTUtWqqJpQ9KmSj",
+          "command": "cd /workspace; python3 -m json.tool review.json >/dev/null && echo ok; git status --short",
+          "is_error": false,
+          "tool": "bash"
+        }
+      ],
+      "tools_by_name": {
+        "bash": 6,
+        "write": 1
+      },
+      "wall_seconds": 31.875
+    },
+    "needed_intervention": false,
+    "pass": false,
+    "pi_returncode": 0,
+    "timed_out": false,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "verification": {
+      "category": {
+        "extra_findings": [
+          [
+            "internal/platform/config/loader.go",
+            252
+          ]
+        ],
+        "failing_criteria": [
+          "review_known_defect_missed",
+          "unexpected_review_finding"
+        ],
+        "finding_count": 2,
+        "missing_findings": [
+          [
+            "internal/platform/config/loader.go",
+            25
+          ]
+        ]
+      },
+      "changed_paths": [
+        "review.json"
+      ],
+      "expected_start_failure": "review_submission_missing",
+      "failing_criteria": [
+        "review_known_defect_missed",
+        "unexpected_review_finding"
+      ],
+      "out_of_scope_paths": [],
+      "pass": false,
+      "protected_file_mismatches": [],
+      "unnecessary_changes": [],
+      "unnecessary_line_count": 0
+    }
+  },
+  "finished_at": "2026-12-02T15:09:02.507786+00:00",
+  "fixture": "evals/tasks/real/review-config-default-port/task.json",
+  "model": "github-copilot/claude-opus-5.5",
+  "profile": "pi-frontier",
+  "provider": "github-copilot",
+  "schema_version": 1,
+  "settings": {
+    "attempts": 1,
+    "max_tokens": "provider default (not overridden)",
+    "temperature": "provider default (not overridden)",
+    "thinking": "medium",
+    "timeout_seconds": 900
+  },
+  "started_at": "2026-12-02T15:08:30.326922+00:00",
+  "task": "review-config-default-port"
+}

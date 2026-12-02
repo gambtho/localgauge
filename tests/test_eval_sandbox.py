@@ -1,0 +1,460 @@
+import importlib.util
+import json
+import os
+import shutil
+import socket
+import subprocess
+import tempfile
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from unittest import mock
+
+from evals.capture_proxy import RecordingProxy
+from evals.sandbox import (
+    OfflineSandboxPaths,
+    SandboxPaths,
+    build_bwrap_command,
+    build_offline_bwrap_command,
+)
+
+
+def missing_sandbox_integration_requirements() -> list[str]:
+    missing = [
+        name
+        for name in ("bwrap", "node", "go", "python3", "pytest")
+        if not shutil.which(name)
+    ]
+    if importlib.util.find_spec("pluggy") is None:
+        missing.append("pluggy")
+    pi_override = os.environ.get("PI_EVAL_PI_RELEASE")
+    if pi_override:
+        if not Path(pi_override).is_dir():
+            missing.append("PI_EVAL_PI_RELEASE")
+    else:
+        install_root = Path.home() / ".pi" / "agent" / "install"
+        current_version = install_root / "current-version"
+        if not current_version.is_file():
+            missing.append("Pi release metadata")
+        else:
+            try:
+                release_version = current_version.read_text(encoding="utf-8").strip()
+            except (OSError, UnicodeError):
+                missing.append("Pi release metadata")
+            else:
+                release = install_root / "releases" / release_version
+                if not release.is_dir():
+                    missing.append("Pi release")
+    return missing
+
+
+SANDBOX_INTEGRATION_MISSING = missing_sandbox_integration_requirements()
+
+
+class SandboxCommandTests(unittest.TestCase):
+    def test_unreadable_pi_release_metadata_is_reported_as_missing(self):
+        with mock.patch.dict(os.environ, {"PI_EVAL_PI_RELEASE": ""}), \
+             mock.patch("tests.test_eval_sandbox.shutil.which", return_value="/test/tool"), \
+             mock.patch("pathlib.Path.is_file", return_value=True), \
+             mock.patch("pathlib.Path.read_text", side_effect=OSError("unreadable")):
+            missing = missing_sandbox_integration_requirements()
+
+        self.assertIn("Pi release metadata", missing)
+
+    def test_refuses_missing_tool_binaries_instead_of_mounting_working_directory(self):
+        def missing_go_or_node(name: str):
+            return "/usr/bin/bwrap" if name == "bwrap" else None
+
+        with mock.patch("evals.sandbox.shutil.which", side_effect=missing_go_or_node):
+            with self.assertRaisesRegex(RuntimeError, "node executable"):
+                SandboxPaths.from_repo(Path(__file__).resolve().parents[1])
+
+    def test_adds_network_and_read_only_dependency_cache_mounts(self):
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            root = Path(temporary_dir)
+            paths = SandboxPaths(
+                bwrap=Path("/test/bwrap"),
+                profile_dir=root / "profile",
+                bench_dir=root / "bench",
+                pi_release=root / "pi",
+                node_root=root / "node",
+                go_root=root / "go",
+                python_root=root / "python",
+                python_pluggy=root / "pluggy",
+            )
+            task = root / "task"
+            state = root / "state"
+            cache = root / "cache"
+            task.mkdir()
+            state.mkdir()
+            cache.mkdir()
+
+            command = build_bwrap_command(
+                paths,
+                task_dir=task,
+                state_dir=state,
+                inner_command=["go", "test", "./..."],
+                network_isolated=True,
+                read_only_binds=((cache, "/sandbox/.cache/go-mod"),),
+            )
+
+        self.assertIn("--unshare-net", command)
+        bind = command.index(str(cache))
+        self.assertEqual(command[bind - 1], "--ro-bind")
+        self.assertEqual(command[bind + 1], "/sandbox/.cache/go-mod")
+
+    def test_offline_paths_refuse_to_mount_the_host_home(self):
+        home = Path("/" + "home" + "/example")
+        def tools(name: str):
+            return {"bwrap": "/usr/bin/bwrap", "go": str(home / "bin" / "go")}.get(name)
+
+        with mock.patch("evals.sandbox.shutil.which", side_effect=tools), \
+             mock.patch("evals.sandbox.Path.home", return_value=home):
+            with self.assertRaisesRegex(RuntimeError, "host home directory"):
+                OfflineSandboxPaths.from_host()
+
+    def test_offline_paths_do_not_require_node_or_pi(self):
+        def offline_tools(name: str):
+            return {"bwrap": "/usr/bin/bwrap", "go": "/usr/local/go/bin/go"}.get(name)
+
+        with mock.patch("evals.sandbox.shutil.which", side_effect=offline_tools):
+            paths = OfflineSandboxPaths.from_host()
+
+        self.assertEqual(paths.bwrap, Path("/usr/bin/bwrap"))
+        self.assertEqual(paths.go_root, Path("/usr/local/go"))
+
+    def test_builds_clear_environment_with_only_required_writable_mounts(self):
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            root = Path(temporary_dir)
+            paths = SandboxPaths(
+                bwrap=Path("/test/bwrap"),
+                profile_dir=root / "profile",
+                bench_dir=root / "bench",
+                pi_release=root / "pi",
+                node_root=root / "node",
+                go_root=root / "go",
+                python_root=root / "python",
+                python_pluggy=root / "pluggy",
+            )
+            task = root / "task"
+            state = root / "state"
+            task.mkdir()
+            state.mkdir()
+
+            command = build_bwrap_command(
+                paths,
+                task_dir=task,
+                state_dir=state,
+                inner_command=["/opt/model/profiles/pi-local/pi-local", "--mode", "json", "-p", "fix it"],
+                extra_env={"PI_BENCH_CACHE_PROMPT": "false", "EXAMPLE": "value"},
+            )
+
+        text = command
+        self.assertEqual(text[1:3], ["--unshare-user", "--unshare-pid"])
+        self.assertTrue(text[0].endswith("/bwrap"))
+        self.assertIn("--clearenv", text)
+        self.assertIn("--unshare-net", text)
+        self.assertIn("--bind", text)
+        self.assertIn("--ro-bind", text)
+        mount_destinations = [
+            text[index + 2]
+            for index, argument in enumerate(text)
+            if argument in {"--bind", "--ro-bind"}
+        ]
+        self.assertFalse(any(destination == str(Path.home()) or destination.startswith(str(Path.home()) + "/") for destination in mount_destinations))
+        self.assertEqual(text[text.index("--setenv") + 1:text.index("--setenv") + 3], ["HOME", "/sandbox"])
+        self.assertIn("GOTOOLCHAIN", text)
+        self.assertIn("local", text)
+        self.assertIn("GOFLAGS", text)
+        self.assertIn("-mod=mod", text)
+        self.assertIn("GOPROXY", text)
+        self.assertIn("off", text)
+        self.assertIn("PYTEST_ADDOPTS", text)
+        self.assertIn("-p no:cacheprovider", text)
+        self.assertIn("PI_BENCH_CACHE_PROMPT", text)
+        self.assertEqual(text[-5:], [
+            "/opt/model/profiles/pi-local/pi-local", "--mode", "json", "-p", "fix it",
+        ])
+
+
+class SandboxIntegrationTests(unittest.TestCase):
+    @unittest.skipIf(
+        SANDBOX_INTEGRATION_MISSING,
+        "sandbox integration requires: " + ", ".join(SANDBOX_INTEGRATION_MISSING),
+    )
+    def test_python_and_pytest_are_available_without_downloads(self):
+        paths = SandboxPaths.from_repo(Path(__file__).resolve().parents[1])
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            root = Path(temporary_dir)
+            task = root / "task"
+            state = root / "state"
+            task.mkdir()
+            state.mkdir()
+            command = build_bwrap_command(
+                paths,
+                task_dir=task,
+                state_dir=state,
+                inner_command=[
+                    "python3", "-m", "pytest", "--version",
+                ],
+            )
+            completed = subprocess.run(command, text=True, capture_output=True, timeout=30, check=False)
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertRegex(completed.stdout, r"pytest 9\.")
+
+    @unittest.skipIf(
+        SANDBOX_INTEGRATION_MISSING,
+        "sandbox integration requires: " + ", ".join(SANDBOX_INTEGRATION_MISSING),
+    )
+    def test_only_inference_unix_socket_is_reachable_from_network_namespace(self):
+        received = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                received.append(self.rfile.read(int(self.headers["Content-Length"])))
+                body = b'{"ok":true}'
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format, *args):
+                pass
+
+        upstream = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        upstream_thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        upstream_thread.start()
+        blocked_listener = socket.socket()
+        blocked_listener.bind(("127.0.0.1", 0))
+        blocked_listener.listen()
+        try:
+            paths = SandboxPaths.from_repo(Path(__file__).resolve().parents[1])
+            with tempfile.TemporaryDirectory() as temporary_dir:
+                root = Path(temporary_dir)
+                task = root / "task"
+                state = root / "state"
+                socket_dir = root / "inference"
+                task.mkdir()
+                state.mkdir()
+                socket_dir.mkdir()
+                socket_path = socket_dir / "proxy.sock"
+                with RecordingProxy(
+                    f"http://127.0.0.1:{upstream.server_port}/v1",
+                    root / "capture.jsonl",
+                    socket_path=socket_path,
+                ):
+                    script = (
+                        "const net=require('node:net'); "
+                        "const probe=(host,port)=>new Promise(resolve=>{const s=net.createConnection({host,port}); "
+                        "const done=value=>{s.destroy();resolve(value)}; s.setTimeout(500,()=>done(false)); "
+                        "s.once('connect',()=>done(true)); s.once('error',()=>done(false));}); "
+                        "(async()=>{const r=await fetch('http://127.0.0.1:8080/v1/chat/completions',"
+                        "{method:'POST',headers:{'content-type':'application/json'},body:'{}'}); "
+                        f"process.stdout.write(JSON.stringify([r.status,await probe('127.0.0.1',{blocked_listener.getsockname()[1]}),await probe('1.1.1.1',443)]));"
+                        "})().catch(error=>{console.error(error);process.exitCode=2});"
+                    )
+                    command = build_bwrap_command(
+                        paths,
+                        task_dir=task,
+                        state_dir=state,
+                        inner_command=["node", "-e", script],
+                        inference_socket=socket_path,
+                    )
+                    completed = subprocess.run(command, text=True, capture_output=True, timeout=30, check=False)
+
+                self.assertEqual(completed.returncode, 0, completed.stderr)
+                self.assertEqual(json.loads(completed.stdout), [200, False, False])
+                self.assertEqual(received, [b"{}"])
+        finally:
+            blocked_listener.close()
+            upstream.shutdown()
+            upstream.server_close()
+            upstream_thread.join(timeout=2)
+
+    @unittest.skipIf(
+        SANDBOX_INTEGRATION_MISSING,
+        "sandbox integration requires: " + ", ".join(SANDBOX_INTEGRATION_MISSING),
+    )
+    def test_bwrap_passes_one_use_token_fd_to_preload_only(self):
+        paths = SandboxPaths.from_repo(Path(__file__).resolve().parents[1])
+        read_fd, write_fd = os.pipe()
+        os.write(write_fd, b"hidden-token")
+        os.close(write_fd)
+        try:
+            with tempfile.TemporaryDirectory() as temporary_dir:
+                root = Path(temporary_dir)
+                task = root / "task"
+                state = root / "state"
+                task.mkdir()
+                state.mkdir()
+                command = build_bwrap_command(
+                    paths,
+                    task_dir=task,
+                    state_dir=state,
+                    inner_command=[
+                        "node", "-e",
+                        "const fs=require('node:fs'); let link=''; try { link=fs.readlinkSync('/proc/self/fd/' + process.env.SAVED_FD) } catch {} process.stdout.write(JSON.stringify([process.env.PI_BENCH_TOKEN_FD || '', link.startsWith('pipe:')]))",
+                    ],
+                    extra_env={
+                        "NODE_OPTIONS": "--require=/opt/model/bench/pi_fetch_capture.cjs",
+                        "PI_BENCH_CAPTURE": "/dev/null",
+                        "PI_BENCH_SERVER_URL": "http://127.0.0.1:8080/v1",
+                        "PI_BENCH_TOKEN_FD": str(read_fd),
+                        "SAVED_FD": str(read_fd),
+                    },
+                )
+                completed = subprocess.run(
+                    command,
+                    text=True,
+                    capture_output=True,
+                    timeout=30,
+                    check=False,
+                    pass_fds=(read_fd,),
+                )
+
+                self.assertEqual(completed.returncode, 0, completed.stderr)
+                self.assertEqual(json.loads(completed.stdout), ["", False])
+        finally:
+            os.close(read_fd)
+
+    @unittest.skipUnless(shutil.which("bwrap"), "bwrap is required")
+    def test_offline_namespace_denies_a_proven_live_loopback_listener(self):
+        bwrap = shutil.which("bwrap")
+        assert bwrap is not None
+        paths = OfflineSandboxPaths(bwrap=Path(bwrap), go_root=Path("/usr"))
+        listener = socket.socket()
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(2)
+        port = listener.getsockname()[1]
+        accepted = []
+
+        def accept_one():
+            connection, _ = listener.accept()
+            accepted.append(True)
+            connection.close()
+
+        thread = threading.Thread(target=accept_one, daemon=True)
+        thread.start()
+        with socket.create_connection(("127.0.0.1", port), timeout=3):
+            pass
+        thread.join(timeout=3)
+        self.assertTrue(accepted)
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            root = Path(temporary_dir)
+            task = root / "task"
+            state = root / "state"
+            cache = root / "cache"
+            task.mkdir()
+            state.mkdir()
+            cache.mkdir()
+            command = build_offline_bwrap_command(
+                paths,
+                task_dir=task,
+                state_dir=state,
+                module_cache=cache,
+                inner_command=[
+                    "python3", "-c",
+                    f"import socket; s=socket.socket(); s.settimeout(1);\ntry:\n s.connect(('127.0.0.1',{port}))\n raise SystemExit(9)\nexcept OSError:\n raise SystemExit(0)",
+                ],
+                network_isolated=True,
+            )
+            completed = subprocess.run(command, text=True, capture_output=True, timeout=30, check=False)
+        listener.close()
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+
+    @unittest.skipUnless(shutil.which("bwrap") and shutil.which("go"), "bwrap and Go are required")
+    def test_offline_sandbox_runs_go_test_with_only_read_only_module_cache(self):
+        paths = OfflineSandboxPaths.from_host()
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            root = Path(temporary_dir)
+            task = root / "task"
+            state = root / "state"
+            cache = root / "cache"
+            task.mkdir()
+            state.mkdir()
+            cache.mkdir()
+            go_version = subprocess.run(
+                ["go", "env", "GOVERSION"], text=True, capture_output=True, check=True
+            ).stdout.strip().removeprefix("go")
+            (task / "go.mod").write_text(f"module example.test/offline\n\ngo {go_version}\n")
+            (task / "main.go").write_text("package offline\n\nfunc Value() int { return 2 }\n")
+            (task / "main_test.go").write_text("package offline\n\nimport \"testing\"\n\nfunc TestValue(t *testing.T) { if Value() != 2 { t.Fatal(\"bad\") } }\n")
+            command = build_offline_bwrap_command(
+                paths,
+                task_dir=task,
+                state_dir=state,
+                module_cache=cache,
+                inner_command=["go", "test", "./..."],
+            )
+
+            completed = subprocess.run(command, text=True, capture_output=True, timeout=60, check=False)
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("ok", completed.stdout)
+
+    @unittest.skipIf(
+        SANDBOX_INTEGRATION_MISSING,
+        "sandbox integration requires: " + ", ".join(SANDBOX_INTEGRATION_MISSING),
+    )
+    def test_host_home_sentinel_is_not_readable_inside_same_sandbox(self):
+        paths = SandboxPaths.from_repo(Path(__file__).resolve().parents[1])
+        sentinel = Path.home() / f".model-eval-sandbox-sentinel-{os.getpid()}"
+        sentinel.write_text("host secret sentinel\n")
+        try:
+            with tempfile.TemporaryDirectory() as temporary_dir:
+                root = Path(temporary_dir)
+                task = root / "task"
+                state = root / "state"
+                task.mkdir()
+                state.mkdir()
+                command = build_bwrap_command(
+                    paths,
+                    task_dir=task,
+                    state_dir=state,
+                    inner_command=[
+                        "/bin/sh", "-c",
+                        f"if /usr/bin/test -r {sentinel}; then echo readable; exit 9; else echo denied; exit 0; fi",
+                    ],
+                )
+                completed = subprocess.run(command, text=True, capture_output=True, timeout=30, check=False)
+
+                self.assertEqual(completed.returncode, 0, completed.stderr)
+                self.assertEqual(completed.stdout.strip(), "denied")
+        finally:
+            sentinel.unlink(missing_ok=True)
+        self.assertFalse(sentinel.exists())
+
+    @unittest.skipIf(
+        SANDBOX_INTEGRATION_MISSING,
+        "sandbox integration requires: " + ", ".join(SANDBOX_INTEGRATION_MISSING),
+    )
+    def test_task_is_writable_but_system_toolchain_is_read_only(self):
+        paths = SandboxPaths.from_repo(Path(__file__).resolve().parents[1])
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            root = Path(temporary_dir)
+            task = root / "task"
+            state = root / "state"
+            task.mkdir()
+            state.mkdir()
+            command = build_bwrap_command(
+                paths,
+                task_dir=task,
+                state_dir=state,
+                inner_command=[
+                    "/bin/sh", "-c",
+                    "printf sandbox > /workspace/created && ! printf bad > /usr/sandbox-write-test",
+                ],
+            )
+
+            completed = subprocess.run(command, text=True, capture_output=True, timeout=30, check=False)
+
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertEqual((task / "created").read_text(), "sandbox")
+
+
+if __name__ == "__main__":
+    unittest.main()

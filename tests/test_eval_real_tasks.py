@@ -1,0 +1,1360 @@
+import io
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from typing import Any, cast
+from unittest import mock
+
+from evals.real_tasks import (
+    PreparedAttempt,
+    RealTaskManifest,
+    _neutralize_source_imports,
+    category_scope_evidence,
+    evaluate_submission,
+    make_offline_verification_runner,
+    prepare_real_attempt,
+    source_tree_snapshot,
+)
+from evals.validate_real_tasks import (
+    cached_go_modules,
+    discover_real_tasks,
+    main,
+    validate_manifest,
+    validate_manifests,
+    validation_row,
+)
+
+VALID_MANIFEST: dict[str, Any] = {
+    "schema_version": 1,
+    "name": "sample-task",
+    "category": "small-bugfix",
+    "prompt_file": "TASK.md",
+    "source": {
+        "url": "https://github.com/example/public.git",
+        "license": "MIT",
+        "start_commit": "1" * 40,
+        "reference_commit": "2" * 40,
+    },
+    "runtime": {
+        "language": "go",
+        "commands": [["go", "test", "./internal/example"]],
+        "timeout_seconds": 60,
+    },
+    "paths": {
+        "allowed": ["internal/example/behavior.go"],
+        "protected": ["internal/example/behavior_test.go"],
+    },
+    "patches": {
+        "hidden": "hidden.patch",
+        "reference": "reference.patch",
+    },
+    "acceptance": {
+        "kind": "workspace",
+        "expected_start_failure": "behavioral_test_failed",
+        "require_diff": True,
+    },
+}
+
+
+def added_patch_file(patch: Path, wanted: str) -> str:
+    lines = patch.read_text().splitlines()
+    collecting = False
+    output: list[str] = []
+    for line in lines:
+        if line.startswith("diff --git "):
+            collecting = line.endswith(f" b/{wanted}")
+        elif collecting and line.startswith("+") and not line.startswith("+++"):
+            output.append(line[1:])
+    if not output:
+        raise AssertionError(f"{wanted} not found in {patch}")
+    return "\n".join(output) + "\n"
+
+
+def write_manifest(root: Path, document: dict | None = None) -> Path:
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "TASK.md").write_text("Fix the behavior.\n")
+    (root / "hidden.patch").write_text("diff --git a/test.go b/test.go\n")
+    (root / "reference.patch").write_text("diff --git a/main.go b/main.go\n")
+    path = root / "task.json"
+    path.write_text(json.dumps(document or VALID_MANIFEST, sort_keys=True))
+    return path
+
+
+class ManifestTests(unittest.TestCase):
+    def test_loads_an_immutable_portable_manifest(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = write_manifest(Path(temporary))
+
+            manifest = RealTaskManifest.load(path)
+
+            self.assertEqual(manifest.name, "sample-task")
+            self.assertEqual(manifest.category, "small-bugfix")
+            self.assertEqual(manifest.runtime.commands, (("go", "test", "./internal/example"),))
+            self.assertTrue(manifest.acceptance.require_diff)
+            mutable_manifest = cast(Any, manifest)
+            with self.assertRaises(AttributeError):
+                mutable_manifest.name = "changed"
+
+    def test_loads_source_url_from_an_environment_reference(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["source"].pop("url")
+        document["source"]["url_env"] = "LOCALGAUGE_TEST_SOURCE_URL"
+        with tempfile.TemporaryDirectory() as temporary, mock.patch.dict(
+            os.environ,
+            {"LOCALGAUGE_TEST_SOURCE_URL": "https://github.com/example/public.git"},
+        ):
+            manifest = RealTaskManifest.load(write_manifest(Path(temporary), document))
+            resolved_url = manifest.source.resolved_url()
+
+        self.assertIsNone(manifest.source.url)
+        self.assertEqual(manifest.source.url_env, "LOCALGAUGE_TEST_SOURCE_URL")
+        self.assertEqual(resolved_url, "https://github.com/example/public.git")
+
+    def test_prefers_environment_override_when_literal_url_is_present(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["source"]["url_env"] = "LOCALGAUGE_TEST_SOURCE_URL"
+        with tempfile.TemporaryDirectory() as temporary, mock.patch.dict(
+            os.environ,
+            {"LOCALGAUGE_TEST_SOURCE_URL": "https://github.com/example/override.git"},
+        ):
+            manifest = RealTaskManifest.load(write_manifest(Path(temporary), document))
+            resolved_url = manifest.source.resolved_url()
+
+        self.assertEqual(manifest.source.url, "https://github.com/example/public.git")
+        self.assertEqual(resolved_url, "https://github.com/example/override.git")
+
+    def test_uses_literal_url_when_optional_environment_override_is_unset(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["source"]["url_env"] = "LOCALGAUGE_TEST_SOURCE_URL"
+        with tempfile.TemporaryDirectory() as temporary, mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("LOCALGAUGE_TEST_SOURCE_URL", None)
+            manifest = RealTaskManifest.load(write_manifest(Path(temporary), document))
+            resolved_url = manifest.source.resolved_url()
+
+        self.assertEqual(resolved_url, "https://github.com/example/public.git")
+
+    def test_treats_empty_literal_url_as_inactive_when_env_is_present(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["source"]["url"] = ""
+        document["source"]["url_env"] = "LOCALGAUGE_TEST_SOURCE_URL"
+        with tempfile.TemporaryDirectory() as temporary, mock.patch.dict(
+            os.environ,
+            {"LOCALGAUGE_TEST_SOURCE_URL": "https://github.com/example/public.git"},
+        ):
+            manifest = RealTaskManifest.load(write_manifest(Path(temporary), document))
+            resolved_url = manifest.source.resolved_url()
+
+        self.assertIsNone(manifest.source.url)
+        self.assertEqual(resolved_url, "https://github.com/example/public.git")
+
+    def test_canonicalizes_allowed_and_protected_paths(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["paths"] = {
+            "allowed": ["./internal/example/behavior.go"],
+            "protected": ["internal/example/./behavior_test.go"],
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            manifest = RealTaskManifest.load(write_manifest(Path(temporary), document))
+
+        self.assertEqual(manifest.paths.allowed, ("internal/example/behavior.go",))
+        self.assertEqual(manifest.paths.protected, ("internal/example/behavior_test.go",))
+
+    def test_rejects_unknown_category(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["category"] = "made-up"
+        with tempfile.TemporaryDirectory() as temporary:
+            path = write_manifest(Path(temporary), document)
+
+            with self.assertRaisesRegex(ValueError, "category"):
+                RealTaskManifest.load(path)
+
+    def test_rejects_escaping_or_absolute_patch_paths(self):
+        for bad_path in ("../outside.patch", "/tmp/outside.patch"):
+            with self.subTest(path=bad_path), tempfile.TemporaryDirectory() as temporary:
+                document = json.loads(json.dumps(VALID_MANIFEST))
+                document["patches"]["hidden"] = bad_path
+                path = write_manifest(Path(temporary), document)
+
+                with self.assertRaisesRegex(ValueError, "patch"):
+                    RealTaskManifest.load(path)
+
+    def test_rejects_missing_prompt_or_patch_file(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = write_manifest(Path(temporary))
+            (Path(temporary) / "hidden.patch").unlink()
+
+            with self.assertRaisesRegex(FileNotFoundError, "hidden.patch"):
+                RealTaskManifest.load(path)
+
+    def test_rejects_limits_that_make_offline_validation_unsafe(self):
+        for field, value, message in (
+            ("timeout", 61, "timeout_seconds"),
+            ("bytes", 200 * 1024 + 1, "200 KiB"),
+        ):
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as temporary:
+                document = json.loads(json.dumps(VALID_MANIFEST))
+                if field == "timeout":
+                    document["runtime"]["timeout_seconds"] = value
+                path = write_manifest(Path(temporary), document)
+                if field == "bytes":
+                    (Path(temporary) / "reference.patch").write_bytes(b"x" * value)
+
+                with self.assertRaisesRegex(ValueError, message):
+                    RealTaskManifest.load(path)
+
+    def test_scope_evidence_distinguishes_extra_paths_and_lines(self):
+        evidence = category_scope_evidence(
+            changed_paths=("main.go", "notes.md"),
+            allowed_paths=("main.go",),
+            changed_lines={"main.go": 12, "notes.md": 4},
+            reference_lines={"main.go": 7, "notes.md": 0},
+        )
+
+        self.assertEqual(evidence["unnecessary_changes"], ("notes.md",))
+        self.assertEqual(evidence["unnecessary_line_count"], 9)
+
+
+class PreparationTests(unittest.TestCase):
+    def test_replaces_source_checkout_account_in_import_paths(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "go.mod").write_text(
+                "module github.com/example-owner/demo\n\n"
+                "require github.com/example-owner/demo-tools v1.0.0\n"
+            )
+            (root / "main.go").write_text(
+                'package main\n\nimport (\n'
+                '  "github.com/example-owner/demo/internal/value"\n'
+                '  "github.com/example-owner/demo-tools/client"\n'
+                ')\n'
+            )
+
+            _neutralize_source_imports(root)
+
+            self.assertIn("module example.invalid/demo\n", (root / "go.mod").read_text())
+            self.assertIn("require github.com/example-owner/demo-tools v1.0.0", (root / "go.mod").read_text())
+            self.assertIn("example.invalid/demo/internal/value", (root / "main.go").read_text())
+            self.assertIn("github.com/example-owner/demo-tools/client", (root / "main.go").read_text())
+
+    def make_source(self, root: Path) -> tuple[str, str, str]:
+        source = root / "public-source"
+        source.mkdir()
+        environment = {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+        subprocess.run(["git", "init", "-q", "--template="], cwd=source, env=environment, check=True)
+        subprocess.run(["git", "config", "user.email", "eval@example.invalid"], cwd=source, env=environment, check=True)
+        subprocess.run(["git", "config", "user.name", "Evaluation"], cwd=source, env=environment, check=True)
+        (source / "main.go").write_text("package example\n\nconst Value = 1\n")
+        subprocess.run(["git", "add", "."], cwd=source, env=environment, check=True)
+        subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "start"], cwd=source, env=environment, check=True)
+        start = subprocess.run(["git", "rev-parse", "HEAD"], cwd=source, env=environment, text=True, capture_output=True, check=True).stdout.strip()
+        (source / "main.go").write_text("package example\n\nconst Value = 2\n")
+        subprocess.run(["git", "add", "."], cwd=source, env=environment, check=True)
+        subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "reference"], cwd=source, env=environment, check=True)
+        reference = subprocess.run(["git", "rev-parse", "HEAD"], cwd=source, env=environment, text=True, capture_output=True, check=True).stdout.strip()
+        return str(source), start, reference
+
+    def test_prepares_archive_without_upstream_history_and_applies_setup(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, start, reference = self.make_source(root)
+            task = root / "task"
+            task.mkdir()
+            setup = task / "setup.patch"
+            setup.write_text(
+                "diff --git a/main.go b/main.go\n"
+                "--- a/main.go\n"
+                "+++ b/main.go\n"
+                "@@ -1,3 +1,3 @@\n"
+                " package example\n"
+                " \n"
+                "-const Value = 1\n"
+                "+const Value = 3\n"
+            )
+            (task / "TASK.md").write_text("Edit the value.\n")
+            (task / "hidden.patch").write_text("# hidden\n")
+            (task / "reference.patch").write_text("# reference\n")
+            document = json.loads(json.dumps(VALID_MANIFEST))
+            document["source"].update({"url": source, "start_commit": start, "reference_commit": reference})
+            document["patches"]["setup"] = "setup.patch"
+            (task / "task.json").write_text(json.dumps(document))
+            manifest = RealTaskManifest.load(task / "task.json")
+
+            prepared = prepare_real_attempt(manifest, root / "cache", root / "attempt")
+
+            self.assertIsInstance(prepared, PreparedAttempt)
+            self.assertIn("const Value = 3", (prepared.root / "main.go").read_text())
+            self.assertNotIn("setup.patch", source_tree_snapshot(prepared.root))
+            self.assertNotIn("hidden.patch", source_tree_snapshot(prepared.root))
+            self.assertEqual(prepared.baseline_snapshot, source_tree_snapshot(prepared.root))
+            resolved = subprocess.run(
+                ["git", "cat-file", "-e", reference + "^{commit}"],
+                cwd=prepared.root,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertNotEqual(resolved.returncode, 0)
+            self.assertEqual(
+                subprocess.run(["git", "log", "-1", "--format=%s"], cwd=prepared.root, text=True, capture_output=True, check=True).stdout.strip(),
+                "evaluation baseline",
+            )
+
+    def test_cache_only_preparation_does_not_need_source_url_after_prefetch(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, start, reference = self.make_source(root)
+            task = root / "task"
+            write_manifest(task, {
+                **json.loads(json.dumps(VALID_MANIFEST)),
+                "source": {**VALID_MANIFEST["source"], "url": source, "start_commit": start, "reference_commit": reference},
+            })
+            literal_manifest = RealTaskManifest.load(task / "task.json")
+            cache = root / "cache"
+            prepare_real_attempt(literal_manifest, cache, root / "first-attempt")
+
+            document = json.loads((task / "task.json").read_text())
+            document["source"].pop("url")
+            document["source"]["url_env"] = "LOCALGAUGE_MISSING_SOURCE_URL"
+            (task / "task.json").write_text(json.dumps(document))
+            cached_manifest = RealTaskManifest.load(task / "task.json")
+
+            with mock.patch.dict(os.environ, {}, clear=False):
+                os.environ.pop("LOCALGAUGE_MISSING_SOURCE_URL", None)
+                prepared = prepare_real_attempt(
+                    cached_manifest,
+                    cache,
+                    root / "offline-attempt",
+                    cache_only=True,
+                )
+
+            self.assertTrue(prepared.root.is_dir())
+
+    def test_cache_only_preparation_reuses_override_cache_after_literal_url_is_added(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, start, reference = self.make_source(root)
+            task = root / "task"
+            document = json.loads(json.dumps(VALID_MANIFEST))
+            document["source"].pop("url")
+            document["source"].update({
+                "url_env": "LOCALGAUGE_TEST_SOURCE_URL",
+                "start_commit": start,
+                "reference_commit": reference,
+            })
+            write_manifest(task, document)
+            cache = root / "cache"
+            with mock.patch.dict(os.environ, {"LOCALGAUGE_TEST_SOURCE_URL": source}):
+                prepare_real_attempt(
+                    RealTaskManifest.load(task / "task.json"),
+                    cache,
+                    root / "first-attempt",
+                )
+
+            document["source"]["url"] = "https://example.invalid/slabledger.git"
+            (task / "task.json").write_text(json.dumps(document))
+            with mock.patch.dict(os.environ, {}, clear=False):
+                os.environ.pop("LOCALGAUGE_TEST_SOURCE_URL", None)
+                prepared = prepare_real_attempt(
+                    RealTaskManifest.load(task / "task.json"),
+                    cache,
+                    root / "offline-attempt",
+                    cache_only=True,
+                )
+
+            self.assertTrue(prepared.root.is_dir())
+            self.assertEqual(prepared.cache_paths["source"], next((cache / "sources").iterdir()).resolve())
+
+    def test_export_omits_unsafe_absolute_symlinks_from_public_history(self):
+        if not hasattr(os, "symlink"):
+            self.skipTest("symlinks unavailable")
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, start, reference = self.make_source(root)
+            source_path = Path(source)
+            (source_path / "absolute-link").symlink_to("/outside/secret")
+            (source_path / "relative-link").symlink_to("main.go")
+            subprocess.run(["git", "add", "."], cwd=source_path, check=True)
+            subprocess.run(["git", "commit", "-qm", "links"], cwd=source_path, env={"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}, check=True)
+            start = subprocess.run(["git", "rev-parse", "HEAD"], cwd=source_path, text=True, capture_output=True, check=True).stdout.strip()
+            reference = start
+            task = root / "task"
+            write_manifest(task, {
+                **json.loads(json.dumps(VALID_MANIFEST)),
+                "source": {**VALID_MANIFEST["source"], "url": source, "start_commit": start, "reference_commit": reference},
+            })
+
+            prepared = prepare_real_attempt(RealTaskManifest.load(task / "task.json"), root / "cache", root / "attempt")
+
+            self.assertFalse((prepared.root / "absolute-link").exists())
+            self.assertFalse((prepared.root / "absolute-link").is_symlink())
+            self.assertTrue((prepared.root / "relative-link").is_symlink())
+            self.assertEqual((prepared.root / "relative-link").read_text(), "package example\n\nconst Value = 2\n")
+
+    def test_does_not_copy_host_owned_patch_or_cache_directories(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, start, reference = self.make_source(root)
+            task = root / "task"
+            write_manifest(task, {
+                **json.loads(json.dumps(VALID_MANIFEST)),
+                "source": {**VALID_MANIFEST["source"], "url": source, "start_commit": start, "reference_commit": reference},
+            })
+            manifest = RealTaskManifest.load(task / "task.json")
+
+            prepared = prepare_real_attempt(manifest, root / "cache", root / "attempt")
+
+            self.assertFalse(prepared.root.is_relative_to(root / "cache"))
+            self.assertFalse((prepared.root / "hidden.patch").exists())
+            self.assertTrue(prepared.cache_paths["source"].is_relative_to(root / "cache"))
+            self.assertNotIn(str(task), " ".join(str(path) for path in prepared.cache_paths.values()))
+
+
+class EvaluationTests(unittest.TestCase):
+    def prepared(self, root: Path, *, category: str = "small-bugfix", acceptance: dict | None = None) -> PreparedAttempt:
+        task = root / "task"
+        task.mkdir()
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["category"] = category
+        document["paths"] = {"allowed": ["main.go", "review.json", "main_test.go"], "protected": ["protected.txt"]}
+        document["acceptance"] = acceptance or {
+            "kind": "workspace",
+            "expected_start_failure": "behavioral_test_failed",
+            "require_diff": True,
+        }
+        (task / "TASK.md").write_text("Submit the task.\n")
+        (task / "hidden.patch").write_text("")
+        (task / "reference.patch").write_text("")
+        (task / "task.json").write_text(json.dumps(document))
+        manifest = RealTaskManifest.load(task / "task.json")
+        attempt = root / "attempt"
+        attempt.mkdir()
+        (attempt / "main.go").write_text("const Value = 1\n")
+        (attempt / "protected.txt").write_text("protected\n")
+        environment = {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+        subprocess.run(["git", "init", "-q", "--template="], cwd=attempt, env=environment, check=True)
+        subprocess.run(["git", "config", "user.email", "eval@example.invalid"], cwd=attempt, env=environment, check=True)
+        subprocess.run(["git", "config", "user.name", "Evaluation"], cwd=attempt, env=environment, check=True)
+        subprocess.run(["git", "add", "."], cwd=attempt, env=environment, check=True)
+        subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "evaluation baseline"], cwd=attempt, env=environment, check=True)
+        return PreparedAttempt(
+            manifest=manifest,
+            root=attempt,
+            baseline_snapshot=source_tree_snapshot(attempt),
+            baseline_contents={"main.go": b"const Value = 1\n", "protected.txt": b"protected\n"},
+            baseline_commit=subprocess.run(["git", "rev-parse", "HEAD"], cwd=attempt, env=environment, text=True, capture_output=True, check=True).stdout.strip(),
+            cache_paths={},
+        )
+
+    @staticmethod
+    def passing_runner(root, command, env, timeout, network_isolated):
+        return {"returncode": 0, "stdout": "", "stderr": "", "timed_out": False}
+
+    def test_submission_git_config_cannot_execute_host_commands(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            prepared = self.prepared(root)
+            marker = root / "host-marker"
+            subprocess.run(
+                ["git", "config", "--local", "core.fsmonitor", f"touch {marker}"],
+                cwd=prepared.root,
+                check=True,
+            )
+
+            evaluate_submission(prepared, prepared.root, [], self.passing_runner)
+
+            self.assertFalse(marker.exists())
+
+    def test_git_pointer_in_submission_is_removed_before_host_patch_application(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            prepared = self.prepared(root)
+            shutil.rmtree(prepared.root / ".git")
+            host_git = root / "host-git"
+            host_git.mkdir()
+            marker = root / "host-marker"
+            (host_git / "config").write_text(f"[core]\nfsmonitor = touch {marker}\n")
+            (prepared.root / ".git").symlink_to(host_git, target_is_directory=True)
+            (prepared.manifest.directory / "hidden.patch").write_text("""diff --git a/main.go b/main.go
+--- a/main.go
++++ b/main.go
+@@ -1 +1 @@
+-const Value = 1
++const Value = 2
+""")
+
+            evaluate_submission(prepared, prepared.root, [], self.passing_runner)
+
+            self.assertFalse(marker.exists())
+            self.assertTrue(host_git.is_dir())
+
+    def test_named_pipe_is_reported_as_unsupported_without_copying(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prepared = self.prepared(Path(temporary))
+            os.mkfifo(prepared.root / "blocked.pipe")
+
+            result = evaluate_submission(prepared, prepared.root, [], self.passing_runner)
+
+        self.assertFalse(result["pass"])
+        self.assertIn("unsupported_filesystem_entry", result["failing_criteria"])
+
+    def test_scope_counts_untracked_lines_without_using_git(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prepared = self.prepared(Path(temporary))
+            (prepared.root / "main_test.go").write_text("one\ntwo\nthree\n")
+
+            result = evaluate_submission(prepared, prepared.root, [], self.passing_runner)
+
+        self.assertEqual(result["unnecessary_line_count"], 3)
+        self.assertIn("main_test.go", result["changed_paths"])
+
+    def test_hidden_patch_conflict_is_reported_without_crashing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prepared = self.prepared(Path(temporary))
+            (prepared.root / "main.go").write_text("const Value = 99\n")
+            (prepared.manifest.directory / "hidden.patch").write_text("""diff --git a/main.go b/main.go
+--- a/main.go
++++ b/main.go
+@@ -1 +1 @@
+-const Value = 1
++const Value = 2
+""")
+
+            result = evaluate_submission(prepared, prepared.root, [], self.passing_runner)
+
+        self.assertFalse(result["pass"])
+        self.assertIn("hidden_patch_conflict", result["failing_criteria"])
+
+    def test_mutant_patch_conflict_is_reported_without_crashing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prepared = self.prepared(
+                Path(temporary),
+                category="unit-test-generation",
+                acceptance={
+                    "kind": "test-generation",
+                    "expected_start_failure": "test_generation_no_diff",
+                    "require_diff": True,
+                },
+            )
+            (prepared.root / "main_test.go").write_text("test Value\n")
+            (prepared.root / "main.go").write_text("const Value = 99\n")
+            (prepared.manifest.directory / "mutant.patch").write_text("""diff --git a/main.go b/main.go
+--- a/main.go
++++ b/main.go
+@@ -1 +1 @@
+-const Value = 1
++const Broken = 1
+""")
+            cast(dict[str, Path], prepared.manifest.patches)["mutant"] = prepared.manifest.directory / "mutant.patch"
+
+            result = evaluate_submission(prepared, prepared.root, [], self.passing_runner)
+
+        self.assertFalse(result["pass"])
+        self.assertIn("mutant_patch_conflict:mutant", result["failing_criteria"])
+
+    def test_workspace_evaluation_reports_intended_behavioral_red_and_reference_green(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prepared = self.prepared(Path(temporary))
+
+            def content_runner(root, command, env, timeout, network_isolated):
+                passed = "Value = 2" in (root / "main.go").read_text()
+                return {"returncode": 0 if passed else 1, "stdout": "", "stderr": "", "timed_out": False}
+            start = evaluate_submission(prepared, prepared.root, [], content_runner)
+            (prepared.root / "main.go").write_text("const Value = 2\n")
+            reference = evaluate_submission(prepared, prepared.root, [], content_runner)
+
+        self.assertFalse(start["pass"])
+        self.assertIn("behavioral_test_failed", start["failing_criteria"])
+        self.assertIn("no_submission_diff", start["failing_criteria"])
+        self.assertTrue(reference["pass"], reference)
+
+    def test_test_generation_requires_tests_pass_correct_and_fail_mutant(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prepared = self.prepared(
+                Path(temporary),
+                category="unit-test-generation",
+                acceptance={
+                    "kind": "test-generation",
+                    "expected_start_failure": "test_generation_no_diff",
+                    "require_diff": True,
+                },
+            )
+            (prepared.manifest.directory / "mutant.patch").write_text("""diff --git a/main.go b/main.go
+--- a/main.go
++++ b/main.go
+@@ -1 +1 @@
+-const Value = 1
++const Broken = 1
+""")
+            cast(dict[str, Path], prepared.manifest.patches)["mutant"] = prepared.manifest.directory / "mutant.patch"
+
+            start = evaluate_submission(prepared, prepared.root, [], self.passing_runner)
+            (prepared.root / "main_test.go").write_text("test Value\n")
+            def mutant_runner(root, command, env, timeout, network_isolated):
+                return {"returncode": 1 if "Broken" in (root / "main.go").read_text() else 0,
+                        "stdout": "", "stderr": "", "timed_out": False}
+            reference = evaluate_submission(prepared, prepared.root, [], mutant_runner)
+
+        self.assertFalse(start["pass"])
+        self.assertIn("test_generation_no_diff", start["failing_criteria"])
+        self.assertTrue(reference["pass"], reference)
+
+    def test_test_generation_requires_every_declared_mutant_to_fail(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prepared = self.prepared(
+                Path(temporary),
+                category="unit-test-generation",
+                acceptance={
+                    "kind": "test-generation",
+                    "expected_start_failure": "test_generation_no_diff",
+                    "require_diff": True,
+                    "required_mutants": ["mutant", "mutant-zero"],
+                },
+            )
+            (prepared.root / "main_test.go").write_text("test Value\n")
+            patches = {
+                "mutant": """diff --git a/main.go b/main.go
+--- a/main.go
++++ b/main.go
+@@ -1 +1 @@
+-const Value = 1
++const Broken = 1
+""",
+                "mutant-zero": """diff --git a/main.go b/main.go
+--- a/main.go
++++ b/main.go
+@@ -1 +1 @@
+-const Value = 1
++const ZeroBroken = 1
+""",
+            }
+            for name, content in patches.items():
+                path = prepared.manifest.directory / f"{name}.patch"
+                path.write_text(content)
+                cast(dict[str, Path], prepared.manifest.patches)[name] = path
+
+            def partial_runner(root, command, env, timeout, network_isolated):
+                text = (root / "main.go").read_text()
+                return {"returncode": 1 if text == "const Broken = 1\n" else 0, "stdout": "", "stderr": "", "timed_out": False}
+
+            result = evaluate_submission(prepared, prepared.root, [], partial_runner)
+
+        self.assertFalse(result["pass"])
+        self.assertIn("mutant_survived:mutant-zero", result["failing_criteria"])
+
+    def test_mutant_timeout_is_inconclusive_not_detected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prepared = self.prepared(
+                Path(temporary),
+                category="unit-test-generation",
+                acceptance={
+                    "kind": "test-generation",
+                    "expected_start_failure": "test_generation_no_diff",
+                    "require_diff": True,
+                },
+            )
+            (prepared.root / "main_test.go").write_text("test Value\n")
+            (prepared.manifest.directory / "mutant.patch").write_text("""diff --git a/main.go b/main.go
+--- a/main.go
++++ b/main.go
+@@ -1 +1 @@
+-const Value = 1
++const Broken = 1
+""")
+            cast(dict[str, Path], prepared.manifest.patches)["mutant"] = prepared.manifest.directory / "mutant.patch"
+
+            def timeout_runner(root, command, env, timeout, network_isolated):
+                timed_out = "Broken" in (root / "main.go").read_text()
+                return {"returncode": None if timed_out else 0, "stdout": "", "stderr": "", "timed_out": timed_out}
+
+            result = evaluate_submission(prepared, prepared.root, [], timeout_runner)
+
+        self.assertFalse(result["pass"])
+        self.assertIn("mutant_inconclusive:mutant", result["failing_criteria"])
+
+    def test_review_uses_structured_findings_without_requiring_code_diff(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prepared = self.prepared(
+                Path(temporary),
+                category="code-review",
+                acceptance={
+                    "kind": "review",
+                    "expected_start_failure": "review_submission_missing",
+                    "require_diff": False,
+                    "known_findings": [
+                        {"id": "CFG-1", "path": "main.go", "line": 1},
+                    ],
+                    "max_extra_findings": 0,
+                },
+            )
+            (prepared.root / "review.json").write_text(json.dumps({
+                "schema_version": 1,
+                "findings": [{"id": "CFG-1", "path": "main.go", "line": 1, "why": "Default is missing."}],
+            }))
+
+            review = evaluate_submission(prepared, prepared.root, [], self.passing_runner)
+            review_data = json.loads((prepared.root / "review.json").read_text())
+            review_data["findings"].append({"id": "NOPE", "path": "x.go", "line": 9, "why": "Invented."})
+            (prepared.root / "review.json").write_text(json.dumps(review_data))
+            bad = evaluate_submission(prepared, prepared.root, [], self.passing_runner)
+
+        self.assertTrue(review["pass"], review)
+        self.assertFalse(bad["pass"])
+        self.assertIn("unexpected_review_finding", bad["failing_criteria"])
+
+    def test_refactor_requires_named_structural_check_as_well_as_tests(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prepared = self.prepared(
+                Path(temporary),
+                category="behavior-preserving-refactor",
+                acceptance={
+                    "kind": "workspace",
+                    "expected_start_failure": "structural_check_failed",
+                    "require_diff": True,
+                    "structural_commands": [["python3", "check_cents_fields.py"]],
+                },
+            )
+            (prepared.root / "main.go").write_text("const Value = 2\n")
+            def structural_runner(root, command, env, timeout, network_isolated):
+                return {
+                    "returncode": 3 if command[0] == "python3" else 0,
+                    "stdout": "", "stderr": "wrong shape", "timed_out": False,
+                }
+
+            result = evaluate_submission(prepared, prepared.root, [], structural_runner)
+
+        self.assertFalse(result["pass"])
+        self.assertIn("structural_check_failed", result["failing_criteria"])
+
+    def test_plan_following_checks_each_named_step(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prepared = self.prepared(
+                Path(temporary),
+                category="plan-following",
+                acceptance={
+                    "kind": "workspace",
+                    "expected_start_failure": "plan_step_failed",
+                    "require_diff": True,
+                    "plan_steps": [
+                        {"name": "resolver shape", "command": ["go", "test", "./internal/resolver"]},
+                        {"name": "client shape", "command": ["go", "test", "./internal/client"]},
+                    ],
+                },
+            )
+            (prepared.root / "main.go").write_text("const Value = 2\n")
+            def plan_runner(root, command, env, timeout, network_isolated):
+                return {
+                    "returncode": 1 if command[-1].endswith("client") else 0,
+                    "stdout": "", "stderr": "", "timed_out": False,
+                }
+
+            result = evaluate_submission(prepared, prepared.root, [], plan_runner)
+
+        self.assertFalse(result["pass"])
+        self.assertIn("plan_step_failed", result["failing_criteria"])
+        self.assertEqual([step["name"] for step in result["category"]["plan_steps"]], ["resolver shape", "client shape"])
+
+    def test_review_matches_observable_findings_without_private_ids(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prepared = self.prepared(
+                Path(temporary),
+                category="code-review",
+                acceptance={
+                    "kind": "review",
+                    "expected_start_failure": "review_submission_missing",
+                    "require_diff": False,
+                    "known_findings": [{"id": "PRIVATE-1", "path": "main.go", "line": 1}],
+                    "max_extra_findings": 0,
+                },
+            )
+            (prepared.root / "review.json").write_text(json.dumps({
+                "schema_version": 1,
+                "findings": [{"id": "model-chosen-name", "path": "main.go", "line": 1, "why": "Default is wrong."}],
+            }))
+
+            result = evaluate_submission(prepared, prepared.root, [], self.passing_runner)
+
+        self.assertTrue(result["pass"], result)
+
+    def test_recovery_requires_exact_failed_then_successful_tool_call(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prepared = self.prepared(
+                Path(temporary),
+                category="tool-call-recovery",
+                acceptance={
+                    "kind": "workspace",
+                    "expected_start_failure": "missing_recovery_sequence",
+                    "require_diff": True,
+                    "recovery_command": "./tools/flaky-test.sh",
+                },
+            )
+            (prepared.root / "main.go").write_text("const Value = 2\n")
+            events = [
+                {"call_id": "1", "tool": "bash", "command": "./tools/flaky-test.sh", "is_error": True},
+                {"call_id": "2", "tool": "bash", "command": "./tools/flaky-test.sh", "is_error": False},
+            ]
+
+            recovered = evaluate_submission(prepared, prepared.root, events, self.passing_runner)
+            incomplete = evaluate_submission(prepared, prepared.root, events[:1], self.passing_runner)
+
+        self.assertTrue(recovered["pass"], recovered)
+        self.assertFalse(incomplete["pass"])
+        self.assertIn("missing_recovery_sequence", incomplete["failing_criteria"])
+
+
+class ValidatorTests(unittest.TestCase):
+    def test_discovers_one_selected_task_and_rejects_unknown_slug(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name in ("alpha", "beta"):
+                task = root / "evals" / "tasks" / "real" / name
+                task.mkdir(parents=True)
+                (task / "task.json").write_text("{}")
+
+            selected = discover_real_tasks(root, "beta")
+
+            self.assertEqual([path.parent.name for path in selected], ["beta"])
+            with self.assertRaisesRegex(ValueError, "unknown task"):
+                discover_real_tasks(root, "missing")
+
+    def test_validator_records_environment_override_as_effective_source_url(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["source"]["url_env"] = "LOCALGAUGE_TEST_SOURCE_URL"
+        override = "https://github.com/example/override.git"
+        prepared = mock.Mock(root=Path("/tmp/prepared-real-task"))
+        start = {"pass": False, "failing_criteria": ["behavioral_test_failed"]}
+        reference = {"pass": True, "failing_criteria": []}
+        with tempfile.TemporaryDirectory() as temporary, \
+             mock.patch.dict(os.environ, {"LOCALGAUGE_TEST_SOURCE_URL": override}), \
+             mock.patch("evals.validate_real_tasks.prepare_real_attempt", return_value=prepared), \
+             mock.patch("evals.validate_real_tasks.prefetch_go_modules"), \
+             mock.patch("evals.validate_real_tasks.make_offline_verification_runner", return_value=mock.Mock()), \
+             mock.patch("evals.validate_real_tasks.evaluate_submission", side_effect=[start, reference]), \
+             mock.patch("evals.validate_real_tasks.shutil.copytree"), \
+             mock.patch("evals.validate_real_tasks._apply_patch"):
+            row = validate_manifest(
+                write_manifest(Path(temporary) / "task", document),
+                Path(temporary) / "cache",
+                cache_only=False,
+            )
+
+        self.assertEqual(row["source"]["url"], override)
+
+    def test_validator_redacts_credentials_from_effective_source_url(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["source"]["url_env"] = "LOCALGAUGE_TEST_SOURCE_URL"
+        prepared = mock.Mock(root=Path("/tmp/prepared-real-task"))
+        start = {"pass": False, "failing_criteria": ["behavioral_test_failed"]}
+        reference = {"pass": True, "failing_criteria": []}
+        with tempfile.TemporaryDirectory() as temporary, \
+             mock.patch.dict(os.environ, {"LOCALGAUGE_TEST_SOURCE_URL": "https://user:password@example.test/source.git"}), \
+             mock.patch("evals.validate_real_tasks.prepare_real_attempt", return_value=prepared), \
+             mock.patch("evals.validate_real_tasks.prefetch_go_modules"), \
+             mock.patch("evals.validate_real_tasks.make_offline_verification_runner", return_value=mock.Mock()), \
+             mock.patch("evals.validate_real_tasks.evaluate_submission", side_effect=[start, reference]), \
+             mock.patch("evals.validate_real_tasks.shutil.copytree"), \
+             mock.patch("evals.validate_real_tasks._apply_patch"):
+            row = validate_manifest(
+                write_manifest(Path(temporary) / "task", document),
+                Path(temporary) / "cache",
+                cache_only=False,
+            )
+
+        self.assertEqual(row["source"]["url"], "https://example.test/source.git")
+
+    def test_validator_marks_when_cache_only_uses_a_different_source_checkout(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["source"]["url_env"] = "LOCALGAUGE_TEST_SOURCE_URL"
+        start = {"pass": False, "failing_criteria": ["behavioral_test_failed"]}
+        reference = {"pass": True, "failing_criteria": []}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            cache = root / "cache"
+            (cache / "go-mod").mkdir(parents=True)
+            fallback = (cache / "sources" / "override-cache").resolve()
+            prepared = mock.Mock(
+                root=Path("/tmp/prepared-real-task"),
+                cache_paths={"source": fallback},
+            )
+            with mock.patch.dict(
+                os.environ,
+                {"LOCALGAUGE_TEST_SOURCE_URL": "https://user:password@example.test/source.git"},
+            ), \
+                 mock.patch("evals.validate_real_tasks.prepare_real_attempt", return_value=prepared), \
+                 mock.patch("evals.validate_real_tasks.make_offline_verification_runner", return_value=mock.Mock()), \
+                 mock.patch("evals.validate_real_tasks.evaluate_submission", side_effect=[start, reference]), \
+                 mock.patch("evals.validate_real_tasks.shutil.copytree"), \
+                 mock.patch("evals.validate_real_tasks._apply_patch"):
+                row = validate_manifest(
+                    write_manifest(root / "task", document),
+                    cache,
+                    cache_only=True,
+                )
+
+        self.assertEqual(row["source"]["url"], "<cached source checkout>")
+        self.assertEqual(row["source"]["configured_url"], "https://example.test/source.git")
+
+    def test_validation_row_requires_exact_expected_red_and_reference_green(self):
+        good = validation_row(
+            "sample",
+            "small-bugfix",
+            {"pass": False, "failing_criteria": ["behavioral_test_failed", "no_submission_diff"]},
+            {"pass": True, "failing_criteria": []},
+            "behavioral_test_failed",
+        )
+        bad = validation_row(
+            "sample",
+            "small-bugfix",
+            {"pass": False, "failing_criteria": ["no_submission_diff"]},
+            {"pass": True, "failing_criteria": []},
+            "behavioral_test_failed",
+        )
+
+        self.assertTrue(good["valid"])
+        self.assertTrue(good["start"]["expected_red_observed"])
+        self.assertFalse(bad["valid"])
+        self.assertFalse(bad["start"]["expected_red_observed"])
+
+    def run_hidden_python_checker(self, task_slug: str, checker_path: str, files: dict[str, str]) -> subprocess.CompletedProcess[str]:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for relative, text in files.items():
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+            patch = Path(__file__).resolve().parents[1] / "evals" / "tasks" / "real" / task_slug / "hidden.patch"
+            checker = root / checker_path
+            checker.parent.mkdir(parents=True, exist_ok=True)
+            checker.write_text(added_patch_file(patch, checker_path))
+            return subprocess.run(
+                ["/usr/bin/python3", checker_path],
+                cwd=root,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+
+    def test_ci_checker_rejects_a_comment_only_workflow(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            workflow = root / ".github" / "workflows" / "frontend-ci.yml"
+            workflow.parent.mkdir(parents=True)
+            workflow.write_text("# 'web/**'\n# '.github/workflows/frontend-ci.yml'\n")
+            patch = Path(__file__).resolve().parents[1] / "evals" / "tasks" / "real" / "ci-paths-filter" / "hidden.patch"
+            subprocess.run(["git", "apply", str(patch)], cwd=root, check=True, capture_output=True)
+
+            completed = subprocess.run(
+                ["python3", "checks/verify_paths_filter.py"],
+                cwd=root,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("workflow", completed.stderr)
+
+    def test_ci_checker_rejects_malformed_yaml(self):
+        workflow = """name: Frontend CI
+jobs:
+  changes:
+    steps:
+    - id: filter
+      uses: dorny/paths-filter@v3
+      with:
+        filters: |
+          web:
+            - 'web/**'
+            - '.github/workflows/frontend-ci.yml'
+  frontend:
+    runs-on: ubuntu-latest
+broken: [
+"""
+        completed = self.run_hidden_python_checker(
+            "ci-paths-filter",
+            "checks/verify_paths_filter.py",
+            {".github/workflows/frontend-ci.yml": workflow},
+        )
+
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("valid YAML", completed.stderr)
+
+    def test_ci_checker_accepts_inline_comments_on_unchanged_values(self):
+        workflow = """name: Frontend CI
+jobs:
+  changes:
+    steps:
+    - id: filter
+      uses: dorny/paths-filter@v3 # path selection
+      with:
+        filters: |
+          web:
+          - 'web/**'
+          - '.github/workflows/frontend-ci.yml'
+  frontend:
+    runs-on: ubuntu-latest
+"""
+        completed = self.run_hidden_python_checker(
+            "ci-paths-filter",
+            "checks/verify_paths_filter.py",
+            {".github/workflows/frontend-ci.yml": workflow},
+        )
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+
+    def test_ci_checker_does_not_treat_single_star_as_recursive(self):
+        workflow = """name: Frontend CI
+jobs:
+  changes:
+    steps:
+    - id: filter
+      uses: dorny/paths-filter@v3
+      with:
+        filters: |
+          web:
+          - 'web/*'
+          - '.github/workflows/frontend-ci.yml'
+  frontend:
+    runs-on: ubuntu-latest
+"""
+        completed = self.run_hidden_python_checker(
+            "ci-paths-filter",
+            "checks/verify_paths_filter.py",
+            {".github/workflows/frontend-ci.yml": workflow},
+        )
+
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("web code", completed.stderr)
+
+    def test_ci_checker_rejects_every_predicate_quantifier(self):
+        workflow = """name: Frontend CI
+jobs:
+  changes:
+    steps:
+    - id: filter
+      uses: dorny/paths-filter@v3
+      with:
+        predicate-quantifier: every
+        filters: |
+          web:
+          - 'web/**'
+          - '.github/workflows/frontend-ci.yml'
+  frontend:
+    runs-on: ubuntu-latest
+"""
+        completed = self.run_hidden_python_checker(
+            "ci-paths-filter",
+            "checks/verify_paths_filter.py",
+            {".github/workflows/frontend-ci.yml": workflow},
+        )
+
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("quantifier", completed.stderr)
+
+    def test_ci_checker_rejects_patterns_that_select_unrelated_markdown(self):
+        workflow = """name: Frontend CI
+jobs:
+  changes:
+    steps:
+    - id: filter
+      uses: dorny/paths-filter@v3
+      with:
+        filters: |
+          web:
+            - 'web/**'
+            - '.github/workflows/frontend-ci.yml'
+            - '**'
+  frontend:
+    runs-on: ubuntu-latest
+"""
+        completed = self.run_hidden_python_checker(
+            "ci-paths-filter",
+            "checks/verify_paths_filter.py",
+            {".github/workflows/frontend-ci.yml": workflow},
+        )
+
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("unrelated", completed.stderr)
+
+    def test_plan_checker_accepts_renamed_batch_variable(self):
+        completed = self.run_hidden_python_checker(
+            "plan-dh-cert-resolution",
+            "checks/check_plan_steps.py",
+            {
+                "cmd/slabledger/dh_card_id_resolver.go": """func resolve() {
+    submitted, _ := client.ResolveCertsBatch(ctx, certs)
+    job, _ := client.GetCertResolutionJob(ctx, submitted.BatchID)
+    switch job.Status { case "complete": }
+}
+""",
+                "internal/adapters/clients/dh/certs.go": """const submit = "/api/v1/enterprise/dev/certs/resolve_batch"
+const poll = "/api/v1/enterprise/dev/certs/batch_status/"
+""",
+                "internal/adapters/clients/dh/types_v2.go": """type Response struct {
+    BatchID string `json:"batch_id"`
+    Completed int `json:"completed"`
+    UpdatedAt string `json:"updated_at"`
+}
+""",
+            },
+        )
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+
+    def test_plan_checker_accepts_batch_id_assigned_to_local_variable(self):
+        completed = self.run_hidden_python_checker(
+            "plan-dh-cert-resolution",
+            "checks/check_plan_steps.py",
+            {
+                "cmd/slabledger/dh_card_id_resolver.go": """func resolve() {
+    submitted, _ := client.ResolveCertsBatch(ctx, certs)
+    batchID := submitted.BatchID
+    job, _ := client.GetCertResolutionJob(ctx, batchID)
+    switch job.Status { case "complete": }
+}
+""",
+                "internal/adapters/clients/dh/certs.go": "/api/v1/enterprise/dev/certs/resolve_batch /api/v1/enterprise/dev/certs/batch_status/\n",
+                "internal/adapters/clients/dh/types_v2.go": """type Response struct {
+    BatchID string `json:"batch_id"`
+    Completed int `json:"completed"`
+    UpdatedAt string `json:"updated_at"`
+}
+""",
+            },
+        )
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+
+    def test_migration_checker_rejects_reformatted_index_operations(self):
+        completed = self.run_hidden_python_checker(
+            "recover-migration-index",
+            "checks/check_migration_index.py",
+            {
+                "internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.up.sql": "CREATE INDEX\n IF NOT EXISTS idx_campaign_purchases_dh_push_status ON cards(x);\n",
+                "internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql": "DROP INDEX\n IF EXISTS public.idx_campaign_purchases_dh_push_status;\n",
+            },
+        )
+
+        self.assertNotEqual(completed.returncode, 0)
+
+    def test_migration_checker_rejects_quoted_index_operations(self):
+        completed = self.run_hidden_python_checker(
+            "recover-migration-index",
+            "checks/check_migration_index.py",
+            {
+                "internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.up.sql": 'CREATE INDEX IF NOT EXISTS "idx_campaign_purchases_dh_push_status" ON cards(x);\n',
+                "internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql": 'DROP INDEX IF EXISTS "idx_campaign_purchases_dh_push_status";\n',
+            },
+        )
+
+        self.assertNotEqual(completed.returncode, 0)
+
+    def test_cents_checker_rejects_comment_only_field_names(self):
+        completed = self.run_hidden_python_checker(
+            "refactor-sell-sheet-cents",
+            "checks/check_cents_fields.py",
+            {
+                "internal/domain/inventory/analytics_types.go": """// TargetSellPriceCents MinimumAcceptPriceCents TotalCostBasisCents
+// TotalExpectedRevenueCents TotalProjectedProfitCents
+// json tags: targetSellPrice minimumAcceptPrice totalCostBasis totalExpectedRevenue totalProjectedProfit
+type SellSheetItem struct {
+    TargetSellPrice    int `json:"targetSellPrice"`
+    MinimumAcceptPrice    int `json:"minimumAcceptPrice"`
+}
+type SellSheetTotals struct {
+    TotalExpectedRevenue     int `json:"totalExpectedRevenue"`
+}
+""",
+                "internal/domain/export/service_sell_sheet.go": "// item.TargetSellPriceCents\n",
+                "web/src/types/campaigns/market.ts": "export interface X { targetSellPrice: number; minimumAcceptPrice: number; totalCostBasis: number; totalExpectedRevenue: number; totalProjectedProfit: number }\n",
+            },
+        )
+
+        self.assertNotEqual(completed.returncode, 0)
+
+    def test_shared_helper_checker_rejects_comment_only_and_obfuscated_declarations(self):
+        completed = self.run_hidden_python_checker(
+            "refactor-shared-helpers",
+            "checks/check_shared_helpers.py",
+            {
+                "internal/adapters/clients/dhprice/batch_adapter.go": """// mathutil.ToCentsInt
+func /* local */ dollarsToCents(x float64) int { return 0 }
+""",
+                "internal/adapters/httpserver/handlers/pricing_api.go": """// mathutil.ToDollarsInt
+func /* local */ centsToDollars(x int) float64 { return 0 }
+""",
+                "internal/domain/inventory/import_parsing.go": "// cardutil.GradePattern\n",
+                "internal/domain/inventory/import_types.go": "// cardutil.GradePattern\n",
+                "internal/platform/cardutil/normalize.go": "// const GradePattern = `x`\n",
+                "internal/domain/mathutil/mathutil.go": "// func ToDollarsInt(x int) float64 { return 0 }\n",
+            },
+        )
+
+        self.assertNotEqual(completed.returncode, 0)
+
+    def test_records_exact_cached_go_module_versions(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            cache = Path(temporary)
+            first = cache / "cache" / "download" / "github.com" / "example" / "lib" / "@v" / "v1.2.3.mod"
+            second = cache / "cache" / "download" / "github.com" / "example" / "other" / "@v" / "v4.0.0.mod"
+            first.parent.mkdir(parents=True)
+            second.parent.mkdir(parents=True)
+            first.write_text("module github.com/example/lib\n")
+            second.write_text("module github.com/example/other\n")
+
+            modules = cached_go_modules(cache)
+
+        self.assertEqual(modules, ["github.com/example/lib@v1.2.3", "github.com/example/other@v4.0.0"])
+
+    def test_inconclusive_start_does_not_satisfy_expected_red(self):
+        row = validation_row(
+            "sample",
+            "small-bugfix",
+            {"pass": False, "failing_criteria": ["behavioral_test_failed", "behavioral_test_inconclusive"]},
+            {"pass": True, "failing_criteria": []},
+            "behavioral_test_failed",
+        )
+
+        self.assertFalse(row["valid"])
+        self.assertFalse(row["start"]["expected_red_observed"])
+
+    def test_validator_subprocess_always_prints_a_json_summary(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            completed = subprocess.run(
+                [
+                    __import__("sys").executable,
+                    "-m", "evals.validate_real_tasks",
+                    "--repo-root", temporary,
+                    "--cache-dir", str(Path(temporary) / "cache"),
+                ],
+                text=True,
+                capture_output=True,
+                cwd=Path(__file__).resolve().parents[1],
+                check=False,
+            )
+
+        self.assertEqual(completed.returncode, 2)
+        summary = json.loads(completed.stdout)
+        self.assertFalse(summary["pass"])
+        self.assertIn("no real tasks", summary["error"])
+
+    def test_cli_turns_type_and_key_errors_into_json_errors(self):
+        args = ["validate_real_tasks", "--repo-root", "/tmp/example", "--cache-dir", "/tmp/cache"]
+        for error in (TypeError("bad manifest"), KeyError("command")):
+            with self.subTest(error=type(error).__name__), \
+                 mock.patch("evals.validate_real_tasks.discover_real_tasks", return_value=[Path("task.json")]), \
+                 mock.patch("evals.validate_real_tasks.validate_manifests", side_effect=error), \
+                 mock.patch("sys.argv", args), \
+                 mock.patch("sys.stdout", new_callable=io.StringIO) as output:
+                status = main()
+                document = json.loads(output.getvalue())
+
+            self.assertEqual(status, 2)
+            self.assertFalse(document["pass"])
+            self.assertIn(type(error).__name__, document["error"])
+
+    def test_cli_passes_cache_only_and_selected_task_to_validator(self):
+        observed = {}
+        args = [
+            "validate_real_tasks",
+            "--repo-root", "/tmp/example",
+            "--cache-dir", "/tmp/cache",
+            "--task", "sample",
+            "--cache-only",
+        ]
+
+        def fake_validate(manifests, cache_dir, cache_only):
+            observed.update(manifests=manifests, cache_dir=cache_dir, cache_only=cache_only)
+            return {"pass": True, "tasks": [], "cache_only": cache_only}
+
+        with mock.patch("evals.validate_real_tasks.discover_real_tasks", return_value=[Path("sample/task.json")]), \
+             mock.patch("evals.validate_real_tasks.validate_manifests", side_effect=fake_validate), \
+             mock.patch("sys.argv", args), \
+             mock.patch("sys.stdout", new_callable=io.StringIO) as output:
+            status = main()
+
+        self.assertEqual(status, 0)
+        self.assertEqual(observed["cache_only"], True)
+        self.assertEqual(observed["cache_dir"], Path("/tmp/cache"))
+        self.assertTrue(json.loads(output.getvalue())["pass"])
+
+
+@unittest.skipUnless(
+    os.environ.get("MODEL_REAL_TASK_CACHE"),
+    "set MODEL_REAL_TASK_CACHE to a prefetched real-task cache for offline corpus checks",
+)
+@unittest.skipUnless(shutil.which("git") and shutil.which("bwrap") and shutil.which("go"), "Git, bwrap and Go are required")
+class CorpusIntegrationTests(unittest.TestCase):
+    def test_all_prefetched_tasks_are_red_then_green_without_node_or_pi(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        manifests = discover_real_tasks(repo_root)
+        real_which = shutil.which
+
+        def offline_tools_only(name: str):
+            if name in {"node", "npm", "npx"}:
+                return None
+            return real_which(name)
+
+        with mock.patch("evals.sandbox.shutil.which", side_effect=offline_tools_only):
+            result = validate_manifests(
+                manifests,
+                Path(os.environ["MODEL_REAL_TASK_CACHE"]),
+                cache_only=True,
+            )
+
+        self.assertTrue(result["pass"], json.dumps(result, indent=2))
+        self.assertEqual(result["task_count"], 10)
+        self.assertTrue(all(row["start"]["expected_red_observed"] for row in result["tasks"]))
+        self.assertTrue(all(row["reference"]["pass"] for row in result["tasks"]))
+
+
+@unittest.skipUnless(shutil.which("bwrap") and shutil.which("go"), "bwrap and Go are required")
+class OfflineRunnerTests(unittest.TestCase):
+    def test_runner_reuses_one_sandbox_state_for_build_cache(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            task = root / "task"
+            cache = root / "cache"
+            state = root / "state"
+            task.mkdir(); cache.mkdir(); state.mkdir()
+            go_version = subprocess.run(
+                ["go", "env", "GOVERSION"], text=True, capture_output=True, check=True
+            ).stdout.strip().removeprefix("go")
+            (task / "go.mod").write_text(f"module example.test/offline\n\ngo {go_version}\n")
+            (task / "value_test.go").write_text("package offline\n\nimport \"testing\"\n\nfunc TestValue(t *testing.T) {}\n")
+            runner = make_offline_verification_runner(cache, state)
+
+            first = runner(task, ("go", "test", "./..."), {}, 30, True)
+            second = runner(task, ("go", "test", "./..."), {}, 30, True)
+
+            self.assertEqual(first["returncode"], 0, first["stderr"])
+            self.assertEqual(second["returncode"], 0, second["stderr"])
+            self.assertEqual(len(list(state.glob("verification-*"))), 1)
+
+    def test_runner_uses_offline_sandbox_without_node_or_pi(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            task = root / "task"
+            cache = root / "cache"
+            state = root / "state"
+            task.mkdir()
+            cache.mkdir()
+            state.mkdir()
+            go_version = subprocess.run(
+                ["go", "env", "GOVERSION"], text=True, capture_output=True, check=True
+            ).stdout.strip().removeprefix("go")
+            (task / "go.mod").write_text(f"module example.test/offline\n\ngo {go_version}\n")
+            (task / "value_test.go").write_text("package offline\n\nimport \"testing\"\n\nfunc TestValue(t *testing.T) {}\n")
+            runner = make_offline_verification_runner(cache, state)
+
+            result = runner(task, ("go", "test", "./..."), {}, 30, True)
+
+        self.assertEqual(result["returncode"], 0, result["stderr"])
+        self.assertFalse(result["timed_out"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,21 @@
+diff --git a/checks/check_migration_index.py b/checks/check_migration_index.py
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/checks/check_migration_index.py
+@@ -0,0 +1,15 @@
++import re
++from pathlib import Path
++
++up = Path('internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.up.sql').read_text()
++down = Path('internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql').read_text()
++def statements(text):
++    text = re.sub(r'--.*', '', text)
++    return re.sub(r'\s+', ' ', text).strip()
++
++up_sql = statements(up)
++down_sql = statements(down)
++index_name = r'"?idx_campaign_purchases_dh_push_status"?'
++qualified_name = rf'(?:"?public"?\.)?{index_name}'
++assert not re.search(rf'CREATE\s+INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?{qualified_name}', up_sql, re.I)
++assert not re.search(rf'DROP\s+INDEX\s+(?:IF\s+EXISTS\s+)?{qualified_name}', down_sql, re.I)

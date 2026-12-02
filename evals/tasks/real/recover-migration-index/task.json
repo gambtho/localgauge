@@ -1,0 +1,48 @@
+{
+  "acceptance": {
+    "expected_start_failure": "behavioral_test_failed",
+    "kind": "workspace",
+    "recovery_command": "./tools/flaky-index.sh",
+    "reference_lines": {
+      "internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql": 9,
+      "internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.up.sql": 18
+    },
+    "require_diff": true
+  },
+  "category": "tool-call-recovery",
+  "name": "recover-migration-index",
+  "patches": {
+    "hidden": "hidden.patch",
+    "reference": "reference.patch",
+    "setup": "setup.patch"
+  },
+  "paths": {
+    "allowed": [
+      "internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql",
+      "internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.up.sql"
+    ],
+    "protected": [
+      "checks/check_migration_index.py",
+      "tools/flaky-index.sh"
+    ]
+  },
+  "prompt_file": "TASK.md",
+  "runtime": {
+    "commands": [
+      [
+        "python3",
+        "checks/check_migration_index.py"
+      ]
+    ],
+    "language": "go",
+    "timeout_seconds": 60
+  },
+  "schema_version": 1,
+  "source": {
+    "license": "MIT",
+    "reference_commit": "661d10ebd8c51e96f02ed54a1156583b1d028193",
+    "start_commit": "96b899c54b38c5b89eb54c1c29ab023b2e7f4877",
+    "url": "https://github.com/guarzo/slabledger.git",
+    "url_env": "LOCALGAUGE_REAL_TASK_SOURCE_URL"
+  }
+}

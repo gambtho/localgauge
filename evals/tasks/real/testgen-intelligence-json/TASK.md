@@ -1,0 +1,1 @@
+Add focused unit tests for the JSON wire contract of `intelligence.Suggestion`. Pin both a fully populated value and the zero value, including every key and the fact that `structuredReasoning` and `metrics` are JSON strings. You may edit only `internal/domain/intelligence/types_json_test.go`. Run `go test ./internal/domain/intelligence`.

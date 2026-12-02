@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "configuration": "UD-Q4_K_M-64K-Q8-KV-reasoning-budget-4096",
+  "model": "unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M",
+  "model_quant": "Q4_K_M",
+  "measured": true,
+  "reasoning_budget": 4096,
+  "reasoning_budget_rationale": "Half of the 8,192 response cap: directly tests the earlier-suite reasoning-length hypothesis while retaining 4,096 tokens for visible/tool-action output.",
+  "server": {
+    "command": "llama serve -hf unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M --gpu-layers 999 --n-cpu-moe 6 --ctx-size 65536 --cache-type-k q8_0 --cache-type-v q8_0 --load-mode none --batch-size 2048 --ubatch-size 128 --reasoning on --reasoning-budget 4096 --no-mmproj --flash-attn on --parallel 1 --jinja --host 127.0.0.1 --port 8080 -lv 5",
+    "n_ctx": 65536,
+    "n_cpu_moe": 6,
+    "ubatch_size": 128,
+    "kv_type_k": "q8_0",
+    "kv_type_v": "q8_0",
+    "build": "b12652-212c547fe",
+    "idle_gpu_used_mib": 16034,
+    "gpu_total_mib": 16380,
+    "gpu_model_mib": 12079.9,
+    "gpu_context_mib": 1201.6,
+    "gpu_compute_buffer_mib": 1775.4,
+    "host_model_mib": 3749.8,
+    "host_compute_buffer_mib": 51.19,
+    "host_memory_available_gib": 76.51,
+    "swap_free_gib": 15.44,
+    "props_note": "/props reports reasoning_format none/reasoning_in_content false, so those fields are not reliable evidence of the server's enforced reasoning budget; the launch command and observed capped traces are the evidence."
+  },
+  "fit_probe": {"measured": true, "reason": "Baseline allocation is identical to the healthy 64K configuration from the initial benchmark and earlier suite; the initial budget run completed 15/15 after launch."},
+  "benchmark": {
+    "file": "results/20261201T103213Z-95e54877.json",
+    "summary": "results/20261201T103213Z-95e54877-summary.md",
+    "repetitions": 3,
+    "full_pi_cold_prefill_tokens_per_second": 167.16636582049958,
+    "full_pi_cold_generation_tokens_per_second": 17.830648736731423,
+    "full_pi_cold_time_to_first_token_seconds": 123.008,
+    "pi_local_cold_prefill_tokens_per_second": 192.529100309949,
+    "pi_local_cold_generation_tokens_per_second": 18.54786589941131,
+    "pi_local_cold_time_to_first_token_seconds": 9.058
+  },
+  "suite": {
+    "file": "results/20261201T121000Z-q4-k-m-64k-budget4096-polyglot-suite.json",
+    "summary": "results/20261201T121000Z-q4-k-m-64k-budget4096-polyglot-suite-summary.md",
+    "tasks": 10,
+    "attempts": 10,
+    "passes": 8,
+    "pass_rate": 0.8,
+    "mean_task_wall_seconds": 494.095,
+    "total_wall_seconds": 4940.951,
+    "generated_tokens": 83531,
+    "tool_calls": 63,
+    "tool_errors": 0,
+    "failure_categories": {"timeout": 2},
+    "comparison_to_w5_one_attempt_projection": "The earlier suite's 3-attempt aggregate was 16/30 (expected 5.33/10), while the one-attempt budget run passed 8/10. Because the earlier suite used three attempts, a direct ±1-2-task per one-attempt comparison is treated as noisy; the complete removal of token-exhaustion failures in favor of two 900-second timeouts is the stronger measured change."
+  },
+  "recommendation_evidence": {
+    "reasoning_budget_effect": "changed",
+    "measured_claim": "Pass count increased from the earlier suite aggregate of 53.3% to 80% in this single-attempt run, and all remaining failures were timeouts rather than token/turn exhaustion. This is encouraging but not randomized proof; label 1-2 task differences noise-level."
+  }
+}

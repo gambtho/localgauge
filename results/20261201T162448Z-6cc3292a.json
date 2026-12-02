@@ -1,0 +1,98 @@
+{
+  "aborted": "full_pi_cold repetition 1 failed",
+  "base_url": "http://127.0.0.1:8080/v1",
+  "finished_at": "2026-12-01T16:35:17.270357+00:00",
+  "medians": {
+    "direct_http": {
+      "cached_tokens": 0,
+      "generated_tokens": 256,
+      "generation_tokens_per_second": 9.306338382843053,
+      "initial_input_tokens": 32,
+      "input_tokens": 32,
+      "new_tokens": 32,
+      "prefill_tokens_per_second": 21.35776661834472,
+      "time_to_first_token_seconds": 26.736099344998365,
+      "wall_seconds": 28.90350523899542
+    }
+  },
+  "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+  "question": "What is the difference between a Go slice and an array? Answer in three sentences.",
+  "repetitions": 3,
+  "runs": [
+    {
+      "cold_cache_prime": null,
+      "configuration": "direct_http",
+      "gpu_memory_after": {
+        "total_mib": 16380,
+        "used_mib": 15937
+      },
+      "gpu_memory_before": {
+        "total_mib": 16380,
+        "used_mib": 15845
+      },
+      "metrics": {
+        "cached_tokens": 0,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 9.306338382843053,
+        "initial_input_tokens": 32,
+        "input_tokens": 32,
+        "new_tokens": 32,
+        "prefill_tokens_per_second": 21.35776661834472,
+        "time_to_first_token_seconds": 26.736099344998365,
+        "wall_seconds": 28.90350523899542
+      },
+      "repetition": 1,
+      "server_request_count": 1,
+      "server_request_wall_seconds": null,
+      "server_requests": [
+        {
+          "payload": {
+            "timings": {
+              "cache_n": 0,
+              "predicted_ms": 27400.68,
+              "predicted_n": 256,
+              "predicted_per_second": 9.306338382843053,
+              "predicted_per_token_ms": 107.45364705882353,
+              "prompt_ms": 1498.284,
+              "prompt_n": 32,
+              "prompt_per_second": 21.35776661834472,
+              "prompt_per_token_ms": 46.821375
+            },
+            "usage": {
+              "completion_tokens": 256,
+              "prompt_tokens": 32,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              },
+              "total_tokens": 288
+            }
+          },
+          "ttft_seconds": 26.736099344998365,
+          "wall_seconds": 28.90350523899542
+        }
+      ],
+      "status": "ok"
+    },
+    {
+      "cold_cache_prime": null,
+      "configuration": "full_pi_cold",
+      "error": "TimeoutExpired: Command '['pi', '--provider', 'local-llama', '--model', 'caveman-so/caveling-2-mini-GGUF:Q4_K_M', '--no-session', '-p', 'What is the difference between a Go slice and an array? Answer in three sentences.']' timed out after 600 seconds",
+      "repetition": 1,
+      "status": "error"
+    }
+  ],
+  "schema_version": 1,
+  "server": {
+    "build_info": "b12652-212c547fe",
+    "model_path": "<home>/.cache/huggingface/hub/models--caveman-so--caveling-2-mini-GGUF/snapshots/ec4b4b4114cf8375abc1cf42d6c41971b778e2ba/Caveling-2-Mini-Q4_K_M.gguf",
+    "n_ctx": 65536
+  },
+  "settings": {
+    "cold_cache_prompt": false,
+    "cold_prime_words": 0,
+    "max_tokens": 256,
+    "temperature": 0.0,
+    "warm_cache_prompt": true
+  },
+  "started_at": "2026-12-01T16:24:48.135364+00:00"
+}

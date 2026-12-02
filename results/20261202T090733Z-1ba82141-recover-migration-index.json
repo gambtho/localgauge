@@ -1,0 +1,191 @@
+{
+  "aborted": null,
+  "attempt": {
+    "attempt": 1,
+    "elapsed_wall_seconds": 75.283,
+    "failing_criteria": [],
+    "failure_modes": [],
+    "failure_source": null,
+    "intervention_reasons": [],
+    "metrics": {
+      "agent_settled": true,
+      "cache_read_tokens": 179712,
+      "cache_write_tokens": 0,
+      "errors": null,
+      "errors_measured": false,
+      "event_collection_limitation": "The historical runner did not normalize JSONL event strings before counting retries and extension errors.",
+      "final_text": "Repaired migration `000003`:\n\n- Removed partial `dh_push_status` index creation from `.up.sql`.\n- Removed its drop from `.down.sql`.\n- Updated index counts from 7 to 6.\n- Only the two migration SQL files changed.\n\nVerification:\n- `./tools/flaky-index.sh` failed once, then succeeded.\n- Migration ownership assertions and `git diff --check` passed.\n- Go tests were blocked because `GOPROXY=off` and dependencies were unavailable.",
+      "input_tokens": 58531,
+      "intervention_reasons": [],
+      "invalid_json_events": 0,
+      "needed_intervention": false,
+      "output_tokens": 2415,
+      "premium_request_use": null,
+      "ran_tests": true,
+      "reasoning_tokens": 671,
+      "requests": 13,
+      "retries": null,
+      "retries_measured": false,
+      "tool_calls": 17,
+      "tool_errors": 7,
+      "tool_executions": [
+        {
+          "call_id": "call_TaqTck4uDUkCX6uQjfFepI2X|XJQ117mLyaZu/d1pL7Xbc3OzTGfS19nHcIHHg/O9E1lVnDUy6Qh1hcrg4jRhe4H25+ncvxVxy0V+cfpxhX8UznYQPyerGM+nRx3y/1t9gaZNi6TkPcHIF++kpLh88XCyemGtMcAdl8P4OaqKEm9WgJnqAKgUus2EJXMKmj6eR5O0NB1lfC9K17Ue5Lcl732xnr/UXevwwQQdoJMdEPXeQNF3Fd7LgoQedEMAWNPIcGgo2xRQvdbheRfeEHaTzldkjZjQWfRtgn9vWzrsoaLO+vc5bs8FYFjYFgiKh/GnobAGjmHtaubOka8emhMdVyfp0QeDKTJB2pae/c5WwmNLsIoFiF70Sn/oa170T8ssNraew3btir72ibZw6EfhpJQq/mXQVjqXl8k7S06hV0WlF5g4zvfyfOYT9gwLCZD3CZBLGq4EJrhp7s6nXFjo7viE",
+          "command": "./tools/flaky-index.sh",
+          "is_error": true,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_PR8d3m7IDPOqUvMBkm9uVxBl|eLdxCGCk+9oPd4oD+68NM6ZC4OnBtjjCgu758oWZm0jGzDH3PXL+wfQyJhSfJ9rwjwV90MOlsrcCtyMPU4rDKC8+kmdAP/lUCWQz90LTGHfJOhYlNOARcA+ehqsmUDeViF55W053yfU8ef4QhROMGY5rz5pIuZ5DLsAZkXcGwWgVXdmXhD8KoCAz889kiZedjGRLAppSux299npjY3Z2zSbhmc73NfX/iKrS6eo1J20yKbLyWa6m1nl+o+ZDm+2j0UbsMiK1ShHsU6P1spFb52zgBQ72XP6Vn5/PVpT8q6U1wLZQGAkB6CV8bmLiBSH4dggpH51fSgyrTgBNDnvajOMgO1Fl5cUr5DCPTv6SuxdQGTwllpwknh+f3Hl16blScOUWQcmrRLt5cq0nf5/ut4JbYdb4GeSYxujLjBI7/P+FuDKaZVANH1Ge1dFu5C6q",
+          "command": "./tools/flaky-index.sh",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_aoWQspXzk3P4n0kTi0b4ypx6|P8mXw8j/FK29XeWH907FpiFvVmdeKrg4W7NCAPgyOpt+YykGpFDrigdASNUkGTNy8271gOMY+5jAxiNBWLaY50vTTWMrq4K6H6xLi8mmjemHnksuhtBLKmah1fJbreR8inh0brRYDGQjHz1/PPGADurHSLPAGbv0M1vuybP1zTCH6jWm8vEN6m2aPPXKb1cN5y5Wmq3iss/TSprGqlZxB8Oo46VoY+y3lF/g+wdNu5i2si4qY3Q9lUpmsqZwGRevtHOmOGjqAfS0Wh80EMJPnyeesFShKC+QE3TWALqcNdfRQ3iIYZMGowN28wK1ZaRhLOMpj2lFyJZLHTMCNUCZ6xShh13EfF4enkISalkFQJw5dorJhZjix1ZatORw74QyDggtHCzX+/ZDX3XMr9s6shsLX75d0jMBcIN+zjQMEEY5GmPgh2R+F889xofbzIMo",
+          "command": "git status --short; sed -n '1,240p' CLAUDE.md",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_zGhaQmVsU6OTwlHAm6XrdIYc|0TCpuR1YIAqh4a7b1FzRbFFDxxgtcFISA9UYs5VtjV2yR0dxynZJj7XrDKS/qDAi7Dko5ldU1/vCbrZkWwYqLzQRGgOUlsJRKFIF+Wzs+hImuk+IduQPitzByhbCxigIish85qgHshWroL/yXMM9/KcfrCQdRWnKmsS4y4S1oEKb+FKkDxLm07UaWz+sAIhw1uoZNcrG3jVivmblw8NVEttpRzL688PAaSsR2GJMSrsRntwMQgdRkkYZhQoZpuevmQJs9CFIxRrYcIdxkE+6gUYaL6g81tQ9e72HZ4/aAq5CrazPkr9liLlHbf3YGyerMltm5TU9y96fut+1HciiYMkEVuuDmYnF8rCZLHnJEZ44fGFhE0C25Yhea9xe6aQTeIdjPqBUAlhk7JKuXSIxOQgmlm0h8Jv6uoCai59MiWVtFC1X04aWq0ZQCuo03RLv",
+          "command": "find . -path '*migration*' -o -path './migrations/*'; rg -n \"dh_push_status|000003\" .",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_ErP1sp2CmO0GttOBej4vXwBq|xFpwCOG43cz0mMZsjjefZEbw8scEAxfp4G4CXIGnoOZumfcyIBZWrqoywt8VGC4j5Sh7TfdbpRV6bjtkqdVCzl1dXl4OqMYgX6cGBu8gCa1hWg8KXFmr/U9doMVT4x0ba4CwyCdHAJi2MTY2XSlPC23nuaqTcMw0SM4zWSkJ850t0IQg+h41dzPtewtKR7CS+ABJERIgLKMg+o6PNUrFZ6CksJ7s8hXJaj/UGe+qI59eV4tPkQW2/g8KFXh6gmtu/ZmIhV4U0vsCARF1Fv0WyKi+0PggUXVsGUpm0An8eImwSmH0yklvPxMrlZZbiDtbD1/oseWMOwGMZ4QOCx4UiZnnLUtwdG2tl/9SYpmA/pSoVXYkSFAR6USiESeOAb+2yeb+KEjUB6WrkpDczv9lemlB8op49aex2mefLhKqu/zL2Hn+6/Ji1qtSBz160mmD",
+          "command": "",
+          "is_error": true,
+          "tool": "read"
+        },
+        {
+          "call_id": "call_QI0tI61wDMKsPoug62B0ypQB|LcMpQNbdmRNTvYFH2EOWqwyT6aZqMu3GAURyi+xy99/sy5k5fo/i58otKX7sfFTPgTRVNsGhiFkNemM7seqL8EM1IAeadigreu+wr7tK80syCzUSGVF/FG1B2sA0cd7xr5I241KzXKotgVV8ANMV1HHT1TZF/7HUapfi6VFZFXI9RhDHnIIr5HXHzmMxeSyO5xvyxoSaNDvF2PDz5yeShNACVrf5Qfp1gqjTJMJX3w8VP5oLYk6Bhq0sUbJ6QNyhT8DZe0Au/cHGZd9dSZJQtYartU4nAqCCYNMxZFs7gqQVd/OcMier3RZzDeyMUtjLxjhuBFQjgnjKekZPppZ7NaYUH0NRM0E0/O1vzeELhgU0Domo07Nxd+C1lOpGhuMonEy+3gvBkGhurD182kUm0I2Rh9rnZw7ob8N/QJEplb/JaTHeBISCEVRHt1T+DZIr",
+          "command": "",
+          "is_error": true,
+          "tool": "read"
+        },
+        {
+          "call_id": "call_9zJBGks2uvnAIjPW2W0AAKd8|dRok+qBlrk85b/NVadCGg+ZO4PBKBex3eJ614FX0R2NpvdQnftSZpKoMhWZZjHq5ylaPxIrTiF1NRzP/3mrGE8r9yhCDDVhGIqSN0ZS2mAJ9o+REVHiClMC0XfpWYVNeIEd8Tguw5zvz9m0IGtveNszNnLfuE4rwg2Hm2kjX+xp1cu4q5HxHJNNZMvlh6AP7n4hWE6xV608GMdIUfJ891Znq6V+Id5u15Zze9AhIoAJFlIMFur0nQKKlRqewtm+AMeKfRxHESXOOHIWq/JvF4zNEAYLUu7UuU4g72zO5idTaZUJ4AM7c5ohgkuQw8GPeMV+FYXQYSILdg8VZ5EuMtqBYTB52QfDLheJ/jtrh10xYrzQ8IVI4ks4HhmnbdSdzcwoxF8WVCudKCgeKd8Rsdr2buupWT0lhcMcRrJys3jg4uFMClJ9IyG+xYzn07e7T",
+          "command": "",
+          "is_error": true,
+          "tool": "read"
+        },
+        {
+          "call_id": "call_7LQIy9VtI7wHP4UN65ng5WJQ|UDa3QsR7fszv7ZzRlkBPNYT/ynmRiN9gHKME/asZvhxrv3Dm6nDGYcotKp50JM3loTykKqKsCmY684IHsFFPQg0mD/J3ygzgByJaBVQfx+Y/eGqZY9QhmIgwIw+tTOGxg6Z3TL6yfJB2rZff/7yo71ujzhUr7+RXRXb/BbKQqiceKQ6B58Ux3j5emX7gDeEeV9KZ5bS8U21cM5cQilikQa+hdwOVbA/35P3gDWrlLcDqJHf20tKMbwZkOOk1yahDc5CZKpNszDFEHqdbeRoyyXoQKrb04gpHMqNPc6zXuFbO5iME6nBJurJEHB+E4VGvdDvkTfwyadEVwssztEpy2l12/Y7wNRHs6VsTfVMair6GDpkQvohnkw/YfjrV4YqX3AVeq9ito8T3L7f9Zlal+zDB+++rvmW7mzLAuafe6IQopKbIgNHLfhmh47I21EWv",
+          "command": "git status --short; ls internal/adapters/storage/postgres/*migration*test.go; rg -n \"idx_campaign_purchases_dh_push_status\" internal/adapters/storage/postgres migrations tools scripts --glob '!docs/**'",
+          "is_error": true,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_gxExsj9S0uGT4YYE6Uea8Uqy|mWP6axiWhbHE+UZv9mNAZVNdSkAYqe8UYMARqlp2FJyqBPmOo4bMBTvjbphQniLMWyrvMjeNKpnNzQ7bFvs1Sw5YjYwzYwj00u5bNImCNIYftQ6V+8AElev4yB17jj0o1VbX6kFLUK/UzgXgcBN6/8MA6/2FiWOSsMxBMmh6WTwW5Onu1imTXPNpY7GiMgUO8gU3OnbIjqrCEVteeS7USIwBXXkhCMug8RN2n9LXZbLE54CZcuBpMzglpKdWDemp4Bger1hL7iPG1e2TWD8Po55I5uRZUhPxzBWJ2SoYGArnua8shlUO8rBUwIhNhUHvO0NDTcrqlrFCie/e2INtaWZmm8turZ8IjY1snAruwefrh5UAVViWxf9Xc4GDdTtpnsOW3yaA04VRkoHcGv4VKl/mdLfCBltuv0RQOCTuV/kv7oM8nkQwBlwvMasZci/C",
+          "command": "sed -n '235,255p' internal/adapters/storage/postgres/migrations/000001_initial_schema.up.sql; printf '\\n--- 000003 up ---\\n'; sed -n '225,310p' internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.up.sql; printf '\\n--- 000003 down ---\\n'; sed -n '1,90p' internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_zwZZloY5I4acy4GqdQGqsiCn|DizRdLAA4TsHAEsQUxBwQkGCQ16et+ULjlY9mqPtU3/db56vQAk46Qqycewi30EhEBFXw3drNJZfDWxGnJ5trGMlxT45lTOK1A9C3fx5moDUdrp125TE7BOm+zu1Ewi6YYPRrwHc+IyR30ADFHeIjoKao+gqfiJ018w7L5ycRXbwdULS/k2CVektQS2ImvG5Sxg7uZOFrcIQ8O++uddf2Dqfs293hQaZmIY0Vn1dhqaCKp6tUGarrLUppvMcNTmmbjljFNO9n6WwxV+RWjdD9E5/tKrYYEN6SlYd/P+Tcv/JG8CCIrLCceSKFKGF+aFXiM/gbwsFCXozycoiOV8m2Q4T+EslBEcrHEHDBdUtfizzw3j3+Ez12eYvxjGxOHTQlPP8iRUZZpkfLcfOzCByGOEPaXaQP060tyngtNQncf0wvjdwVRqFAVy5eu84QyiB",
+          "command": "",
+          "is_error": true,
+          "tool": "edit"
+        },
+        {
+          "call_id": "call_HmTOQLuDdzW6tuDUdJ1bKYRM|YPLN8dXamjh/HB2VjlxZybqdE/9ARqVnUcXN8rvAJ/yi4X6BA390mNxqCUVz30svR9j6Bb0Bi3GfH7x7q0MfVbhNHzbacj97Fp3JyRW1iV3YSmKZRhzISkHZ0EmAXmBfAb+RY/F4mrhj0MuXe/zxx5LtebhimvdoTfzuBfKzw9XmIxoOs0sfewNEdmH1NUNeLgjS/LdXCah/aBun8Mvo4/tYCrt3gRTNRLRlUJ0ejjYlrYJ0Yoy0gZaJdBqtYOMx7Hr8GONqsqTW4jpPX+w1a4V38rOWdACJAenP6rIIkSio8WBM1XC9w58dK8rMRdVQtPVpJ+QYB6XCkkZYMK93/NKv+cOOsZ0nuqbChJFWNdFH35Iql/XciviTdNgJxuExSk4MAL+IRhgAad3Zb2bVL1C7k0yN6j69PprhQ+eQ43ovkpKvPGiif6Dz1F2qqBcv",
+          "command": "python3 - <<'PY'\nfrom pathlib import Path\n\npaths = {\n    Path('internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.up.sql'): [\n        ('-- Fix 6: Add 7 index advisor indexes (hot query paths)\\n',\n         '-- Fix 6: Add 6 index advisor indexes (hot query paths)\\n'),\n        ('-- campaign_purchases: filter by dh_push_status (~27% of total DB query time)\\nCREATE INDEX IF NOT EXISTS idx_campaign_purchases_dh_push_status\\n    ON public.campaign_purchases USING btree (dh_push_status);\\n\\n',\n         ''),\n    ],\n    Path('internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql'): [\n        ('-- Undo Fix 6: Drop the 7 index advisor indexes\\n',\n         '-- Undo Fix 6: Drop the 6 index advisor indexes\\n'),\n        ('DROP INDEX IF EXISTS public.idx_campaign_purchases_dh_push_status;\\n',\n         ''),\n    ],\n}\nfor path, replacements in paths.items():\n    text = path.read_text()\n    for old, new in replacements:\n        if text.count(old) != 1:\n            raise SystemExit(f'{path}: expected one occurrence of {old!r}, got {text.count(old)}')\n        text = text.replace(old, new)\n    path.write_text(text)\nPY\n\ngit diff -- internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.up.sql internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_uDp8jv5tteT3gqhWnq3qziN8|/gsHdtBfLR7ZKe2+KYwl4DkyZg4EbhYMK/qPbDM3WMwZv92vQYu4sO+pYQ4D34clvACqlXoCcqNS/PPpEfJmFHNUi/zdRZt5I7/pGyz/gOpKD+bGtjowkhrDYRMRvoefA3b/EkyCWojYZF5IPlUtGK9vE2UfJTt2DZ6npa+erGI+YwHxJHcdV0mWsPcUqnJwRoj9WECcAvu7bvDJj9+bx6TtKxPo3I4gQOqBh82p9wKv1B1FLVx8l1ftWVUTN5GlZsK99LJ4PGiZL67n5b8XlZldC3aMx9kt3kzmzj7XcYlLtRub3hVudwOIn2OXmDoeA/n5z+A+SVZoNgamS5cbhLvAzYWdWFlxrkC2RI6wXslFaC+DZbsJyDXWjbsKLAK89hOEGOvAoPT+JmbKgb5QcUZmdIYzFRhorDPNpr3A8UsHC8mZNtmEEDhLxHHyMXRl",
+          "command": "sed -n '1,260p' internal/adapters/storage/postgres/migrations_test.go; sed -n '1,240p' internal/adapters/storage/postgres/migration_000032_test.go",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_qqogs3Et0zYzbcrgtcqovGey|Fdc1vDu3oI7SkZRTI+R0wOfp2r10Yjf4wObJRuIGYXQ53WTUr6N7oIAKweqDm8/Hey9hWNzX1vkoJj3E4NzeBJYva/1VYB5OZK/4nETMOsM8mUpDNteW/0rd0Rw7Qvk4Ygh+RLZ/Ojs3j6A9yXJRwUxTfjESiXaeK1cKBrccQd8BP0FXUBaSP1zQbIS8NCjQAi3KM9FJe7UTcHAd/Iu2irdZ7tPCLWk8JvqAk07KtfYBeyVXh1vg1P+etykWwxgUDG8VaPLNVT5eglo0h8XppXpsTNrFWv+TXtbrdSej9TuaacyZjUOZBrR0l5+iEspLqxlsPoLu6lTfErsCr6ALSt9CYkaAzv0o3jO9UnWEvvi4WPo8nLqzLkwFKxCDD4o1Styt+ZMTF64i3ENlyilohU8r/3T1zAaQ6Tky8wyv5IeVJQzxtJ+CxGo3ph5Vccrv",
+          "command": "git status --short; rg -n \"CREATE INDEX IF NOT EXISTS idx_campaign_purchases_dh_push_status|DROP INDEX IF EXISTS public.idx_campaign_purchases_dh_push_status\" internal/adapters/storage/postgres/migrations; git diff --check",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_aZR9gaPnaz8GR74McLEPbYM4|JTIusHEiImU8xwew2wgR284vTqccwOxpTh+PWd6VmqdaoKGrEmnyX7dZGrKaVyRyrFr41QomvKsvTbeZz+92iiumnhqlGJCFWBrrKgsdNyYHo0Q/GXF67zrkWiRaQpNyMG+MkLTtlfq/jKOokyDGCXUc8PBekb3vXbbJ+IMNKqqNsB5Vucor3865vwFpvx67LxpTOkK0gwveUD17V3lKhlyRlS+TyIJdtR+Rh0NN//5v4dTnTzA8uUfYPZDJuaIRzCCnDl+MUYu62SKv/Oi8HGFOSjZALW4ClyegWV5zZmNZa3Kj1qXmIyvpy+uq1fwAvZh2LiaIuF9noQvBjc96w7ZXzf9nt8I9Mu4go8j/Qz9GiBI/7mAI8kIRTV6fHf721IsCNnwjCPxevbOD6NZQYcB9DsXOYP8Yq79JVgjsKnTCrHAFCBV4Y9ioqAEFAWys",
+          "command": "go test ./internal/adapters/storage/postgres",
+          "is_error": true,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_efRPHNIT9O2FgsKaHflQ4DyI|O9jWsbQKqPz+LRoYKVnJpq/h51x6Y0ZSwu0oWL6+gjWvy43g2nvRNQk3cFrcrWe6OCnRR07KHRdnZaTIqlmp95gYipilv/LfzdguLZ7wJVcirOOUuqbRPIEXr0XnEuhP714bIslTWlbFqw3a+YW5gW6vFDo8a/mN7fZSoibdCJFuFaPD7qwYyzbWxEvsAAXMVOrFAWsg5i2F/gz56rCaJ9dkBi9qCKuNqcCzTJYwCmIgT20QtcJSeyB65K+lzPNCNLyVLMM9VImd91hAMEnQ6xid3kFoJlclwEb5H9sw+Ola4K0/DnRykuqoYpVJyv57YfzZ4OwNvD0qXTzZwR4ZDo0RhZWvmJ9VmcpwvMHKvFSFQZBjZkNZxPO2g3GEvLBowFONXfcZLAVQVshEWcG7q9BzdgvXYz0ecFt1WAKpG4BwG09KXmWC/mNOF7hozNE4",
+          "command": "ls -la tools; find internal/adapters/storage/postgres -maxdepth 2 -type f \\( -name '*test*.sh' -o -name '*test*.py' \\) -print; command -v psql || true; git diff --check; python3 - <<'PY'\nfrom pathlib import Path\nbase = Path('internal/adapters/storage/postgres/migrations')\nowner = (base / '000001_initial_schema.up.sql').read_text()\nup = (base / '000003_supabase_security_and_perf_fixes.up.sql').read_text()\ndown = (base / '000003_supabase_security_and_perf_fixes.down.sql').read_text()\nname = 'idx_campaign_purchases_dh_push_status'\nassert f'CREATE INDEX {name}\\n    ON campaign_purchases(dh_push_status)\\n    WHERE dh_push_status != \\'\\';' in owner\nassert name not in up\nassert name not in down\nassert '-- Fix 6: Add 6 index advisor indexes' in up\nassert '-- Undo Fix 6: Drop the 6 index advisor indexes' in down\nprint('migration ownership assertions passed')\nPY\n\ngit status --short",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_GMYOeZ3nq2LoETkmBMyLbuOX|fgO1rvSAPQR18DzKozwokT8paBz8IvK97ldOgzUA1jY0IajQ7+xJd+EMkWTCaW1bUs/D1EzdkecSZ8+b26xkJpeBPx+1xDzAVj5RsXsQ5g+ig6zA9PcURKAPo3oSVlgJDA4Pu1fwuc2q+wLOVdaGHmnb06C5K0FS24EJnJ9G72VDLt7DN8/klcDV/dN/syxInWQvkHJNmRUTe7v/gNgq3OMdhHZtfDQvEu9S4rW7s54OKDWwcUGDRSKfei2YfqkCTHyFJ+6lWJWpcG5gilLbFgACLdP0QChVp7iHUKXhNjawa5f1L9SrsdnW82QNnObY23+k6DD45Ipgr/QthDtwuXcWAveTe7NIAMnT98MhCiXcnZWhInB7bfPhdcd84x31V0SqH3lMT4xMNwPcKppW/aI2EMUh64B4NqaXuXaA8amgqie+c+NA/By8mYeVjIqq",
+          "command": "rg -n \"func requireTestDB|TEST_DATABASE_URL|DATABASE_URL\" internal/adapters/storage/postgres/*_test.go | head -80; env | rg 'DATABASE|POSTGRES|PG' || true; psql -Atqc 'select version()' 2>&1 || true",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_0Q1sZIWfNING2ecOtSkHUBLI|8ExbuPkORMmGaL6AQulV17a0G4/I81bucKSxnq4V5GexcAMnsf6rz14qv2ycwbRfumUnryZ4GBsMm1t3+mVQ46Kc2vC0asELpFb2J+5CmB7iXSAyw3PCRMTcsGRnzwpoQ+b07LAZBhtbOcEPek7wVLG8ZJxuJ+Rux2tdzG1tEP3pKFhZlu9dPjhd/WYZPz6Sxse+hLCA407u/ku84AuRcLNy+wBheDlxbeGd7bFd1uMint8hRChmAXd2Dy/odp3sbMT4uYGgr7hZiNtRmGOHLkNAlhGhxaIl/PGd4jyJQup7f39JrNq0NFvxRwzL+HTe8bg6L0M2anA2lvYeLE/08o1VQP16B4VJywxwKow8PrrTk9CM5UHFoGDeeqIQYWjVAiwxVr0Hzucz1MxAzNo+0XlU+Ua9qknAccrqfxWQT/iOqacbcUvuVKUUQyP0zERh",
+          "command": "sed -n '50,105p' internal/adapters/storage/postgres/testhelper_test.go; git diff --stat; git diff --numstat",
+          "is_error": false,
+          "tool": "bash"
+        }
+      ],
+      "tools_by_name": {
+        "bash": 13,
+        "edit": 1,
+        "read": 3
+      },
+      "wall_seconds": 75.283
+    },
+    "needed_intervention": false,
+    "pass": true,
+    "pi_returncode": 0,
+    "timed_out": false,
+    "tool_calls": 17,
+    "tool_errors": 7,
+    "verification": {
+      "category": {
+        "commands": [
+          {
+            "command": [
+              "python3",
+              "checks/check_migration_index.py"
+            ],
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "",
+            "timed_out": false
+          }
+        ]
+      },
+      "changed_paths": [
+        "internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql",
+        "internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.up.sql"
+      ],
+      "expected_start_failure": "behavioral_test_failed",
+      "failing_criteria": [],
+      "out_of_scope_paths": [],
+      "pass": true,
+      "protected_file_mismatches": [],
+      "unnecessary_changes": [],
+      "unnecessary_line_count": 0
+    }
+  },
+  "finished_at": "2026-12-02T09:08:50.024950+00:00",
+  "fixture": "evals/tasks/real/recover-migration-index/task.json",
+  "model": "github-copilot/mai-code-2",
+  "profile": "pi-frontier",
+  "provider": "github-copilot",
+  "schema_version": 1,
+  "settings": {
+    "attempts": 1,
+    "max_tokens": "provider default (not overridden)",
+    "temperature": "provider default (not overridden)",
+    "thinking": "medium",
+    "timeout_seconds": 900
+  },
+  "started_at": "2026-12-02T09:07:33.780281+00:00",
+  "task": "recover-migration-index"
+}

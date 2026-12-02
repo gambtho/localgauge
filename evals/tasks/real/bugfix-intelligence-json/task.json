@@ -1,0 +1,44 @@
+{
+  "acceptance": {
+    "expected_start_failure": "behavioral_test_failed",
+    "kind": "workspace",
+    "reference_lines": {
+      "internal/domain/intelligence/types.go": 43
+    },
+    "require_diff": true
+  },
+  "category": "small-bugfix",
+  "name": "bugfix-intelligence-json",
+  "patches": {
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "paths": {
+    "allowed": [
+      "internal/domain/intelligence/types.go"
+    ],
+    "protected": [
+      "internal/domain/intelligence/types_json_test.go"
+    ]
+  },
+  "prompt_file": "TASK.md",
+  "runtime": {
+    "commands": [
+      [
+        "go",
+        "test",
+        "./internal/domain/intelligence"
+      ]
+    ],
+    "language": "go",
+    "timeout_seconds": 60
+  },
+  "schema_version": 1,
+  "source": {
+    "license": "MIT",
+    "reference_commit": "7f7e6bf0d8219e376490c75f54d268330f4cfe5a",
+    "start_commit": "efa3078aabd1adc34eafd57a1758fae91a55d5fc",
+    "url": "https://github.com/guarzo/slabledger.git",
+    "url_env": "LOCALGAUGE_REAL_TASK_SOURCE_URL"
+  }
+}

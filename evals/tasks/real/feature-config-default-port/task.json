@@ -1,0 +1,52 @@
+{
+  "acceptance": {
+    "expected_start_failure": "behavioral_test_failed",
+    "kind": "workspace",
+    "reference_lines": {
+      ".env.example": 3,
+      "cmd/slabledger/main.go": 3,
+      "internal/platform/config/defaults.go": 6,
+      "internal/platform/config/loader.go": 8,
+      "internal/platform/config/types.go": 6
+    },
+    "require_diff": true
+  },
+  "category": "multi-file-feature",
+  "name": "feature-config-default-port",
+  "patches": {
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "paths": {
+    "allowed": [
+      ".env.example",
+      "cmd/slabledger/main.go",
+      "internal/platform/config/defaults.go",
+      "internal/platform/config/loader.go",
+      "internal/platform/config/types.go"
+    ],
+    "protected": [
+      "internal/platform/config/config_test.go"
+    ]
+  },
+  "prompt_file": "TASK.md",
+  "runtime": {
+    "commands": [
+      [
+        "go",
+        "test",
+        "./internal/platform/config"
+      ]
+    ],
+    "language": "go",
+    "timeout_seconds": 60
+  },
+  "schema_version": 1,
+  "source": {
+    "license": "MIT",
+    "reference_commit": "9ba0643d5cefb517e2650247a966ae8928a1f5c8",
+    "start_commit": "9b3bdbe7eed3f79683f604f4ffdf50aaf20b106a",
+    "url": "https://github.com/guarzo/slabledger.git",
+    "url_env": "LOCALGAUGE_REAL_TASK_SOURCE_URL"
+  }
+}

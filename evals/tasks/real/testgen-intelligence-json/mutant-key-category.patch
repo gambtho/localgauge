@@ -1,0 +1,13 @@
+diff --git a/internal/domain/intelligence/types.go b/internal/domain/intelligence/types.go
+index 153dede..e93fe13 100644
+--- a/internal/domain/intelligence/types.go
++++ b/internal/domain/intelligence/types.go
+@@ -104,7 +104,7 @@ type Insights struct {
+ type Suggestion struct {
+ 	SuggestionDate      string    `json:"suggestionDate"`
+ 	Type                string    `json:"type"`     // "cards" or "sealed"
+-	Category            string    `json:"category"` // "hottest_cards" or "consider_selling"
++	Category            string    `json:"mutated-category"` // "hottest_cards" or "consider_selling"
+ 	Rank                int       `json:"rank"`
+ 	IsManual            bool      `json:"isManual"`
+ 	DHCardID            string    `json:"dhCardId"`

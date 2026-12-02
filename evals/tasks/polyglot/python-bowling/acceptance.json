@@ -1,0 +1,26 @@
+{
+  "name": "python-bowling",
+  "language": "python",
+  "test_command": [
+    "python3",
+    "-m",
+    "pytest",
+    "-q"
+  ],
+  "allowed_paths": [
+    "bowling.py"
+  ],
+  "test_paths": [
+    "bowling_test.py"
+  ],
+  "criteria": [
+    "python3 -m pytest -q passes",
+    "protected test and support files are byte-identical to the fixture",
+    "the diff touches only allowed_paths"
+  ],
+  "source": {
+    "repository": "https://github.com/Aider-AI/polyglot-benchmark",
+    "commit": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f",
+    "exercise": "python/exercises/practice/bowling"
+  }
+}

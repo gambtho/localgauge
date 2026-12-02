@@ -1,0 +1,57 @@
+{
+  "acceptance": {
+    "expected_start_failure": "review_submission_missing",
+    "kind": "review",
+    "known_findings": [
+      {
+        "id": "CFG-LISTEN-1",
+        "line": 14,
+        "path": "internal/platform/config/defaults.go"
+      },
+      {
+        "id": "CFG-LISTEN-2",
+        "line": 25,
+        "path": "internal/platform/config/loader.go"
+      }
+    ],
+    "max_extra_findings": 0,
+    "reference_lines": {
+      "review.json": 17
+    },
+    "require_diff": false
+  },
+  "category": "code-review",
+  "name": "review-config-default-port",
+  "patches": {
+    "reference": "reference.patch",
+    "setup": "setup.patch"
+  },
+  "paths": {
+    "allowed": [
+      "review.json"
+    ],
+    "protected": [
+      "internal/platform/config/defaults.go",
+      "internal/platform/config/loader.go",
+      "internal/platform/config/types.go"
+    ]
+  },
+  "prompt_file": "TASK.md",
+  "runtime": {
+    "commands": [
+      [
+        "true"
+      ]
+    ],
+    "language": "go",
+    "timeout_seconds": 60
+  },
+  "schema_version": 1,
+  "source": {
+    "license": "MIT",
+    "reference_commit": "9ba0643d5cefb517e2650247a966ae8928a1f5c8",
+    "start_commit": "9ba0643d5cefb517e2650247a966ae8928a1f5c8",
+    "url": "https://github.com/guarzo/slabledger.git",
+    "url_env": "LOCALGAUGE_REAL_TASK_SOURCE_URL"
+  }
+}

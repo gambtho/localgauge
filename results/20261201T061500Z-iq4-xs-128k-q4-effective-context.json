@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "configuration": "UD-IQ4_XS-128K-Q4-KV-capacity",
+  "model": "unsloth/Inkling-2-Mini-GGUF:UD-IQ4_XS",
+  "measured": true,
+  "effective_context": {
+    "n_ctx": 131072,
+    "kv_type": "q4_0",
+    "n_cpu_moe": 3,
+    "ubatch_size": 32,
+    "loaded": true,
+    "cliff_at_long_prompt": false,
+    "command": "llama serve -hf unsloth/Inkling-2-Mini-GGUF:UD-IQ4_XS --gpu-layers 999 --n-cpu-moe 3 --ctx-size 131072 --cache-type-k q4_0 --cache-type-v q4_0 --load-mode none --batch-size 2048 --ubatch-size 32 --no-mmproj --flash-attn on --parallel 1 --jinja --host 127.0.0.1 --port 8080 -lv 5",
+    "idle_gpu_used_mib": 15904,
+    "gpu_total_mib": 16380,
+    "gpu_model_mib": 12884.6,
+    "gpu_context_mib": 1215.6,
+    "gpu_compute_buffer_mib": 976.32,
+    "host_model_mib": 2109.4,
+    "long_prompt_tokens": 61015,
+    "long_prompt_generated_tokens": 64,
+    "long_prompt_prefill_tokens_per_second": 107.10608358605107,
+    "long_prompt_generation_tokens_per_second": 21.2464947499237,
+    "long_prompt_wall_seconds": 572.7919806249993,
+    "conclusion": "128K Q4-KV is the largest context that loaded without a measured 61K-prompt cliff using n-cpu-moe 3 / ubatch 32"
+  },
+  "fit_evidence": [
+    {
+      "n_cpu_moe": 1,
+      "ubatch_size": 64,
+      "result": "loaded, then a nominal 119K x-token request collapsed (about 18K of 20.5K server-reported prompt tokens processed after 40 minutes)"
+    },
+    {
+      "n_cpu_moe": 1,
+      "ubatch_size": 32,
+      "result": "loaded, but the 5K probe exceeded 30 minutes and did not produce a completed result"
+    },
+    {
+      "n_cpu_moe": 2,
+      "ubatch_size": 32,
+      "result": "5,015-token probe completed at 185.80 prefill t/s, but a larger nominal-119K probe collapsed at about 34.8K server-reported prompt tokens after 25 minutes"
+    },
+    {
+      "n_cpu_moe": 3,
+      "ubatch_size": 32,
+      "result": "61,015-token probe completed without a cliff at 107.11 prefill t/s and 21.25 generation t/s"
+    }
+  ],
+  "limitations": [
+    "The 128K near-capacity point was not completed at lower CPU offload because it reached the tool/runtime timeout; the 61,015-token point is the completed speed evidence.",
+    "The nominal 119K x-token probe reported substantially fewer prompt tokens to /slots for IQ4_XS than the same textual construction at Q3, so only completed server usage is treated as measured."
+  ]
+}

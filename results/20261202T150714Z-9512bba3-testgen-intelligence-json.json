@@ -1,0 +1,414 @@
+{
+  "aborted": null,
+  "attempt": {
+    "attempt": 1,
+    "elapsed_wall_seconds": 43.218,
+    "failing_criteria": [],
+    "failure_modes": [],
+    "failure_source": null,
+    "intervention_reasons": [],
+    "metrics": {
+      "agent_settled": true,
+      "cache_read_tokens": 11196,
+      "cache_write_tokens": 6117,
+      "errors": null,
+      "errors_measured": false,
+      "event_collection_limitation": "The historical runner did not normalize JSONL event strings before counting retries and extension errors.",
+      "final_text": "I added JSON contract tests for `intelligence.Suggestion` in `internal/domain/intelligence/types_json_test.go`, the only file I changed. `go test ./internal/domain/intelligence` passes, and so does `go vet`.\n\nThere are two tests:\n\n- **`TestSuggestionJSON_FullyPopulated`**:\n  - Fills in every field and checks that the output has exactly the 19 expected keys.\n  - Checks each key's encoded value exactly, so a change to a field's type or format will fail the test.\n  - Confirms `structuredReasoning` and `metrics` are sent as quoted JSON strings, not nested objects, and decode back to their original text unchanged.\n  - Encodes the value, decodes it back into a `Suggestion`, and checks nothing was lost.\n- **`TestSuggestionJSON_ZeroValue`**:\n  - Checks that all 19 keys are still present when every field is empty.\n  - Checks each empty value: `\"\"`, `0`, `false`, and `\"0001-01-01T00:00:00Z\"` for `fetchedAt`.\n  - Confirms `structuredReasoning` and `metrics` come out as `\"\"`, not `null` or `{}`.\n\nThe expected key list is kept in one place in the test file, so adding, removing or renaming a field means updating it there on purpose.",
+      "input_tokens": 10,
+      "intervention_reasons": [],
+      "invalid_json_events": 0,
+      "needed_intervention": false,
+      "output_tokens": 4047,
+      "premium_request_use": null,
+      "ran_tests": true,
+      "reasoning_tokens": 95,
+      "requests": 4,
+      "retries": null,
+      "retries_measured": false,
+      "tool_calls": 4,
+      "tool_errors": 0,
+      "tool_executions": [
+        {
+          "call_id": "toolu_01T4aV2dzmKHHQhGHfj7qJyX",
+          "command": "cd internal/domain/intelligence && ls && grep -n \"Suggestion\" -A40 types.go | head -80; cat types_json_test.go 2>/dev/null | head -50",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "toolu_014FXSbkJuv4hooCgLjXKf2V",
+          "command": "cd internal/domain/intelligence && head -15 trajectory_test.go; head -10 types.go",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "toolu_01GzVw6S3qZXmt5CSXPzXbgc",
+          "command": "",
+          "is_error": false,
+          "tool": "write"
+        },
+        {
+          "call_id": "toolu_013XD7CfNiTdXnDfxygaeoXY",
+          "command": "go test ./internal/domain/intelligence -run SuggestionJSON -v 2>&1 | tail -15 && go test ./internal/domain/intelligence && go vet ./internal/domain/intelligence && wc -l internal/domain/intelligence/types_json_test.go",
+          "is_error": false,
+          "tool": "bash"
+        }
+      ],
+      "tools_by_name": {
+        "bash": 3,
+        "write": 1
+      },
+      "wall_seconds": 43.218
+    },
+    "needed_intervention": false,
+    "pass": true,
+    "pi_returncode": 0,
+    "timed_out": false,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "verification": {
+      "category": {
+        "commands_on_mutants": {
+          "mutant": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [CardName CardNumber Category ConfidenceScore CurrentPriceCents DHCardID FetchedAt ImageURL IsManual Metrics Rank Reasoning SentimentMentions SentimentScore SentimentTrend SetName StructuredReasoning SuggestionDate Type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [CardName CardNumber Category ConfidenceScore CurrentPriceCents DHCardID FetchedAt ImageURL IsManual Metrics Rank Reasoning SentimentMentions SentimentScore SentimentTrend SetName StructuredReasoning SuggestionDate Type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-cardName": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-cardName rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-cardName rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-cardNumber": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardName category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-cardNumber rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-cardNumber rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-category": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardName cardNumber confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-category rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName cardNumber confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-category rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.005s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-confidenceScore": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardName cardNumber category currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-confidenceScore rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName cardNumber category currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-confidenceScore rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-currentPriceCents": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardName cardNumber category confidenceScore dhCardId fetchedAt imageUrl isManual metrics mutated-currentPriceCents rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName cardNumber category confidenceScore dhCardId fetchedAt imageUrl isManual metrics mutated-currentPriceCents rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-dhCardId": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents fetchedAt imageUrl isManual metrics mutated-dhCardId rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents fetchedAt imageUrl isManual metrics mutated-dhCardId rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-fetchedAt": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId imageUrl isManual metrics mutated-fetchedAt rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId imageUrl isManual metrics mutated-fetchedAt rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-imageUrl": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt isManual metrics mutated-imageUrl rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt isManual metrics mutated-imageUrl rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-isManual": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl metrics mutated-isManual rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl metrics mutated-isManual rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-metrics": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual mutated-metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual mutated-metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-rank": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-reasoning": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-reasoning rank sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-reasoning rank sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-sentimentMentions": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-sentimentMentions rank reasoning sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-sentimentMentions rank reasoning sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-sentimentScore": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-sentimentScore rank reasoning sentimentMentions sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-sentimentScore rank reasoning sentimentMentions sentimentTrend setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-sentimentTrend": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-sentimentTrend rank reasoning sentimentMentions sentimentScore setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-sentimentTrend rank reasoning sentimentMentions sentimentScore setName structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-setName": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-setName rank reasoning sentimentMentions sentimentScore sentimentTrend structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-setName rank reasoning sentimentMentions sentimentScore sentimentTrend structuredReasoning suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.006s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-structuredReasoning": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-structuredReasoning rank reasoning sentimentMentions sentimentScore sentimentTrend setName suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-structuredReasoning rank reasoning sentimentMentions sentimentScore sentimentTrend setName suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.009s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-suggestionDate": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-suggestionDate rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-suggestionDate rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.009s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-type": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:127: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-type rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics mutated-type rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.005s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-populated": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:128: key \"suggestionDate\": got \"1999-01-01\", want \"2026-04-13\"\n    types_json_test.go:172: round-trip mismatch:\n         got  {SuggestionDate:1999-01-01 Type:cards Category:hottest_cards Rank:3 IsManual:true DHCardID:dh-12345 CardName:Charizard SetName:Base Set CardNumber:4/102 ImageURL:https://example.com/charizard.png CurrentPriceCents:123456 ConfidenceScore:0.875 Reasoning:Momentum is up StructuredReasoning:{\"summary\":\"Strong demand\",\"factors\":[\"low pop\",\"rising sales\"]} Metrics:{\"sales7d\":12,\"avgPriceCents\":45000} SentimentScore:0.5 SentimentTrend:-0.25 SentimentMentions:42 FetchedAt:2026-04-13 15:04:05 +0000 UTC}\n         want {SuggestionDate:2026-04-13 Type:cards Category:hottest_cards Rank:3 IsManual:true DHCardID:dh-12345 CardName:Charizard SetName:Base Set CardNumber:4/102 ImageURL:https://example.com/charizard.png CurrentPriceCents:123456 ConfidenceScore:0.875 Reasoning:Momentum is up StructuredReasoning:{\"summary\":\"Strong demand\",\"factors\":[\"low pop\",\"rising sales\"]} Metrics:{\"sales7d\":12,\"avgPriceCents\":45000} SentimentScore:0.5 SentimentTrend:-0.25 SentimentMentions:42 FetchedAt:2026-04-13 15:04:05 +0000 UTC}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.005s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-strings": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_FullyPopulated (0.00s)\n    types_json_test.go:128: key \"structuredReasoning\": got null, want \"{\\\"summary\\\":\\\"Strong demand\\\",\\\"factors\\\":[\\\"low pop\\\",\\\"rising sales\\\"]}\"\n    types_json_test.go:128: key \"metrics\": got null, want \"{\\\"sales7d\\\":12,\\\"avgPriceCents\\\":45000}\"\n    types_json_test.go:151: key \"structuredReasoning\" must be a JSON string on the wire, got null\n--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:181: key \"structuredReasoning\": got null, want \"\"\n    types_json_test.go:181: key \"metrics\": got null, want \"\"\n    types_json_test.go:204: key \"structuredReasoning\" must be a JSON string on the wire, got null\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-zero": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSON_ZeroValue (0.00s)\n    types_json_test.go:180: key set mismatch:\n         got  [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual rank reasoning sentimentTrend setName suggestionDate type]\n         want [cardName cardNumber category confidenceScore currentPriceCents dhCardId fetchedAt imageUrl isManual metrics rank reasoning sentimentMentions sentimentScore sentimentTrend setName structuredReasoning suggestionDate type]\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+              "timed_out": false
+            }
+          ]
+        },
+        "commands_on_reference_code": [
+          {
+            "command": [
+              "go",
+              "test",
+              "./internal/domain/intelligence"
+            ],
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "ok  \tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\n",
+            "timed_out": false
+          }
+        ],
+        "failing_criteria": []
+      },
+      "changed_paths": [
+        "internal/domain/intelligence/types_json_test.go"
+      ],
+      "expected_start_failure": "test_generation_no_diff",
+      "failing_criteria": [],
+      "out_of_scope_paths": [],
+      "pass": true,
+      "protected_file_mismatches": [],
+      "unnecessary_changes": [],
+      "unnecessary_line_count": 123
+    }
+  },
+  "finished_at": "2026-12-02T15:08:29.845477+00:00",
+  "fixture": "evals/tasks/real/testgen-intelligence-json/task.json",
+  "model": "github-copilot/claude-opus-5.5",
+  "profile": "pi-frontier",
+  "provider": "github-copilot",
+  "schema_version": 1,
+  "settings": {
+    "attempts": 1,
+    "max_tokens": "provider default (not overridden)",
+    "temperature": "provider default (not overridden)",
+    "thinking": "medium",
+    "timeout_seconds": 900
+  },
+  "started_at": "2026-12-02T15:07:14.184437+00:00",
+  "task": "testgen-intelligence-json"
+}

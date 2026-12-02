@@ -1,0 +1,177 @@
+{
+  "aborted": null,
+  "attempt": {
+    "attempt": 1,
+    "elapsed_wall_seconds": 57.916,
+    "failing_criteria": [
+      "review_known_defect_missed",
+      "unexpected_review_finding"
+    ],
+    "failure_modes": [],
+    "failure_source": "model",
+    "intervention_reasons": [],
+    "metrics": {
+      "agent_settled": true,
+      "cache_read_tokens": 321536,
+      "cache_write_tokens": 0,
+      "errors": null,
+      "errors_measured": false,
+      "event_collection_limitation": "The historical runner did not normalize JSONL event strings before counting retries and extension errors.",
+      "final_text": "",
+      "input_tokens": 85348,
+      "intervention_reasons": [],
+      "invalid_json_events": 0,
+      "needed_intervention": false,
+      "output_tokens": 1935,
+      "premium_request_use": null,
+      "ran_tests": true,
+      "reasoning_tokens": 685,
+      "requests": 7,
+      "retries": null,
+      "retries_measured": false,
+      "tool_calls": 13,
+      "tool_errors": 4,
+      "tool_executions": [
+        {
+          "call_id": "call_JnfqHUT0rwdoPvQpnDfV33ZE|u5zexfsraL81y0isml3ZwsA2IgbBgJsoMV12uaU5RA6kcF5ZvCkKuC1tEqPWdwE8Yv7OA6sul9leDtYfN51i439IUQBiQMBmgaV/Qw6Iy/o32/ukPnWuR6zGkq5DQqhSl42KcTZ051zuozqX+xCfazlRAIyU45xeohRBl3RsDUTOUjZdvbFRjMzhLxAi6PNS5bBOiOVc5yDECLVoCJFod8WjXFO2Vc1t8vA+GhuzUs9oN740fIH1XzftPFXXGQxGNaPdMoEws7K9/OlE+vl+2DQhMOIcmlj7bJfQw9PSWz20vDD+Rmx8zC0KvqLmhPCeCU++8tq8bqNqJS/fj99JdTX8dR/M9WKCDA04XKuLiodenO3+ouCMjU3FUwwcGXtv90l2xSvEiyfM0vcn8lUdG3MzBAYodpqT0SKUMFbDXYQKqgujZc1LW1WMW3961jEM",
+          "command": "",
+          "is_error": true,
+          "tool": "read"
+        },
+        {
+          "call_id": "call_X1gkztI4SorXvgLCl2YYNQLQ|QYr1XlMN6263hsslwA+muZCwBFBdyGy/NRaxS/Gc4IaPphIbLBF40BOqw6jXnWX5tEyZnUC7HSXSthn7sWC1L3PLGcYmQ9vHeVGO9EKyVPtpuzd/gDeB8nKXjsOLKlUGSBQn67Y0qdA352C9sqILUqe3PB3iDVXZUCGXLUfU5+QGbgO6pi2OAwpA8TGkQ9T3QMpTHjiBFzoQjZxppxuL+agAGmn0APiNbwo2tRemC2Svgxxqq72GXCu35bK0Cq9gw5u7EANJy+lTSjIA0sMogP7i1/2wTT3J2OS8YrVKjndnZNlu2h2rBNJtk8tKlP/MlCvpa8q6gPtEnLIxLDK3wFMDvGklrgyqICH2AQMn+2llz0tBGKCXkUCFxtk0Se5z6sv1lCLmSEF+NOxpqxh+1XvmV96WY//IaMrdAply16b0Bd4Bg7tm3GgzMMEMzaVX",
+          "command": "",
+          "is_error": true,
+          "tool": "read"
+        },
+        {
+          "call_id": "call_S7fuvxlx6q7K7LeNRBVXaJ7u|5kKvDWf9bTYU1ZWLpqXg+TCqyC+KnpdcU9s4n1fO8lxaDdbNQdcAe/Fp3ru0zwesvazhS2SUSHwAK3JiMSux1MGP62kUV0BS0B3d9tqjaKm0feodHs4Bv12BZQb/yXK9NCa7O9MxKKwQeWtdf6DYmxSjv0AyGlXup2njoOmxfSImJxI5mahFTZG5/PlgjuHCfyNEeLIS2UKHtSVj7NDZm8kMvyV3W3oUUT9cE3dP+xfydVBlToV3QToHds2oz/jUaPS9Gq7/hML1o30ArYC4GhejNeEFb4wdzPG/MKKDm8f4oZ7czKOpiXg7Xok663c99vn2+jB4kJ4swze/9EhTYurVrUBoZXzdkpi+dYnoBZd5VOlMCIJ04blooe7H3N7PwpkamjzjtNakXl0QAyvcKGfkc4jO0sui/Tt2izuZMgP3mDTUYKju/QHWsM0IJiGb",
+          "command": "git status --short && git branch --show-current && find . -maxdepth 3 -type f | sort | sed -n '1,240p'",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_Mdamlq9bEdCwPmvRlrBur25y|hEHYuuxAFCjRNjgHEs5+OttaBc3JN7EdylXRopZDabjaeHHNgQlzbS1pnYqV7FLYFQcyz5SIFonqiEf0QDHdAZG9RR2uh/coURhP6apV3NDhESCX9K+T1rNecM+rRww8q3eZFlE8+QqYyswM98GDSgqJpzmzdv13SxRmjZM4G+vbNRi/wjXSIvL0oslb6oaEWZRbTZX61oDo2Vy/HkSUsRxQ5A4LvSRJve1KQFxEdUV2FCMoBpUhj8TZJ6MLiqESlrqD65gCO04dO/VM95CeF0oyxTWeKayYbsyum3mvfdBhzlvWqXusXO+vKdmAg+C/z1pLW22IaSD5sJnyNVE1DWZ/B96V9dYFm5corTIzSWH/WRIS1gzEm+Q7yVnobg9tr/jGJkFuLyf1KhDu2WscrQ4+0ppYYCTrkzwWSJgUrGsWcex5Z6IgMSjsSrblrLKB",
+          "command": "rg -n \"listen|address|--port|port\" . --glob '!review.json' --glob '!node_modules' --glob '!vendor' --glob '!dist' --glob '!build'",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_bNNZwDgLylWxtQDEQtCqCazX|3sztTc8TTVuvLRZCB2HmhtZjaKdqpO+5wwRo2MVVTvzelP+/4DAfDn/XkfkZC9WOENFxbdD9JmV9PJc+LWfdCpj4fH2PcbQswbeOuabx7ZJ99CH5NBe2INmj+6YnxytbQNh2gzYNLA5I6idBEJa/OHSmg0DPxuJZTi1pvj+LBx+bUT5EAHyNLxA7iyHtVrzFbOP3AfXk7PnLU0JifwfiCoRTv881tCcnWAUiKSfguMGCahSASovR2Km7Cjm8tG23j+RkzCK4A4pBZBsf0g0QiDo4+ViNmVVSrJkAMbnbpNARc9GKzsgQCYWYFkgRKq47p2uL6f5fG/CMtEtXQlE9uR8UTXUnsmiAKvdX7jOqQ1PpG9eVQC/GMwAp31hTXSE0ZTp+5lDNrikbaZRbGYtKGlN6sVNHiPABBxbpkB5Nn0Cpp2vjeuEIf6z4akOzbWEN",
+          "command": "cat AGENTS.md; printf '\\n--- CLAUDE relevant ---\\n'; rg -n -C 4 \"listen|--port|PORT|address\" CLAUDE.md README.md docs .env.example cmd Makefile Dockerfile docker-compose.yml docker-compose.prod.yml fly.toml",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_Gs0d1F4ajpiLY0aCVz2w0jpN|aW04ekm5xgBPJAc/0g5vnSEVRNTU7AtHSqBJO1mnPfjNLdwTnvSsxoDul/nDzFm4U24yvu0ZyaBUBHToGUsai4RvDyPTn+rnhH+sN+ES1pJnrCbUc5OWbKNOesNukAgLsaAaFGH6L0h1IJFgNHpWhcRydrk/isdAyiN1eUdF+azOyL22mN7NqsZft+OXyzit/GZ2MwTdJ5EMyne4UcTO0A2Z3ru6CJEwJ1R8eLfykkTr55wacp2dCCobvAsZ8TlyIpDuEJU/bBGf+yqmYZdRBBJkgJeWohnW8ieAQ621oJCmGSKgsRD8xuM+RBD2/4V7VYBv8JCnIr2OyhOsjV/HrV07Pz3CUDjQElctqNHQADSwYdKnnn7qVnIUSQAyITiNf+8XKAjM5TXH3GFRC1/2qeUVI5IH7WORppHFLpPsCmtQFf8MMrPlFZAjvAIIPUFg",
+          "command": "nl -ba cmd/slabledger/main.go; nl -ba cmd/slabledger/server.go; nl -ba cmd/slabledger/main_test.go; nl -ba cmd/slabledger/server_test.go",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_mS5bHYRulCj7k0eID92JaC5N|8SZkPE02j/RY6GRWbJDBYhrbEz1Dlh0f+WB7Ud8AbwHr8mVcH47rcYheu3W2Dh1hY3xqfUasV6EeYlSfDUmeIZ1YuYSCbXO3bLQaKBRSUY8udwN9WJWW0Uoqvtihk+XmaUegst48SS/MCcQcr4JQHqXwB8OYTQ/Msd79X7MkjfBiNqDwIH7CXOjW9Kw7s3qyyx1lISmEXLNqjSAPikmqmEXpOcN+UxWrnEQBxFdhDW5M3n1Tk9ubV7hWOqhm4cYA4f5yQ20p6YQN1rX4tqWHSIZBukV1Luxg3mbL9eEFdMq27P249K5toTRGwRnGVybKgt9b9wEoSU9AxKb7OxKFdlo/uOrvD39ytPTl1DBvorFfvkydn1OT5pRuWEFHLp0GLeONe7F0zEq/dYeUaOdG3xiyqGHMl7phOjGNbsIbP4my0qxELVPzOVRvDO1+wFTv",
+          "command": "find . -type f -not -path './.git/*' -not -path './web/node_modules/*' -not -path './web/coverage/*' -print0 | xargs -0 rg -n --glob '!review.json' 'ListenAddress|listen.?address|--port|PORT|Addr:|ListenAndServe|net.Listen'",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_tsmMycaujFQUsxkXAFhomK5v|ca/q7B9RTVH2JYfRVEk5dRu9U6niQXKELzRZOQs6PrG/R3wyWPrvmUqKovdETF8weCBCEA56Vjrzi5u5Awf3QK8XKLar5p1edL8Rpn8Bh0w6CKBCXxKZtC+oz1E0NiLMB62kBhWrRcbHu1hx1u19i7Udy1MOA2kXYhGRl+3Ri8kI3SyH8LBSzR2tl0iaqorCy+dcOZjb335oungERzZ6Rk1sn5A/Ra3RMS51dEvqFWbB39vZqpvJNI5xwDCLTlkz1FzHaEepXhes3PiJXr86pqUXxHe5jHiYZNJHhnkkEuSSywBRMp4X366xXGXxM5a7wcgisKbbcYMYzo/4eRacT+Hkzwz8Xz6lQ1D57xEi2x6OhmEHWYFApXAo4i5QO5RVt6UZdJJJ884Tkp7mt6MwbNMw1Mx+6hOBS3Zr2QPllBT+npcG3gSd5WW1tXL6qjHT",
+          "command": "nl -ba internal/platform/config/defaults.go; nl -ba internal/platform/config/types.go | sed -n '1,45p'; nl -ba internal/platform/config/loader.go | sed -n '1,310p'; nl -ba internal/platform/config/config_test.go | sed -n '1,170p'",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_6FulDZpKnCwjQvhF2dtzvnkk|BWx4G5tVe0AEdltRb+auPrr2fJm+JU+ef8i5lsAKLPDnXspGYrl15TfFPboT0yd01PIcQKh4tKYLexUbdxHysFdI2zcLpizanf6RT4bzGFgv2OP/5Y+VK6yd4VZsT9qmU37/VtrPBq9EZoqo0C/Pkljz6NnlnPJzA/WJr1eNo8q8UGLPa2l4EIDQCU/Cuq36zIWxCFEKyRl/aZRVkDfh0ZKjhWJKtxZYRZaRjyg+9o5ra1fuOi8KvOxWdDz9hgODdXMUnJBvGO0icJe8DE9wyyaoGazyJQ3XlgY6k13mLNDqriPK0kISCO1ar/A7ggx8zqblaK58/L/O6dm0HpdR3wPjfQGMNhtDw8PxoCj2x/FCAl1Hp2WAsZWy5CPEwin/U5sC8EEmYbo6BkVTmZJbBy+MFy5EZceRZs/NxGIPmL2wX002qkQ2XwTFh9XZNkmK",
+          "command": "git diff -- . ':!review.json'; git log -n 8 --oneline --decorate; git blame -L 220,265 internal/platform/config/loader.go; git blame -L 1,25 internal/platform/config/defaults.go",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_eScg4138iCLTN05ckrF2VaMz|gCZ+BGm1psc6zUrGRloTXio+Y1lSda+bBBhf4iRB9jYA+CW7QP3FBmTBT5En8OzhPXpUxQ39BfOWwMAtoSpZtuIeLgwRGK72IK/xy+9AVcU3333q+EM4bR6IsD/M4uy/d8VSOU19v922gVxtXHWz/GxByYSn2lw+Eo/FYJw3c3BScnE4uUWMwdN0Lsx28pGbf6KYsMZV0l8hSmFeTE5zmpGg/vx2eyvSE+/39K3lMP+r1FfY5f3Cft2MuU2zonrwfeLtLVyZ3AgJQrN5im71Q5O2DnPwt3oJNBc61CasCLYzrzT0ur4YOaInNIC1vHeWhrEWQrRUeQRqhJkpDanX6fz3V0AR/FHNwc8rayBkY4V3Je/ajyHZGFg2h4mO/A4+j51weKzDpx2oD5ZHt/2qmW08Bg50rXVF35McuJVuEMwQpdUs62yLAjpglJ7qpc3u",
+          "command": "rg -n -C 5 \"HTTP_LISTEN_ADDR|WebPort|ListenAddr|WEB_PORT|default port|server --port|bare\" README.md docs .env.example internal/platform/config cmd Makefile Dockerfile docker-compose*.yml fly.toml",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_J2xOfDWH6V3tTqIYW3BszQDQ|2FK3cWxYIO/vZduFcnXsrb2ll/6qZsR9eCGNPjDPiNE9nqc3/BHb8xrjc/sFGD0QMid0MvgriRCFwo4O3Kpey4zTZIGg1N36Jm9CEaPRZFeKDML55liMFo5ITAcgrKKCx6yPHllce6RcChAgOTzB4OYfA2Rf5/7ft26z0LdUrwZNR3k2OKeEBJscHfHguE3T+4YnGEA2rr/CXrICgWRpPU7prIIkoTjwy77ocKOEEUaARcSJbs3xVOBmRRZaWHuPIb+bWxPiSG/eWWfb0Vy+QcXkyS83HlWFoXipRnJSu2Kcx6E0E471+nfflllHeuEyYaoyAjewga2JuWsqQg53NOjprwRjNO7ViBJ40E/zabGQ422KMjQXa6XNFHxNapW2Dm6tMTxHQ8uqI+kymUxyRksUTCud7iGcVEidbwBz4Z89yLsUynK9apnlfcz4gqlq",
+          "command": "go test ./internal/platform/config -run 'TestLoad_ListenAddr' -count=1",
+          "is_error": true,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_mPHgyFCxH52oc2f1Xd8g6QGt|NScLYVliWAao4envuQPpMTaNKTyDCMUnynvFCNJA0oWWgK+Ihl/pCjcqmMBP40wjmmOCGaTSAZPTAA+enEbd2XHE1Sfhm5iELDPr014yYLTY3b85OFY8z4rC9j2B23UoACJsuSIYT08ufVWf2HuqqfwLnDLvcpCnUAaShq2rQGpgEXDtnqKGPrtQhdy05BIC+2BosH+UFIbV6eWD8kpLK1CNP6Azh1vtx2+Tpq9iASJLDEg+ro9ULuIAESu4a+n129S9TYKXimDbygbmwXml8CTZG3VOxYVko8uzcY5WPjSZk1XSuCQNyzfpGOMgpyUbDl7bgDzf9kHU8O3xknCQ2KaQISW10M1dl/bHScLmatbT2dq3Vg2oJ7byOhLz//bdliOBShWNzkPeJrDQxjE0iqMXad+uI5NuE9cCXs72ugdqnRdaiehX6J4itBxDbl3J",
+          "command": "",
+          "is_error": true,
+          "tool": "write"
+        },
+        {
+          "call_id": "call_IFdx6mz7m0HToQsBw98zNLCd|80ZS9peguigKW0u2X9tF+nY2AG+Rz7Yr7j0THcHr7gcnuBPHjIwVATo0at2Ldg9IZ71C20+9M+CHMVtDjTzg4AK3dJLZyqHTITiykZQR0pXM/P6lkUDDgYlwgaGHPIdI3mbPeVJni0Q5AMqLx/7mdxd8TV1TRWW7cZDzxWIbb22wKuAGlO665RUui6r/XIg8OTGVxlm7l2OYRcnhytFhIdxLNve3pbLKkQ9ygSbHoL7NxZHfM2e+WW3cxMC0T1VWRsedzbWHTsNVBTUTlvEzCVItY6SmH6CgCl+UhNbBb3M4zaY+1OxO7Wfbj7v0dYTSP56RSVW89tcycId45p5kdS/c23lzUaEouJJKHAInHcrXlsOAXFXW1TqXxpBYgDxZfr3Mu0PrUh1H+dHig202nMYWaYNa9vUql4lD9rU24ZWVi+qZbRXdDK6quPsj0n4w",
+          "command": "pwd; ls -ld . <scratch>/attempt; cat > review.json <<'EOF'\n{\n  \"schema_version\": 1,\n  \"findings\": [\n    {\n      \"id\": \"LISTEN-ADDR-DEFAULT\",\n      \"path\": \"internal/platform/config/defaults.go\",\n      \"line\": 14,\n      \"why\": \"Default() pre-populates ListenAddr with the undocumented 127.0.0.1:8080, so the empty-address fallback cannot derive the documented 0.0.0.0:8081 listener for a bare invocation.\"\n    },\n    {\n      \"id\": \"LISTEN-ADDR-WEBMODE-GATE\",\n      \"path\": \"internal/platform/config/loader.go\",\n      \"line\": 252,\n      \"why\": \"The port-to-listen-address update runs only when --web set WebMode, but bare server mode and --port without --web are also server invocations; they therefore retain the stale default and --port cannot affect the bound address.\"\n    }\n  ]\n}\nEOF\ncat review.json",
+          "is_error": false,
+          "tool": "bash"
+        }
+      ],
+      "tools_by_name": {
+        "bash": 10,
+        "read": 2,
+        "write": 1
+      },
+      "wall_seconds": 57.916
+    },
+    "needed_intervention": false,
+    "pass": false,
+    "pi_returncode": 0,
+    "timed_out": false,
+    "tool_calls": 13,
+    "tool_errors": 4,
+    "verification": {
+      "category": {
+        "extra_findings": [
+          [
+            "internal/platform/config/loader.go",
+            252
+          ]
+        ],
+        "failing_criteria": [
+          "review_known_defect_missed",
+          "unexpected_review_finding"
+        ],
+        "finding_count": 2,
+        "missing_findings": [
+          [
+            "internal/platform/config/loader.go",
+            25
+          ]
+        ]
+      },
+      "changed_paths": [
+        "review.json"
+      ],
+      "expected_start_failure": "review_submission_missing",
+      "failing_criteria": [
+        "review_known_defect_missed",
+        "unexpected_review_finding"
+      ],
+      "out_of_scope_paths": [],
+      "pass": false,
+      "protected_file_mismatches": [],
+      "unnecessary_changes": [],
+      "unnecessary_line_count": 0
+    }
+  },
+  "finished_at": "2026-12-02T09:07:33.495174+00:00",
+  "fixture": "evals/tasks/real/review-config-default-port/task.json",
+  "model": "github-copilot/mai-code-2",
+  "profile": "pi-frontier",
+  "provider": "github-copilot",
+  "schema_version": 1,
+  "settings": {
+    "attempts": 1,
+    "max_tokens": "provider default (not overridden)",
+    "temperature": "provider default (not overridden)",
+    "thinking": "medium",
+    "timeout_seconds": 900
+  },
+  "started_at": "2026-12-02T09:06:35.259515+00:00",
+  "task": "review-config-default-port"
+}

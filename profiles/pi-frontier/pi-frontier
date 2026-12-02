@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+profile_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+: "${PI_FRONTIER_STATE_DIR:?PI_FRONTIER_STATE_DIR must name a fresh host-owned sandbox state directory}"
+
+model=${PI_FRONTIER_MODEL:-github-copilot/mai-code-2}
+if [[ $model == github-copilot/* ]]; then
+  model=${model#github-copilot/}
+fi
+
+mkdir -p "$PI_FRONTIER_STATE_DIR"
+
+# Host Pi reads the existing Copilot credential from the normal agent directory.
+# The explicit extension replaces every model-enabled tool with a bwrap backend.
+exec pi \
+  --agent-dir "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}" \
+  --provider github-copilot \
+  --model "$model" \
+  --no-extensions \
+  --extension "$profile_dir/sandbox-tools.ts" \
+  --no-skills \
+  --no-mcp \
+  --no-prompt-templates \
+  --tools read,edit,write,bash \
+  --no-session \
+  --no-approve \
+  "$@"

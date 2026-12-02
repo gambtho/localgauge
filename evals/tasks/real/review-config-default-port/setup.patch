@@ -1,0 +1,60 @@
+diff --git a/internal/platform/config/defaults.go b/internal/platform/config/defaults.go
+index 1d16872..891bb85 100644
+--- a/internal/platform/config/defaults.go
++++ b/internal/platform/config/defaults.go
+@@ -11,11 +11,7 @@ func Default() Config {
+ 			TrustProxy:        false,
+ 		},
+ 		Server: ServerConfig{
+-			// Empty means "derive from Mode.WebPort" — Load resolves it after
+-			// env and flags are applied. Leaving it empty is what makes the
+-			// bare `slabledger` invocation land on the documented port instead
+-			// of a second, hard-coded one that only --web could override.
+-			ListenAddr:               "",
++			ListenAddr:               "127.0.0.1:8080",
+ 			ReadTimeout:              15 * time.Second,
+ 			WriteTimeout:             90 * time.Second, // Sized for pricing endpoint (~30s upstream calls)
+ 			IdleTimeout:              60 * time.Second,
+diff --git a/internal/platform/config/loader.go b/internal/platform/config/loader.go
+index ca2d21e..a6c648c 100644
+--- a/internal/platform/config/loader.go
++++ b/internal/platform/config/loader.go
+@@ -24,14 +24,6 @@ func Load(args []string) (Config, error) {
+ 		return cfg, err
+ 	}
+ 
+-	// Resolve the listen address. Anything explicit — HTTP_LISTEN_ADDR, or the
+-	// --web branch in FromFlags — has already set it; this only fills the
+-	// default case, so `slabledger` and `slabledger --port N` both bind the
+-	// port they document rather than silently ignoring it.
+-	if cfg.Server.ListenAddr == "" {
+-		cfg.Server.ListenAddr = fmt.Sprintf("0.0.0.0:%d", cfg.Mode.WebPort)
+-	}
+-
+ 	// Validate
+ 	if err := cfg.Validate(); err != nil {
+ 		return cfg, err
+diff --git a/internal/platform/config/types.go b/internal/platform/config/types.go
+index 2d90761..49d6261 100644
+--- a/internal/platform/config/types.go
++++ b/internal/platform/config/types.go
+@@ -4,10 +4,6 @@ import "time"
+ 
+ // ModeConfig controls the operation mode of the application
+ type ModeConfig struct {
+-	// WebMode is set only by the -web/--web CLI flag — it has no default and no
+-	// env binding, so no Go-source grep will find a setter. The live setters are
+-	// the Dockerfile CMD and the Makefile run target. It is not dead config: it
+-	// gates the ListenAddr override in FromFlags.
+ 	WebMode bool // Start web server mode instead of CLI
+ 	WebPort int  // Web server port
+ 
+@@ -18,7 +14,7 @@ type ModeConfig struct {
+ 
+ // ServerConfig contains HTTP server configuration
+ type ServerConfig struct {
+-	ListenAddr               string        // HTTP listen address; empty in Default(), resolved by Load to 0.0.0.0:<WebPort>
++	ListenAddr               string        // HTTP listen address (default: 127.0.0.1:8080)
+ 	ReadTimeout              time.Duration // HTTP read timeout
+ 	WriteTimeout             time.Duration // HTTP write timeout
+ 	IdleTimeout              time.Duration // HTTP idle timeout

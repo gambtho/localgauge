@@ -1,0 +1,439 @@
+{
+  "aborted": null,
+  "attempt": {
+    "attempt": 1,
+    "elapsed_wall_seconds": 70.312,
+    "failing_criteria": [],
+    "failure_modes": [],
+    "failure_source": null,
+    "intervention_reasons": [],
+    "metrics": {
+      "agent_settled": true,
+      "cache_read_tokens": 22528,
+      "cache_write_tokens": 0,
+      "errors": null,
+      "errors_measured": false,
+      "event_collection_limitation": "The historical runner did not normalize JSONL event strings before counting retries and extension errors.",
+      "final_text": "Added focused JSON contract tests in `internal/domain/intelligence/types_json_test.go` covering:\n\n- Fully populated `Suggestion`\n- Zero-value `Suggestion`\n- Every JSON key\n- String encoding of `structuredReasoning` and `metrics`\n\nValidation passed:\n\n```text\nok github.com/guarzo/slabledger/internal/domain/intelligence\n```",
+      "input_tokens": 19034,
+      "intervention_reasons": [],
+      "invalid_json_events": 0,
+      "needed_intervention": false,
+      "output_tokens": 3197,
+      "premium_request_use": null,
+      "ran_tests": true,
+      "reasoning_tokens": 692,
+      "requests": 9,
+      "retries": null,
+      "retries_measured": false,
+      "tool_calls": 8,
+      "tool_errors": 3,
+      "tool_executions": [
+        {
+          "call_id": "call_44ecgr00aVDKXbfW47pPNmw0|W+LNQQooPolArYE6KNC2qZV1lHWDrWiRh7+i/ppw1p2D/rZybGN3b9WRtRBEeAaaT9vI/pqXMvcQiekzgyCncsxbG4CoxfmfrD1QkurmMlofmblwN9tBi6BP157lTV9r2Ta4s1m61/anqa6qhntXkyS3LfiQ6yc4wW3p5ANSo8fMJ9HH4gpB46tdKDDWyeNZ3mBZEAI7YQePQkC3P+deVAVo5NVzSL2QyAnk22j5fDrt6plHaFui6avWGy1+G8YdWBYHIOzOWN3fwn2m+BeUK+7jtS0D86RryT5nwFYfdLAgzay8G0uoYc9GBUqSisa6a8T8Ffh8ix3r9b9TwTKuTxzH1IIwq8OtDgOTih+K2RIwbuSfsSym2TmGGOCMnXWkkZo1Lz/E0P27pWI33ZxoUZFiqaeWmHyRYLGWJEf9CsyS7n3XK3axD0DGAOZnvax6",
+          "command": "",
+          "is_error": true,
+          "tool": "read"
+        },
+        {
+          "call_id": "call_hbI9GOPTACl8J62TaguI4N6W|+wBUbJDM9QsZlvs/vuCG3cXKPrGQRENuetMJEsv8qm01epDiHUQqRk7gnPMOhQEHDx3eolGLar2EdaBfLyvnKGJaTgIM3obSmyTK0tkIV5Vnj9GjMutM5jecON3TuLXJGIulawEIgFDI828hDFjrJb5NqtPZ9msIDguFIYYKvvY4FtpVfW2AJTu9m8yv6TJStw7cE/x7i6/qunwgN8MqZshNZg6y9E3CSE76yMk/j8z070EmHrNFhWCxkiY1BCcMwVjwKBtn0mYNL1D1bzVyQrv68cx/dvRVY1TYEQblrZ75I/aGzoMJiizl7gB5ATQYwdZTLB/AcCeZmkPYR1x0+3TYL5sw/AyhBPFzTmDEf49N/vSCeymNQrhzswsEsDVlHVUuDAnJ5XB/E00PQJbsy+GRvz/8DDW9VjerH1mkS1w+qNAsurzO2gR+5ic8K9oA",
+          "command": "ls internal/domain/intelligence && rg -n \"type Suggestion|Suggestion\" internal/domain/intelligence",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_3JuAslJHzzrNPTRlCKQ56aAl|oaRcxpMIsB8sfgdos7wFISLX1GHihGAREETfkt29bkaXbkau2k2b5KMYG0lmS1VE3uw6xjZxVCttByK1sqf9fj6b+0EoOqBnoMrPLwnv9ANHzoENpbeeNTodJf4ZejC62YJsSteHHUFWMKyPBJdE1nSblsj2zp61zt2B2l89VbBR+PnYYEkB+XC/gav2dC3bSR9yQTO5sGBQfR7TKl44rlJ08wNcLkLoyTA4X1lZP2zXAHF8A1rA6kwi/oKLsK8lyCrIo9W1u+B6Br7vSW1sZTF7TGqNnuhJ88Az3M4a/fMlulJsEGBjEoYEUX9f16SQ++1AuE2KznR0DGxVSjrodVDOsCwuTBjob6W9tSCim1mkIOmF0xBn8g+ZQNNYL90gCSJl/oZjhSLtI74ZQLs8KubJaQtY4QSqQSmOi8vKhHGm/jvlO1UVj/ouW3yzYVVL",
+          "command": "",
+          "is_error": true,
+          "tool": "read"
+        },
+        {
+          "call_id": "call_A1RDSpQlGqpWRnE07QpCoiKk|BRI1MF516utbMGHVB/WI+bNQx6TeLXXGKSitH7oft0SjiATIt/28qft2LbnI6hB1xU2NkWOGKIEzt89GldJt+sPFEK1iZzSu8M8yybc4HMRdMBtdghVZqlU6UqK4zbtXSPULqsR7c128JBiu3D1eT6W4uaQurr80EN1EsoT2CcSXhV4olzi+GkUtHfuMMxiRly4zV8pPkb+SWPr2DQ7U3hnFEwheT8JDeSa5yW1qcb9Ywctf+oXk1IxXqBuapS3/wFqJuPoqohK7r2pjARS3nudL9ZQ/OtRDjgXLOmFHFiC2WK8SgWX89EXM0Wriw5euP7IwlLsN6lI944Q8Nhih+wA23tKqNyWdj8nO5IzMKppt+YOnw1RaE4pNeLP00JhlFuquQpf2AY4AcwVFvaeZQzIt0f4+HcjePIU5Pga7q7tNv0Fj2YEtwfXOY8GqW5Ap",
+          "command": "sed -n '1,240p' internal/domain/intelligence/types.go; printf '\\n--- trajectory test ---\\n'; sed -n '1,220p' internal/domain/intelligence/trajectory_test.go; printf '\\n--- status ---\\n'; git status --short --branch",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_pidR1mS7i8eJtLkuL5C0cA6L|zxRE+H4zPZ7jvCkcbmaOxgrGZQJiUAfWYxWmdcPBWGZLuLYjEBT6NTtTetxq6KP688kCe+VF9Z8hjmqjVZrhVklOBBtKBLShvtAZ1n/LWGmSW0mg6UxamfGwR9akaE30WqNzUgNdty0JfbA6oYcVquq7HihwZRaFalbZ/gEcat1ePVa0yyitBqzIU/7lFOq9QwZKnc/rDu1r/iIYuRE1lATsNG17lzv6ez+C1dw6fwbXSZaJmMHgtAVBUucQRf1W+LHDI/GXIfCfI3YwYjo7xOnDyueHVzrOJyooGtmegpue1PbE/NNbDZdXXD/QRKF9fSTwBgH1pd2fS7k+h6lqeIPtQMogAtF6gscArAjN/eP2BC8JpbD+1I1N4PFxB08LlE5mEO6I84uwiPzTUFdW9H0FdbwNyKi1Rt2pCRNUQChC6GXybDW0gnBB7fK/+xCv",
+          "command": "",
+          "is_error": true,
+          "tool": "write"
+        },
+        {
+          "call_id": "call_sLZ6BU2CyykWZ9Um5ON2KkO1|2bXtrag1cavRqSYc8CCY1NqtPAtEqltA4eHIHoTLvpGVQUlu5DrgCTygDUbykG/4Rf95yV0H52UppIHpIuekimJxCa/hpPG/Cl74Wz+KDyYe+yEoaHGfcKIjqjjA8iW7kq4u36H4FLQXhyrYtc+SytYgrx2TibWolsY1oSOJzdHAXrOb5+km9Hqi0KzNHXDLRO0g4X8Ba1s4Hzh9dNf4LgNbzxVPFWygr0iyC7JCNgdyMKF8/O+m0K4hniAX+hpxqRsIWF6KZgMjbWcHO47oDJvOkhI4mMyDOuE3nhu1D1Q0SzCInye7ql4kZx1jDeksZ63fvxOQPRLfnvmrB5gR08RKoW97OmHJrAhaQA9GT12/EUDxucRXu9XWnAQHUVPtYv6otw+5O++rWmBy5VDt8L1wA0qaaUSYb6t+2JL0+VwsWrhuPnzv1r1mmJZWUUcb",
+          "command": "pwd; ls -ld . internal internal/domain internal/domain/intelligence; realpath internal/domain/intelligence",
+          "is_error": false,
+          "tool": "bash"
+        },
+        {
+          "call_id": "call_coWuCY1uX7cCwEGlNtOlORuy|ktC12/l/Kf46qYQT3+bwEuneRhAmjd+hYC7V/j0DUU7ZCmpnMchip01k3LgyH+gTVMTRYCP1anzmY5QTakkTuGObomqlzmVaJS+EYcUNln5gzsRidUnKep9h4IxvV+y9Fd2KoDctHeW128l/oETzjD0/+ZGbToO2CJjiLww6bKcBcnlL+ngfDoWHUs71DuYwrcMSDAQwWsiqjikUuSRFLZ9n5jub89ffMJmKVpv9U+oesrq6rSqR0ROUlM78//Ja0zXcHoCG0wnj7019cBb1p2BT5yMAdkvxwxkZ3XOjxDUGpMq9BGSiJQ55BYqiQcx8wcaYEnovn4kL9tRD9uPDpiqxtCU+Xe+/lTSJI8211oFFD7G4iAGdvX2/VbGOqw69yDwxAXmYQcypvPvnd+ZhuDJKLftPEMg3Afmh/yN9ZMjgXBoUKHjjV4F8UZPPbD9n",
+          "command": "",
+          "is_error": false,
+          "tool": "write"
+        },
+        {
+          "call_id": "call_gCIRJI4ROIwwcb4MU4XEvsTe|1QW9+kby8ukwtDevNMw3lxmD3A8Q0R4JkSVZlR0lyQywlyFU1fsMFaLFMzwtNoqszjN5cMk0pqcdGpjIvEoUwgtCJ5QfqiMNhEojOnefZeLS12j14E9sAN7jw7JkKau6hQC5LLNipFWBzaa7MLSNLHxFtJ1qh/ie7EStxqhkbt3Gu93f28rw1ZzOcLuHEZR41L25WFN0Ml7UyUyI1lWjUKCV0A/GDctQQeOmZtygh09cz0Z1Tj4L9/rUUsVvf93YMZos9vKTH1VxHtjigTRxcjRLVoeTaA6I0bbUts6pOGmyx+ng4TXcLz520uy5F8UyeulQIPoABLReTR5NOXJ3gycsMyTumVme8EojuBh1SCwA3SYGVRnFrSAPb5D36MeYgE8nIt/wi2QJ+UoXyARuT9hynPlXXe0cxarexmtJ7vhrtkncS9eMH7u/y6dWzaIO",
+          "command": "gofmt -w internal/domain/intelligence/types_json_test.go && go test ./internal/domain/intelligence && git diff -- internal/domain/intelligence/types_json_test.go && git status --short",
+          "is_error": false,
+          "tool": "bash"
+        }
+      ],
+      "tools_by_name": {
+        "bash": 4,
+        "read": 2,
+        "write": 2
+      },
+      "wall_seconds": 70.312
+    },
+    "needed_intervention": false,
+    "pass": true,
+    "pi_returncode": 0,
+    "timed_out": false,
+    "tool_calls": 8,
+    "tool_errors": 3,
+    "verification": {
+      "category": {
+        "commands_on_mutants": {
+          "mutant": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"SuggestionDate\":\"2026-06-15\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":2,\"IsManual\":true,\"DHCardID\":\"dh-card-123\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4/102\",\"ImageURL\":\"https://example.test/charizard.png\",\"CurrentPriceCents\":42500,\"ConfidenceScore\":0.91,\"Reasoning\":\"Sales volume is accelerating.\",\"StructuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"SentimentScore\":0.78,\"SentimentTrend\":0.12,\"SentimentMentions\":314,\"FetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-cardName": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"mutated-cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"mutated-cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-cardNumber": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"mutated-cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"mutated-cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-category": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"mutated-category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"mutated-category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-confidenceScore": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"mutated-confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"mutated-confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-currentPriceCents": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"mutated-currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"mutated-currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-dhCardId": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"mutated-dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"mutated-dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-fetchedAt": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"mutated-fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"mutated-fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-imageUrl": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"mutated-imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"mutated-imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-isManual": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"mutated-isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"mutated-isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-metrics": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"mutated-metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"mutated-metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-rank": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"mutated-rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"mutated-rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-reasoning": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"mutated-reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"mutated-reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-sentimentMentions": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"mutated-sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"mutated-sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-sentimentScore": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"mutated-sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"mutated-sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-sentimentTrend": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"mutated-sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"mutated-sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-setName": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"mutated-setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"mutated-setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-structuredReasoning": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"mutated-structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"mutated-structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-suggestionDate": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"mutated-suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"mutated-suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-key-type": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"mutated-type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"mutated-type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-populated": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"1999-01-01\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-strings": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/fully_populated (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":null,\"metrics\":null,\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n            want = {\"suggestionDate\":\"2026-06-15\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":2,\"isManual\":true,\"dhCardId\":\"dh-card-123\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4/102\",\"imageUrl\":\"https://example.test/charizard.png\",\"currentPriceCents\":42500,\"confidenceScore\":0.91,\"reasoning\":\"Sales volume is accelerating.\",\"structuredReasoning\":\"{\\\"signals\\\":[\\\"volume\\\",\\\"sentiment\\\"],\\\"score\\\":0.91}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":87.5,\\\"sampleSize\\\":42}\",\"sentimentScore\":0.78,\"sentimentTrend\":0.12,\"sentimentMentions\":314,\"fetchedAt\":\"2026-06-15T14:30:45.123456789Z\"}\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":null,\"metrics\":null,\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ],
+          "mutant-zero": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestSuggestionJSONContract (0.00s)\n    --- FAIL: TestSuggestionJSONContract/zero_value (0.00s)\n        types_json_test.go:54: json.Marshal() = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"sentimentTrend\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want = {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+              "timed_out": false
+            }
+          ]
+        },
+        "commands_on_reference_code": [
+          {
+            "command": [
+              "go",
+              "test",
+              "./internal/domain/intelligence"
+            ],
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "ok  \tgithub.com/guarzo/slabledger/internal/domain/intelligence\t0.004s\n",
+            "timed_out": false
+          }
+        ],
+        "failing_criteria": []
+      },
+      "changed_paths": [
+        "internal/domain/intelligence/types_json_test.go"
+      ],
+      "expected_start_failure": "test_generation_no_diff",
+      "failing_criteria": [],
+      "out_of_scope_paths": [],
+      "pass": true,
+      "protected_file_mismatches": [],
+      "unnecessary_changes": [],
+      "unnecessary_line_count": 0
+    }
+  },
+  "finished_at": "2026-12-02T09:06:34.915409+00:00",
+  "fixture": "evals/tasks/real/testgen-intelligence-json/task.json",
+  "model": "github-copilot/mai-code-2",
+  "profile": "pi-frontier",
+  "provider": "github-copilot",
+  "schema_version": 1,
+  "settings": {
+    "attempts": 1,
+    "max_tokens": "provider default (not overridden)",
+    "temperature": "provider default (not overridden)",
+    "thinking": "medium",
+    "timeout_seconds": 900
+  },
+  "started_at": "2026-12-02T09:04:59.509152+00:00",
+  "task": "testgen-intelligence-json"
+}

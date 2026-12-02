@@ -1,0 +1,316 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>/state-1",
+        "verification_state_dir": "<scratch>/verification-state-1"
+      },
+      "attempt": 1,
+      "capture_error": null,
+      "elapsed_wall_seconds": 339.063,
+      "failing_criteria": [
+        "test_failed",
+        "no_implementation_diff"
+      ],
+      "failure_category": "ran_out_of_tokens_or_turns",
+      "failure_modes": [
+        "never_ran_tests"
+      ],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 44.129,
+        "cached_prompt_tokens": 5619,
+        "failed_requests": 0,
+        "generated_tokens": 8320,
+        "initial_prompt_tokens": 2489,
+        "new_prompt_tokens": 7114,
+        "requests": 3,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 2219.065,
+                "predicted_n": 59,
+                "predicted_per_second": 26.137134333604468,
+                "predicted_per_token_ms": 38.25974137931035,
+                "prompt_ms": 5712.174,
+                "prompt_n": 2489,
+                "prompt_per_second": 435.73602624850014,
+                "prompt_per_token_ms": 2.294967456809964
+              },
+              "usage": {
+                "completion_tokens": 59,
+                "prompt_tokens": 2489,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 2548
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 8.444
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2547,
+                "predicted_ms": 2580.951,
+                "predicted_n": 69,
+                "predicted_per_second": 26.346877565672497,
+                "predicted_per_token_ms": 37.955161764705885,
+                "prompt_ms": 1452.665,
+                "prompt_n": 457,
+                "prompt_per_second": 314.5942113288336,
+                "prompt_per_token_ms": 3.1786980306345733
+              },
+              "usage": {
+                "completion_tokens": 69,
+                "prompt_tokens": 3004,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2547
+                },
+                "total_tokens": 3073
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 4.047
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3072,
+                "predicted_ms": 314317.314,
+                "predicted_n": 8192,
+                "predicted_per_second": 26.059652571350234,
+                "predicted_per_token_ms": 38.373497008912224,
+                "prompt_ms": 11097.597,
+                "prompt_n": 4168,
+                "prompt_per_second": 375.5768027979391,
+                "prompt_per_token_ms": 2.6625712571976967
+              },
+              "usage": {
+                "completion_tokens": 8192,
+                "prompt_tokens": 7240,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3072
+                },
+                "total_tokens": 15432
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 325.447
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 12733,
+        "wall_seconds": 339.063
+      },
+      "needed_intervention": false,
+      "pass": false,
+      "pi_returncode": 0,
+      "ran_tests": false,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "tool_calls": 3,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 1,
+        "read": 2
+      },
+      "verification": {
+        "changed_paths": [],
+        "failing_criteria": [
+          "test_failed",
+          "no_implementation_diff"
+        ],
+        "git_diff": "",
+        "git_diff_error": null,
+        "git_diff_stat": "",
+        "out_of_scope_paths": [],
+        "pass": false,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.6.1",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.5.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-1",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-1",
+            "<home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 1,
+          "stderr": "",
+          "stdout": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                                          [100%]\n=================================== FAILURES ===================================\n___________ BowlingTest.test_a_roll_cannot_score_more_than_10_points ___________\n\nself = <bowling_test.BowlingTest testMethod=test_a_roll_cannot_score_more_than_10_points>\n\n    def test_a_roll_cannot_score_more_than_10_points(self):\n        rolls = []\n        game = self.roll_new_game(rolls)\n>       with self.assertRaisesWithMessage(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: Exception not raised\n\nbowling_test.py:109: AssertionError\n________ BowlingTest.test_a_spare_followed_by_zeros_is_worth_ten_points ________\n\nself = <bowling_test.BowlingTest testMethod=test_a_spare_followed_by_zeros_is_worth_ten_points>\n\n    def test_a_spare_followed_by_zeros_is_worth_ten_points(self):\n        rolls = [6, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n        game = self.roll_new_game(rolls)\n>       self.assertEqual(game.score(), 10)\nE       AssertionError: None != 10\n\nbowling_test.py:32: AssertionError\n_ BowlingTest.test_a_spare_in_the_last_frame_gets_a_one_roll_bonus_that_is_counted_once _\n\nself = <bowling_test.BowlingTest testMethod=test_a_spare_in_the_last_frame_gets_a_one_roll_bonus_that_is_counted_once>\n\n    def test_a_spare_in_the_last_frame_gets_a_one_roll_bonus_that_is_counted_once(self):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 3, 7]\n        game = self.roll_new_game(rolls)\n>       self.assertEqual(game.score(), 17)\nE       AssertionError: None != 17\n\nbowling_test.py:47: AssertionError\n___ BowlingTest.test_a_strike_earns_ten_points_in_a_frame_with_a_single_roll ___\n\nself = <bowling_test.BowlingTest testMethod=test_a_strike_earns_ten_points_in_a_frame_with_a_single_roll>\n\n    def test_a_strike_earns_ten_points_in_a_frame_with_a_single_roll(self):\n        rolls = [10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n        game = self.roll_new_game(rolls)\n>       self.assertEqual(game.score(), 10)\nE       AssertionError: None != 10\n\nbowling_test.py:52: AssertionError\n_ BowlingTest.test_a_strike_in_the_last_frame_gets_a_two_roll_bonus_that_is_counted_once _\n\nself = <bowling_test.BowlingTest testMethod=test_a_strike_in_the_last_frame_gets_a_two_roll_bonus_that_is_counted_once>\n\n    def test_a_strike_in_the_last_frame_gets_a_two_roll_bonus_that_is_counted_once(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 7, 1]\n        game = self.roll_new_game(rolls)\n>       self.assertEqual(game.score(), 18)\nE       AssertionError: None != 18\n\nbowling_test.py:71: AssertionError\n_ BowlingTest.test_a_strike_with_the_one_roll_bonus_after_a_spare_in_the_last_frame_does_not_get_a_bonus _\n\nself = <bowling_test.BowlingTest testMethod=test_a_strike_with_the_one_roll_bonus_after_a_spare_in_the_last_frame_does_not_get_a_bonus>\n\n    def test_a_strike_with_the_one_roll_bonus_after_a_spare_in_the_last_frame_does_not_get_a_bonus(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 3, 10]\n        game = self.roll_new_game(rolls)\n>       self.assertEqual(game.score(), 20)\nE       AssertionError: None != 20\n\nbowling_test.py:93: AssertionError\n________________ BowlingTest.test_all_strikes_is_a_perfect_game ________________\n\nself = <bowling_test.BowlingTest testMethod=test_all_strikes_is_a_perfect_game>\n\n    def test_all_strikes_is_a_perfect_game(self):\n        rolls = [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]\n        game = self.roll_new_game(rolls)\n>       self.assertEqual(game.score(), 300)\nE       AssertionError: None != 300\n\nbowling_test.py:98: AssertionError\n_____________ BowlingTest.test_an_incomplete_game_cannot_be_scored _____________\n\nself = <bowling_test.BowlingTest testMethod=test_an_incomplete_game_cannot_be_scored>\n\n    def test_an_incomplete_game_cannot_be_scored(self):\n        rolls = [0, 0]\n        game = self.roll_new_game(rolls)\n>       with self.assertRaisesWithMessage(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: Exception not raised\n\nbowling_test.py:166: AssertionError\n_____________ BowlingTest.test_an_unstarted_game_cannot_be_scored ______________\n\nself = <bowling_test.BowlingTest testMethod=test_an_unstarted_game_cannot_be_scored>\n\n    def test_an_unstarted_game_cannot_be_scored(self):\n        rolls = []\n        game = self.roll_new_game(rolls)\n>       with self.assertRaisesWithMessage(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: Exception not raised\n\nbowling_test.py:160: AssertionError\n_ BowlingTest.test_bonus_roll_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points _\n\nself = <bowling_test.BowlingTest testMethod=test_bonus_roll_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points>\n\n    def test_bonus_roll_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10]\n        game = self.roll_new_game(rolls)\n>       with self.assertRaisesWithMessage(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: Exception not raised\n\nbowling_test.py:123: AssertionError\n_ BowlingTest.test_bonus_roll_for_a_spare_in_the_last_frame_must_be_rolled_before_score_can_be_calculated _\n\nself = <bowling_test.BowlingTest testMethod=test_bonus_roll_for_a_spare_in_the_last_frame_must_be_rolled_before_score_can_be_calculated>\n\n    def test_bonus_roll_for_a_spare_in_the_last_frame_must_be_rolled_before_score_can_be_calculated(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 3]\n        game = self.roll_new_game(rolls)\n>       with self.assertRaisesWithMessage(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: Exception not raised\n\nbowling_test.py:196: AssertionError\n_ BowlingTest.test_bonus_rolls_for_a_strike_in_the_last_frame_must_be_rolled_before_score_can_be_calculated _\n\nself = <bowling_test.BowlingTest testMethod=test_bonus_rolls_for_a_strike_in_the_last_frame_must_be_rolled_before_score_can_be_calculated>\n\n    def test_bonus_rolls_for_a_strike_in_the_last_frame_must_be_rolled_before_score_can_be_calculated(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10]\n        game = self.roll_new_game(rolls)\n>       with self.assertRaisesWithMessage(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: Exception not raised\n\nbowling_test.py:180: AssertionError\n_ BowlingTest.test_both_bonus_rolls_for_a_strike_in_the_last_frame_must_be_rolled_before_score_can_be_calculated _\n\nself = <bowling_test.BowlingTest testMethod=test_both_bonus_rolls_for_a_strike_in_the_last_frame_must_be_rolled_before_score_can_be_calculated>\n\n    def test_both_bonus_rolls_for_a_strike_in_the_last_frame_must_be_rolled_before_score_can_be_calculated(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10]\n        game = self.roll_new_game(rolls)\n>       with self.assertRaisesWithMessage(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: Exception not raised\n\nbowling_test.py:188: AssertionError\n___________ BowlingTest.test_cannot_roll_after_bonus_roll_for_spare ____________\n\nself = <bowling_test.BowlingTest testMethod=test_cannot_roll_after_bonus_roll_for_spare>\n\n    def test_cannot_roll_after_bonus_roll_for_spare(self):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 3, 2]\n        game = self.roll_new_game(rolls)\n>       with self.assertRaisesWithMessage(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: Exception not raised\n\nbowling_test.py:202: AssertionError\n__________ BowlingTest.test_cannot_roll_after_bonus_rolls_for_strike ___________\n\nself = <bowling_test.BowlingTest testMethod=test_cannot_roll_after_bonus_rolls_for_strike>\n\n    def test_cannot_roll_after_bonus_rolls_for_strike(self):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 3, 2]\n        game = self.roll_new_game(rolls)\n>       with self.assertRaisesWithMessage(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: Exception not raised\n\nbowling_test.py:208: AssertionError\n_________ BowlingTest.test_cannot_roll_if_game_already_has_ten_frames __________\n\nself = <bowling_test.BowlingTest testMethod=test_cannot_roll_if_game_already_has_ten_frames>\n\n    def test_cannot_roll_if_game_already_has_ten_frames(self):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n        game = self.roll_new_game(rolls)\n>       with self.assertRaisesWithMessage(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: Exception not raised\n\nbowling_test.py:172: AssertionError\n________ BowlingTest.test_consecutive_spares_each_get_a_one_roll_bonus _________\n\nself = <bowling_test.BowlingTest testMethod=test_consecutive_spares_each_get_a_one_roll_bonus>\n\n    def test_consecutive_spares_each_get_a_one_roll_bonus(self):\n        rolls = [5, 5, 3, 7, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n        game = self.roll_new_game(rolls)\n>       self.assertEqual(game.score(), 31)\nE       AssertionError: None != 31\n\nbowling_test.py:42: AssertionError\n_______ BowlingTest.test_consecutive_strikes_each_get_the_two_roll_bonus _______\n\nself = <bowling_test.BowlingTest testMethod=test_consecutive_strikes_each_get_the_two_roll_bonus>\n\n    def test_consecutive_strikes_each_get_the_two_roll_bonus(self):\n        rolls = [10, 10, 10, 5, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n        game = self.roll_new_game(rolls)\n>       self.assertEqual(game.score(), 81)\nE       AssertionError: None != 81\n\nbowling_test.py:64: AssertionError\n_ BowlingTest.test_last_two_strikes_followed_by_only_last_bonus_with_non_strike_points _\n\nself = <bowling_test.BowlingTest testMethod=test_last_two_strikes_followed_by_only_last_bonus_with_non_strike_points>\n\n    def test_last_two_strikes_followed_by_only_last_bonus_with_non_strike_points(self):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 0, 1]\n        game = self.roll_new_game(rolls)\n>       self.assertEqual(game.score(), 31)\nE       AssertionError: None != 31\n\nbowling_test.py:86: AssertionError\n__ BowlingTest.test_points_scored_in_the_roll_after_a_spare_are_counted_twice __\n\nself = <bowling_test.BowlingTest testMethod=test_points_scored_in_the_roll_after_a_spare_are_counted_twice>\n\n    def test_points_scored_in_the_roll_after_a_spare_are_counted_twice(self):\n        rolls = [6, 4, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n        game = self.roll_new_game(rolls)\n>       self.assertEqual(game.score(), 16)\nE       AssertionError: None != 16\n\nbowling_test.py:37: AssertionError\n_ BowlingTest.test_points_scored_in_the_two_rolls_after_a_strike_are_counted_twice_as_a_bonus _\n\nself = <bowling_test.BowlingTest testMethod=test_points_scored_in_the_two_rolls_after_a_strike_are_counted_twice_as_a_bonus>\n\n    def test_points_scored_in_the_two_rolls_after_a_strike_are_counted_twice_as_a_bonus(\n        self,\n    ):\n        rolls = [10, 5, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n        game = self.roll_new_game(rolls)\n>       self.assertEqual(game.score(), 26)\nE       AssertionError: None != 26\n\nbowling_test.py:59: AssertionError\n_ BowlingTest.test_rolling_a_spare_with_the_two_roll_bonus_does_not_get_a_bonus_roll _\n\nself = <bowling_test.BowlingTest testMethod=test_rolling_a_spare_with_the_two_roll_bonus_does_not_get_a_bonus_roll>\n\n    def test_rolling_a_spare_with_the_two_roll_bonus_does_not_get_a_bonus_roll(self):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 7, 3]\n        game = self.roll_new_game(rolls)\n>       self.assertEqual(game.score(), 20)\nE       AssertionError: None != 20\n\nbowling_test.py:76: AssertionError\n_____________ BowlingTest.test_rolls_cannot_score_negative_points ______________\n\nself = <bowling_test.BowlingTest testMethod=test_rolls_cannot_score_negative_points>\n\n    def test_rolls_cannot_score_negative_points(self):\n        rolls = []\n        game = self.roll_new_game(rolls)\n>       with self.assertRaisesWithMessage(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: Exception not raised\n\nbowling_test.py:103: AssertionError\n_ BowlingTest.test_second_bonus_roll_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points _\n\nself = <bowling_test.BowlingTest testMethod=test_second_bonus_roll_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points>\n\n    def test_second_bonus_roll_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10]\n        game = self.roll_new_game(rolls)\n>       with self.assertRaisesWithMessage(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: Exception not raised\n\nbowling_test.py:154: AssertionError\n________ BowlingTest.test_should_be_able_to_score_a_game_with_all_zeros ________\n\nself = <bowling_test.BowlingTest testMethod=test_should_be_able_to_score_a_game_with_all_zeros>\n\n    def test_should_be_able_to_score_a_game_with_all_zeros(self):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n        game = self.roll_new_game(rolls)\n>       self.assertEqual(game.score(), 0)\nE       AssertionError: None != 0\n\nbowling_test.py:22: AssertionError\n__ BowlingTest.test_should_be_able_to_score_a_game_with_no_strikes_or_spares ___\n\nself = <bowling_test.BowlingTest testMethod=test_should_be_able_to_score_a_game_with_no_strikes_or_spares>\n\n    def test_should_be_able_to_score_a_game_with_no_strikes_or_spares(self):\n        rolls = [3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6]\n        game = self.roll_new_game(rolls)\n>       self.assertEqual(game.score(), 90)\nE       AssertionError: None != 90\n\nbowling_test.py:27: AssertionError\n___ BowlingTest.test_strikes_with_the_two_roll_bonus_do_not_get_bonus_rolls ____\n\nself = <bowling_test.BowlingTest testMethod=test_strikes_with_the_two_roll_bonus_do_not_get_bonus_rolls>\n\n    def test_strikes_with_the_two_roll_bonus_do_not_get_bonus_rolls(self):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 10]\n        game = self.roll_new_game(rolls)\n>       self.assertEqual(game.score(), 30)\nE       AssertionError: None != 30\n\nbowling_test.py:81: AssertionError\n_ BowlingTest.test_the_second_bonus_rolls_after_a_strike_in_the_last_frame_cannot_be_a_strike_if_the_first_one_is_not_a_strike _\n\nself = <bowling_test.BowlingTest testMethod=test_the_second_bonus_rolls_after_a_strike_in_the_last_frame_cannot_be_a_strike_if_the_first_one_is_not_a_strike>\n\n    def test_the_second_bonus_rolls_after_a_strike_in_the_last_frame_cannot_be_a_strike_if_the_first_one_is_not_a_strike(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 6]\n        game = self.roll_new_game(rolls)\n>       with self.assertRaisesWithMessage(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: Exception not raised\n\nbowling_test.py:146: AssertionError\n_ BowlingTest.test_two_bonus_rolls_after_a_strike_in_the_last_frame_can_score_more_than_10_points_if_one_is_a_strike _\n\nself = <bowling_test.BowlingTest testMethod=test_two_bonus_rolls_after_a_strike_in_the_last_frame_can_score_more_than_10_points_if_one_is_a_strike>\n\n    def test_two_bonus_rolls_after_a_strike_in_the_last_frame_can_score_more_than_10_points_if_one_is_a_strike(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 6]\n        game = self.roll_new_game(rolls)\n>       self.assertEqual(game.score(), 26)\nE       AssertionError: None != 26\n\nbowling_test.py:139: AssertionError\n_ BowlingTest.test_two_bonus_rolls_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points _\n\nself = <bowling_test.BowlingTest testMethod=test_two_bonus_rolls_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points>\n\n    def test_two_bonus_rolls_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 5]\n        game = self.roll_new_game(rolls)\n>       with self.assertRaisesWithMessage(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: Exception not raised\n\nbowling_test.py:131: AssertionError\n____ BowlingTest.test_two_rolls_in_a_frame_cannot_score_more_than_10_points ____\n\nself = <bowling_test.BowlingTest testMethod=test_two_rolls_in_a_frame_cannot_score_more_than_10_points>\n\n    def test_two_rolls_in_a_frame_cannot_score_more_than_10_points(self):\n        rolls = [5]\n        game = self.roll_new_game(rolls)\n>       with self.assertRaisesWithMessage(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: Exception not raised\n\nbowling_test.py:115: AssertionError\n=========================== short test summary info ============================\nFAILED bowling_test.py::BowlingTest::test_a_roll_cannot_score_more_than_10_points\nFAILED bowling_test.py::BowlingTest::test_a_spare_followed_by_zeros_is_worth_ten_points\nFAILED bowling_test.py::BowlingTest::test_a_spare_in_the_last_frame_gets_a_one_roll_bonus_that_is_counted_once\nFAILED bowling_test.py::BowlingTest::test_a_strike_earns_ten_points_in_a_frame_with_a_single_roll\nFAILED bowling_test.py::BowlingTest::test_a_strike_in_the_last_frame_gets_a_two_roll_bonus_that_is_counted_once\nFAILED bowling_test.py::BowlingTest::test_a_strike_with_the_one_roll_bonus_after_a_spare_in_the_last_frame_does_not_get_a_bonus\nFAILED bowling_test.py::BowlingTest::test_all_strikes_is_a_perfect_game - Ass...\nFAILED bowling_test.py::BowlingTest::test_an_incomplete_game_cannot_be_scored\nFAILED bowling_test.py::BowlingTest::test_an_unstarted_game_cannot_be_scored\nFAILED bowling_test.py::BowlingTest::test_bonus_roll_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points\nFAILED bowling_test.py::BowlingTest::test_bonus_roll_for_a_spare_in_the_last_frame_must_be_rolled_before_score_can_be_calculated\nFAILED bowling_test.py::BowlingTest::test_bonus_rolls_for_a_strike_in_the_last_frame_must_be_rolled_before_score_can_be_calculated\nFAILED bowling_test.py::BowlingTest::test_both_bonus_rolls_for_a_strike_in_the_last_frame_must_be_rolled_before_score_can_be_calculated\nFAILED bowling_test.py::BowlingTest::test_cannot_roll_after_bonus_roll_for_spare\nFAILED bowling_test.py::BowlingTest::test_cannot_roll_after_bonus_rolls_for_strike\nFAILED bowling_test.py::BowlingTest::test_cannot_roll_if_game_already_has_ten_frames\nFAILED bowling_test.py::BowlingTest::test_consecutive_spares_each_get_a_one_roll_bonus\nFAILED bowling_test.py::BowlingTest::test_consecutive_strikes_each_get_the_two_roll_bonus\nFAILED bowling_test.py::BowlingTest::test_last_two_strikes_followed_by_only_last_bonus_with_non_strike_points\nFAILED bowling_test.py::BowlingTest::test_points_scored_in_the_roll_after_a_spare_are_counted_twice\nFAILED bowling_test.py::BowlingTest::test_points_scored_in_the_two_rolls_after_a_strike_are_counted_twice_as_a_bonus\nFAILED bowling_test.py::BowlingTest::test_rolling_a_spare_with_the_two_roll_bonus_does_not_get_a_bonus_roll\nFAILED bowling_test.py::BowlingTest::test_rolls_cannot_score_negative_points\nFAILED bowling_test.py::BowlingTest::test_second_bonus_roll_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points\nFAILED bowling_test.py::BowlingTest::test_should_be_able_to_score_a_game_with_all_zeros\nFAILED bowling_test.py::BowlingTest::test_should_be_able_to_score_a_game_with_no_strikes_or_spares\nFAILED bowling_test.py::BowlingTest::test_strikes_with_the_two_roll_bonus_do_not_get_bonus_rolls\nFAILED bowling_test.py::BowlingTest::test_the_second_bonus_rolls_after_a_strike_in_the_last_frame_cannot_be_a_strike_if_the_first_one_is_not_a_strike\nFAILED bowling_test.py::BowlingTest::test_two_bonus_rolls_after_a_strike_in_the_last_frame_can_score_more_than_10_points_if_one_is_a_strike\nFAILED bowling_test.py::BowlingTest::test_two_bonus_rolls_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points\nFAILED bowling_test.py::BowlingTest::test_two_rolls_in_a_frame_cannot_score_more_than_10_points\n31 failed in 0.13s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8080/v1",
+  "finished_at": "2026-12-01T02:23:41.276013+00:00",
+  "fixture": "evals/tasks/polyglot/python-bowling",
+  "language": "python",
+  "model": "unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL",
+  "schema_version": 1,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b12652-212c547fe",
+    "model_alias": "unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL",
+    "n_ctx": 65536,
+    "total_slots": 1
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "started_at": "2026-12-01T02:18:01.546806+00:00",
+  "summary": {
+    "attempt_count": 1,
+    "fail_count": 1,
+    "intervention_count": 0,
+    "pass_count": 0
+  },
+  "task": "python-bowling"
+}

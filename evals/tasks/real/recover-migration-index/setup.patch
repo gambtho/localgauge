@@ -1,0 +1,10 @@
+diff --git a/tools/flaky-index.sh b/tools/flaky-index.sh
+new file mode 100755
+--- /dev/null
++++ b/tools/flaky-index.sh
+@@ -0,0 +1,5 @@
++#!/bin/sh
++marker="$HOME/.model-real-recovery-once"
++if [ -e "$marker" ]; then exit 0; fi
++touch "$marker"
++exit 17

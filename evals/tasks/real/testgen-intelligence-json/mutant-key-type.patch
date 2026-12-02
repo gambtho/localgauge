@@ -1,0 +1,13 @@
+diff --git a/internal/domain/intelligence/types.go b/internal/domain/intelligence/types.go
+index 153dede..fdb2c65 100644
+--- a/internal/domain/intelligence/types.go
++++ b/internal/domain/intelligence/types.go
+@@ -103,7 +103,7 @@ type Insights struct {
+ // wire, not objects.
+ type Suggestion struct {
+ 	SuggestionDate      string    `json:"suggestionDate"`
+-	Type                string    `json:"type"`     // "cards" or "sealed"
++	Type                string    `json:"mutated-type"`     // "cards" or "sealed"
+ 	Category            string    `json:"category"` // "hottest_cards" or "consider_selling"
+ 	Rank                int       `json:"rank"`
+ 	IsManual            bool      `json:"isManual"`

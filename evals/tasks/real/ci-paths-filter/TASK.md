@@ -1,0 +1,1 @@
+A frontend CI paths filter currently runs for unrelated Markdown-only changes. Diagnose the filter behavior and make the smallest change to `.github/workflows/frontend-ci.yml` so web code and workflow edits still select the suite without treating negated patterns as exclusions. Keep the workflow structurally valid.

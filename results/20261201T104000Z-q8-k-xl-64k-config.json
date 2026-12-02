@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "configuration": "UD-Q8_K_XL-64K",
+  "model": "unsloth/Inkling-2-Mini-GGUF:UD-Q8_K_XL",
+  "model_quant": "Q8_K_XL",
+  "measured": true,
+  "fit_result": "does_not_fit_without_vram_cliff",
+  "server": {
+    "best_attempted_command": "llama serve -hf unsloth/Inkling-2-Mini-GGUF:UD-Q8_K_XL --gpu-layers 999 --n-cpu-moe 7 --ctx-size 65536 --cache-type-k q4_0 --cache-type-v q4_0 --load-mode none --batch-size 2048 --ubatch-size 16 --no-mmproj --flash-attn on --parallel 1 --jinja --host 127.0.0.1 --port 8080 -lv 5",
+    "n_ctx": 65536,
+    "n_cpu_moe": 7,
+    "ubatch_size": 16,
+    "kv_type": "q4_0",
+    "loaded": true,
+    "cliff": true,
+    "gpu_model_mib": 17087.0,
+    "gpu_context_mib": 639.7,
+    "gpu_compute_buffer_mib": 313.23,
+    "host_model_mib": 4710.7,
+    "idle_gpu_used_mib": 15909,
+    "gpu_total_mib": 16380,
+    "reason": "The server loaded but a 5,015-token cold prompt did not finish within 25 minutes; earlier Q8 Q8-KV attempts with n-cpu-moe 7/8 and ubatch 32/64 completed in 210-249 seconds at only 21-25 prefill t/s and 5.9-6.4 generation t/s."
+  },
+  "fit_attempts": [
+    {"n_cpu_moe": 8, "ubatch_size": 64, "kv_type": "q8_0", "prompt_tokens": 5015, "prefill_tokens_per_second": 25.006203059174613, "generation_tokens_per_second": 6.107124785038901, "wall_seconds": 210.88627713201276, "cliff": true},
+    {"n_cpu_moe": 7, "ubatch_size": 32, "kv_type": "q8_0", "prompt_tokens": 5015, "prefill_tokens_per_second": 22.289234916878065, "generation_tokens_per_second": 5.943185411536345, "wall_seconds": 235.62360609299503, "cliff": true},
+    {"n_cpu_moe": 8, "ubatch_size": 32, "kv_type": "q8_0", "prompt_tokens": 5015, "prefill_tokens_per_second": 20.992637381846823, "generation_tokens_per_second": 6.416829285756991, "wall_seconds": 248.73152917600237, "cliff": true},
+    {"n_cpu_moe": 7, "ubatch_size": 16, "kv_type": "q4_0", "prompt_tokens": 5015, "result": "timed out after 1500 seconds", "cliff": true}
+  ],
+  "benchmark": {"measured": false, "reason": "No 64K fit avoided the prompt-speed cliff; continuing the 20+ minute full-Pi cold path would measure paging rather than usable model speed."},
+  "suite": {"measured": false, "reason": "No usable 64K fit was found; ten 8,192-token responses were not run because the 5K fit probe itself cliffed."}
+}

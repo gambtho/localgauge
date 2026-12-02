@@ -1,0 +1,186 @@
+diff --git a/internal/adapters/clients/dhprice/batch_adapter.go b/internal/adapters/clients/dhprice/batch_adapter.go
+index 8490408..fb2b99f 100644
+--- a/internal/adapters/clients/dhprice/batch_adapter.go
++++ b/internal/adapters/clients/dhprice/batch_adapter.go
+@@ -3,11 +3,11 @@ package dhprice
+ import (
+ 	"context"
+ 	"fmt"
+-	"math"
+ 	"strconv"
+ 
+ 	"example.invalid/slabledger/internal/adapters/clients/dh"
+ 	"example.invalid/slabledger/internal/domain/arbitrage"
++	"example.invalid/slabledger/internal/domain/mathutil"
+ )
+ 
+ // BatchAnalyticsClient is the subset of dh.Client needed for batch pricing.
+@@ -74,10 +74,10 @@ func (a *BatchAdapter) BatchPriceDistribution(ctx context.Context, cardIDs []int
+ 		}
+ 		for gradeKey, bucket := range *r.PriceDistribution {
+ 			dist.ByGrade[gradeKey] = arbitrage.PriceBucket{
+-				MinCents:    dollarsToCents(bucket.Min),
+-				MedianCents: dollarsToCents(bucket.Median),
+-				MaxCents:    dollarsToCents(bucket.Max),
+-				AvgCents:    dollarsToCents(bucket.Avg),
++				MinCents:    mathutil.ToCentsInt(bucket.Min),
++				MedianCents: mathutil.ToCentsInt(bucket.Median),
++				MaxCents:    mathutil.ToCentsInt(bucket.Max),
++				AvgCents:    mathutil.ToCentsInt(bucket.Avg),
+ 				SampleSize:  bucket.SampleSize,
+ 			}
+ 		}
+@@ -86,8 +86,4 @@ func (a *BatchAdapter) BatchPriceDistribution(ctx context.Context, cardIDs []int
+ 	return out, nil
+ }
+ 
+-func dollarsToCents(dollars float64) int {
+-	return int(math.Round(dollars * 100))
+-}
+-
+ var _ arbitrage.BatchPricer = (*BatchAdapter)(nil)
+diff --git a/internal/adapters/httpserver/handlers/pricing_api.go b/internal/adapters/httpserver/handlers/pricing_api.go
+index b9acc8d..00a8b08 100644
+--- a/internal/adapters/httpserver/handlers/pricing_api.go
++++ b/internal/adapters/httpserver/handlers/pricing_api.go
+@@ -7,6 +7,7 @@ import (
+ 	"slices"
+ 
+ 	"example.invalid/slabledger/internal/domain/inventory"
++	"example.invalid/slabledger/internal/domain/mathutil"
+ 	"example.invalid/slabledger/internal/domain/observability"
+ )
+ 
+@@ -53,17 +54,11 @@ func writePricingJSON(w http.ResponseWriter, status int, data any) {
+ 	_ = json.NewEncoder(w).Encode(data) //nolint:errcheck // response already committed; write error unactionable
+ }
+ 
+-// centsToDollars converts cents to dollars.
+-// Integer cents always produce at most 2 decimal places.
+-func centsToDollars(cents int) float64 {
+-	return float64(cents) / 100
+-}
+-
+ // buildPriceResult constructs a priceResult from a purchase, choosing the best price source.
+ func buildPriceResult(certNumber string, p *inventory.Purchase) priceResult {
+ 	result := priceResult{
+ 		CertNumber:    certNumber,
+-		ComputedPrice: centsToDollars(p.CLValueCents),
++		ComputedPrice: mathutil.ToDollarsInt(p.CLValueCents),
+ 		PriceSource:   "cl_value",
+ 		Currency:      "USD",
+ 	}
+@@ -72,14 +67,14 @@ func buildPriceResult(certNumber string, p *inventory.Purchase) priceResult {
+ 
+ 	// Override takes priority
+ 	if p.OverridePriceCents > 0 {
+-		result.OverridePrice = centsToDollars(p.OverridePriceCents)
++		result.OverridePrice = mathutil.ToDollarsInt(p.OverridePriceCents)
+ 		result.SuggestedPrice = result.OverridePrice
+ 		result.PriceSource = "override"
+ 	}
+ 
+ 	// Surface pending AI suggestion
+ 	if p.AISuggestedPriceCents > 0 {
+-		result.AISuggestedPrice = centsToDollars(p.AISuggestedPriceCents)
++		result.AISuggestedPrice = mathutil.ToDollarsInt(p.AISuggestedPriceCents)
+ 	}
+ 
+ 	return result
+diff --git a/internal/domain/inventory/import_parsing.go b/internal/domain/inventory/import_parsing.go
+index a869de0..1dbeaf8 100644
+--- a/internal/domain/inventory/import_parsing.go
++++ b/internal/domain/inventory/import_parsing.go
+@@ -6,6 +6,7 @@ import (
+ 	"strings"
+ 
+ 	"example.invalid/slabledger/internal/domain/constants"
++	"example.invalid/slabledger/internal/platform/cardutil"
+ )
+ 
+ func isInvalidCardNumber(num string) bool {
+@@ -40,7 +41,7 @@ func ExtractCardNumberFromPSATitle(title string) string {
+ 	return ""
+ }
+ 
+-var gradeRegex = regexp.MustCompile(`(?i)\bPSA\s*(\d{1,2}(?:\.\d+)?)\b`)
++var gradeRegex = regexp.MustCompile(`(?i)\bPSA\s*(` + cardutil.ExtendedGradePattern + `)\b`)
+ 
+ // ExtractGrade attempts to extract a PSA grade from a card title string.
+ // Returns 0 if no grade is found. Preserves half-grades (e.g. 8.5, 9.5).
+diff --git a/internal/domain/inventory/import_types.go b/internal/domain/inventory/import_types.go
+index 10a1740..8d353fd 100644
+--- a/internal/domain/inventory/import_types.go
++++ b/internal/domain/inventory/import_types.go
+@@ -6,6 +6,8 @@ import (
+ 	"strconv"
+ 	"strings"
+ 	"time"
++
++	"example.invalid/slabledger/internal/platform/cardutil"
+ )
+ 
+ // ImportError captures a per-row import failure.
+@@ -144,7 +146,7 @@ type ExternalImportItemResult struct {
+ }
+ 
+ // titleCleanupRegex strips grader/grade, condition, and seller note patterns from a product title.
+-var titleCleanupRegex = regexp.MustCompile(`(?i)\b(CGC|BGS|PSA|SGC)\s*\d{1,2}(?:\.\d)?\b`)
++var titleCleanupRegex = regexp.MustCompile(`(?i)\b(?:` + cardutil.GraderPattern + `)\s*` + cardutil.GradePattern + `\b`)
+ 
+ // conditionSuffixRegex matches trailing condition/note patterns like "- Near Mint", "NM", "LP", etc.
+ var conditionSuffixRegex = regexp.MustCompile(`(?i)\s*[-–]\s*(near\s+mint|mint|nm|lp|mp|hp|damaged)\b.*$`)
+@@ -161,7 +163,7 @@ func ExtractCardNameFromTitle(title string) string {
+ 	return cleaned
+ }
+ 
+-var graderGradeRegex = regexp.MustCompile(`(?i)\b(CGC|BGS|PSA|SGC)\s*(\d{1,2}(?:\.\d)?)\b`)
++var graderGradeRegex = regexp.MustCompile(`(?i)\b(` + cardutil.GraderPattern + `)\s*(` + cardutil.GradePattern + `)\b`)
+ 
+ // ExtractGraderAndGrade extracts a grading company and numeric grade from a title string.
+ // Returns empty string and 0 if no match is found.
+diff --git a/internal/domain/mathutil/mathutil.go b/internal/domain/mathutil/mathutil.go
+index 6836714..c39e7aa 100644
+--- a/internal/domain/mathutil/mathutil.go
++++ b/internal/domain/mathutil/mathutil.go
+@@ -27,6 +27,12 @@ func ToDollars(cents int64) float64 {
+ 	return float64(cents) / 100
+ }
+ 
++// ToDollarsInt converts int cents to a dollar float.
++// Convenience wrapper around ToDollars for callers that work with int.
++func ToDollarsInt(cents int) float64 {
++	return ToDollars(int64(cents))
++}
++
+ // FormatGrade formats a numeric grade for display: whole numbers are printed without
+ // a decimal point (9 → "9"), fractional grades use the minimal representation (9.5 → "9.5").
+ func FormatGrade(v float64) string {
+diff --git a/internal/platform/cardutil/normalize.go b/internal/platform/cardutil/normalize.go
+index e5a4ff3..6455e29 100644
+--- a/internal/platform/cardutil/normalize.go
++++ b/internal/platform/cardutil/normalize.go
+@@ -24,8 +24,22 @@ import (
+ // in price API set names. Upper bound of 6 covers modern multi-char prefixes.
+ var psaSetCodeRegex = regexp.MustCompile(`^[A-Z0-9]{2,6}\s[A-Z]{2}\s`)
+ 
++// GraderPattern is the shared regex fragment matching a grading company name.
++// It is a bare alternation with no group of its own, so callers wrap it in the
++// capturing or non-capturing group they need.
++const GraderPattern = `CGC|BGS|PSA|SGC`
++
++// GradePattern preserves the single-fractional-digit behavior used by the
++// suffix and paired-grader parsers before this refactor.
++const GradePattern = `\d{1,2}(?:\.\d)?`
++
++// ExtendedGradePattern preserves the PSA-only extractor's historical support
++// for more than one fractional digit. Sharing both fragments removes duplication
++// without changing either existing parser's behavior.
++const ExtendedGradePattern = `\d{1,2}(?:\.\d+)?`
++
+ // PSAGradeSuffixRegex matches trailing PSA/BGS/CGC/SGC grade suffixes like "PSA 9", "BGS 10", "PSA 9.5".
+-var PSAGradeSuffixRegex = regexp.MustCompile(`\s+(?:PSA|BGS|CGC|SGC)\s+\d{1,2}(?:\.\d)?\s*$`)
++var PSAGradeSuffixRegex = regexp.MustCompile(`\s+(?:` + GraderPattern + `)\s+` + GradePattern + `\s*$`)
+ 
+ // BaseAbbreviation is a canonical PSA abbreviation -> expansion pair shared
+ // across pipelines. NoDashPrefix marks entries that appear without a leading

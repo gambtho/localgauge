@@ -1,0 +1,31 @@
+{
+  "providers": {
+    "local-llama": {
+      "baseUrl": "__BASE_URL__",
+      "apiKey": "$PI_LOCAL_API_KEY",
+      "api": "openai-completions",
+      "compat": {
+        "supportsStore": false,
+        "supportsDeveloperRole": false,
+        "supportsReasoningEffort": false,
+        "maxTokensField": "max_tokens"
+      },
+      "models": [
+        {
+          "id": "__MODEL__",
+          "name": "Local experiment model",
+          "reasoning": true,
+          "input": ["text"],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": "__CONTEXT_WINDOW__",
+          "maxTokens": 8192
+        }
+      ]
+    }
+  }
+}

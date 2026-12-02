@@ -1,0 +1,41 @@
+diff --git a/checks/check_cents_fields.py b/checks/check_cents_fields.py
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/checks/check_cents_fields.py
+@@ -0,0 +1,35 @@
++import re
++from pathlib import Path
++
++analytics = Path('internal/domain/inventory/analytics_types.go').read_text()
++service = Path('internal/domain/export/service_sell_sheet.go').read_text()
++types = Path('web/src/types/campaigns/market.ts').read_text()
++
++def strip_comments(text):
++    text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
++    text = re.sub(r'//.*', '', text)
++    return text
++
++analytics_code = strip_comments(analytics)
++service_code = strip_comments(service)
++types_code = strip_comments(types)
++item = re.search(r'type\s+SellSheetItem\s+struct\s*\{(.*?)\n\}', analytics_code, re.S)
++totals = re.search(r'type\s+SellSheetTotals\s+struct\s*\{(.*?)\n\}', analytics_code, re.S)
++assert item and totals, 'sell-sheet structs are missing'
++expected = {
++    'TargetSellPriceCents': 'targetSellPrice',
++    'MinimumAcceptPriceCents': 'minimumAcceptPrice',
++}
++for name, tag in expected.items():
++    assert re.search(rf'^\s*{name}\s+int\s+`json:"{tag}"`', item.group(1), re.M), f'missing typed item field {name}'
++expected_totals = {
++    'TotalCostBasisCents': 'totalCostBasis',
++    'TotalExpectedRevenueCents': 'totalExpectedRevenue',
++    'TotalProjectedProfitCents': 'totalProjectedProfit',
++}
++for name, tag in expected_totals.items():
++    assert re.search(rf'^\s*{name}\s+int\s+`json:"{tag}"`', totals.group(1), re.M), f'missing typed total field {name}'
++assert not re.search(r'^\s*(TargetSellPrice|MinimumAcceptPrice|TotalCostBasis|TotalExpectedRevenue|TotalProjectedProfit)\s+int\b', analytics_code, re.M), 'legacy unit-ambiguous fields remain'
++assert re.search(r'\bitem\.TargetSellPriceCents\b', service_code), 'service does not use cents field'
++for name in ('targetSellPrice', 'minimumAcceptPrice', 'totalCostBasis', 'totalExpectedRevenue', 'totalProjectedProfit'):
++    assert re.search(rf'\b{name}\s*:', types_code), f'public TypeScript field changed: {name}'

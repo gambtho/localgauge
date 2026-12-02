@@ -1,0 +1,317 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>/state-1",
+        "verification_state_dir": "<scratch>/verification-state-1"
+      },
+      "attempt": 1,
+      "capture_error": null,
+      "elapsed_wall_seconds": 350.265,
+      "failing_criteria": [
+        "test_failed",
+        "no_implementation_diff"
+      ],
+      "failure_category": "ran_out_of_tokens_or_turns",
+      "failure_modes": [
+        "never_ran_tests"
+      ],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 41.045,
+        "cached_prompt_tokens": 5709,
+        "failed_requests": 0,
+        "generated_tokens": 8340,
+        "initial_prompt_tokens": 2525,
+        "new_prompt_tokens": 8200,
+        "requests": 3,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 2357.974,
+                "predicted_n": 59,
+                "predicted_per_second": 24.597387418181878,
+                "predicted_per_token_ms": 40.65472413793104,
+                "prompt_ms": 7235.225,
+                "prompt_n": 2525,
+                "prompt_per_second": 348.98707365700443,
+                "prompt_per_token_ms": 2.8654356435643566
+              },
+              "usage": {
+                "completion_tokens": 59,
+                "prompt_tokens": 2525,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 2584
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 9.92
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2583,
+                "predicted_ms": 3464.323,
+                "predicted_n": 89,
+                "predicted_per_second": 25.401788459101535,
+                "predicted_per_token_ms": 39.36730681818182,
+                "prompt_ms": 1762.72,
+                "prompt_n": 455,
+                "prompt_per_second": 258.1238086593446,
+                "prompt_per_token_ms": 3.87410989010989
+              },
+              "usage": {
+                "completion_tokens": 89,
+                "prompt_tokens": 3038,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2583
+                },
+                "total_tokens": 3127
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 5.24
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3126,
+                "predicted_ms": 316497.362,
+                "predicted_n": 8192,
+                "predicted_per_second": 25.880152517669323,
+                "predicted_per_token_ms": 38.63964863874985,
+                "prompt_ms": 16986.56,
+                "prompt_n": 5220,
+                "prompt_per_second": 307.3017726955899,
+                "prompt_per_token_ms": 3.254130268199234
+              },
+              "usage": {
+                "completion_tokens": 8192,
+                "prompt_tokens": 8346,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3126
+                },
+                "total_tokens": 16538
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 333.513
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 13909,
+        "wall_seconds": 350.265
+      },
+      "needed_intervention": false,
+      "pass": false,
+      "pi_returncode": 0,
+      "ran_tests": false,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "tool_calls": 2,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 2
+      },
+      "verification": {
+        "changed_paths": [],
+        "failing_criteria": [
+          "test_failed",
+          "no_implementation_diff"
+        ],
+        "git_diff": "",
+        "git_diff_error": null,
+        "git_diff_stat": "",
+        "out_of_scope_paths": [],
+        "pass": false,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.7.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.5.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-1",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-1",
+            "<home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 1,
+          "stderr": "# robot [robot.test]\n./robot_simulator.go:27:51: undefined: Action\n./robot_simulator.go:31:54: undefined: Action\n./robot_simulator.go:38:51: undefined: Action3\n./robot_simulator.go:42:58: undefined: Action3\n./robot_simulator_step2_test.go:11:23: undefined: N\n./robot_simulator_step2_test.go:12:23: undefined: N\n./robot_simulator_step2_test.go:13:23: undefined: E\n./robot_simulator_step2_test.go:14:23: undefined: E\n./robot_simulator_step2_test.go:15:23: undefined: N\n./robot_simulator_step2_test.go:16:23: undefined: W\n./robot_simulator_step2_test.go:16:23: too many errors\n",
+          "stdout": "FAIL\trobot [build failed]\nFAIL\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8080/v1",
+  "finished_at": "2026-12-01T10:08:27.727435+00:00",
+  "fixture": "evals/tasks/polyglot/go-robot-simulator",
+  "language": "go",
+  "model": "unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M",
+  "schema_version": 1,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b12652-212c547fe",
+    "model_alias": "unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M",
+    "n_ctx": 32768,
+    "total_slots": 1
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "started_at": "2026-12-01T10:02:27.732948+00:00",
+  "summary": {
+    "attempt_count": 1,
+    "fail_count": 1,
+    "intervention_count": 0,
+    "pass_count": 0
+  },
+  "task": "go-robot-simulator"
+}

@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+profile_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+agent_dir=${PI_LOCAL_AGENT_DIR:-"$HOME/.pi-local/agent"}
+base_url=${PI_LOCAL_BASE_URL:-http://127.0.0.1:8080/v1}
+model=${PI_LOCAL_MODEL:-unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M}
+
+context_args=()
+if [[ -n ${PI_LOCAL_CONTEXT_WINDOW:-} ]]; then
+  context_args=(--context-window "$PI_LOCAL_CONTEXT_WINDOW")
+fi
+
+python3 "$profile_dir/install.py" \
+  --base-url "$base_url" \
+  --model "$model" \
+  --agent-dir "$agent_dir" \
+  "${context_args[@]}"
+
+export PI_LOCAL_API_KEY=${PI_BENCH_API_KEY:-local}
+
+PI_CODING_AGENT_DIR=$agent_dir exec pi \
+  --provider local-llama \
+  --model "$model" \
+  --no-extensions \
+  --no-skills \
+  --no-mcp \
+  --no-prompt-templates \
+  --tools read,edit,write,bash \
+  --offline \
+  --no-session \
+  "$@"
