@@ -174,7 +174,14 @@ async function benchmarkFetch(input, init) {
     const started = Date.now();
     let response;
     try {
-      response = await passthroughFetch(request);
+      // Any fetch implementation must accept primitive args; handing a Request
+      // object to a foreign fetch (pi overrides globalThis.fetch) dies on realm checks.
+      response = await passthroughFetch(request.url, {
+        method: request.method,
+        headers,
+        body: body || undefined,
+        redirect: "error",
+      });
     } catch (error) {
       record({
         url: request.url,
