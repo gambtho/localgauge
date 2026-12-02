@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import quote, urlsplit, urlunsplit
 from urllib.request import Request
 
 from bench.capture import parse_capture
@@ -75,6 +75,14 @@ def root_url(base_url: str, path: str) -> str:
     parsed = urlsplit(base_url.rstrip("/"))
     root_path = parsed.path.removesuffix("/v1")
     return urlunsplit((parsed.scheme, parsed.netloc, root_path.rstrip("/") + path, "", ""))
+
+
+def model_url(base_url: str, path: str, model: str | None) -> str:
+    """Add llama-server router mode's per-model selector to a root_url path."""
+    url = root_url(base_url, path)
+    if model:
+        url += ("&" if "?" in url else "?") + "model=" + quote(model, safe="")
+    return url
 
 
 def authorization_headers(api_key: str | None) -> dict[str, str]:
@@ -294,7 +302,7 @@ def benchmark(args: argparse.Namespace) -> int:
     props: dict[str, Any] = {}
     try:
         get_json(root_url(args.base_url, "/health"), api_key=api_key)
-        props = get_json(root_url(args.base_url, "/props"), api_key=api_key)
+        props = get_json(model_url(args.base_url, "/props", args.model), api_key=api_key)
     except (HTTPError, URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError) as error:
         if isinstance(error, HTTPError):
             error.close()

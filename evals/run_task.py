@@ -23,7 +23,7 @@ from bench.http import get_json
 from bench.metrics import extract_metrics
 from bench.portable import normalize_home_paths
 from bench.profile import extract_max_tokens
-from bench.run import DEFAULT_MODEL, root_url
+from bench.run import DEFAULT_MODEL, model_url, root_url
 from evals.capture_proxy import RecordingProxy
 from evals.real_tasks import (
     RealTaskManifest,
@@ -290,10 +290,10 @@ def write_summary(path: Path, document: dict[str, Any]) -> None:
     path.write_text("\n".join(lines) + "\n")
 
 
-def server_metadata(base_url: str, context_window: int | None) -> dict[str, Any]:
+def server_metadata(base_url: str, context_window: int | None, model: str | None = None) -> dict[str, Any]:
     try:
         get_json(root_url(base_url, "/health"))
-        props = get_json(root_url(base_url, "/props"))
+        props = get_json(model_url(base_url, "/props", model))
     except (HTTPError, URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError) as error:
         if isinstance(error, HTTPError):
             error.close()
@@ -331,6 +331,7 @@ def server_metadata(base_url: str, context_window: int | None) -> dict[str, Any]
 def wait_for_slot_idle(
     base_url: str,
     *,
+    model: str | None = None,
     timeout_seconds: float = 120,
     poll_interval: float = 0.5,
     get_slots: Any = get_json,
@@ -342,7 +343,7 @@ def wait_for_slot_idle(
     last_error: Exception | None = None
     while True:
         try:
-            slots = get_slots(root_url(base_url, "/slots"))
+            slots = get_slots(model_url(base_url, "/slots", model))
             last_error = None
             busy = isinstance(slots, list) and any(
                 slot.get("is_processing") for slot in slots if isinstance(slot, dict)
@@ -361,10 +362,10 @@ def wait_for_slot_idle(
         sleep(poll_interval)
 
 
-def ensure_slot_available(base_url: str) -> None:
+def ensure_slot_available(base_url: str, model: str | None = None) -> None:
     """Stop rather than queue behind an invocation this runner did not start."""
     try:
-        slots = get_json(root_url(base_url, "/slots"))
+        slots = get_json(model_url(base_url, "/slots", model))
     except (HTTPError, URLError, OSError, TimeoutError, json.JSONDecodeError):
         return
     if isinstance(slots, list) and any(slot.get("is_processing") for slot in slots if isinstance(slot, dict)):
@@ -553,7 +554,7 @@ def run_attempt(
     if timed_out:
         wait_started = time.monotonic()
         try:
-            slot_wait_seconds = wait_for_slot_idle(base_url)
+            slot_wait_seconds = wait_for_slot_idle(base_url, model=model)
         except (HTTPError, URLError, OSError, RuntimeError, TimeoutError, ValueError, json.JSONDecodeError) as error:
             slot_wait_seconds = time.monotonic() - wait_started
             slot_recovery_error = str(error)
@@ -671,7 +672,7 @@ def evaluate(args: argparse.Namespace) -> int:
         output_dir = repo_root / output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    metadata = server_metadata(args.base_url, args.context_window)
+    metadata = server_metadata(args.base_url, args.context_window, args.model)
     scratch_parent = Path(args.scratch_dir) if args.scratch_dir else Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"))
     run_name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
     run_root = (scratch_parent / f"model-go-bugfix-{run_name}").resolve()
@@ -712,7 +713,7 @@ def evaluate(args: argparse.Namespace) -> int:
     summary_path = output_dir / f"{run_name}-{slug}-summary.md"
     try:
         for number in range(1, args.attempts + 1):
-            ensure_slot_available(args.base_url)
+            ensure_slot_available(args.base_url, args.model)
             attempt = run_attempt(
                 number=number,
                 fixture=fixture,

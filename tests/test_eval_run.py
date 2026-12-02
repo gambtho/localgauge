@@ -203,6 +203,26 @@ class SuiteSummaryTests(unittest.TestCase):
 
 
 class SlotRecoveryTests(unittest.TestCase):
+    def test_scopes_slot_polls_to_the_target_model(self):
+        seen = []
+
+        def get_slots(url):
+            seen.append(url)
+            return [{"is_processing": False}]
+
+        waited = wait_for_slot_idle(
+            "http://127.0.0.1:8080/v1",
+            model="example-model",
+            timeout_seconds=1,
+            poll_interval=0,
+            get_slots=get_slots,
+            monotonic=iter((0.0, 0.1)).__next__,
+            sleep=lambda seconds: None,
+        )
+
+        self.assertEqual(waited, 0.1)
+        self.assertEqual(seen, ["http://127.0.0.1:8080/slots?model=example-model"])
+
     def test_waits_for_timed_out_attempt_slot_to_become_idle(self):
         states = iter(([{"is_processing": True}], [{"is_processing": False}]))
         sleeps = []
@@ -885,6 +905,31 @@ class ServerMetadataTests(unittest.TestCase):
             "total_slots": 1,
         })
         self.assertEqual(get_json.call_count, 2)
+
+    def test_selects_the_target_model_on_router_props(self):
+        props = {
+            "default_generation_settings": {"n_ctx": 262144},
+            "model_alias": "Dirk-Qwen3.8-27B-UD-Q4_K_XL",
+        }
+        with mock.patch("evals.run_task.get_json", side_effect=[{"status": "ok"}, props]) as get_json:
+            metadata = server_metadata("http://127.0.0.1:8080/v1", None, "Dirk-Qwen3.8-27B-UD-Q4_K_XL")
+
+        self.assertEqual(metadata, {
+            "n_ctx": 262144,
+            "build_info": None,
+            "model_alias": "Dirk-Qwen3.8-27B-UD-Q4_K_XL",
+            "total_slots": None,
+        })
+        props_url = get_json.call_args_list[1][0][0]
+        self.assertIn("model=Dirk-Qwen3.8-27B-UD-Q4_K_XL", props_url)
+
+    def test_without_a_model_props_stays_bare(self):
+        props = {"default_generation_settings": {"n_ctx": 8192}}
+        with mock.patch("evals.run_task.get_json", side_effect=[{"status": "ok"}, props]) as get_json:
+            metadata = server_metadata("http://127.0.0.1:8080/v1", None)
+
+        self.assertEqual(metadata["n_ctx"], 8192)
+        self.assertNotIn("model=", get_json.call_args_list[1][0][0])
 
     def test_records_only_portable_non_sensitive_props_fields(self):
         props = {
