@@ -165,6 +165,8 @@ def replay_submission(baseline: Path, patch: str, destination: Path) -> bool:
     if destination.exists():
         raise FileExistsError(f"replay destination exists: {destination}")
     shutil.copytree(baseline, destination, symlinks=True)
+    if not patch.strip():
+        return True
     completed = subprocess.run(
         ["git", "apply", "--binary", "--whitespace=nowarn", "-"],
         cwd=destination,
@@ -203,6 +205,25 @@ def parse_review_findings(text: str, allowed_paths: Sequence[str]) -> list[dict[
             raise ValueError("hosted review finding lacks a concrete fix")
         findings.append(finding)
     return findings
+
+
+def _review_acceptance_evidence(verification: Mapping[str, Any]) -> dict[str, Any]:
+    evidence = {
+        key: verification[key]
+        for key in (
+            "pass", "failing_criteria", "changed_paths", "out_of_scope_paths",
+            "protected_file_mismatches", "test_hash_mismatches", "category",
+        )
+        if key in verification
+    }
+    test = verification.get("test")
+    if isinstance(test, Mapping):
+        evidence["test"] = {
+            key: test[key]
+            for key in ("returncode", "stdout", "stderr", "timed_out")
+            if key in test
+        }
+    return evidence
 
 
 def derive_escalation(task: str, *, local: Mapping[str, Any], frontier: Mapping[str, Any]) -> dict[str, Any]:
@@ -348,7 +369,11 @@ def _context_paths(task: HybridTask) -> list[str]:
     for name in ("go.mod", "go.sum"):
         if (task.root / name).is_file():
             candidates.append(name)
-    return list(dict.fromkeys(candidates))
+    return [
+        relative
+        for relative in dict.fromkeys(candidates)
+        if (task.root / relative).exists()
+    ]
 
 
 def _task_prompt(task: HybridTask) -> str:
@@ -357,6 +382,13 @@ def _task_prompt(task: HybridTask) -> str:
 
 def _commit_submission(root: Path) -> None:
     subprocess.run(["git", "add", "-A", "--"], cwd=root, check=True)
+    staged = subprocess.run(
+        ["git", "diff", "--cached", "--quiet", "--"], cwd=root, check=False,
+    )
+    if staged.returncode == 0:
+        return
+    if staged.returncode != 1:
+        raise RuntimeError(f"cannot inspect staged continuation diff: {staged.returncode}")
     subprocess.run(
         ["git", "commit", "--no-gpg-sign", "-qm", "hybrid continuation"],
         cwd=root,
@@ -395,6 +427,7 @@ def _local_delegate(
         timeout_seconds=timeout_seconds,
         profile="pi-local",
         model=model,
+        module_cache=task.module_cache,
         scratch_dir=scratch_dir,
     )
     return delegate(request)
@@ -507,7 +540,7 @@ def _run_mode_b(
         "diff": initial.get("diff") or "",
         "worker_tests": initial.get("worker_test_runs") or [],
         "independent_tests": initial.get("independent_tests") or {},
-        "acceptance": initial_verification,
+        "acceptance": _review_acceptance_evidence(initial_verification),
     }, sort_keys=True)
     _privacy_check(review_input, denylist_path)
     review_prompt = (
@@ -537,7 +570,18 @@ def _run_mode_b(
             "aborted": review.aborted,
         }
     allowed, _, _ = _task_paths(task)
-    findings = parse_review_findings(review.final_text, allowed)
+    try:
+        findings = parse_review_findings(review.final_text, allowed)
+    except ValueError as error:
+        return {
+            "mode": "B",
+            "pass": bool(initial_verification.get("pass")),
+            "local": initial,
+            "hosted": _phase_result(review),
+            "verification": initial_verification,
+            "aborted": f"hosted review output rejected: {error}",
+            "fix": None,
+        }
     if not findings:
         return {
             "mode": "B",

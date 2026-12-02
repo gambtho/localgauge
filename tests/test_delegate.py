@@ -141,6 +141,25 @@ class DelegateTests(unittest.TestCase):
         self.assertEqual(result["worker_tool_executions"][0]["command"], "python3 -m unittest")
         json.dumps(result, allow_nan=False)
 
+    def test_independent_tests_mount_the_optional_read_only_module_cache(self):
+        module_cache = self.root / "go-mod"
+        module_cache.mkdir()
+        (module_cache / "probe.txt").write_text("cached\n")
+        request = DelegationRequest(
+            repo=self.repo,
+            task=self.request.task,
+            allowed_paths=self.request.allowed_paths,
+            test_command=("sh", "-c", "test -r /sandbox/.cache/go-mod/probe.txt"),
+            timeout_seconds=30,
+            profile="pi-local",
+            scratch_dir=self.root / "scratch",
+            module_cache=module_cache,
+        )
+
+        result = delegate(request, worker_runner=self.worker_with(lambda _attempt: None))
+
+        self.assertTrue(result["independent_tests"]["passed"])
+
     def test_dispatcher_is_invokable_from_outside_the_repository(self):
         dispatcher = Path(__file__).resolve().parents[1] / "localgauge"
 

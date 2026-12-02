@@ -93,6 +93,24 @@ python3 -m evals.run_task \
 
 Each attempt starts from a fresh fixture, runs Pi under bwrap, and verifies the result in a separate test sandbox. The verifier compares declared protected files with their baseline hashes and fails acceptance if the agent changed them; it also records the diff and writes only portable paths. The agent sandbox receives an isolated network route to the inference endpoint through a host-owned Unix socket.
 
+### 4. Delegate one bounded task
+
+Use `localgauge delegate` when an orchestrator needs a worker result it can parse without trusting the worker's final message:
+
+```bash
+./localgauge delegate \
+  --repo /path/to/committed/repository \
+  --ref HEAD \
+  --task 'Fix the parser so malformed records are rejected.' \
+  --allowed-path src/parser.py \
+  --test-command 'python3 -m unittest' \
+  --timeout-seconds 900
+```
+
+A local path uses committed `HEAD` unless `--ref` selects another commit; caller working-tree edits are not copied. A Git URL must use public HTTPS and include an explicit `--ref`. `--profile` defaults to `pi-local`, and the model defaults to the standard Caveling server profile. Pass `--module-cache /path/to/cache` when the repository's offline test command needs a caller-owned Go module cache.
+
+The command prints one JSON object. `status` distinguishes a completed pass/fail from an execution error. The result includes `files_changed`, a binary-safe `diff`, `worker_test_runs`, `worker_tool_executions`, token and wall-time evidence, tool errors, and `scope.within_allowed_paths`. `independent_tests.passed` comes from a fresh test rerun in a read-only sandbox after files outside the allowed paths have been restored from the pre-worker baseline. A caller should require both that value and the scope result before applying the diff. For exact real-task acceptance, use the manifest runner as described below; hidden mutants and recovery-event checks are intentionally stronger than a generic test command.
+
 To aggregate ten checked-in Polyglot tasks:
 
 ```bash
@@ -138,6 +156,7 @@ All items below are **measured** samples on the reference machine unless stated 
 - **Reduced Pi prompt overhead:** the measured full-Pi cold initial prompt was 20,502 tokens versus 1,599 for reduced Pi, with median wall time 117.856s versus 14.120s in the same five-way run. The warm rows retained 20,498 and 1,595 cached tokens respectively. [**Measured:** five-way evidence](results/20261130T053404Z.json), [summary](results/20261130T053404Z-summary.md).
 - **Pinned suite comparison:** Caveling (`caveman-so/caveling-2-mini-GGUF:Q4_K_M`) at 64K passed 24/30 attempts (80.0%) while Inkling Q4_K_M at 64K passed 16/30 (53.3%). Caveling had lower generated-token use but higher mean task wall time. [**Measured:** quantization and suite comparison](docs/quantization-comparison.md), [Caveling suite evidence](results/20261202T010000Z-caveling-q4-k-m-64k-polyglot-suite.json).
 - **Reasoning-budget sample:** Inkling Q4_K_M 64K plus a 4096-token reasoning budget passed 8/10 selected tasks in one attempt per task. Both failures were timeouts. This is a single measured sample, not a causal confidence interval. [**Measured:** comparison and limits](docs/quantization-comparison.md).
+- **Hybrid workflows:** on the fixed eight-task subset, GPT plan → Caveling implementation passed 8/8; Caveling implementation → GPT review → one local fix round passed 7/8. A preselected local-first, escalate-on-failure mode is derived at 7/8. [**Measured/derived:** hybrid comparison](docs/hybrid-workflows.md), [sanitized evidence](results/20261202T233000Z-hybrid-workflows.json).
 
 The reference machine is an RTX 4060 Ti 16GB, Ryzen 9 5900X, 128 GB DDR4, under WSL2. See [reference machine notes](machines/personal-4060ti/README.md) for exact server configurations and fit observations. See [historical measurements](docs/history.md) for earlier supplied evidence that is explicitly marked as not reproduced by the current harness.
 
@@ -149,6 +168,7 @@ python3 scripts/check_home_paths.py
 bash -n profiles/pi-local/pi-local
 bash -n scripts/pre-push-public-privacy
 node --check bench/pi_fetch_capture.cjs
+node --check bench/pi_frontier_budget.cjs
 ```
 
 The optional real-task integration gate points the test suite at the same pre-fetched cache with a test-only environment variable:

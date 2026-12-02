@@ -58,6 +58,7 @@ class DelegationRequest:
     model: str = DEFAULT_LOCAL_MODEL
     context_window: int | None = None
     max_tokens: int = 8192
+    module_cache: Path | None = None
     scratch_dir: Path = Path(tempfile.gettempdir())
 
 
@@ -369,6 +370,9 @@ def _run_local_worker(attempt: Path, prompt: str, request: DelegationRequest) ->
                     "/opt/model/profiles/pi-local/pi-local", "--mode", "json", "-p", prompt,
                 ],
                 extra_env=environment,
+                read_only_binds=(
+                    (request.module_cache, "/sandbox/.cache/go-mod"),
+                ) if request.module_cache else (),
                 inference_socket=socket_path,
             )
             process = subprocess.Popen(
@@ -437,6 +441,9 @@ def _independent_tests(verification_root: Path, state_dir: Path, request: Delega
         state_dir=state_dir,
         inner_command=list(request.test_command),
         task_read_only=True,
+        read_only_binds=(
+            (request.module_cache, "/sandbox/.cache/go-mod"),
+        ) if request.module_cache else (),
     )
     returncode, stdout, stderr, timed_out = _run_bounded_process(
         command,
@@ -475,6 +482,8 @@ def _validate_request(request: DelegationRequest) -> DelegationRequest:
         raise ValueError("timeout must be positive")
     if request.max_tokens < 1:
         raise ValueError("max tokens must be positive")
+    if request.module_cache is not None and not request.module_cache.resolve().is_dir():
+        raise ValueError("module cache must be an existing directory")
     return replace(request, allowed_paths=allowed)
 
 
@@ -607,6 +616,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--model", default=DEFAULT_LOCAL_MODEL)
     result.add_argument("--context-window", type=int)
     result.add_argument("--max-tokens", type=int, default=profile_max_tokens)
+    result.add_argument("--module-cache", type=Path)
     result.add_argument("--scratch-dir", type=Path, default=Path(tempfile.gettempdir()))
     return result
 
@@ -626,6 +636,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         model=args.model,
         context_window=args.context_window,
         max_tokens=args.max_tokens,
+        module_cache=args.module_cache,
         scratch_dir=args.scratch_dir,
     )
     document = delegate(request)

@@ -4,7 +4,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from evals.real_tasks import RealTaskManifest
 from evals.run_hybrid import (
+    HybridTask,
+    _commit_submission,
+    _context_paths,
+    _review_acceptance_evidence,
     collect_host_context,
     derive_escalation,
     parse_review_findings,
@@ -49,6 +54,37 @@ class HybridContextTests(unittest.TestCase):
 
         self.assertNotIn("private-marker", str(raised.exception))
 
+    def test_context_paths_exclude_verifier_only_files_not_in_baseline(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            manifest = RealTaskManifest.load(Path("evals/tasks/real/bugfix-dhlisting-json/task.json"))
+            task = HybridTask(manifest.path, manifest, None, root, None)
+            (root / "internal" / "domain" / "dhlisting").mkdir(parents=True)
+            (root / "internal" / "domain" / "dhlisting" / "types.go").write_text("package dhlisting\n")
+
+            paths = _context_paths(task)
+
+        self.assertIn("internal/domain/dhlisting/types.go", paths)
+        self.assertNotIn("internal/domain/dhlisting/types_json_test.go", paths)
+
+    def test_review_acceptance_evidence_omits_sandbox_command_paths(self):
+        evidence = _review_acceptance_evidence({
+            "pass": False,
+            "failing_criteria": ["test_failed"],
+            "changed_paths": ["main.py"],
+            "out_of_scope_paths": [],
+            "test": {
+                "command": ["/usr/bin/bwrap", "/internal/home/path", "go", "test"],
+                "returncode": 1,
+                "stdout": "failure",
+                "stderr": "",
+                "timed_out": False,
+            },
+        })
+
+        self.assertNotIn("/internal/home/path", json.dumps(evidence))
+        self.assertEqual(evidence["test"]["returncode"], 1)
+
     def test_context_refuses_aggregate_growth_past_limit(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -59,6 +95,22 @@ class HybridContextTests(unittest.TestCase):
 
 
 class HybridReplayTests(unittest.TestCase):
+    def test_committing_clean_continuation_baseline_is_a_noop(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=root, check=True)
+            (root / "main.txt").write_text("baseline\n")
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-qm", "baseline"], cwd=root, check=True)
+
+            before = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, text=True, capture_output=True, check=True).stdout
+            _commit_submission(root)
+            after = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, text=True, capture_output=True, check=True).stdout
+
+        self.assertEqual(after, before)
+
     def test_replays_added_untracked_submission_and_preserves_snapshot(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -84,6 +136,17 @@ class HybridReplayTests(unittest.TestCase):
             self.assertTrue(replayed)
             self.assertTrue((replay / "review.json").exists())
             self.assertEqual((replay / "review.json").read_text(), '{"findings": []}\n')
+
+    def test_replays_empty_patch_as_exact_baseline(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            baseline = Path(temporary) / "baseline"
+            baseline.mkdir()
+            (baseline / "main.txt").write_text("before\n")
+
+            replayed = replay_submission(baseline, "", Path(temporary) / "replay")
+
+            self.assertTrue(replayed)
+            self.assertEqual((Path(temporary) / "replay" / "main.txt").read_text(), "before\n")
 
     def test_rejects_replay_patch_that_does_not_apply(self):
         with tempfile.TemporaryDirectory() as temporary:
