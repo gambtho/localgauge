@@ -65,12 +65,12 @@ At the end of the measurement sequence, the exact supplied baseline command was 
 
 ## Raw evidence
 
-- Q3: `results/20261201T025000Z-q3-k-xl-64k-config.json`
-- IQ4 64K: `results/20261201T051000Z-iq4-xs-64k-config.json`
-- IQ4 128K: `results/20261201T061500Z-iq4-xs-128k-q4-effective-context.json`
-- Q8 non-fit: `results/20261201T104000Z-q8-k-xl-64k-config.json`
-- Q4 32K: `results/20261201T104500Z-q4-k-m-32k-config.json`
-- Q4 64K + budget: `results/20261201T121500Z-q4-k-m-64k-budget4096-config.json`
-- Historical baseline: `results/20261130T053404Z.json` and `results/20261130T190520Z-polyglot-suite.json`
-- Caveling Q4_K_M 64K initial benchmark: `results/20261201T172439Z-84e38959.json`
-- Caveling Q4_K_M 64K full suite: `results/20261202T010000Z-caveling-q4-k-m-64k-polyglot-suite.json`
+- Q3: `results/reference/20261201T025000Z-q3-k-xl-64k-config.json`
+- IQ4 64K: `results/reference/20261201T051000Z-iq4-xs-64k-config.json`
+- IQ4 128K: `results/reference/20261201T061500Z-iq4-xs-128k-q4-effective-context.json`
+- Q8 non-fit: `results/reference/20261201T104000Z-q8-k-xl-64k-config.json`
+- Q4 32K: `results/reference/20261201T104500Z-q4-k-m-32k-config.json`
+- Q4 64K + budget: `results/reference/20261201T121500Z-q4-k-m-64k-budget4096-config.json`
+- Historical baseline: `results/reference/20261130T053404Z.json` and `results/reference/20261130T190520Z-polyglot-suite.json`
+- Caveling Q4_K_M 64K initial benchmark: `results/reference/20261201T172439Z-84e38959.json`
+- Caveling Q4_K_M 64K full suite: `results/reference/20261202T010000Z-caveling-q4-k-m-64k-polyglot-suite.json`

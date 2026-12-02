@@ -1,6 +1,6 @@
 # Historical measurements
 
-Everything below was supplied from the 2026-11-30 experiment brief. It is **previously observed, not reproduced** by the first benchmark run. Current results belong in `results/` and must stand on their own JSON evidence.
+Everything below was supplied from the 2026-11-30 experiment brief. It is **previously observed, not reproduced** by the first benchmark run. Current results belong in `results/reference/` and must stand on their own JSON evidence.
 
 ## Best supplied configurations
 

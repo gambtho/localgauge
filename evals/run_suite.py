@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+"""Run and summarize the pinned Polyglot coding-evaluation suite."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from collections.abc import Callable, Sequence
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from evals.run_task import evaluate as evaluate_task
+from evals.run_task import parser as task_parser
+from evals.summarize_suite import markdown, summarize_suite
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+POLYGLOT_ROOT = REPO_ROOT / "evals" / "tasks" / "polyglot"
+METADATA_PATH = POLYGLOT_ROOT / "metadata.json"
+
+
+def discover_fixtures(root: Path = POLYGLOT_ROOT) -> list[Path]:
+    """Return task directories in deterministic order."""
+    return sorted(
+        (path for path in root.iterdir() if path.is_dir() and (path / "acceptance.json").is_file()),
+        key=lambda path: path.name,
+    )
+
+
+def load_suite_metadata(
+    fixtures: Sequence[Path],
+    *,
+    metadata_path: Path = METADATA_PATH,
+) -> dict[str, Any]:
+    """Load suite provenance and verify every selected fixture matches it."""
+    metadata = json.loads(metadata_path.read_text())
+    if metadata.get("schema_version") != 1:
+        raise ValueError("suite metadata schema_version must be 1")
+    commit = metadata.get("benchmark_commit")
+    seed = metadata.get("selection_seed")
+    if not isinstance(commit, str):
+        raise TypeError("suite metadata benchmark_commit must be a string")
+    if not commit:
+        raise ValueError("suite metadata requires benchmark_commit")
+    if not isinstance(seed, int) or isinstance(seed, bool):
+        raise TypeError("suite metadata selection_seed must be an integer")
+    allowed_tasks = metadata.get("tasks")
+    if allowed_tasks is not None and not isinstance(allowed_tasks, list):
+        raise TypeError("suite metadata tasks must be a string list")
+    if allowed_tasks is not None and not all(isinstance(task, str) for task in allowed_tasks):
+        raise TypeError("suite metadata tasks must be a string list")
+    for fixture in fixtures:
+        acceptance = json.loads((fixture / "acceptance.json").read_text())
+        source_commit = (acceptance.get("source") or {}).get("commit")
+        if source_commit != commit:
+            raise ValueError(f"fixture source commit does not match suite metadata: {fixture}")
+        if allowed_tasks is not None and fixture.name not in allowed_tasks:
+            raise ValueError(f"fixture is not in suite metadata: {fixture}")
+    return {"benchmark_commit": commit, "selection_seed": seed}
+
+
+def _model_slug(model: str) -> str:
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "-", model).strip("-._")
+    return slug or "model"
+
+
+def default_output_dir(model: str, *, now: str | datetime | None = None) -> Path:
+    """Build the default timestamped run directory."""
+    if now is None:
+        instant = datetime.now(timezone.utc)
+    elif isinstance(now, datetime):
+        instant = now if now.tzinfo else now.replace(tzinfo=timezone.utc)
+    else:
+        instant = datetime.fromisoformat(now.replace("Z", "+00:00"))
+    instant = instant.astimezone(timezone.utc)
+    return Path("results") / "runs" / f"{instant:%Y%m%dT%H%M%SZ}-{_model_slug(model)}"
+
+
+def _resolve_fixture(value: Path) -> Path:
+    fixture = value if value.is_absolute() else REPO_ROOT / value
+    fixture = fixture.resolve()
+    if not fixture.is_relative_to(POLYGLOT_ROOT.resolve()):
+        raise ValueError(f"fixture is outside the Polyglot suite: {value}")
+    if not (fixture / "acceptance.json").is_file():
+        raise ValueError(f"fixture has no acceptance.json: {value}")
+    return fixture
+
+
+def _fixture_name(path: Path) -> str:
+    resolved = path if path.is_absolute() else REPO_ROOT / path
+    return resolved.resolve().relative_to(REPO_ROOT).as_posix()
+
+
+def _settings(args: argparse.Namespace) -> dict[str, Any]:
+    return {
+        "base_url": args.base_url,
+        "model": args.model,
+        "attempts": args.attempts,
+        "max_tokens": args.max_tokens,
+        "timeout_seconds": args.timeout_seconds,
+        "context_window": args.context_window,
+    }
+
+
+def _runner_args(args: argparse.Namespace, fixture: Path, output_dir: Path) -> argparse.Namespace:
+    return argparse.Namespace(
+        base_url=args.base_url,
+        model=args.model,
+        fixture=str(fixture),
+        attempts=args.attempts,
+        max_tokens=args.max_tokens,
+        timeout_seconds=args.timeout_seconds,
+        context_window=args.context_window,
+        scratch_dir=None,
+        cache_dir=None,
+        cache_only=False,
+        output_dir=str(output_dir),
+    )
+
+
+def _atomic_write_json(path: Path, document: Any) -> None:
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(document, indent=2, sort_keys=True, allow_nan=False) + "\n")
+    temporary.replace(path)
+
+
+def _atomic_write_text(path: Path, content: str) -> None:
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(content)
+    temporary.replace(path)
+
+
+def _matches_settings(document: dict[str, Any], settings: dict[str, Any]) -> bool:
+    saved = document.get("settings") or {}
+    context_window = settings["context_window"]
+    context_matches = (
+        context_window is None
+        or (document.get("server") or {}).get("n_ctx") == context_window
+    )
+    return (
+        context_matches
+        and document.get("base_url") == settings["base_url"]
+        and document.get("model") == settings["model"]
+        and saved.get("attempts") == settings["attempts"]
+        and saved.get("max_tokens") == settings["max_tokens"]
+        and saved.get("timeout_seconds") == settings["timeout_seconds"]
+    )
+
+
+def _completed_documents(output_dir: Path, settings: dict[str, Any]) -> dict[str, tuple[Path, dict[str, Any]]]:
+    completed: dict[str, tuple[Path, dict[str, Any]]] = {}
+    for path in sorted(output_dir.glob("*.json")):
+        if path.name in {"suite-run.json", "summary.json"}:
+            continue
+        try:
+            document = json.loads(path.read_text())
+        except (OSError, json.JSONDecodeError):
+            continue
+        fixture = document.get("fixture")
+        attempts = document.get("attempts")
+        if (
+            not isinstance(fixture, str)
+            or document.get("aborted") is not None
+            or not isinstance(attempts, list)
+            or len(attempts) < settings["attempts"]
+            or not _matches_settings(document, settings)
+        ):
+            continue
+        try:
+            name = _fixture_name(Path(fixture))
+        except ValueError:
+            continue
+        previous = completed.get(name)
+        if previous is None or path.stat().st_mtime_ns > previous[0].stat().st_mtime_ns:
+            completed[name] = (path, document)
+    return completed
+
+
+def _write_checkpoint(
+    path: Path,
+    metadata: dict[str, Any],
+    fixtures: Sequence[Path],
+    settings: dict[str, Any],
+    completed: dict[str, tuple[Path, dict[str, Any]]],
+    *,
+    interrupted_fixture: str | None = None,
+) -> None:
+    _atomic_write_json(path, {
+        "schema_version": 1,
+        "benchmark_commit": metadata["benchmark_commit"],
+        "selection_seed": metadata["selection_seed"],
+        "fixtures": [_fixture_name(fixture) for fixture in fixtures],
+        "settings": settings,
+        "completed_results": {
+            name: result_path.name
+            for name, (result_path, _document) in sorted(completed.items())
+        },
+        "interrupted_fixture": interrupted_fixture,
+    })
+
+
+def _write_summary(
+    output_dir: Path,
+    completed: dict[str, tuple[Path, dict[str, Any]]],
+    metadata: dict[str, Any],
+) -> None:
+    if not completed:
+        return
+    documents = []
+    for result_path, document in sorted(completed.values(), key=lambda item: item[0].name):
+        portable = dict(document)
+        portable["_source_path"] = result_path.name
+        documents.append(portable)
+    summary = summarize_suite(
+        documents,
+        benchmark_commit=metadata["benchmark_commit"],
+        selection_seed=metadata["selection_seed"],
+    )
+    _atomic_write_json(output_dir / "summary.json", summary)
+    _atomic_write_text(output_dir / "summary.md", markdown(summary))
+
+
+def _validate_resume_manifest(
+    path: Path,
+    metadata: dict[str, Any],
+    fixtures: Sequence[Path],
+    settings: dict[str, Any],
+) -> None:
+    manifest = json.loads(path.read_text())
+    expected = {
+        "schema_version": 1,
+        "benchmark_commit": metadata["benchmark_commit"],
+        "selection_seed": metadata["selection_seed"],
+        "fixtures": [_fixture_name(fixture) for fixture in fixtures],
+        "settings": settings,
+    }
+    for key, value in expected.items():
+        if manifest.get(key) != value:
+            raise ValueError(f"resume settings do not match suite-run.json: {key}")
+
+
+def run(
+    args: argparse.Namespace,
+    *,
+    evaluator: Callable[[argparse.Namespace], int] = evaluate_task,
+) -> int:
+    """Run selected fixtures and return a process-style exit code."""
+    fixtures = [*args.fixtures] if args.fixtures else discover_fixtures()
+    fixtures = [_resolve_fixture(fixture) for fixture in fixtures]
+    if not fixtures:
+        raise ValueError("suite contains no fixtures")
+    metadata = load_suite_metadata(fixtures)
+    settings = _settings(args)
+    output_dir = Path(args.output_dir) if args.output_dir is not None else default_output_dir(args.model)
+    if not output_dir.is_absolute():
+        output_dir = (REPO_ROOT / output_dir).resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
+    manifest_path = output_dir / "suite-run.json"
+
+    if args.resume:
+        if not manifest_path.is_file():
+            raise ValueError("--resume requires suite-run.json in the output directory")
+        _validate_resume_manifest(manifest_path, metadata, fixtures, settings)
+    elif any(output_dir.iterdir()):
+        raise ValueError("output directory is not empty; pass --resume to continue")
+
+    completed = _completed_documents(output_dir, settings)
+    _write_checkpoint(manifest_path, metadata, fixtures, settings, completed)
+    _write_summary(output_dir, completed, metadata)
+    for fixture in fixtures:
+        fixture_name = _fixture_name(fixture)
+        if fixture_name in completed:
+            continue
+        try:
+            exit_code = evaluator(_runner_args(args, fixture, output_dir))
+        except KeyboardInterrupt:
+            _write_checkpoint(
+                manifest_path,
+                metadata,
+                fixtures,
+                settings,
+                completed,
+                interrupted_fixture=fixture_name,
+            )
+            _write_summary(output_dir, completed, metadata)
+            return 130
+        completed = _completed_documents(output_dir, settings)
+        _write_checkpoint(manifest_path, metadata, fixtures, settings, completed)
+        _write_summary(output_dir, completed, metadata)
+        if exit_code != 0 or fixture_name not in completed:
+            return exit_code or 1
+    return 0
+
+
+def parser() -> argparse.ArgumentParser:
+    defaults = task_parser().parse_args([])
+    result = argparse.ArgumentParser(description=__doc__)
+    result.add_argument("fixtures", nargs="*", type=Path, help="Polyglot fixture directories; defaults to the full suite")
+    result.add_argument("--base-url", default=defaults.base_url)
+    result.add_argument("--model", default=defaults.model)
+    result.add_argument("--attempts", type=int, default=defaults.attempts)
+    result.add_argument("--max-tokens", type=int, default=defaults.max_tokens)
+    result.add_argument("--timeout-seconds", type=int, default=defaults.timeout_seconds)
+    result.add_argument("--context-window", type=int)
+    result.add_argument("--output-dir", type=Path)
+    result.add_argument("--resume", action="store_true", help="Skip task results already completed in the output directory")
+    return result
+
+
+def main() -> int:
+    args = parser().parse_args()
+    if args.attempts < 1:
+        parser().error("--attempts must be positive")
+    if args.max_tokens < 1:
+        parser().error("--max-tokens must be positive")
+    if args.timeout_seconds < 1:
+        parser().error("--timeout-seconds must be positive")
+    if args.context_window is not None and args.context_window < 1:
+        parser().error("--context-window must be positive")
+    try:
+        return run(args)
+    except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
+        print(f"suite stopped: {type(error).__name__}: {error}")
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

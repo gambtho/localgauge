@@ -120,8 +120,8 @@ MAI's repeated `read` errors were harness failures but did not fail any task. No
 
 ## Raw evidence
 
-- `results/20261202T080000Z-caveling-real-suite.json`
-- `results/20261202T010000Z-caveling-q4-k-m-64k-polyglot-suite.json`
-- Per-run frontier JSON files under `results/`, one for each of 24 task/model pairs.
+- `results/reference/20261202T080000Z-caveling-real-suite.json`
+- `results/reference/20261202T010000Z-caveling-q4-k-m-64k-polyglot-suite.json`
+- Per-run frontier JSON files under `results/reference/`, one for each of 24 task/model pairs.
 
 The runner accepts existing real-task source/module caches with `--cache-dir ... --cache-only`, avoiding public-source fetches during measured attempts. The Caveling server remained unchanged, healthy, and idle at 65,536 context after the runs.
