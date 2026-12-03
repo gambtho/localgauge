@@ -1,15 +1,59 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 from bench.speed_probe import (
     build_probe_prompt,
     direct_speed_plan,
     parser,
     portable_base_url,
+    probe,
     summarize_speed_runs,
 )
 
 
 class SpeedProbePlanTests(unittest.TestCase):
+    def test_writes_schema2_record_with_machine_and_launch_provenance(self):
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            args = parser().parse_args([
+                "--base-url", "http://100.64.0.2:8080/v1",
+                "--machine-id", "apple-m6-mac-mini-24gb",
+                "--server-command",
+                (
+                    "llama-server --model Inkling-2-Mini-UD-Q3_K_XL.gguf "
+                    "--ctx-size 65536 --parallel 1 --cache-type-k q8_0 "
+                    "--cache-type-v q8_0 --batch-size 2048 --ubatch-size 64 "
+                    "--gpu-layers 999 --flash-attn on --reasoning-budget 0"
+                ),
+                "--output-dir", temporary_dir,
+                "--repetitions", "1",
+                "--prompt-token-targets", "1000",
+            ])
+            props = {
+                "build_info": "b12651-f5e6915c2",
+                "model_alias": "unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL",
+                "total_slots": 1,
+                "model_path": "/external/models/Inkling.gguf",
+                "default_generation_settings": {"n_ctx": 65536},
+            }
+            with (
+                mock.patch("bench.speed_probe.get_json", side_effect=[{}, props]),
+                mock.patch("bench.speed_probe.direct_speed_plan"),
+            ):
+                self.assertEqual(probe(args), 0)
+
+            output = next(Path(temporary_dir).glob("*.json"))
+            document = json.loads(output.read_text())
+            self.assertEqual(document["schema_version"], 2)
+            self.assertEqual(document["record_type"], "speed_probe")
+            self.assertEqual(document["machine_id"], "apple-m6-mac-mini-24gb")
+            self.assertEqual(document["setup"]["profile"], "direct-http")
+            self.assertEqual(document["server"]["launch"]["ubatch"], 64)
+            self.assertIn("--ubatch-size 64", document["server"]["command"])
+            self.assertEqual(document["base_url"], "http://<endpoint-host>:8080/v1")
+
     def test_records_nonzero_server_reasoning_budget_as_provenance(self):
         args = parser().parse_args(["--server-reasoning-budget", "-1"])
 
@@ -17,7 +61,7 @@ class SpeedProbePlanTests(unittest.TestCase):
 
     def test_redacts_non_loopback_result_endpoint(self):
         self.assertEqual(
-            portable_base_url("http://100.117.61.118:8080/v1"),
+            portable_base_url("http://100.64.0.42:8080/v1"),
             "http://<endpoint-host>:8080/v1",
         )
         self.assertEqual(portable_base_url("http://127.0.0.1:8080/v1"),

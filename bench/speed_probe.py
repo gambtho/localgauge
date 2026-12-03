@@ -16,6 +16,7 @@ from bench.http import get_json, validate_api_key, validate_endpoint_transport
 from bench.metrics import extract_metrics
 from bench.portable import normalize_home_paths
 from bench.run import direct_completion, redact_text, root_url
+from evals.schema2 import adapt_result
 
 DEFAULT_MODEL = "unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL"
 DEFAULT_PROMPT_TARGETS = (1000, 5000, 15000)
@@ -151,6 +152,8 @@ def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
     result.add_argument("--base-url", default="http://127.0.0.1:8080/v1")
     result.add_argument("--model", default=DEFAULT_MODEL)
+    result.add_argument("--machine-id", help="Machine id from a completed machines/*.json probe")
+    result.add_argument("--server-command", help="Exact server launch command for schema-2 provenance")
     result.add_argument("--api-key-env")
     result.add_argument("--prompt-token-targets", nargs="+", type=int, default=list(DEFAULT_PROMPT_TARGETS))
     result.add_argument("--repetitions", type=int, default=3)
@@ -190,9 +193,13 @@ def probe(args: argparse.Namespace) -> int:
 
     document: dict[str, Any] = {
         "schema_version": 1,
+        "record_type": "speed_probe",
         "started_at": timestamp.isoformat(),
         "base_url": portable_base_url(args.base_url),
         "model": args.model,
+        "model_quant": args.model.split(":", 1)[1].removeprefix("UD-") if ":" in args.model else None,
+        "profile": "direct-http",
+        "question": "repeated benchmark words; answer briefly with a two-sentence summary",
         "settings": {
             "temperature": args.temperature,
             "max_tokens": args.max_tokens,
@@ -203,8 +210,11 @@ def probe(args: argparse.Namespace) -> int:
         },
         "repetitions": args.repetitions,
         "server": {
+            "command": args.server_command,
             "n_ctx": generation.get("n_ctx", props.get("n_ctx")),
             "build_info": props.get("build_info"),
+            "model_alias": props.get("model_alias"),
+            "total_slots": props.get("total_slots"),
             "model_path": Path(props["model_path"]).name if isinstance(props.get("model_path"), str) else None,
         },
         "memory": {
@@ -239,6 +249,14 @@ def probe(args: argparse.Namespace) -> int:
         document["medians"] = summarize_speed_runs(document["runs"])
         document["finished_at"] = datetime.now(timezone.utc).isoformat()
         portable = normalize_home_paths(document)
+        portable = adapt_result(
+            portable,
+            output_path,
+            repo_root=repo_root,
+            evidence="measured",
+            server_command=args.server_command,
+            machine_id=args.machine_id,
+        )
         output_path.write_text(json.dumps(portable, indent=2, sort_keys=True, allow_nan=False) + "\n")
         write_speed_summary(summary_path, portable)
 

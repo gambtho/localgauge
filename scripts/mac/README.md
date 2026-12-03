@@ -34,10 +34,15 @@ scripts/mac/serve.sh
 With the target endpoint running:
 
 ```bash
-MODEL='unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL' scripts/mac/probe.sh
-MODEL='Qwen/Qwen3-8B-GGUF:Q4_K_M' OUTPUT_DIR=results/mac-mini-qwen scripts/mac/probe.sh
+MODEL='unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL' \
+SERVER_COMMAND='llama-server --model <external-volume>/.../Inkling-2-Mini-UD-Q3_K_XL.gguf --ctx-size 65536 --ubatch-size 64' \
+scripts/mac/probe.sh
+
+MODEL='Qwen/Qwen3-8B-GGUF:Q4_K_M' OUTPUT_DIR=results/mac-mini-qwen \
+SERVER_COMMAND='llama-server --model <external-volume>/.../Qwen3-8B-Q4_K_M.gguf --ctx-size 32768 --ubatch-size 128' \
+scripts/mac/probe.sh
 ```
 
-Each command measures roughly 1K, 5K and 15K input tokens, cold and warm, three times, with generation capped at 256 tokens and temperature zero. It records server `cache_n`, prompt/generation rates, TTFT, and wall time.
+Each command measures roughly 1K, 5K and 15K input tokens, cold and warm, three times, with generation capped at 256 tokens and temperature zero. It records schema-2 server `cache_n`, prompt/generation rates, TTFT, and wall time. `MACHINE_ID` defaults to the committed Mac profile, and `SERVER_COMMAND` adds the exact launch flags to the schema-2 setup identity. Expand it to the full server command you actually used before committing generated evidence.
 
 No command uses sudo, Homebrew, launch agents, shell-startup changes, or a system configuration change.
