@@ -307,6 +307,22 @@ class Schema2AdapterTests(unittest.TestCase):
 
         self.assertEqual(record["task_set"]["id"], "real-tasks")
 
+    def test_reference_launch_opt_out_uses_stored_server_command(self):
+        record = adapt_result({
+            "schema_version": 1,
+            "record_type": "speed_probe",
+            "model": "example/model:Q4_K_M",
+            "question": "probe",
+            "server": {
+                "n_ctx": 65536,
+                "command": "llama-server --model model-Q4_K_M.gguf --ctx-size 65536 --ubatch-size 48",
+            },
+            "runs": [],
+            "medians": {},
+        }, "stored-command.json", machine_id=None, use_reference_launch=False)
+
+        self.assertEqual(record["server"]["launch"]["ubatch"], 48)
+
     def test_suite_reconciliation_preserves_unresolved_member_reasons(self):
         member = adapt_result({
             "record_type": "task_run",

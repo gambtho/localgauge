@@ -542,7 +542,10 @@ def adapt_result(
         if use_reference_launch:
             launch, _command = _reference_launch(command_source, model, context, repo_root=root)
         else:
-            launch = parse_server_launch(server, server_command)
+            local_command = server_command
+            if local_command is None:
+                local_command = server.get("command") or server.get("best_attempted_command")
+            launch = parse_server_launch(server, local_command if isinstance(local_command, str) else None)
     if context is None:
         context = launch.get("n_ctx")
     if setup is None:
