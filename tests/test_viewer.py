@@ -2,6 +2,7 @@ import json
 import unittest
 from pathlib import Path
 
+from evals.schema2 import adapt_result
 from evals.viewer import ViewerIndex, timing_breakdown
 
 
@@ -37,6 +38,29 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertEqual(page["coverage"]["failed"], 0)
         self.assertEqual(page["status"], "ok")
         json.dumps(page, allow_nan=False)
+
+    def test_compare_marks_fewer_than_five_shared_tasks_too_few(self):
+        records = []
+        for name, passes in (("a/model", 1), ("b/model", 2)):
+            records.append(adapt_result({
+                "record_type": "suite_summary",
+                "model": name,
+                "server": {"alias": name},
+                "settings": {},
+                "tasks": [
+                    {"task": f"task-{number}", "passes": passes, "attempts": 2,
+                     "mean_wall_seconds": 10.0}
+                    for number in range(4)
+                ],
+                "task_set": {"id": "small-set", "version": "v1"},
+            }, f"{name.split('/')[0]}-suite.json"))
+        index = ViewerIndex(records, {"failed": 0, "files": []}, machines={}, repo_root=Path("."))
+        a, b = sorted(records, key=lambda record: record["setup"]["id"])
+
+        page = index.compare(a["setup"]["id"], b["setup"]["id"], "small-set")
+
+        self.assertEqual(page["status"], "too_few_shared_tasks")
+        self.assertIsNone(page["verdict"])
 
     def test_compare_uses_shared_tasks_and_never_ranks_setups(self):
         polyglot = self.index.overview("polyglot-10", kind="", sort="")

@@ -205,12 +205,46 @@ def render_attempt(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
 def render_compare(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str:
     left, right = data.get("a") or {}, data.get("b") or {}
     verdict = data.get("verdict") or {}
+    task_set_id = (data.get("task_set") or {}).get("id", "polyglot-10")
+    available = index.overview(task_set_id).get("rows", [])
+    left_options = "".join(f'<option value="{esc(row["setup_id"])}"{(" selected" if row.get("setup_id") == left.get("setup_id") else "")}>{esc(row["label"])}</option>' for row in available)
+    right_options = "".join(f'<option value="{esc(row["setup_id"])}"{(" selected" if row.get("setup_id") == right.get("setup_id") else "")}>{esc(row["label"])}</option>' for row in available)
+    task_rows = sorted(data.get("tasks", []), key=lambda item: (item["a"].get("passes") / item["a"].get("attempts", 1) == item["b"].get("passes") / item["b"].get("attempts", 1), item["task"]))
     tasks = []
-    for item in data.get("tasks", []):
-        tasks.append(f"<tr><td class=\"mono\">{esc(item['task'])}</td><td class=\"r mono\">{item['a']['passes']}/{item['a']['attempts']}</td><td class=\"r mono\">{seconds(item['a'].get('mean_seconds'))}</td><td class=\"r mono\">{item['b']['passes']}/{item['b']['attempts']}</td><td class=\"r mono\">{seconds(item['b'].get('mean_seconds'))}</td></tr>")
-    status = data.get("status", "ok").replace("_", " ")
-    direction = verdict.get("direction", "not compared").replace("_", " ")
-    body = f"""<header><h1 class="h1">Localgauge compare</h1><p class="sub">Paired over tasks both setups ran. This is a comparison, never a ranking.</p></header><form class="controls" method="get"><label class="field">Setup A<select name="a"><option value="{esc(left.get('setup_id'))}">{esc(left.get('label'))}</option></select></label><label class="field">Setup B<select name="b"><option value="{esc(right.get('setup_id'))}">{esc(right.get('label'))}</option></select></label><input type="hidden" name="set" value="{esc((data.get('task_set') or {}).get('id', 'polyglot-10'))}"><button class="btn" type="submit">Compare</button></form><section class="verdict"><div><h2 class="h2">{esc(direction)}</h2><p>Status: {esc(status)}</p><p class="mono">{pct((verdict.get('interval') or {}).get('low'))} to {pct((verdict.get('interval') or {}).get('high'))}</p></div><div><p>A: <b>{esc(left.get('label'))}</b> · {_rate_text(left) if left else 'not selected'}</p><p>B: <b>{esc(right.get('label'))}</b> · {_rate_text(right) if right else 'not selected'}</p></div></section><section class="panel table-wrap"><table class="data"><thead><tr><th>Task</th><th class="r">A passes</th><th class="r">A mean</th><th class="r">B passes</th><th class="r">B mean</th></tr></thead><tbody>{''.join(tasks) or '<tr><td colspan="5">No shared task rows.</td></tr>'}</tbody></table></section>"""
+    for item in task_rows:
+        difference = item["b"]["passes"] / item["b"]["attempts"] - item["a"]["passes"] / item["a"]["attempts"]
+        tasks.append(f"<tr><td class=\"mono\">{esc(item['task'])}</td><td>{esc(item['a'].get('language'))}</td><td>{''.join(_attempt_link(index, item['a'], number) for number in range(1, item['a']['attempts'] + 1))}</td><td class=\"r mono\">{seconds(item['a'].get('mean_seconds'))}</td><td>{''.join(_attempt_link(index, item['b'], number) for number in range(1, item['b']['attempts'] + 1))}</td><td class=\"r mono\">{seconds(item['b'].get('mean_seconds'))}</td><td class=\"mono\">{_signed_points(difference)} · A {item['a']['passes']}/{item['a']['attempts']}, B {item['b']['passes']}/{item['b']['attempts']}</td></tr>")
+    interval = verdict.get("interval") or {}
+    direction = verdict.get("direction")
+    if data.get("status") == "too_few_shared_tasks":
+        headline = f"Too few shared tasks to compare ({len(data.get('tasks', []))}; need at least 5)"
+    elif data.get("status") == "same_setup":
+        headline = "Choose two different setups"
+    elif data.get("status") == "no_shared_tasks":
+        headline = "These setups have no task in common"
+    elif direction == "b_better":
+        headline = f"B is separated above A by {_signed_points(sum(((row['b']['passes'] / row['b']['attempts']) - (row['a']['passes'] / row['a']['attempts'])) for row in data.get('tasks', [])) / max(1, len(data.get('tasks', []))))} task by task"
+    elif direction == "a_better":
+        headline = "A is separated above B task by task"
+    else:
+        headline = "The paired rate difference is not yet separated from zero"
+    speed = verdict.get("speed_gap_seconds") or {}
+    if speed.get("estimate") is None:
+        speed_text = f"<span class=\"tag caution\">too few tasks</span> {esc(speed.get('unknown_reason') or 'not reported')}"
+    else:
+        speed_text = f"B minus A: <span class=\"mono\">{speed.get('estimate'):+.0f} s</span> ({speed.get('low'):+.0f} to {speed.get('high'):+.0f}) on {speed.get('shared_passed_tasks')} tasks both passed"
+    left_setup, right_setup = left.get("setup") or {}, right.get("setup") or {}
+    differences = [
+        ("Model", left_setup.get("model"), right_setup.get("model")),
+        ("Context", left_setup.get("context"), right_setup.get("context")),
+        ("Profile", left_setup.get("profile"), right_setup.get("profile")),
+        ("Sampling", json.dumps(left_setup.get("sampling") or {}, sort_keys=True), json.dumps(right_setup.get("sampling") or {}, sort_keys=True)),
+        ("Attempts per task", left.get("attempts", 0) // max(1, left.get("task_count", 0)), right.get("attempts", 0) // max(1, right.get("task_count", 0))),
+        ("Machine", left.get("machine_id"), right.get("machine_id")),
+    ]
+    settings = "".join(f"<tr><td>{esc(label)}</td><td class=\"mono\">{esc(a)}</td><td class=\"mono\">{esc(b)}</td></tr>" for label, a, b in differences if a != b)
+    swap = urlencode({"a": right.get("setup_id", ""), "b": left.get("setup_id", ""), "set": task_set_id})
+    body = f"""<header><h1 class="h1">Localgauge compare</h1><p class="sub">Paired over tasks both setups ran. This is a comparison, never a ranking.</p></header><form class="controls" method="get"><label class="field">Setup A<select name="a">{left_options}</select></label><a class="btn" href="/compare?{esc(swap)}" aria-label="Swap setups">⇄ Swap</a><label class="field">Setup B<select name="b">{right_options}</select></label><label class="field">Task set<select name="set"><option value="{esc(task_set_id)}">{esc(task_set_id)}</option></select></label><button class="btn" type="submit"{(' disabled' if left.get('setup_id') == right.get('setup_id') else '')}>Compare</button></form><section class="verdict"><div><h2 class="h2">{esc(headline)}</h2>{_interval_strip(interval) if verdict else ''}<p class="mono">B minus A: {_signed_points(interval.get('low'))} to {_signed_points(interval.get('high'))}</p><p>{speed_text}</p><p class="hint">The interval excludes zero only when <span class="mono">distinguishable</span> is true.</p></div><div><p><span class="tag">A · {esc(left.get('kind'))}</span> <b>{esc(left.get('label'))}</b><br>{_rate_text(left)}</p><p><span class="tag">B · {esc(right.get('kind'))}</span> <b>{esc(right.get('label'))}</b><br>{_rate_text(right)}</p></div></section><section><h2 class="h2">Per task</h2><div class="panel table-wrap"><table class="data"><caption class="hint">Tasks where pass rates differ come first; P/F links open exact attempts.</caption><thead><tr><th>Task</th><th>Source</th><th>A attempts</th><th class="r">A mean</th><th>B attempts</th><th class="r">B mean</th><th>Difference</th></tr></thead><tbody>{''.join(tasks) or '<tr><td colspan="7">No paired task rows.</td></tr>'}</tbody></table></div></section><section><h2 class="h2">Settings that differ</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>Setting</th><th>A</th><th>B</th></tr></thead><tbody>{settings or '<tr><td colspan="3">No setup fields differ in the normalized record.</td></tr>'}</tbody></table></div></section><details><summary>Comparison states and methods</summary><p class="note">Fewer than five shared tasks shows the rows but no verdict. One-attempt rates use Wilson-based intervals; repeated-attempt paired rates use the fixed-seed task bootstrap. Speed excludes tasks where either setup did not pass and marks fewer than five shared passed tasks too few.</p></details>"""
     return shell(index, "compare", "Localgauge compare", body, json_url=f"/compare.json?{query}" if query else "/compare.json")
 
 

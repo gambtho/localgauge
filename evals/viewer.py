@@ -370,8 +370,8 @@ class ViewerIndex:
         task_ids = sorted(left_tasks.keys() & right_tasks.keys())
         if not task_ids:
             return {"status": "no_shared_tasks", "a": left, "b": right, "tasks": [], "verdict": None}
-        verdict = compare_setups(left["tasks"], right["tasks"]) if len(task_ids) >= 2 else None
-        status = "too_few_shared_tasks" if len(task_ids) < 2 else "ok"
+        verdict = compare_setups(left["tasks"], right["tasks"]) if len(task_ids) >= 5 else None
+        status = "too_few_shared_tasks" if len(task_ids) < 5 else "ok"
         return {
             "status": status,
             "task_set": dict(left["task_set"]),

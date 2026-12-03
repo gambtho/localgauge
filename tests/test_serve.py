@@ -98,6 +98,16 @@ class ServeTests(unittest.TestCase):
                 self.assertIn("application/json", headers["Content-Type"])
                 self.assertIn("status", json.loads(body))
 
+    def test_compare_exposes_paired_verdict_tasks_and_setup_differences(self):
+        path = f"/compare?a={self.setup_a}&b={self.setup_b}&set=polyglot-10"
+        _, _, body = self.get(path)
+        text = body.decode()
+        self.assertIn("Paired over tasks both setups ran", text)
+        self.assertIn("Per task", text)
+        self.assertIn("Settings that differ", text)
+        self.assertIn("never a ranking", text)
+        self.assertGreater(text.count("<option value="), 2)
+
     def test_attempt_places_timing_breakdown_and_evidence_in_semantic_sections(self):
         _, _, html_body = self.get(f"/runs/{self.run_record['run_id']}/attempts/1")
         text = html_body.decode()
