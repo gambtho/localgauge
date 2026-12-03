@@ -618,9 +618,38 @@ def adapt_result(
     return record
 
 
-def reconcile_suite_setups(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def reconcile_suite_setups(
+    records: list[dict[str, Any]],
+    *,
+    source_paths: Mapping[int, Path] | None = None,
+    repo_root: str | Path = REPO_ROOT,
+) -> list[dict[str, Any]]:
     """Use a suite's complete member task runs to restore missing setup identity facts."""
+    root = Path(repo_root).resolve()
     by_run_id = {str(record.get("run_id")): record for record in records}
+    by_source = {
+        Path(source_paths[id(record)]).resolve(): record
+        for record in records
+        if source_paths and id(record) in source_paths
+    }
+
+    def member_for(suite: Mapping[str, Any], task: Mapping[str, Any]) -> dict[str, Any] | None:
+        linked = Path(str(task.get("result") or ""))
+        source = source_paths.get(id(suite)) if source_paths else None
+        if source is not None:
+            candidates = [linked.resolve()] if linked.is_absolute() else [
+                (root / linked).resolve(),
+                (Path(source).resolve().parent / linked).resolve(),
+            ]
+            matches = []
+            for path in candidates:
+                match = by_source.get(path)
+                if match is not None and all(match is not existing for existing in matches):
+                    matches.append(match)
+            if len(matches) == 1:
+                return matches[0]
+            return None
+        return by_run_id.get(linked.stem)
     for suite in records:
         if suite.get("record_type") != "suite_summary":
             continue
@@ -631,8 +660,7 @@ def reconcile_suite_setups(records: list[dict[str, Any]]) -> list[dict[str, Any]
         for task in tasks:
             if not isinstance(task, Mapping):
                 break
-            result = task.get("result")
-            member = by_run_id.get(Path(str(result or "")).stem)
+            member = member_for(suite, task)
             if not member or member.get("record_type") != "task_run":
                 break
             members.append(member)
@@ -663,14 +691,17 @@ def reconcile_suite_setups(records: list[dict[str, Any]]) -> list[dict[str, Any]
         suite["server"] = suite_server
         suite["evidence"] = "derived"
         suite_unknown = dict(suite.get("unknown_reasons") or {})
+        member_unknown = dict(member.get("unknown_reasons") or {})
         for key in (
             key
             for key in list(suite_unknown)
-            if key == "setup.model"
-            or key == "setup.context"
-            or key.startswith("server.launch.")
+            if (key in {"setup.model", "setup.context"} or key.startswith("server.launch."))
+            and key not in member_unknown
         ):
             suite_unknown.pop(key, None)
+        for key, reason in member_unknown.items():
+            if key in {"setup.model", "setup.context"} or key.startswith("server.launch."):
+                suite_unknown[key] = reason
         suite["unknown_reasons"] = suite_unknown
         suite["setup_reconciliation"] = {
             "evidence": "derived",
@@ -680,7 +711,7 @@ def reconcile_suite_setups(records: list[dict[str, Any]]) -> list[dict[str, Any]
     return records
 
 
-def _coverage_state(record: Mapping[str, Any]) -> str:
+def coverage_state(record: Mapping[str, Any]) -> str:
     coverage_gaps = list(record.get("unknown_reasons") or {})
     if record.get("token_source") == "provider":
         coverage_gaps = [key for key in coverage_gaps if not key.startswith("server.launch")]
@@ -696,7 +727,7 @@ def adapt_reference_directory(
     paths = sorted(Path(directory).glob("*.json"))
     records: list[dict[str, Any]] = []
     details: list[dict[str, Any]] = []
-    successful: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    successful: list[tuple[dict[str, Any], dict[str, Any], Path]] = []
     failed = 0
     for path in paths:
         try:
@@ -707,17 +738,21 @@ def adapt_reference_directory(
             records.append(record)
             detail = {
                 "path": path.name,
-                "coverage": _coverage_state(record),
+                "coverage": coverage_state(record),
                 "record_type": record["record_type"],
             }
             details.append(detail)
-            successful.append((record, detail))
+            successful.append((record, detail, path.resolve()))
         except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
             failed += 1
             details.append({"path": path.name, "coverage": "failed", "reason": str(error)})
-    records = reconcile_suite_setups(records)
-    for record, detail in successful:
-        detail["coverage"] = _coverage_state(record)
+    records = reconcile_suite_setups(
+        records,
+        source_paths={id(record): path for record, _detail, path in successful},
+        repo_root=repo_root,
+    )
+    for record, detail, _path in successful:
+        detail["coverage"] = coverage_state(record)
     by_type: dict[str, int] = {}
     for record in records:
         kind = record["record_type"]

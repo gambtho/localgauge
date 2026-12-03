@@ -185,13 +185,13 @@ class ResidentSetupTests(unittest.TestCase):
 
         def fake_get(url):
             requested.append(url)
-            return {"model_alias": "Inkling-64K"}
+            return {"model_alias": "Inkling-64K", "n_ctx": 65536}
 
         result = detect_resident_setup(
             "http://127.0.0.1:8080/v1",
             [
-                {"setup": {"id": "known"}, "server": {"launch": {"alias": "Inkling-64K"}}},
-                {"setup": {"id": "other"}, "server": {"launch": {"alias": "Other"}}},
+                {"setup": {"id": "known", "context": 65536}, "server": {"launch": {"alias": "Inkling-64K", "n_ctx": 65536}}},
+                {"setup": {"id": "other", "context": 65536}, "server": {"launch": {"alias": "Other", "n_ctx": 65536}}},
             ],
             get_json=fake_get,
         )
@@ -203,14 +203,30 @@ class ResidentSetupTests(unittest.TestCase):
         result = detect_resident_setup(
             "http://127.0.0.1:8080/v1",
             [
-                {"setup": {"id": "known"}, "server": {"launch": {"alias": "Inkling-64K"}}},
-                {"setup": {"id": "known"}, "server": {"launch": {"alias": "Inkling-64K"}}},
+                {"setup": {"id": "known", "context": 65536}, "server": {"launch": {"alias": "Inkling-64K", "n_ctx": 65536}}},
+                {"setup": {"id": "known", "context": 65536}, "server": {"launch": {"alias": "Inkling-64K", "n_ctx": 65536}}},
             ],
-            get_json=lambda _url: {"model_alias": "Inkling-64K"},
+            get_json=lambda _url: {"model_alias": "Inkling-64K", "n_ctx": 65536},
         )
 
         self.assertEqual(result["status"], "recognised")
         self.assertEqual(result["setup_id"], "known")
+
+    def test_missing_props_context_is_unrecognised(self):
+        result = detect_resident_setup(
+            "http://127.0.0.1:8080/v1",
+            [{
+                "setup": {"id": "known", "context": 65536},
+                "server": {"launch": {"alias": "Inkling-64K", "n_ctx": 65536}},
+            }],
+            get_json=lambda _url: {"model_alias": "Inkling-64K"},
+        )
+
+        self.assertEqual(result, {
+            "status": "unrecognised setup",
+            "alias": "Inkling-64K",
+            "setup_id": None,
+        })
 
     def test_props_context_disambiguates_an_alias_with_multiple_setups(self):
         result = detect_resident_setup(

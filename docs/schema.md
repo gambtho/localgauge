@@ -126,14 +126,14 @@ It read all 120 committed JSON files without changing them. Suite summaries are 
 
 | Coverage | Files | Meaning |
 |---|---:|---|
-| Clean | 82 | All required, available facts mapped without an unresolved identity/provenance gap; hosted records treat local server-launch fields as intentionally inapplicable. |
-| Partial | 38 | Mapped to schema 2, with explicit nulls/reasons for historical gaps. |
+| Clean | 80 | All required, available facts mapped without an unresolved identity/provenance gap; hosted records treat local server-launch fields as intentionally inapplicable. |
+| Partial | 40 | Mapped to schema 2, with explicit nulls/reasons for historical gaps. |
 | Failed | 0 | No committed reference file was left unreadable. |
 
 | Record type | Files | Clean / partial |
 |---|---:|---:|
 | `task_run` | 96 | 74 / 22 |
-| `suite_summary` | 7 | 7 / 0 |
+| `suite_summary` | 7 | 5 / 2 |
 | `speed_probe` | 9 | 0 / 9 |
 | `fit_probe` | 7 | 1 / 6 |
 | `hybrid_comparison` | 1 | 0 / 1 |

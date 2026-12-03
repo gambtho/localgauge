@@ -280,8 +280,12 @@ def detect_resident_setup(
         context = generation.get("n_ctx")
     if not isinstance(context, int) or isinstance(context, bool):
         context = None
-    if not isinstance(alias, str) or not alias:
-        return {"status": "unrecognised setup", "alias": None, "setup_id": None}
+    if not isinstance(alias, str) or not alias or context is None:
+        return {
+            "status": "unrecognised setup",
+            "alias": alias if isinstance(alias, str) else None,
+            "setup_id": None,
+        }
     matches = set()
     for record in records:
         server = record.get("server") or {}

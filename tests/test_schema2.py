@@ -307,6 +307,37 @@ class Schema2AdapterTests(unittest.TestCase):
 
         self.assertEqual(record["task_set"]["id"], "real-tasks")
 
+    def test_suite_reconciliation_preserves_unresolved_member_reasons(self):
+        member = adapt_result({
+            "record_type": "task_run",
+            "model": "partial/model",
+            "task": "one",
+            "server": {},
+            "attempts": [{"attempt": 1, "pass": True}],
+        }, "member.json")
+        suite = adapt_result({
+            "record_type": "suite_summary",
+            "model": "unknown-placeholder",
+            "tasks": [{
+                "task": "one",
+                "result": "member.json",
+                "passes": 1,
+                "attempts": 1,
+            }],
+        }, "suite.json")
+        suite["unknown_reasons"]["setup.context"] = "suite did not report context"
+
+        from evals.schema2 import reconcile_suite_setups
+
+        reconcile_suite_setups([suite, member])
+
+        self.assertEqual(suite["setup"]["id"], member["setup"]["id"])
+        self.assertIn("server.launch.batch", suite["unknown_reasons"])
+        self.assertIn("server.launch.slots", suite["unknown_reasons"])
+        self.assertEqual(
+            suite["server"]["unknown_reasons"], member["server"]["unknown_reasons"]
+        )
+
     def test_reference_suite_setup_is_reconciled_from_all_member_task_runs(self):
         report, records = adapt_reference_directory("results/reference", repo_root=".")
         by_run_id = {record["run_id"]: record for record in records}
@@ -321,8 +352,8 @@ class Schema2AdapterTests(unittest.TestCase):
                 self.assertEqual(member_setups, {suite["setup"]["id"]})
                 self.assertEqual(suite["evidence"], "derived")
                 self.assertEqual(suite["server"]["evidence"], "derived")
-        self.assertEqual(report["clean"], 82)
-        self.assertEqual(report["partial"], 38)
+        self.assertEqual(report["clean"], 80)
+        self.assertEqual(report["partial"], 40)
         self.assertEqual(report["failed"], 0)
 
     def test_adapter_reads_every_committed_reference_json_without_writes(self):

@@ -1,5 +1,6 @@
 import copy
 import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -41,6 +42,64 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertEqual(page["coverage"]["failed"], 0)
         self.assertEqual(page["status"], "ok")
         json.dumps(page, allow_nan=False)
+
+    def test_multi_root_suite_reconciliation_uses_its_own_member_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            first = root / "first"
+            second = root / "second"
+            first.mkdir()
+            second.mkdir()
+            common = {
+                "record_type": "task_run",
+                "run_id": "member",
+                "task": "same-task",
+                "settings": {},
+                "attempts": [{"attempt": 1, "pass": True}],
+            }
+            (first / "member.json").write_text(json.dumps({
+                **common,
+                "model": "first/model",
+                "server": {"alias": "first"},
+            }))
+            (second / "member.json").write_text(json.dumps({
+                **common,
+                "model": "second/model",
+                "server": {"alias": "second"},
+            }))
+            (first / "suite.json").write_text(json.dumps({
+                "record_type": "suite_summary",
+                "model": "unrecorded/model",
+                "task_set": {"id": "first-set", "version": "v1"},
+                "tasks": [{
+                    "task": "same-task",
+                    "result": "member.json",
+                    "passes": 1,
+                    "attempts": 1,
+                }],
+            }))
+
+            index = ViewerIndex.from_paths([first, second], repo_root=root)
+
+            self.assertEqual(index.suites["suite"]["setup"]["model"], "first/model")
+
+    def test_provider_launch_gaps_do_not_make_viewer_coverage_partial(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            result = root / "hosted.json"
+            result.write_text(json.dumps({
+                "record_type": "task_run",
+                "model": "provider/model",
+                "provider": "example",
+                "task": "hosted-task",
+                "task_set": {"id": "hosted-set", "version": "v1"},
+                "attempts": [{"attempt": 1, "pass": True}],
+            }))
+
+            index = ViewerIndex.from_paths([result], repo_root=root)
+
+            self.assertEqual(index.coverage["clean"], 1)
+            self.assertEqual(index.coverage["partial"], 0)
 
     def test_real_reference_resident_and_suite_members_share_one_setup_identity(self):
         index = ViewerIndex.from_paths([Path("results/reference")], repo_root=Path("."))
