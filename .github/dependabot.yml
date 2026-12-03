@@ -9,3 +9,12 @@ updates:
         patterns:
           - "*"
     open-pull-requests-limit: 3
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      documentation-dependencies:
+        patterns:
+          - "*"
+    open-pull-requests-limit: 3

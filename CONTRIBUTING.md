@@ -29,4 +29,4 @@ The hook fails if a tracked file contains an absolute home path or any entry fro
 
 ## Reporting a security issue
 
-Do not open a public issue for a credential exposure or another security-sensitive report. Contact the repository owner through a private GitHub channel and include the affected file and revision. See the README for public hygiene expectations and non-sensitive contribution topics.
+Report security-sensitive findings privately through the [security policy](SECURITY.md).
