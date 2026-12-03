@@ -122,11 +122,11 @@ Writers read `/health` and `/props` even when a context override was supplied. T
 
 `adapt_reference_directory("results/reference", repo_root=...)` returns `(report, records)` and does not write files. `report` contains `total`, `clean`, `partial`, `failed`, `by_record_type` and a per-file `files` list. Each file entry is `{path, coverage, record_type}` on success or `{path, coverage: "failed", reason}` on failure. `records` contains the successful normalized objects in filename order.
 
-It read all 120 committed JSON files without changing them. Suite summaries are reconciled with their linked member task runs before coverage is counted, so a historical summary without model, context, or launch facts inherits the one setup identity shared by all of its members. The reconciliation is derived and records its member run IDs.
+It read all 123 committed JSON files without changing them. Suite summaries are reconciled with their linked member task runs before coverage is counted, so a historical summary without model, context, or launch facts inherits the one setup identity shared by all of its members. The reconciliation is derived and records its member run IDs.
 
 | Coverage | Files | Meaning |
 |---|---:|---|
-| Clean | 80 | All required, available facts mapped without an unresolved identity/provenance gap; hosted records treat local server-launch fields as intentionally inapplicable. |
+| Clean | 83 | All required, available facts mapped without an unresolved identity/provenance gap; hosted records treat local server-launch fields as intentionally inapplicable. |
 | Partial | 40 | Mapped to schema 2, with explicit nulls/reasons for historical gaps. |
 | Failed | 0 | No committed reference file was left unreadable. |
 
@@ -134,8 +134,8 @@ It read all 120 committed JSON files without changing them. Suite summaries are 
 |---|---:|---:|
 | `task_run` | 96 | 74 / 22 |
 | `suite_summary` | 7 | 5 / 2 |
-| `speed_probe` | 9 | 0 / 9 |
-| `fit_probe` | 7 | 1 / 6 |
+| `speed_probe` | 11 | 2 / 9 |
+| `fit_probe` | 8 | 2 / 6 |
 | `hybrid_comparison` | 1 | 0 / 1 |
 | `delegation_result` | 0 | 0 / 0 |
 

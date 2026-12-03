@@ -352,7 +352,7 @@ class Schema2AdapterTests(unittest.TestCase):
                 self.assertEqual(member_setups, {suite["setup"]["id"]})
                 self.assertEqual(suite["evidence"], "derived")
                 self.assertEqual(suite["server"]["evidence"], "derived")
-        self.assertEqual(report["clean"], 80)
+        self.assertEqual(report["clean"], 83)
         self.assertEqual(report["partial"], 40)
         self.assertEqual(report["failed"], 0)
 
