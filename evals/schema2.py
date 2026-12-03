@@ -503,6 +503,7 @@ def adapt_result(
     task_set: Mapping[str, str | None] | None = None,
     server_command: str | None = None,
     machine_id: str | None = "personal-4060ti",
+    use_reference_launch: bool = True,
 ) -> dict[str, Any]:
     """Adapt one schema-1 (or already schema-2) object without mutating it."""
     root = Path(repo_root)
@@ -538,7 +539,10 @@ def adapt_result(
             if server_command
             else document
         )
-        launch, _command = _reference_launch(command_source, model, context, repo_root=root)
+        if use_reference_launch:
+            launch, _command = _reference_launch(command_source, model, context, repo_root=root)
+        else:
+            launch = parse_server_launch(server, server_command)
     if context is None:
         context = launch.get("n_ctx")
     if setup is None:

@@ -13,6 +13,7 @@ from bench.speed_probe import (
     portable_server_command,
     probe,
     summarize_speed_runs,
+    write_speed_summary,
 )
 
 
@@ -76,6 +77,10 @@ class SpeedProbePlanTests(unittest.TestCase):
             ),
             "llama-server --model model.gguf --host <endpoint-host> --api-key [REDACTED]",
         )
+        self.assertIn(
+            "--api-key [REDACTED]",
+            portable_server_command(command, None, "http://127.0.0.1:8080/v1"),
+        )
 
     def test_writes_schema2_record_with_machine_and_launch_provenance(self):
         with tempfile.TemporaryDirectory() as temporary_dir:
@@ -135,6 +140,21 @@ class SpeedProbePlanTests(unittest.TestCase):
 
         self.assertEqual(runs[1]["status"], "warm_cache_unknown")
 
+    def test_summary_marks_aborted_partial_measurements(self):
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            path = Path(temporary_dir) / "summary.md"
+            write_speed_summary(path, {
+                "model": "model",
+                "server": {"n_ctx": 65536},
+                "repetitions": 3,
+                "medians": {},
+                "aborted": "warm request failed",
+                "runs": [],
+                "memory": {},
+            })
+
+            self.assertIn("Benchmark aborted: warm request failed", path.read_text())
+
     def test_marks_interrupts_and_uses_unique_output_identity(self):
         with tempfile.TemporaryDirectory() as temporary_dir:
             args = parser().parse_args([
@@ -159,6 +179,33 @@ class SpeedProbePlanTests(unittest.TestCase):
             document = json.loads(output.read_text())
             self.assertRegex(output.name, r"^\d{8}T\d{6}Z-[0-9a-f]{8}-speed-probe\.json$")
             self.assertEqual(document["aborted"], "benchmark interrupted")
+
+    def test_does_not_inherit_reference_launch_without_mac_server_command(self):
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            args = parser().parse_args([
+                "--output-dir", temporary_dir,
+                "--machine-id", "apple-m6-mac-mini-24gb",
+                "--model", "unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL",
+                "--repetitions", "1",
+                "--prompt-token-targets", "1000",
+            ])
+            props = {
+                "build_info": None,
+                "model_alias": "unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL",
+                "total_slots": 1,
+                "default_generation_settings": {"n_ctx": 65536},
+            }
+            with (
+                mock.patch("bench.speed_probe.get_json", side_effect=[{}, props]),
+                mock.patch("bench.speed_probe.direct_speed_plan"),
+            ):
+                probe(args)
+
+            document = json.loads(next(Path(temporary_dir).glob("*.json")).read_text())
+            self.assertIsNone(document["server"]["launch"]["build"])
+            self.assertIsNone(document["server"]["launch"]["ubatch"])
+            self.assertIn("server.launch.build", document["unknown_reasons"])
+            self.assertIn("server.launch.ubatch", document["unknown_reasons"])
 
     def test_records_nonzero_server_reasoning_budget_as_provenance(self):
         args = parser().parse_args(["--server-reasoning-budget", "-1"])

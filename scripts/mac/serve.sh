@@ -24,6 +24,24 @@ BINARY="${BINARY:-$LAB_ROOT/llama.cpp/llama-b12651/llama-server}"
 export HF_HOME="${HF_HOME:-$(dirname "$MODEL_ROOT")/hf-cache}"
 export LLAMA_CACHE="${LLAMA_CACHE:-$(dirname "$MODEL_ROOT")/llama-cache}"
 
+if ! "$BINARY" --version 2>&1 | grep -q 'build 12651'; then
+  echo "Expected llama.cpp b12651 at $BINARY; rerun install.sh" >&2
+  exit 1
+fi
+case "$(basename "$MODEL")" in
+  Inkling-2-Mini-UD-Q3_K_XL.gguf)
+    model_sha=e2d03e8c92ac21cff0e3309b95f40dfd27d1825184f0d2bc09db249797273639
+    ;;
+  Qwen3-8B-Q4_K_M.gguf)
+    model_sha=d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785
+    ;;
+  *)
+    echo "Unverified model filename: $MODEL" >&2
+    exit 1
+    ;;
+esac
+printf '%s  %s\n' "$model_sha" "$MODEL" | shasum -a 256 -c -
+
 exec "$BINARY" \
   --model "$MODEL" --alias "$MODEL_ALIAS" \
   --gpu-layers 999 --n-cpu-moe "$N_CPU_MOE" \

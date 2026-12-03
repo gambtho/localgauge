@@ -2,8 +2,10 @@
 """Measure direct HTTP prefill and generation for several prompt sizes."""
 
 import argparse
+import ipaddress
 import json
 import os
+import re
 import shlex
 import sys
 import uuid
@@ -36,10 +38,24 @@ def portable_server_command(command: str | None, api_key: str | None, base_url: 
     sanitized: list[str] = []
     previous = ""
     path_flags = {"--model", "--mmproj"}
+    secret_flags = {"--api-key", "--auth-token", "--token"}
     for word in words:
         value = redact_text(word, (api_key,))
+        if previous in secret_flags:
+            value = "[REDACTED]"
+        for flag in secret_flags:
+            if value.startswith(flag + "="):
+                value = flag + "=[REDACTED]"
         if endpoint_host and endpoint_host not in {"localhost", "127.0.0.1", "::1"}:
             value = value.replace(endpoint_host, "<endpoint-host>")
+        def redact_address(match: re.Match[str]) -> str:
+            try:
+                address = ipaddress.ip_address(match.group(0))
+            except ValueError:
+                return match.group(0)
+            return "<endpoint-host>" if not address.is_loopback else match.group(0)
+
+        value = re.sub(r"(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)", redact_address, value)
         if previous in path_flags and Path(value).is_absolute():
             value = Path(value).name
         for flag in path_flags:
@@ -182,6 +198,8 @@ def write_speed_summary(path: Path, document: dict[str, Any]) -> None:
     if peak_physical := memory.get("peak_process_physical_footprint"):
         lines.append(f"- Peak process physical footprint: `{peak_physical}`")
     lines.append(f"- Memory reason: {memory.get('reason', 'not recorded')}")
+    if document.get("aborted"):
+        lines.extend(("", f"- Benchmark aborted: {document['aborted']}"))
     path.write_text("\n".join(lines) + "\n")
 
 
@@ -296,6 +314,7 @@ def probe(args: argparse.Namespace) -> int:
             evidence="measured",
             server_command=args.server_command,
             machine_id=args.machine_id,
+            use_reference_launch=False,
         )
         output_path.write_text(json.dumps(portable, indent=2, sort_keys=True, allow_nan=False) + "\n")
         write_speed_summary(summary_path, portable)
