@@ -250,5 +250,19 @@ def render_compare(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
 
 def render_machine(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str:
     machine = data["record"]
-    body = f"""<header><h1 class="h1">Localgauge machine: {esc(machine.get('name') or data['machine_id'])}</h1><p class="sub">Measured machine facts used to interpret local results.</p></header><section class="panel pad"><pre class="mono">{json_pretty(machine)}</pre></section>"""
+    facts = [
+        ("GPU", machine.get("gpu")),
+        ("VRAM", f"{machine.get('vram_mib') / 1024:.1f} GiB" if isinstance(machine.get("vram_mib"), int) else "not reported"),
+        ("CPU", machine.get("cpu")),
+        ("RAM", f"{machine.get('ram_mib') / 1024:.1f} GiB" if isinstance(machine.get("ram_mib"), int) else "not reported"),
+        ("Operating system", machine.get("os")),
+        ("Driver", machine.get("driver")),
+        ("CUDA", machine.get("cuda")),
+        ("llama.cpp build", machine.get("llama_cpp_build")),
+    ]
+    fact_html = "".join(f"<dt>{esc(label)}</dt><dd class=\"mono\">{esc(value or 'not reported')}</dd>" for label, value in facts)
+    unknown = machine.get("unknown_reasons") or {}
+    unknown_html = "".join(f"<li><span class=\"mono\">{esc(key)}</span>: {esc(reason)}</li>" for key, reason in unknown.items()) or "<li>none</li>"
+    record_count = sum(1 for record in index.records if record.get("machine_id") == data["machine_id"])
+    body = f"""<header><h1 class="h1">Localgauge machine: {esc(machine.get('name') or data['machine_id'])}</h1><p class="sub">Measured facts from the machine probe. These values describe where local results ran; hosted results say when provider hardware is not reported.</p><span class="tag">{esc(machine.get('evidence'))}</span></header><section class="grid"><div class="panel pad"><h2 class="h2">Hardware</h2><dl class="mono">{fact_html}</dl></div><div class="panel pad"><h2 class="h2">Viewer use</h2><p><b class="mono">{record_count}</b> normalized records refer to this machine.</p><p class="hint">Machine values are measured, not inferred from a model name.</p></div></section><section class="panel pad"><h2 class="h2">Unknown reasons</h2><ul>{unknown_html}</ul></section><details><summary>Raw schema-2 machine record</summary><pre class="mono">{json_pretty(machine)}</pre></details>"""
     return shell(index, "machine", "Localgauge machine", body, json_url=f"/machines/{esc(data['machine_id'])}.json")

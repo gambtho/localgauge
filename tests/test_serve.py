@@ -98,6 +98,13 @@ class ServeTests(unittest.TestCase):
                 self.assertIn("application/json", headers["Content-Type"])
                 self.assertIn("status", json.loads(body))
 
+    def test_machine_page_labels_measured_hardware_facts(self):
+        _, _, body = self.get("/machines/personal-4060ti")
+        text = body.decode()
+        for label in ("GPU", "VRAM", "CPU", "RAM", "Operating system", "Driver", "CUDA"):
+            self.assertIn(f"<dt>{label}</dt>", text)
+        self.assertIn("measured", text)
+
     def test_compare_exposes_paired_verdict_tasks_and_setup_differences(self):
         path = f"/compare?a={self.setup_a}&b={self.setup_b}&set=polyglot-10"
         _, _, body = self.get(path)
