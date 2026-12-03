@@ -10,14 +10,29 @@ For throughput-only or shorter bounded work, **Q4_K_M 32K** is the faster balanc
 
 Initial benchmark metrics below are the median **full-Pi cold** values, except the explicit pi-local numbers in the evidence files. TTFT is full-process TTFT. GPU use is the idle server measurement unless noted. Baseline Q4 64K without a budget was not rerun in the current measurement: the initial benchmark and earlier suite are reused because the server command and measurement harness remained the same.
 
-| Configuration | n-cpu-moe | ubatch | KV | Fit / CPU-resident weights | GPU used / 16380 MiB | System RAM available | Effective context | Prefill t/s | Gen t/s | TTFT s | Suite | Mean task wall | Tool errors | Evidence status |
-|---|---:|---:|---|---|---:|---|---:|---:|---:|---:|---|---:|---:|---|
-| Q3_K_XL 64K | 0 | 128 | Q8 | measured; 303.7 MiB host | 16014 | 82.31 GiB | 128K Q4, measured | 317.31 | 24.69 | 64.989 | 3/10 | 313.490 s | 0 | **measured** run |
-| IQ4_XS 64K | 1 | 64 | Q8 | measured; 1016.5 MiB host | 16064 after suite | 73.22 GiB after suite | 128K Q4 at n-cpu-moe 3, measured to 61K prompt | 157.29 | 24.05 | 130.770 | 6/10 | 310.859 s | 1 | **measured** run |
-| Q4_K_M 32K | 6 | 256 | Q8 | measured; 3749.8 MiB host | 15335 | 76.76 GiB | 32K target; 128K not tested in that run | 276.31 | 24.43 | 74.640 | 6/10 | 250.599 s | 0 | **measured** run |
-| Q4_K_M 64K, no budget | 6 | 128 | Q8 | baseline; 3749.8 MiB host | 15962 in the initial benchmark | not measured in reused run | 128K Q4 previously measured | 193.66 | 24.69 | 106.267 | 16/30 (earlier suite, 3 attempts) | 382.795 s (earlier suite) | 1/30 | **reused measured** initial benchmark / earlier suite; not rerun |
-| Q4_K_M 64K, reasoning budget 4096 | 6 | 128 | Q8 | measured; 3749.8 MiB host | 16034 | 76.51 GiB | 64K target | 167.17 | 17.83 | 123.008 | 8/10 | 494.095 s | 0 | **measured** run |
-| Q8_K_XL 64K | 7 best usable load setup | 16 | Q4 | loaded; 4710.7 MiB host, severe cliff | 15909 idle | not measured before timeout | 64K load only; no usable speed point | n/a | n/a | n/a | n/a | n/a | n/a | **measured non-fit**; 5K probe exceeded 1500 s |
+### Server settings and fit
+
+| Configuration | n-cpu-moe | ubatch | KV | Fit / CPU-resident weights | GPU used / 16380 MiB | System RAM available | Effective context |
+|---|---:|---:|---|---|---:|---|---:|
+| Q3_K_XL 64K | 0 | 128 | Q8 | measured; 303.7 MiB host | 16014 | 82.31 GiB | 128K Q4, measured |
+| IQ4_XS 64K | 1 | 64 | Q8 | measured; 1016.5 MiB host | 16064 after suite | 73.22 GiB after suite | 128K Q4 at n-cpu-moe 3, measured to 61K prompt |
+| Q4_K_M 32K | 6 | 256 | Q8 | measured; 3749.8 MiB host | 15335 | 76.76 GiB | 32K target; 128K not tested in that run |
+| Q4_K_M 64K, no budget | 6 | 128 | Q8 | baseline; 3749.8 MiB host | 15962 in the initial benchmark | n/m (reused run) | 128K Q4 previously measured |
+| Q4_K_M 64K, reasoning budget 4096 | 6 | 128 | Q8 | measured; 3749.8 MiB host | 16034 | 76.51 GiB | 64K target |
+| Q8_K_XL 64K | 7 best usable load setup | 16 | Q4 | loaded; 4710.7 MiB host, severe cliff | 15909 idle | n/m before timeout | 64K load only; no usable speed point |
+
+### Speed and coding result
+
+| Configuration | Prefill t/s | Gen t/s | TTFT s | Suite | Mean task wall | Tool errors | Evidence status |
+|---|---:|---:|---:|---|---:|---:|---|
+| Q3_K_XL 64K | 317.31 | 24.69 | 64.989 | 3/10 | 313.490 s | 0 | **measured** run |
+| IQ4_XS 64K | 157.29 | 24.05 | 130.770 | 6/10 | 310.859 s | 1 | **measured** run |
+| Q4_K_M 32K | 276.31 | 24.43 | 74.640 | 6/10 | 250.599 s | 0 | **measured** run |
+| Q4_K_M 64K, no budget | 193.66 | 24.69 | 106.267 | 16/30 (earlier suite, 3 attempts) | 382.795 s (earlier suite) | 1/30 | **reused measured** initial benchmark / earlier suite; not rerun |
+| Q4_K_M 64K, reasoning budget 4096 | 167.17 | 17.83 | 123.008 | 8/10 | 494.095 s | 0 | **measured** run |
+| Q8_K_XL 64K | n/a | n/a | n/a | n/a | n/a | n/a | **measured non-fit**; 5K probe exceeded 1500 s |
+
+*n/m = not measured.*
 
 The GPU column is not equivalent to kernel allocation. The per-configuration JSON records model, KV/context, and compute-buffer values separately. Q3's 128K speed point completed 119,015 prompt tokens at 120.37 prefill and 18.22 generation t/s. IQ4's completed 128K evidence used 61,015 tokens at 107.11 prefill and 21.25 generation t/s; near-capacity probes at lower offload cliffed and are not counted as a usable completion.
 

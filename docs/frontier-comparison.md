@@ -29,12 +29,23 @@ The machine-readable fixed list and reason are in `evals/tasks/frontier-subset.j
 
 ### Overall
 
-| Model/configuration | Attempts | Pass | Wall s | Input/new tokens | Cache read | Output | Reasoning | Tool calls / errors | Retries |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Caveling Q4_K_M 64K, subset | 24 | 12 (50.0%) | 14902.383 | not separately reported | local server reuse not comparable | 64,368 generated | not separately reported | 228 / 13 | not separately reported |
-| MAI-Code-2 | 8 | 7 (87.5%) | 599.163 | 317,786 | 708,608 | 24,929 | 8,190 | 92 / 36 | not measured reliably |
-| GPT-6.1 Sol | 8 | 7 (87.5%) | 405.941 | 138 | 239,001 | 8,188 | 499 | 38 / 5 | not measured reliably |
-| Claude Opus 5.5 | 8 | 6 (75.0%) | 282.650 | 112 | 406,315 | 20,100 | 1,574 | 45 / 2 | not measured reliably |
+| Model/configuration | Attempts | Pass | Wall time (s) | Retries |
+|---|---:|---:|---:|---:|
+| Caveling Q4_K_M 64K, subset | 24 | 12 (50.0%) | 14,902 | n/r |
+| MAI-Code-2 | 8 | 7 (87.5%) | 599 | n/m |
+| GPT-6.1 Sol | 8 | 7 (87.5%) | 406 | n/m |
+| Claude Opus 5.5 | 8 | 6 (75.0%) | 283 | n/m |
+
+Tokens and tools:
+
+| Model/configuration | Input/new tokens | Cache read | Output | Reasoning | Tool calls / errors |
+|---|---:|---:|---:|---:|---:|
+| Caveling Q4_K_M 64K, subset | n/r | n/c | 64,368 | n/r | 228 / 13 |
+| MAI-Code-2 | 317,786 | 708,608 | 24,929 | 8,190 | 92 / 36 |
+| GPT-6.1 Sol | 138 | 239,001 | 8,188 | 499 | 38 / 5 |
+| Claude Opus 5.5 | 112 | 406,315 | 20,100 | 1,574 | 45 / 2 |
+
+*n/r = not separately reported; n/c = not comparable (local server cache reuse); n/m = not measured reliably. Output for Caveling is generated tokens.*
 
 Caveling's denominator is 24 attempts because its existing suite design uses three attempts per task. Each frontier model received exactly one attempt per task. “Input/new” is provider reporting as exposed by Pi; cache-read values are separate. Frontier requests used provider defaults for output budget and temperature; neither value was overridden, and the historical JSON now states that explicitly. The first runner passed raw JSONL strings through retry/error counters, so historical retry and extension-error counts are **not reliable measurements**; the 24 result files mark them unknown. The normalized runner now counts those events. Premium-request use was not visible in Pi's JSON events, so it is **not measured**.
 
@@ -97,7 +108,7 @@ The profile-extension loading test and the five dedicated profile tests passed. 
 
 MAI-Code-2's eight runs used profile commit `1d0c72f`. A path translation defect caused `read` calls to target host-absolute paths and fail; models recovered with sandboxed `bash`, and the failures are counted above. The defect was reproduced with the local server, then fixed at `495c7c2`: host task paths now map to `/workspace` and a local Pi probe completed `read` successfully. GPT-6.1 Sol and Opus 5.5 used the corrected profile.
 
-A closeout review found two additional differences after all 24 hosted attempts had completed. The frontier tool sandbox did not mount the pre-fetched Go module cache, so model-driven Go tests could not resolve cached dependencies under `GOPROXY=off`. The subsequent acceptance runner still had that cache, but the models did not receive its feedback. Also, Polyglot diff evidence used host-side Git rather than the local runner's sandboxed Git commands; a benign reproduction showed that model-controlled Git metadata could redirect that evidence outside the attempt. No such redirect appears in the recorded frontier results, but those runs are not suitable evidence for the final hardened boundary. Both defects are fixed in the implementation: tool sandboxes receive a read-only module-cache bind, and test/diff/stat collection is fully sandboxed.
+A final review found two additional differences after all 24 hosted attempts had completed. The frontier tool sandbox did not mount the pre-fetched Go module cache, so model-driven Go tests could not resolve cached dependencies under `GOPROXY=off`. The subsequent acceptance runner still had that cache, but the models did not receive its feedback. Also, Polyglot diff evidence used host-side Git rather than the local runner's sandboxed Git commands; a benign reproduction showed that model-controlled Git metadata could redirect that evidence outside the attempt. No such redirect appears in the recorded frontier results, but those runs are not suitable evidence for the final hardened boundary. Both defects are fixed in the implementation: tool sandboxes receive a read-only module-cache bind, and test/diff/stat collection is fully sandboxed.
 
 These are real setup differences: MAI includes 36 `read` errors, and all models lacked the module cache during model-driven testing. GPT and Opus had functioning `read` but still had the cache omission. MAI still passed 7/8, but timing/token and tool-error results are not clean like-for-like evidence. No hosted reruns were consumed after these discoveries because the task was fixed at one attempt/model and subscription use was explicitly limited.
 
@@ -116,7 +127,7 @@ MAI's repeated `read` errors were harness failures but did not fail any task. No
 
 **Measured:** pass/fail, wall time, provider-reported token buckets, Pi tool-call/tool-error counts, protected-file and scope checks, task acceptance, local server identity/context, and negative sandbox tests. Historical retry and extension-error counts are explicitly unmeasured; the corrected runner measures them.
 
-**Inferred:** hosted pass superiority, task delegation suitability, and relative efficiency. The sample has one hosted attempt per task, Caveling has three, MAI had a corrected-during-lane tool-path issue, and all hosted attempts preceded the added module-cache mount and sandboxed-diff fix. Reasoning tokens are measured only where Pi/provider usage exposes them; premium-request consumption was not visible.
+**Inferred:** hosted pass superiority, task delegation suitability, and relative efficiency. The sample has one hosted attempt per task, Caveling has three, MAI had a tool-path issue that was corrected mid-comparison, and all hosted attempts preceded the added module-cache mount and sandboxed-diff fix. Reasoning tokens are measured only where Pi/provider usage exposes them; premium-request consumption was not visible.
 
 ## Raw evidence
 

@@ -19,6 +19,22 @@ FENCED_CODE_PATTERN = re.compile(
 )
 INLINE_CODE_PATTERN = re.compile(r"(`+).*?\1", re.DOTALL)
 HEADING_PATTERN = re.compile(r"^(#{1,6})\s+")
+HOME_END_HEADING = "## Layout"
+HOME_FRAGMENTS = {
+    "try-it",
+    "headline-results-so-far",
+    "status",
+    "results-at-a-glance",
+    "how-localgauge-differs",
+}
+# README headings that become a whole staged page; links drop the fragment.
+PAGE_FRAGMENTS = {"delegate-one-bounded-task"}
+GETTING_STARTED_FRAGMENTS = {
+    "getting-started",
+    "prerequisites",
+    "where-results-go",
+    "other-entry-points",
+}
 
 
 def _fence_marker(line: str) -> tuple[str, int] | None:
@@ -68,6 +84,28 @@ def _prefix(markdown: str, next_heading: str) -> str:
     return "".join(lines[:end]).rstrip() + "\n"
 
 
+def _without_section(markdown: str, heading: str, replacement: str = "") -> str:
+    """Remove one section, optionally leaving a short pointer in its place."""
+    lines, start, end = _section_lines(markdown, heading)
+    middle = [replacement.rstrip() + "\n\n"] if replacement else []
+    return "".join(lines[:start] + middle + lines[end:])
+
+
+def _collapse_section(markdown: str, heading: str) -> str:
+    """Render a section as a collapsed admonition titled by its first sentence."""
+    lines, start, end = _section_lines(markdown, heading)
+    body = "".join(lines[start + 1 : end]).strip()
+    first, _, rest = body.partition("\n\n")
+    title = first.strip().replace('"', "'")
+    if "\n" in title or not rest.strip():
+        title, rest = heading.lstrip("# ").strip(), body
+    indented = "".join(
+        f"    {line}" if line.strip() else line for line in rest.strip().splitlines(keepends=True)
+    )
+    admonition = f'??? note "{title}"\n\n{indented.rstrip()}\n\n'
+    return "".join(lines[:start]) + admonition + "".join(lines[end:])
+
+
 def _promote_headings(markdown: str) -> str:
     """Promote a standalone H2 page and its subsections by one level."""
     promoted = []
@@ -91,6 +129,39 @@ def _promote_headings(markdown: str) -> str:
     return "".join(promoted)
 
 
+PICTURE_PATTERN = re.compile(r"<picture>.*?</picture>", re.DOTALL)
+PICTURE_IMG_PATTERN = re.compile(r'<img alt="([^"]*)" src="([^"]+)-light\.svg">')
+
+
+def _theme_pictures(markdown: str) -> str:
+    """Make light/dark chart pictures follow the site's theme toggle.
+
+    README pictures switch on prefers-color-scheme, which ignores the site's palette
+    toggle. On the site each chart becomes two pictures whose images carry Material's
+    #only-light / #only-dark markers; narrow variants still switch by viewport width.
+    """
+
+    def replacement(match: re.Match[str]) -> str:
+        image = PICTURE_IMG_PATTERN.search(match.group(0))
+        if image is None:
+            return match.group(0)
+        alt, base = image.groups()
+        narrow = "-narrow.svg" in match.group(0)
+        pictures = []
+        for theme in ("light", "dark"):
+            source = (
+                f'  <source media="(max-width: 600px)" srcset="{base}-{theme}-narrow.svg">\n'
+                if narrow
+                else ""
+            )
+            pictures.append(
+                f'<picture>\n{source}  <img alt="{alt}" src="{base}-{theme}.svg#only-{theme}">\n</picture>'
+            )
+        return "\n".join(pictures)
+
+    return PICTURE_PATTERN.sub(replacement, markdown)
+
+
 def _staged_target(target: Path, root: Path, fragment: str = "") -> Path | None:
     try:
         relative = target.relative_to(root)
@@ -98,11 +169,11 @@ def _staged_target(target: Path, root: Path, fragment: str = "") -> Path | None:
         return None
 
     if relative == Path("README.md"):
-        if fragment == "getting-started" or re.fullmatch(r"[1-35]-.*", fragment):
+        if fragment in GETTING_STARTED_FRAGMENTS or re.fullmatch(r"[1-4]-.*", fragment):
             return Path("getting-started.md")
-        if fragment == "4-delegate-one-bounded-task":
+        if fragment == "delegate-one-bounded-task":
             return Path("delegation.md")
-        if fragment:
+        if fragment and fragment not in HOME_FRAGMENTS:
             return None
         return Path("index.md")
     if relative == Path("CONTRIBUTING.md"):
@@ -118,8 +189,15 @@ def _rewrite_target(raw: str, source: Path, staged: Path, root: Path) -> str:
     raw = raw.strip()
     if raw.startswith("<") and ">" in raw:
         raw = raw[1:raw.index(">")]
-    if not raw or raw.startswith("#"):
+    if not raw:
         return raw
+    if raw.startswith("#"):
+        fragment = raw[1:]
+        target = _staged_target(source.resolve(), root, fragment)
+        if target is None or target == staged:
+            return raw
+        relative = Path(os.path.relpath(target, start=staged.parent)).as_posix()
+        return relative if fragment in PAGE_FRAGMENTS else f"{relative}#{fragment}"
 
     path_text, separator, title = raw.partition(" ")
     parsed = urlsplit(path_text)
@@ -149,7 +227,7 @@ def _rewrite_target(raw: str, source: Path, staged: Path, root: Path) -> str:
 
     if parsed.query:
         result += f"?{parsed.query}"
-    if parsed.fragment:
+    if parsed.fragment and not (target is not None and parsed.fragment in PAGE_FRAGMENTS):
         result += f"#{parsed.fragment}"
     if separator:
         result += f" {title}"
@@ -197,7 +275,7 @@ def _rewrite_links(markdown: str, source: Path, staged: Path, root: Path) -> str
 
 def _write_staged(path: Path, markdown: str, source: Path, root: Path, output: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(_rewrite_links(markdown, source, path.relative_to(output), root))
+    path.write_text(_rewrite_links(_theme_pictures(markdown), source, path.relative_to(output), root))
 
 
 def _stage_into(root: Path, output: Path) -> None:
@@ -208,33 +286,62 @@ def _stage_into(root: Path, output: Path) -> None:
     readme = readme_source.read_text()
     contributing = contributing_source.read_text()
     results = results_source.read_text()
-    quantization = (docs / "quantization-comparison.md").read_text()
     frontier = (docs / "frontier-comparison.md").read_text()
     hybrid = (docs / "hybrid-workflows.md").read_text()
 
-    home = _prefix(readme, "## How Localgauge differs")
-    getting_started = _promote_headings(_section(readme, "## Getting started"))
-    delegation_source = _section(readme, "### 4. Delegate one bounded task")
+    getting_started_source = _section(readme, "## Getting started")
+    delegation_source = _section(readme, "### Delegate one bounded task")
     delegation = "# Delegation\n\n" + delegation_source.split("\n", 1)[1]
+    getting_started = _promote_headings(
+        _without_section(
+            getting_started_source,
+            "### Delegate one bounded task",
+            "### Delegate one bounded task\n\n"
+            "Orchestrators can hand Localgauge a single bounded task and read back verified JSON. "
+            "See [Delegation](#delegate-one-bounded-task).",
+        )
+    )
+    home = _collapse_section(_prefix(readme, HOME_END_HEADING), "## Status")
 
     shutil.copytree(docs, output, dirs_exist_ok=True)
     for source in docs.rglob("*.md"):
         staged = output / source.relative_to(docs)
-        staged.write_text(_rewrite_links(source.read_text(), source, staged.relative_to(output), root))
+        staged.write_text(
+            _rewrite_links(_theme_pictures(source.read_text()), source, staged.relative_to(output), root)
+        )
 
     _write_staged(output / "index.md", home, readme_source, root, output)
     _write_staged(output / "getting-started.md", getting_started, readme_source, root, output)
     _write_staged(output / "delegation.md", delegation, readme_source, root, output)
-    _write_staged(output / "result-files.md", results, results_source, root, output)
+    evidence = "# Evidence files\n" + results.split("\n", 1)[1]
+    _write_staged(output / "result-files.md", evidence, results_source, root, output)
     _write_staged(output / "contributing.md", contributing, contributing_source, root, output)
 
     methodology_target = Path("methodology.md")
     methodology_parts = [
         "# Methodology",
-        "Localgauge keeps the distinction between evidence and interpretation visible. The measurements, samples, and security boundaries below are generated from the repository's current source documents.",
+        "How Localgauge decides that a task passed, how large each sample is, and which claims are "
+        "measured rather than inferred. Every result page links back here instead of repeating these limits.",
         _rewrite_links(_section(readme, "## Status"), readme_source, methodology_target, root),
-        "## Sample sizes and intervals\n\nThe pass denominator and task selection travel with each result. A confidence interval is shown only when it is measured; where the repository has a single attempt or an unequal sample, the result remains an observation rather than a ranking.",
-        _rewrite_links(_section(quantization, "## Recommendation limits"), docs / "quantization-comparison.md", methodology_target, root),
+        "## How a pass is verified\n\n"
+        "Each attempt copies the task fixture into a fresh directory and runs Pi there under Bubblewrap. "
+        "When Pi stops, a separate sandbox reruns the fixture's tests. The fixture's `acceptance.json` "
+        "declares protected tests and the paths the model may change; editing a protected file or any "
+        "path outside that scope fails the attempt. The model's own final message is never used as "
+        "evidence of a pass. Real-repository tasks add hidden tests, mutant checks, structured review "
+        "checks and recovery-event checks on top of this.",
+        "## Sample sizes and intervals\n\n"
+        "Every rate is shown with its passes and attempts (for example 24/30), and charts draw a 95% "
+        "Wilson interval around it. Attempts on the same task are correlated, so these intervals are "
+        "optimistic: the effective sample is closer to the number of tasks than the number of attempts. "
+        "One-attempt-per-task results are marked `1×`, derived results are marked `derived`, and no "
+        "result here is a ranking.",
+        _rewrite_links(
+            _section(hybrid, "## Review-task acceptance finding"),
+            docs / "hybrid-workflows.md",
+            methodology_target,
+            root,
+        ),
         _rewrite_links(_section(frontier, "## Measured vs inferred"), docs / "frontier-comparison.md", methodology_target, root),
         _rewrite_links(_section(frontier, "## Credential and network design"), docs / "frontier-comparison.md", methodology_target, root),
         _rewrite_links(_section(hybrid, "## Limits and request accounting"), docs / "hybrid-workflows.md", methodology_target, root),

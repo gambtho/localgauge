@@ -8,6 +8,15 @@ A used GPT-6.1 Sol for a short read-only plan and Caveling for implementation. B
 
 The machine-readable comparison is in [the hybrid result](../results/reference/20261202T233000Z-hybrid-workflows.json). It separates measured A/B rows from derived C rows and retains the source result for each historical baseline row.
 
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="charts/hybrid-workflows-dark-narrow.svg">
+  <source media="(max-width: 600px)" srcset="charts/hybrid-workflows-light-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="charts/hybrid-workflows-dark.svg">
+  <img alt="Mean seconds per attempt on the fixed eight-task subset, split into local and frontier time, with passes for Caveling only, GPT-6.1 Sol only, and hybrid modes A, B and derived C." src="charts/hybrid-workflows-light.svg">
+</picture>
+
+*Hybrid modes spend almost all of their time on the local model; the frontier calls add 7 to 26 seconds per attempt.*
+
 ## Overall comparison
 
 | Mode | Evidence | Tasks or attempts | Pass | Local seconds | Hosted seconds | Total seconds |
@@ -69,21 +78,10 @@ The Caveling review attempts did not fail for this location rule: the recorded l
 
 ## Calling delegation from an orchestrator
 
-`localgauge delegate` is the stable orchestration boundary. It returns JSON rather than asking a caller to parse a worker's final message.
-
-A Pi automation, CI job, or another orchestrator can:
-
-1. select a committed repository ref;
-2. pass a task, optional plan, allowed paths, test command, and timeout;
-3. consume `status`, `files_changed`, `diff`, `worker_test_runs`, `tool_errors`, and `tokens`;
-4. trust `independent_tests.passed` only as the result of the command's fresh read-only test rerun over trusted pre-worker inputs;
-5. additionally require `scope.within_allowed_paths` before applying the returned diff;
-6. keep `status: error` distinct from a completed worker failure.
-
-The command intentionally does not publish, merge, deploy, or accept unbounded path scopes. For fixed real-task runs, Localgauge's manifest adapter still owns hidden patches, mutant checks, recovery-event checks, and structured review validation; a plain test-command rerun is not a substitute for those category checks.
+The hybrid modes above call local workers through `localgauge delegate`. Its inputs, JSON output and trust rules are documented in [Delegation](../README.md#delegate-one-bounded-task).
 
 ## Limits and request accounting
 
-The completed A/B measurements used 16 hosted requests. Two earlier B attempts reached GPT but did not produce durable rows because of development-harness continuation failures; those are recorded as harness reruns, not measured tasks. The request ledger is 18 for hybrid measurements and reruns, plus six workflow-only calls: four independent plan reviews, one cold read, and one current-head fallback review. No Copilot connection error occurred. Total lane use was 24 hosted requests.
+The completed A/B measurements used 16 hosted requests. Two earlier B attempts reached GPT but did not produce durable rows because of development-harness continuation failures; those are recorded as harness reruns, not measured tasks. The request ledger is 18 for hybrid measurements and reruns, plus six workflow-only calls: four independent plan reviews, one cold read, and one current-head fallback review. No Copilot connection error occurred. Total hosted use was 24 requests.
 
-Hosted and local timing/token figures are measured where reported. They do not imply statistical significance. Historical Caveling has more attempts than frontier-only, and the historical frontier runs preceded the final sandbox cache and diff hardening described in [the frontier comparison](frontier-comparison.md). A/B used the corrected boundaries and tool-free hosted phases in this lane.
+Hosted and local timing/token figures are measured where reported. They do not imply statistical significance. Historical Caveling has more attempts than frontier-only, and the historical frontier runs preceded the final sandbox cache and diff hardening described in [the frontier comparison](frontier-comparison.md). A/B used the corrected boundaries and tool-free hosted phases in this comparison.

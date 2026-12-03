@@ -13,20 +13,30 @@ class PrepareDocsTest(unittest.TestCase):
             docs.mkdir()
             (root / "README.md").write_text(
                 "# Localgauge\n\n**Measure.**\n\n"
-                "## Status\n\nMeasured.\n\n"
+                "## Try it\n\nSee [Getting started](#getting-started).\n\n"
+                "## Headline results so far\n\nResult.\n\n"
+                "## Status\n\nAn experiment.\n\nMeasured.\n\n"
                 "## Results at a glance\n\n![chart](docs/charts/rate.svg)\n\n"
+                "<picture>\n"
+                '  <source media="(max-width: 600px)" srcset="docs/charts/rate-light-narrow.svg">\n'
+                '  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/rate-dark.svg">\n'
+                '  <img alt="Rates." src="docs/charts/rate-light.svg">\n'
+                "</picture>\n\n"
                 "## How Localgauge differs\n\nComparison.\n\n"
+                "## Layout\n\nFolders.\n\n"
                 "## Getting started\n\nRun it. [fixture](evals/tasks/demo)\n\n"
-                "### 4. Delegate one bounded task\n\nDelegate it.\n\n"
-                "### 5. Read and compare the output\n\nRead it.\n\n"
-                "## Headline results so far\n\nResult.\n"
+                "### 4. Read and compare the output\n\nRead it.\n\n"
+                "### Delegate one bounded task\n\nDelegate it.\n\n"
+                "### Other entry points\n\nOther.\n\n"
+                "## Checks\n\nCheck.\n"
             )
             (root / "CONTRIBUTING.md").write_text("# Contributing\n\nContribute.\n")
             (root / "results").mkdir()
             (root / "results" / "README.md").write_text("# Results\n\nEvidence.\n")
             (root / "evals" / "tasks" / "demo").mkdir(parents=True)
             (docs / "charts").mkdir()
-            (docs / "charts" / "rate.svg").write_text("<svg/>")
+            for chart in ("rate", "rate-light", "rate-dark", "rate-light-narrow", "rate-dark-narrow"):
+                (docs / "charts" / f"{chart}.svg").write_text("<svg/>")
             (docs / "quantization-comparison.md").write_text(
                 "# Quantization\n\n## Recommendation limits\n\nLimits.\n"
             )
@@ -37,7 +47,8 @@ class PrepareDocsTest(unittest.TestCase):
                 "## Raw evidence\n\n[result](../results/reference/result.json)\n"
             )
             (docs / "hybrid-workflows.md").write_text(
-                "# Hybrid\n\n## Limits and request accounting\n\nSamples.\n"
+                "# Hybrid\n\n## Review-task acceptance finding\n\nCorrected.\n\n"
+                "## Limits and request accounting\n\nSamples.\n"
             )
             (root / "results" / "reference").mkdir()
             (root / "results" / "reference" / "result.json").write_text("{}\n")
@@ -48,15 +59,31 @@ class PrepareDocsTest(unittest.TestCase):
             home = (output / "index.md").read_text()
             getting_started = (output / "getting-started.md").read_text()
             delegation = (output / "delegation.md").read_text()
+            methodology = (output / "methodology.md").read_text()
             self.assertIn("**Measure.**", home)
             self.assertIn("![chart](charts/rate.svg)", home)
+            self.assertIn('<img alt="Rates." src="charts/rate-light.svg#only-light">', home)
+            self.assertIn('<img alt="Rates." src="charts/rate-dark.svg#only-dark">', home)
+            self.assertIn('srcset="charts/rate-dark-narrow.svg"', home)
+            self.assertNotIn("prefers-color-scheme", home)
+            self.assertIn("Result.", home)
+            self.assertIn("Comparison.", home)
+            self.assertNotIn("Folders.", home)
             self.assertNotIn("## Getting started", home)
+            self.assertIn("[Getting started](getting-started.md#getting-started)", home)
+            self.assertIn('??? note "An experiment."\n\n    Measured.', home)
+            self.assertNotIn("## Status", home)
             self.assertIn("# Getting started", getting_started)
             self.assertNotIn("## Getting started", getting_started)
             self.assertIn("Run it.", getting_started)
+            self.assertNotIn("Delegate it.", getting_started)
+            self.assertIn("[Delegation](delegation.md)", getting_started)
             self.assertIn("Delegate it.", delegation)
             self.assertNotIn("Read it.", delegation)
-            self.assertEqual((output / "result-files.md").read_text(), "# Results\n\nEvidence.\n")
+            self.assertNotIn("Other.", delegation)
+            self.assertIn("Corrected.", methodology)
+            self.assertIn("## How a pass is verified", methodology)
+            self.assertEqual((output / "result-files.md").read_text(), "# Evidence files\n\nEvidence.\n")
             self.assertEqual((output / "contributing.md").read_text(), "# Contributing\n\nContribute.\n")
             self.assertIn(
                 "https://github.com/gambtho/localgauge/tree/main/evals/tasks/demo",
@@ -74,9 +101,9 @@ class PrepareDocsTest(unittest.TestCase):
             docs.mkdir()
             (root / "README.md").write_text(
                 "# Localgauge\n\n## Status\n\nMeasured.\n\n"
-                "## How Localgauge differs\n\nDifferent.\n\n"
+                "## How Localgauge differs\n\nDifferent.\n\n## Layout\n\nFolders.\n\n"
                 "## Getting started\n\n```bash\n# keep this line\necho done\n```\n\n"
-                "Still here.\n\n### 4. Delegate one bounded task\n\nDelegate.\n\n## Next\n"
+                "Still here.\n\n### Delegate one bounded task\n\nDelegate.\n\n## Next\n"
             )
             (root / "CONTRIBUTING.md").write_text("# Contributing\n")
             (root / "results").mkdir()
@@ -85,7 +112,9 @@ class PrepareDocsTest(unittest.TestCase):
             (docs / "frontier-comparison.md").write_text(
                 "# F\n\n## Credential and network design\n\nF\n\n## Measured vs inferred\n\nF2\n"
             )
-            (docs / "hybrid-workflows.md").write_text("# H\n\n## Limits and request accounting\n\nH\n")
+            (docs / "hybrid-workflows.md").write_text(
+                "# H\n\n## Review-task acceptance finding\n\nR\n\n## Limits and request accounting\n\nH\n"
+            )
 
             output = prepare_docs(root, root / "scratch" / "docs")
 
