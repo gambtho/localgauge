@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from scripts.make_charts import collect_reference_data, render_charts
@@ -74,6 +75,15 @@ class ChartRenderingTests(unittest.TestCase):
                 self.assertIn("<desc ", text)
                 self.assertNotIn("<script", text)
                 self.assertNotIn("@font-face", text)
+
+            root = ET.fromstring(first_bytes["time-vs-pass-light.svg"])
+            labels = {
+                node.text: (node.attrib["x"], node.attrib["y"])
+                for node in root.iter("{http://www.w3.org/2000/svg}text")
+                if node.text in {"H2", "X1"}
+            }
+            self.assertEqual(set(labels), {"H2", "X1"})
+            self.assertNotEqual(labels["H2"], labels["X1"])
 
 
 if __name__ == "__main__":

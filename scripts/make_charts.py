@@ -322,12 +322,16 @@ def _time_vs_pass_chart(data: ChartData, palette: Palette) -> str:
     body.append(_text((plot_left + plot_right) / 2, 682, "Mean time per task (s, log scale)", size=13, fill=palette.foreground, anchor="middle"))
     body.append(f'<text x="24" y="365" font-size="13" fill="{palette.foreground}" transform="rotate(-90 24 365)" text-anchor="middle">Pass rate</text>')
 
+    point_labels: dict[tuple[float, float], int] = {}
     for code, row in rows:
         x = _log_position(max(row.mean_seconds, minimum), minimum, maximum, plot_left, plot_right)
         y = plot_bottom - (plot_bottom - plot_top) * row.pass_rate
+        point = (round(x, 2), round(y, 2))
+        occurrence = point_labels.get(point, 0)
+        point_labels[point] = occurrence + 1
         fill = getattr(palette, row.kind)
         body.append(_shape(row.kind, x, y, 7, fill, palette.foreground))
-        body.append(_text(x, y - 11, code, size=10, fill=palette.foreground, anchor="middle", weight=700))
+        body.append(_text(x, y - 11 - (occurrence * 13), code, size=10, fill=palette.foreground, anchor="middle", weight=700))
 
     body.append(_text(642, 101, "Key and exact mark", size=14, fill=palette.foreground, weight=700))
     for index, (code, row) in enumerate(rows):

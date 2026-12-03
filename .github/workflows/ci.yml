@@ -30,6 +30,7 @@ jobs:
       - name: Check generated charts
         run: |
           python3 scripts/make_charts.py
+          git ls-files --error-unmatch docs/charts/*.svg >/dev/null
           git diff --exit-code -- docs/charts
       - name: Check tracked paths are portable
         run: python3 scripts/check_home_paths.py
