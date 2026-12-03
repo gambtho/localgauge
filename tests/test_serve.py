@@ -98,6 +98,20 @@ class ServeTests(unittest.TestCase):
                 self.assertIn("application/json", headers["Content-Type"])
                 self.assertIn("status", json.loads(body))
 
+    def test_attempt_places_timing_breakdown_and_evidence_in_semantic_sections(self):
+        _, _, html_body = self.get(f"/runs/{self.run_record['run_id']}/attempts/1")
+        text = html_body.decode()
+        self.assertIn("Evidence and verdict", text)
+        self.assertIn("Prompt reading", text)
+        self.assertIn("answer writing", text)
+        self.assertIn("unexplained remainder", text)
+        self.assertIn("Tool calls", text)
+
+        _, _, json_body = self.get(f"/runs/{self.run_record['run_id']}/attempts/1.json")
+        timing = json.loads(json_body)["timing"]
+        self.assertTrue(timing["reported"])
+        self.assertIn("prompt_ms", timing["method"])
+
     def test_suite_attempt_badges_link_to_exact_result_runs(self):
         suite = self.index.suite(self.suite_id)
         _, _, body = self.get(f"/suites/{self.suite_id}")

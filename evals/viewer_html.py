@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import json
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
@@ -159,19 +160,45 @@ def render_suite(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str
 def render_attempt(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str:
     record, attempt, timing = data["record"], data["attempt"], data["timing"]
     verification = attempt.get("verification") or {}
-    diff = verification.get("git_diff") or "No implementation diff reported."
-    tests = json_pretty(verification)
-    request_rows = []
     metrics = attempt.get("metrics") or {}
+    diff = verification.get("git_diff") or "No implementation diff reported."
+    request_rows = []
     for number, request in enumerate(metrics.get("server_requests", []), 1):
         payload = request.get("payload") or {}
         timings = payload.get("timings") or {}
-        request_rows.append(f"<tr><td>{number}</td><td>{esc(request.get('response_status', request.get('status')))}</td><td class=\"r mono\">{seconds(request.get('wall_seconds'))}</td><td class=\"r mono\">{esc(timings.get('prompt_ms'))}</td><td class=\"r mono\">{esc(timings.get('predicted_ms'))}</td></tr>")
+        request_rows.append(f"<tr><td>{number}</td><td>{esc(request.get('response_status', request.get('status')))}</td><td class=\"r mono\">{seconds(request.get('wall_seconds'))}</td><td class=\"r mono\">{seconds(request.get('ttft_seconds'))}</td><td class=\"r mono\">{esc(timings.get('prompt_ms'))}</td><td class=\"r mono\">{esc(timings.get('predicted_ms'))}</td></tr>")
     if timing.get("reported"):
-        timing_html = f"<p class=\"mono\">Prompt reading {seconds(timing['prompt_seconds'])} · answer writing {seconds(timing['predicted_seconds'])} · unexplained {seconds(timing['unexplained_seconds'])} · wall {seconds(timing['wall_seconds'])}</p>"
+        wall = float(timing.get("wall_seconds") or 1) or 1.0
+        prompt_width = min(100.0, float(timing.get("prompt_seconds") or 0) / wall * 100)
+        predicted_width = min(100.0 - prompt_width, float(timing.get("predicted_seconds") or 0) / wall * 100)
+        other_width = max(0.0, 100.0 - prompt_width - predicted_width)
+        timing_html = f"""<div class="timing" aria-label="Timing breakdown"><span class="prompt" style="width:{prompt_width:.2f}%"></span><span class="predicted" style="width:{predicted_width:.2f}%"></span><span class="other" style="width:{other_width:.2f}%"></span></div><p class="mono">Prompt reading {seconds(timing['prompt_seconds'])} · answer writing {seconds(timing['predicted_seconds'])} · unexplained remainder {seconds(timing['unexplained_seconds'])}</p><p class="hint">Wall {seconds(timing['wall_seconds'])}. Prompt/predicted values sum local request <span class="mono">prompt_ms</span> and <span class="mono">predicted_ms</span>; the remainder includes tools and harness time.</p>"""
     else:
-        timing_html = f'<p>{esc(timing.get("method"))}</p>'
-    body = f"""<header><h1 class="h1">Localgauge attempt: <span class="mono">{esc(record.get('task'))}</span></h1><p class="sub">{esc(record.get('setup', {}).get('model'))} · attempt {attempt.get('attempt')} · {seconds(attempt.get('elapsed_wall_seconds'))}</p><span class="tag {('good' if attempt.get('pass') else 'bad')}">{'✓ pass' if attempt.get('pass') else '✕ fail'}{(' · ' + esc(attempt.get('failure_category'))) if attempt.get('failure_category') else ''}</span></header><section class="verdict"><div class="panel pad"><h2 class="h2">Evidence and verdict</h2><p>{esc('Passed the recorded verification.' if attempt.get('pass') else attempt.get('failure_category') or 'Failed without a normalized category.')}</p><dl><dt>Intervention reasons</dt><dd>{esc(', '.join(attempt.get('intervention_reasons') or ()) or 'none')}</dd><dt>Timed out</dt><dd>{esc(attempt.get('timed_out', False))}</dd><dt>Tool errors</dt><dd>{esc(attempt.get('tool_errors', 0))}</dd></dl></div><div class="panel pad"><h2 class="h2">Per-request timing</h2>{timing_html}</div></section><section><h2 class="h2">Diff</h2><pre class="panel pad mono">{esc(diff)}</pre></section><section><h2 class="h2">Tests and verification</h2><pre class="panel pad mono">{tests}</pre></section><section><h2 class="h2">Model requests</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>#</th><th>Status</th><th class="r">Wall time</th><th class="r">Prompt ms</th><th class="r">Predicted ms</th></tr></thead><tbody>{''.join(request_rows) or '<tr><td colspan="5">No request timings reported.</td></tr>'}</tbody></table></div></section>"""
+        timing_html = f'<p class="panel pad">{esc(timing.get("method"))}</p>'
+    test_blocks = []
+    for name, result in sorted(verification.items()):
+        if not isinstance(result, Mapping) or not ({"returncode", "stdout", "stderr"} & set(result)):
+            continue
+        state = "passed" if result.get("pass") is True or result.get("returncode") == 0 else "failed"
+        output = str(result.get("stdout") or result.get("stderr") or "no captured output")
+        test_blocks.append(f'<details open><summary>{esc(name)} · {state}</summary><pre class="panel pad mono">{esc(output)}</pre></details>')
+    if not test_blocks:
+        test_blocks.append('<p class="hint">No independent test output was reported for this attempt.</p>')
+    criteria = verification.get("failing_criteria") or []
+    verdict_items = [
+        ("Recorded outcome", "passed" if attempt.get("pass") else "failed"),
+        ("Failure category", attempt.get("failure_category") or "none"),
+        ("Failing criteria", ", ".join(criteria) or "none"),
+        ("Protected test hashes", "mismatch" if verification.get("test_hash_mismatches") else "unchanged"),
+        ("Out-of-scope paths", ", ".join(verification.get("out_of_scope_paths") or ()) or "none"),
+    ]
+    verdict_html = "".join(f"<dt>{esc(label)}</dt><dd>{esc(value)}</dd>" for label, value in verdict_items)
+    tool_rows = "".join(f"<tr><td class=\"mono\">{esc(name)}</td><td class=\"r mono\">{count}</td></tr>" for name, count in sorted((attempt.get("tools_by_name") or {}).items()))
+    attempts = sorted(item.get("attempt") for item in record.get("attempts", []) if isinstance(item.get("attempt"), int))
+    attempt_nav = "".join(f'<a class="btn" href="/runs/{esc(record["run_id"])}/attempts/{number}"{(" aria-current=\"page\"" if number == attempt.get("attempt") else "")}>{"P" if next((item.get("pass") for item in record["attempts"] if item.get("attempt") == number), None) else "F"} · Attempt {number}</a>' for number in attempts)
+    suite_link = next((f'/suites/{esc(summary["run_id"])}' for summary in index.suites.values() if any(record["run_id"] == Path(str(task.get("result") or "")).stem for task in summary.get("tasks", []))), "/overview")
+    machine = index.machines.get(record.get("machine_id")) or {}
+    body = f"""<nav class="hint"><a href="{suite_link}">Suite</a> / {esc(record.get('task'))} / attempt {attempt.get('attempt')}</nav><header><div class="controls"><div><h1 class="h1">Localgauge attempt: <span class="mono">{esc(record.get('task'))}</span></h1><p class="sub">{esc(record.get('setup', {}).get('model'))} · attempt {attempt.get('attempt')} of {len(attempts)} · {seconds(attempt.get('elapsed_wall_seconds'))}</p></div><span class="tag {('good' if attempt.get('pass') else 'bad')}">{'✓ pass' if attempt.get('pass') else '✕ fail'}{(' · ' + esc(attempt.get('failure_category'))) if attempt.get('failure_category') else ''}</span></div><nav class="controls" aria-label="Attempts">{attempt_nav}</nav></header><section class="verdict"><div class="panel pad"><h2 class="h2">Evidence and verdict</h2><dl class="mono">{verdict_html}</dl><p class="note">The normalized category follows the fixed precedence in the recorded evidence; the 5xx of an interrupted timed-out request remains a timeout.</p></div><div class="panel pad"><h2 class="h2">Per-request timing</h2>{timing_html}</div></section><section><h2 class="h2">Independent verification</h2>{''.join(test_blocks)}</section><section><h2 class="h2">Diff</h2><pre class="panel pad mono">{esc(diff)}</pre></section><section><h2 class="h2">Tool calls</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>Tool</th><th class="r">Calls</th></tr></thead><tbody>{tool_rows or '<tr><td colspan="2">No tool calls reported.</td></tr>'}</tbody></table></div><p class="hint">{attempt.get('tool_errors', 0)} recorded tool errors. Per-call arguments are not inferred when absent.</p></section><section><h2 class="h2">Model requests</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>#</th><th>Status</th><th class="r">Wall</th><th class="r">TTFT</th><th class="r">Prompt ms</th><th class="r">Predicted ms</th></tr></thead><tbody>{''.join(request_rows) or '<tr><td colspan="6">No request timings reported.</td></tr>'}</tbody></table></div></section><aside class="panel pad"><h2 class="h3">Produced on</h2><p class="mono">{esc(machine.get('gpu') or machine.get('name') or record.get('machine_id') or 'not reported')}</p></aside>"""
     return shell(index, "suite", "Localgauge attempt", body, json_url=f"/runs/{esc(record['run_id'])}/attempts/{attempt.get('attempt')}.json")
 
 
