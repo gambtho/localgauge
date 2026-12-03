@@ -4,6 +4,7 @@ from pathlib import Path
 
 from evals.schema2 import adapt_result
 from evals.viewer import ViewerIndex, timing_breakdown
+from evals.viewer_html import render_overview
 
 
 class ViewerIndexTests(unittest.TestCase):
@@ -38,6 +39,15 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertEqual(page["coverage"]["failed"], 0)
         self.assertEqual(page["status"], "ok")
         json.dumps(page, allow_nan=False)
+
+    def test_overview_without_resident_still_renders_results(self):
+        index = ViewerIndex.from_paths([Path("results/reference")], repo_root=Path("."), resident_status="endpoint unreachable")
+        page = index.overview("polyglot-10")
+
+        self.assertEqual(page["status"], "resident_missing")
+        html = render_overview(index, page, "set=polyglot-10")
+        self.assertIn("not recognised", html)
+        self.assertIn("endpoint unreachable", html)
 
     def test_compare_marks_fewer_than_five_shared_tasks_too_few(self):
         records = []
