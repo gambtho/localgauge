@@ -1,81 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="620" viewBox="0 0 960 620" role="img" aria-labelledby="title desc">
-<title id="title">Hybrid workflows on eight tasks</title>
-<desc id="desc">Five rows show pass counts for local-only, frontier-only, plan then implement, implement review fix, and derived local-first escalation. Separate local and hosted wall-time bars use a logarithmic scale and exact values. Mode C is visibly marked derived.</desc>
-<defs>
-  <pattern id="derived" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-    <line x1="0" y1="0" x2="0" y2="8" stroke="#ffffff" stroke-width="3"/>
-  </pattern>
-</defs>
-<rect width="960" height="620" fill="#ffffff"/>
-<g font-family="system-ui, -apple-system, Segoe UI, sans-serif">
-<text x="28.0" y="34.0" font-size="24" font-weight="700" text-anchor="start" fill="#172033">Hybrid workflows on 8 tasks</text>
-<text x="28.0" y="57.0" font-size="13" font-weight="400" text-anchor="start" fill="#566173">Pass counts and local/hosted time (log); frontier expected loader.go:25, A/B accepted equivalent loader.go:252.</text>
-<text x="285.0" y="94.0" font-size="13" font-weight="700" text-anchor="start" fill="#172033">Passes / attempts</text>
-<text x="590.0" y="94.0" font-size="13" font-weight="700" text-anchor="start" fill="#172033">Wall time by source (s, log)</text>
-<line x1="285.0" y1="108.0" x2="285.0" y2="500.0" stroke="#d9dee7" stroke-width="1.0"/>
-<text x="285.0" y="520.0" font-size="11" font-weight="400" text-anchor="middle" fill="#566173">0</text>
-<line x1="363.3" y1="108.0" x2="363.3" y2="500.0" stroke="#d9dee7" stroke-width="1.0"/>
-<text x="363.3" y="520.0" font-size="11" font-weight="400" text-anchor="middle" fill="#566173">8</text>
-<line x1="441.7" y1="108.0" x2="441.7" y2="500.0" stroke="#d9dee7" stroke-width="1.0"/>
-<text x="441.7" y="520.0" font-size="11" font-weight="400" text-anchor="middle" fill="#566173">16</text>
-<line x1="520.0" y1="108.0" x2="520.0" y2="500.0" stroke="#d9dee7" stroke-width="1.0"/>
-<text x="520.0" y="520.0" font-size="11" font-weight="400" text-anchor="middle" fill="#566173">24</text>
-<line x1="590.0" y1="108.0" x2="590.0" y2="500.0" stroke="#d9dee7" stroke-width="1.0"/>
-<text x="590.0" y="520.0" font-size="11" font-weight="400" text-anchor="middle" fill="#566173">1</text>
-<line x1="644.6" y1="108.0" x2="644.6" y2="500.0" stroke="#d9dee7" stroke-width="1.0"/>
-<text x="644.6" y="520.0" font-size="11" font-weight="400" text-anchor="middle" fill="#566173">10</text>
-<line x1="699.3" y1="108.0" x2="699.3" y2="500.0" stroke="#d9dee7" stroke-width="1.0"/>
-<text x="699.3" y="520.0" font-size="11" font-weight="400" text-anchor="middle" fill="#566173">100</text>
-<line x1="753.9" y1="108.0" x2="753.9" y2="500.0" stroke="#d9dee7" stroke-width="1.0"/>
-<text x="753.9" y="520.0" font-size="11" font-weight="400" text-anchor="middle" fill="#566173">1k</text>
-<line x1="808.6" y1="108.0" x2="808.6" y2="500.0" stroke="#d9dee7" stroke-width="1.0"/>
-<text x="808.6" y="520.0" font-size="11" font-weight="400" text-anchor="middle" fill="#566173">10k</text>
-<text x="28.0" y="150.0" font-size="12" font-weight="400" text-anchor="start" fill="#172033">Local only</text>
-<rect x="285.0" y="135.0" width="117.5" height="20" rx="3" fill="#009E73"/>
-<text x="530.0" y="150.0" font-size="12" font-weight="700" text-anchor="start" fill="#172033">12/24</text>
-<text x="574.0" y="142.0" font-size="9" font-weight="700" text-anchor="end" fill="#566173">L</text>
-<rect x="590.0" y="137.0" width="228.0" height="10" rx="2" fill="#0072B2"/>
-<text x="928.0" y="145.0" font-size="10" font-weight="700" text-anchor="end" fill="#172033">14902.383</text>
-<text x="574.0" y="159.0" font-size="9" font-weight="700" text-anchor="end" fill="#566173">H</text>
-<text x="928.0" y="162.0" font-size="10" font-weight="700" text-anchor="end" fill="#172033">0.000</text>
-<text x="28.0" y="222.0" font-size="12" font-weight="400" text-anchor="start" fill="#172033">Frontier only</text>
-<rect x="285.0" y="207.0" width="68.5" height="20" rx="3" fill="#009E73"/>
-<text x="530.0" y="222.0" font-size="12" font-weight="700" text-anchor="start" fill="#172033">7/8</text>
-<text x="574.0" y="214.0" font-size="9" font-weight="700" text-anchor="end" fill="#566173">L</text>
-<text x="928.0" y="217.0" font-size="10" font-weight="700" text-anchor="end" fill="#172033">0.000</text>
-<text x="574.0" y="231.0" font-size="9" font-weight="700" text-anchor="end" fill="#566173">H</text>
-<rect x="590.0" y="226.0" width="142.5" height="10" rx="2" fill="#D55E00"/>
-<text x="928.0" y="234.0" font-size="10" font-weight="700" text-anchor="end" fill="#172033">405.941</text>
-<text x="28.0" y="294.0" font-size="12" font-weight="400" text-anchor="start" fill="#172033">A: plan → implement</text>
-<rect x="285.0" y="279.0" width="78.3" height="20" rx="3" fill="#009E73"/>
-<text x="530.0" y="294.0" font-size="12" font-weight="700" text-anchor="start" fill="#172033">8/8</text>
-<text x="574.0" y="286.0" font-size="9" font-weight="700" text-anchor="end" fill="#566173">L</text>
-<rect x="590.0" y="281.0" width="190.6" height="10" rx="2" fill="#0072B2"/>
-<text x="928.0" y="289.0" font-size="10" font-weight="700" text-anchor="end" fill="#172033">3074.589</text>
-<text x="574.0" y="303.0" font-size="9" font-weight="700" text-anchor="end" fill="#566173">H</text>
-<rect x="590.0" y="298.0" width="95.3" height="10" rx="2" fill="#D55E00"/>
-<text x="928.0" y="306.0" font-size="10" font-weight="700" text-anchor="end" fill="#172033">55.382</text>
-<text x="28.0" y="366.0" font-size="12" font-weight="400" text-anchor="start" fill="#172033">B: implement / review / fix</text>
-<rect x="285.0" y="351.0" width="68.5" height="20" rx="3" fill="#009E73"/>
-<text x="530.0" y="366.0" font-size="12" font-weight="700" text-anchor="start" fill="#172033">7/8</text>
-<text x="574.0" y="358.0" font-size="9" font-weight="700" text-anchor="end" fill="#566173">L</text>
-<rect x="590.0" y="353.0" width="196.2" height="10" rx="2" fill="#0072B2"/>
-<text x="928.0" y="361.0" font-size="10" font-weight="700" text-anchor="end" fill="#172033">3893.578</text>
-<text x="574.0" y="375.0" font-size="9" font-weight="700" text-anchor="end" fill="#566173">H</text>
-<rect x="590.0" y="370.0" width="99.4" height="10" rx="2" fill="#D55E00"/>
-<text x="928.0" y="378.0" font-size="10" font-weight="700" text-anchor="end" fill="#172033">65.955</text>
-<text x="28.0" y="438.0" font-size="12" font-weight="400" text-anchor="start" fill="#172033">C: local first, escalate</text>
-<text x="28.0" y="454.0" font-size="10" font-weight="700" text-anchor="start" fill="#CC79A7">derived, not rerun</text>
-<rect x="285.0" y="423.0" width="68.5" height="20" rx="3" fill="#009E73"/>
-<text x="530.0" y="438.0" font-size="12" font-weight="700" text-anchor="start" fill="#172033">7/8</text>
-<text x="574.0" y="430.0" font-size="9" font-weight="700" text-anchor="end" fill="#566173">L</text>
-<rect x="590.0" y="425.0" width="201.4" height="10" rx="2" fill="#0072B2"/>
-<text x="928.0" y="433.0" font-size="10" font-weight="700" text-anchor="end" fill="#172033">4859.468</text>
-<text x="574.0" y="447.0" font-size="9" font-weight="700" text-anchor="end" fill="#566173">H</text>
-<rect x="590.0" y="442.0" width="126.4" height="10" rx="2" fill="#D55E00"/>
-<text x="928.0" y="450.0" font-size="10" font-weight="700" text-anchor="end" fill="#172033">205.529</text>
-<text x="590.0" y="553.0" font-size="12" font-weight="400" text-anchor="start" fill="#566173">L local  ·  H hosted</text>
-<text x="28.0" y="580.0" font-size="12" font-weight="400" text-anchor="start" fill="#566173">Local/frontier-only use historical samples; only modes A and B were measured as these hybrid workflows.</text>
-<text x="28.0" y="599.0" font-size="12" font-weight="400" text-anchor="start" fill="#566173">Mode C is derived from existing runs. One attempt was used per task except local-only (three attempts per task).</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="342" viewBox="0 0 720 342" role="img" aria-labelledby="title desc">
+<title id="title">Where hybrid time goes</title>
+<desc id="desc">Mean seconds per attempt on the fixed eight-task subset, split into local and frontier time. Caveling only: 12/24 passed, 621 s local and 0 s frontier per attempt; GPT-6.1 Sol only: 7/8 passed, 0 s local and 51 s frontier per attempt; A: plan → implement: 8/8 passed, 384 s local and 7 s frontier per attempt; B: implement → review → fix: 7/8 passed, 487 s local and 8 s frontier per attempt; C: local first (derived): 7/8 passed, 607 s local and 26 s frontier per attempt.</desc>
+<g font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+<text x="0.0" y="22.0" font-size="20" font-weight="700" text-anchor="start" fill="#14171c">Where hybrid time goes</text>
+<text x="0.0" y="46.0" font-size="14" font-weight="400" text-anchor="start" fill="#57606d">Mean seconds per attempt on the fixed eight-task subset.</text>
+<text x="604.0" y="84.0" font-size="13" font-weight="400" text-anchor="end" fill="#57606d">passes</text>
+<text x="716.0" y="84.0" font-size="13" font-weight="400" text-anchor="end" fill="#57606d">local + frontier</text>
+<line x1="230.0" y1="94.0" x2="230.0" y2="276.0" stroke="#dce0e5" stroke-width="1.0"/>
+<text x="230.0" y="294.0" font-size="13" font-weight="400" text-anchor="middle" fill="#57606d" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">0 s</text>
+<line x1="312.9" y1="94.0" x2="312.9" y2="276.0" stroke="#dce0e5" stroke-width="1.0"/>
+<text x="312.9" y="294.0" font-size="13" font-weight="400" text-anchor="middle" fill="#57606d" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">200 s</text>
+<line x1="395.7" y1="94.0" x2="395.7" y2="276.0" stroke="#dce0e5" stroke-width="1.0"/>
+<text x="395.7" y="294.0" font-size="13" font-weight="400" text-anchor="middle" fill="#57606d" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">400 s</text>
+<line x1="478.6" y1="94.0" x2="478.6" y2="276.0" stroke="#dce0e5" stroke-width="1.0"/>
+<text x="478.6" y="294.0" font-size="13" font-weight="400" text-anchor="middle" fill="#57606d" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">600 s</text>
+<text x="0.0" y="127.0" font-size="14" font-weight="400" text-anchor="start" fill="#14171c">Caveling only</text>
+<rect x="230.0" y="116.0" width="257.2" height="12" fill="#2155c9"/>
+<text x="604.0" y="127.0" font-size="14" font-weight="600" text-anchor="end" fill="#14171c" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">12/24</text>
+<text x="716.0" y="127.0" font-size="14" font-weight="400" text-anchor="end" fill="#3a414c" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">621 + 0 s</text>
+<text x="0.0" y="161.0" font-size="14" font-weight="400" text-anchor="start" fill="#14171c">GPT-6.1 Sol only</text>
+<rect x="230.0" y="150.0" width="21.0" height="12" fill="#9c430c"/>
+<text x="604.0" y="161.0" font-size="14" font-weight="600" text-anchor="end" fill="#14171c" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">7/8</text>
+<text x="716.0" y="161.0" font-size="14" font-weight="400" text-anchor="end" fill="#3a414c" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">0 + 51 s</text>
+<text x="0.0" y="195.0" font-size="14" font-weight="400" text-anchor="start" fill="#14171c">A: plan → implement</text>
+<rect x="230.0" y="184.0" width="159.2" height="12" fill="#2155c9"/>
+<rect x="389.2" y="184.0" width="2.9" height="12" fill="#9c430c"/>
+<text x="604.0" y="195.0" font-size="14" font-weight="600" text-anchor="end" fill="#14171c" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">8/8</text>
+<text x="716.0" y="195.0" font-size="14" font-weight="400" text-anchor="end" fill="#3a414c" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">384 + 7 s</text>
+<text x="0.0" y="229.0" font-size="14" font-weight="400" text-anchor="start" fill="#14171c">B: implement → review → fix</text>
+<rect x="230.0" y="218.0" width="201.6" height="12" fill="#2155c9"/>
+<rect x="431.6" y="218.0" width="3.4" height="12" fill="#9c430c"/>
+<text x="604.0" y="229.0" font-size="14" font-weight="600" text-anchor="end" fill="#14171c" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">7/8</text>
+<text x="716.0" y="229.0" font-size="14" font-weight="400" text-anchor="end" fill="#3a414c" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">487 + 8 s</text>
+<text x="0.0" y="263.0" font-size="14" font-weight="400" text-anchor="start" fill="#14171c">C: local first (derived)</text>
+<rect x="230.0" y="252.0" width="251.7" height="12" fill="#2155c9"/>
+<rect x="481.7" y="252.0" width="10.6" height="12" fill="#9c430c"/>
+<text x="604.0" y="263.0" font-size="14" font-weight="600" text-anchor="end" fill="#14171c" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">7/8</text>
+<text x="716.0" y="263.0" font-size="14" font-weight="400" text-anchor="end" fill="#3a414c" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">607 + 26 s</text>
+<rect x="231.5" y="316.5" width="9.0" height="9.0" fill="#2155c9" stroke="#f4f5f7" stroke-width="1.5"/>
+<text x="248.0" y="326.0" font-size="13" font-weight="400" text-anchor="start" fill="#3a414c">local time</text>
+<polygon points="346.0,315.0 352.0,321.0 346.0,327.0 340.0,321.0" fill="#9c430c" stroke="#f4f5f7" stroke-width="1.5"/>
+<text x="358.0" y="326.0" font-size="13" font-weight="400" text-anchor="start" fill="#3a414c">frontier time</text>
 </g>
 </svg>

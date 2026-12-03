@@ -3,6 +3,7 @@ site_description: Measure what a local coding model can really get done.
 site_url: https://localgauge.dev/
 repo_url: https://github.com/gambtho/localgauge
 repo_name: gambtho/localgauge
+copyright: Localgauge is MIT licensed. Copyright 2026 Thomas Gamble.
 edit_uri: edit/main/
 docs_dir: scratch/mkdocs-docs
 site_dir: scratch/mkdocs-site
@@ -11,16 +12,18 @@ nav:
   - Home: index.md
   - Getting started: getting-started.md
   - Local viewer: viewer.md
+  - Delegation: delegation.md
   - Results:
       - Quantization comparison: quantization-comparison.md
       - Frontier comparison: frontier-comparison.md
       - Hybrid workflows: hybrid-workflows.md
+      - Historical measurements: history.md
+  - Reference:
+      - Methodology: methodology.md
+      - Glossary: glossary.md
       - Result schema: schema.md
-  - Delegation: delegation.md
-  - Result files: result-files.md
-  - Methodology: methodology.md
+      - Evidence files: result-files.md
   - Contributing: contributing.md
-  - History: history.md
 
 validation:
   nav:
@@ -40,24 +43,27 @@ theme:
     - content.code.copy
     - navigation.footer
     - navigation.sections
+    - navigation.tabs
     - navigation.top
     - search.highlight
     - search.suggest
+  favicon: assets/favicon.svg
+  icon:
+    repo: fontawesome/brands/github
   palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      primary: custom
-      accent: custom
-      toggle:
-        icon: material/brightness-7
-        name: Switch to dark mode
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
+    # Dark first: the default, as in the app. The toggle switches to light.
+    - scheme: slate
       primary: custom
       accent: custom
       toggle:
         icon: material/brightness-4
         name: Switch to light mode
+    - scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
 
 plugins:
   - search
@@ -65,6 +71,7 @@ plugins:
 markdown_extensions:
   - admonition
   - attr_list
+  - def_list
   - md_in_html
   - pymdownx.details
   - pymdownx.highlight:
@@ -74,6 +81,7 @@ markdown_extensions:
   - tables
 
 extra:
+  generator: false
   edit_paths:
     index.md: README.md
     getting-started.md: README.md
@@ -81,6 +89,7 @@ extra:
     result-files.md: results/README.md
     schema.md: docs/schema.md
     viewer.md: docs/viewer.md
+    glossary.md: docs/glossary.md
     contributing.md: CONTRIBUTING.md
     methodology.md:
 
