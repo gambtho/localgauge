@@ -14,6 +14,8 @@
   --lg-local: oklch(48.9% 0.189 263);
   --lg-local-hover: oklch(38% 0.17 263);
   --lg-sel: oklch(92.1% 0.028 265);
+  --lg-ctl: oklch(61.4% 0.022 257);
+  --lg-caution: oklch(47.8% 0.101 75);
 }
 
 [data-md-color-scheme="slate"] {
@@ -28,6 +30,8 @@
   --lg-local: oklch(75.9% 0.106 264);
   --lg-local-hover: oklch(84% 0.08 264);
   --lg-sel: oklch(29.5% 0.053 264);
+  --lg-ctl: oklch(51.4% 0.022 256);
+  --lg-caution: oklch(79.4% 0.11 84);
   --md-hue: 248;
 }
 
@@ -105,13 +109,14 @@ pre,
   font-weight: 500;
 }
 
-/* Prose measure: about 72 characters. Tables, code and charts keep the full column. */
+/* Prose measure: about 72 characters (ch is the width of "0", so 66ch). Tables, code
+   and charts keep the full column. */
 .md-typeset > p,
 .md-typeset > ul,
 .md-typeset > ol,
 .md-typeset > details,
 .md-typeset > .admonition {
-  max-width: 72ch;
+  max-width: 66ch;
 }
 
 /* Header: a dim surface band with a 1px rule, not a coloured bar. */
@@ -198,6 +203,15 @@ pre,
   background-color: var(--lg-raise);
 }
 
+.md-typeset table:not([class]) td:first-child {
+  min-width: 10ch;
+}
+
+/* Keep numbers with their units ("313.490 s"); right-aligned columns are numeric. */
+.md-typeset table:not([class]) td[style*="right"] {
+  white-space: nowrap;
+}
+
 .md-typeset table:not([class]) tbody tr:hover {
   background-color: var(--lg-sel);
 }
@@ -227,7 +241,29 @@ pre,
   color: var(--lg-muted);
 }
 
+/* Glyph plus label, as in the app: a caution triangle instead of Material's pencil. */
+.md-typeset :is(.admonition.note > .admonition-title, details.note > summary)::before {
+  -webkit-mask-image: none;
+  background-color: transparent !important;
+  color: var(--lg-caution);
+  content: "▲";
+  font-size: 0.7rem;
+  line-height: 1.25rem;
+  mask-image: none;
+  text-align: center;
+}
+
 /* Code */
+.md-typeset .md-code__button,
+.md-typeset .md-clipboard {
+  color: var(--lg-muted);
+}
+
+.md-typeset .md-code__button:hover,
+.md-typeset .md-clipboard:hover {
+  color: var(--lg-ink2);
+}
+
 .md-typeset pre > code {
   border: 1px solid var(--lg-line);
   border-radius: 8px;
@@ -264,7 +300,26 @@ pre,
 }
 
 .md-typeset .md-button {
+  border: 1px solid var(--lg-ctl);
   border-radius: 6px;
+  color: var(--lg-ink);
+}
+
+.md-typeset .md-button--primary {
+  background-color: var(--lg-chip);
+}
+
+.md-typeset .md-button:is(:hover, :focus) {
+  background-color: var(--lg-raise);
+  border-color: var(--lg-local);
+  color: var(--lg-ink);
+}
+
+/* The header already carries the wordmark; on desktop the nav title only repeats it. */
+@media screen and (min-width: 76.25em) {
+  .md-nav--primary > .md-nav__title {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

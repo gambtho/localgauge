@@ -6,6 +6,17 @@ Localgauge is an experimental, standard-library Python and shell harness for mea
 
 It is for people evaluating a local model on hardware they own: model experimenters, [Pi coding-agent](https://github.com/earendil-works/pi) users, and researchers comparing endpoint overhead with useful coding work. In this document, Pi means the terminal coding-agent CLI, not Raspberry Pi hardware.
 
+## Results at a glance
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/charts/pass-rate-dark-narrow.svg">
+  <source media="(max-width: 600px)" srcset="docs/charts/pass-rate-light-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/pass-rate-dark.svg">
+  <img alt="Pass rate with 95% Wilson interval for six local setups on ten Polyglot tasks and for local, frontier and hybrid setups on a fixed eight-task subset, with exact passes, attempts and mean time per attempt." src="docs/charts/pass-rate-light.svg">
+</picture>
+
+*Six local setups ran ten Polyglot tasks; the frontier and hybrid rows ran a fixed eight-task subset with one attempt per task (1×), so read these as samples, not rankings. Intervals are optimistic because attempts on one task are correlated; see [Methodology](https://localgauge.dev/methodology/). Frontier rows predate a [review-check correction](docs/hybrid-workflows.md#review-task-acceptance-finding); C is derived from existing results, not rerun. Details: [quantization](docs/quantization-comparison.md) · [frontier](docs/frontier-comparison.md) · [hybrid](docs/hybrid-workflows.md)*
+
 ## Try it
 
 On Linux with Pi, Bubblewrap, Go, Python, pytest and llama.cpp installed ([exact versions](#prerequisites)), start a local server and run one sandboxed, independently verified task:
@@ -42,18 +53,7 @@ This is an experiment, not a benchmark certification.
 
 **Measured now:** five-way direct/full-agent/lightweight-agent cold and warm inference; request-level timings and cache fields; ten seeded Polyglot coding tasks; a pinned real-task corpus; sandbox and path/privacy protections.
 
-**Not yet validated:** broad model or hardware generalization, statistically robust task rankings, production worker delegation, or a single score that represents coding ability. Headline comparisons below are fixed samples from the linked evidence, not universal claims.
-
-## Results at a glance
-
-<picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/charts/pass-rate-dark-narrow.svg">
-  <source media="(max-width: 600px)" srcset="docs/charts/pass-rate-light-narrow.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/pass-rate-dark.svg">
-  <img alt="Pass rate with 95% Wilson interval for six local setups on ten Polyglot tasks and for local, frontier and hybrid setups on a fixed eight-task subset, with exact passes, attempts and mean time per attempt." src="docs/charts/pass-rate-light.svg">
-</picture>
-
-*Six local setups ran ten Polyglot tasks; the frontier and hybrid rows ran a fixed eight-task subset with one attempt per task (1×), so read these as samples, not rankings. Intervals are optimistic because attempts on one task are correlated; see [Methodology](https://localgauge.dev/methodology/). Frontier rows predate a [review-check correction](docs/hybrid-workflows.md#review-task-acceptance-finding); C is derived from existing results, not rerun. Details: [quantization](docs/quantization-comparison.md) · [frontier](docs/frontier-comparison.md) · [hybrid](docs/hybrid-workflows.md)*
+**Not yet validated:** broad model or hardware generalization, statistically robust task rankings, production worker delegation, or a single score that represents coding ability. The comparisons on this page are fixed samples from the linked evidence, not universal claims.
 
 ## How Localgauge differs
 

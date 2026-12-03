@@ -294,7 +294,7 @@ def _strip_groups(data: ChartData) -> list[tuple[str, list[ChartRow]]]:
         for row in data.local_setups
     ]
     local_only, _frontier_only, *modes = data.hybrid_modes
-    subset = [ChartRow("Caveling Q4_K_M", local_only)]
+    subset = [ChartRow("Caveling Q4_K_M (3 per task)", local_only)]
     subset.extend(ChartRow(row.label, row, "1×") for row in data.frontier_models)
     subset.extend(
         ChartRow(
@@ -391,7 +391,7 @@ def _pass_rate_chart(data: ChartData, palette: Palette) -> str:
 def _pass_rate_chart_narrow(data: ChartData, palette: Palette) -> str:
     groups = _strip_groups(data)
     width = 360
-    left, right = 8.0, 352.0
+    left, right = 8.0, 344.0
     body = [
         _text(0, 20, "Pass rate with 95% interval", size=18, fill=palette.ink, weight=700),
         _text(0, 42, "Glyph = rate, line = 95% interval.", size=13, fill=palette.muted),
@@ -407,7 +407,7 @@ def _pass_rate_chart_narrow(data: ChartData, palette: Palette) -> str:
             rows_body.append(_text(0, y, item.label, size=14, fill=palette.ink))
             tag = f" {item.tag}" if item.tag else ""
             rows_body.append(
-                _text(width, y, f"{item.row.passes}/{item.row.attempts}{tag}", size=13, fill=palette.ink, weight=600, anchor="end", mono=True)
+                _text(width - 4, y, f"{item.row.passes}/{item.row.attempts}{tag}", size=13, fill=palette.ink, weight=600, anchor="end", mono=True)
             )
             _strip(rows_body, item, palette, y + 16, left, right)
             y += 46
@@ -503,7 +503,7 @@ def _hybrid_chart_narrow(data: ChartData, palette: Palette) -> str:
     for label, row in rows:
         bars.append(_text(0, y, label, size=14, fill=palette.ink))
         times = f"{row.passes}/{row.attempts} · {row.local_seconds / row.attempts:.0f}+{row.hosted_seconds / row.attempts:.0f} s"
-        bars.append(_text(width, y, times, size=13, fill=palette.ink2, anchor="end", mono=True))
+        bars.append(_text(width - 4, y, times, size=13, fill=palette.ink2, anchor="end", mono=True))
         _time_bar(bars, row, palette, y + 16, left, right, scale)
         y += 46
     bottom = y - 22

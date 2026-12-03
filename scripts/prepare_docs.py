@@ -27,6 +27,8 @@ HOME_FRAGMENTS = {
     "results-at-a-glance",
     "how-localgauge-differs",
 }
+# Results pages whose tables need the full content width (no right-hand TOC).
+WIDE_TABLE_PAGES = {"quantization-comparison.md", "frontier-comparison.md", "hybrid-workflows.md"}
 # README headings that become a whole staged page; links drop the fragment.
 PAGE_FRAGMENTS = {"delegate-one-bounded-task"}
 GETTING_STARTED_FRAGMENTS = {
@@ -234,6 +236,19 @@ def _rewrite_target(raw: str, source: Path, staged: Path, root: Path) -> str:
     return result
 
 
+def _directory_url_path(path: str, staged: Path) -> str:
+    """Adjust a raw-HTML path for MkDocs directory URLs.
+
+    MkDocs rewrites Markdown links but not raw HTML. With directory URLs, a page
+    staged as hybrid-workflows.md is served from hybrid-workflows/, so a relative
+    src or srcset must climb one more level. index.md pages are served from their
+    own folder and need no change.
+    """
+    if not path or path.startswith(("#", "/")) or urlsplit(path).scheme or staged.name == "index.md":
+        return path
+    return f"../{path}"
+
+
 def _rewrite_plain_markdown(markdown: str, source: Path, staged: Path, root: Path) -> str:
     def markdown_replacement(match: re.Match[str]) -> str:
         return f"{match.group(1)}{_rewrite_target(match.group(2), source, staged, root)}{match.group(3)}"
@@ -243,7 +258,7 @@ def _rewrite_plain_markdown(markdown: str, source: Path, staged: Path, root: Pat
         rewritten = []
         for value in values:
             path, separator, descriptor = value.partition(" ")
-            path = _rewrite_target(path, source, staged, root)
+            path = _directory_url_path(_rewrite_target(path, source, staged, root), staged)
             rewritten.append(f"{path}{separator}{descriptor}")
         return f"{match.group(1)}{', '.join(rewritten)}{match.group(3)}"
 
@@ -306,9 +321,10 @@ def _stage_into(root: Path, output: Path) -> None:
     shutil.copytree(docs, output, dirs_exist_ok=True)
     for source in docs.rglob("*.md"):
         staged = output / source.relative_to(docs)
-        staged.write_text(
-            _rewrite_links(_theme_pictures(source.read_text()), source, staged.relative_to(output), root)
-        )
+        text = _rewrite_links(_theme_pictures(source.read_text()), source, staged.relative_to(output), root)
+        if source.name in WIDE_TABLE_PAGES:
+            text = "---\nhide:\n  - toc\n---\n\n" + text
+        staged.write_text(text)
 
     _write_staged(output / "index.md", home, readme_source, root, output)
     _write_staged(output / "getting-started.md", getting_started, readme_source, root, output)

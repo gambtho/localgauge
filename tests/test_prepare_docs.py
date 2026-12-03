@@ -47,7 +47,12 @@ class PrepareDocsTest(unittest.TestCase):
                 "## Raw evidence\n\n[result](../results/reference/result.json)\n"
             )
             (docs / "hybrid-workflows.md").write_text(
-                "# Hybrid\n\n## Review-task acceptance finding\n\nCorrected.\n\n"
+                "# Hybrid\n\n"
+                "<picture>\n"
+                '  <source media="(max-width: 600px)" srcset="charts/rate-light-narrow.svg">\n'
+                '  <img alt="Rates." src="charts/rate-light.svg">\n'
+                "</picture>\n\n"
+                "## Review-task acceptance finding\n\nCorrected.\n\n"
                 "## Limits and request accounting\n\nSamples.\n"
             )
             (root / "results" / "reference").mkdir()
@@ -66,6 +71,11 @@ class PrepareDocsTest(unittest.TestCase):
             self.assertIn('<img alt="Rates." src="charts/rate-dark.svg#only-dark">', home)
             self.assertIn('srcset="charts/rate-dark-narrow.svg"', home)
             self.assertNotIn("prefers-color-scheme", home)
+            hybrid = (output / "hybrid-workflows.md").read_text()
+            # served from hybrid-workflows/, so raw HTML paths climb one level
+            self.assertIn('src="../charts/rate-dark.svg#only-dark"', hybrid)
+            self.assertIn('srcset="../charts/rate-light-narrow.svg"', hybrid)
+            self.assertTrue(hybrid.startswith("---\nhide:\n  - toc\n---\n"))
             self.assertIn("Result.", home)
             self.assertIn("Comparison.", home)
             self.assertNotIn("Folders.", home)
