@@ -26,7 +26,7 @@ The Metal measurements used about 1K, 5K and 15K prompt tokens, three cold and t
 
 For Inkling, warm requests cached all but four prompt tokens. For Qwen, warm requests cached all but one. Warm prefill rates therefore describe only the small uncached suffix and should not be compared as whole-prompt throughput.
 
-The ubatch sweep used q8 K/V, batch 2048, one `llama-bench` repetition, 512- and 4096-token prompts, 128 generated tokens, and the same b12651 Metal build. It tested whether the CUDA-sized microbatch was constraining the Mac. It did not: the 4096-token rate stayed between 23.57 and 24.61 t/s across ubatch 64–2048, far below 100 t/s. Ubatch 256 led that one-repetition sweep, and real-server 64K loads at ubatch 256, 512 and 1024 all fit at 14 GB peak physical footprint. The selected ubatch-256 process reached 15 GB after the full 15K matrix, leaving about 9 GB from the 24 GB total.
+The ubatch sweep used q8 K/V, batch 2048, one `llama-bench` repetition, 512- and 4096-token prompts, 128 generated tokens, and the same b12651 Metal build. It tested whether the CUDA-sized microbatch was constraining the Mac. It did not: the 4096-token rate stayed between 23.57 and 24.61 t/s across ubatch 64–2048, far below 100 t/s. Ubatch 256 led that one-repetition sweep, and real-server 64K loads at ubatch 256, 512 and 1024 all fit at 14 GB peak physical footprint. The selected ubatch-256 process reached 15 GB after the full 15K matrix. A post-matrix `memory_pressure` reading reported 61% system-wide memory free on the 24 GB host, exceeding the about-4-GB headroom floor under that measured metric.
 
 | Ubatch | Flash | K/V | 512 prefill t/s | 4096 prefill t/s | 128-token generation t/s |
 |---:|---|---|---:|---:|---:|

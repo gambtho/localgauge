@@ -16,4 +16,4 @@
 
 llama.cpp b12651 rejected the q8 K/V plus flash-attention-off cell with `quantized V cache requires flash_attn to be enabled`. The f16 plus flash-off follow-up did not exceed 100 t/s or improve prefill.
 
-All three top sweep settings (ubatch 256, 512 and 1024) loaded a real one-slot 64K server at 14 GB peak physical footprint. The selected ubatch-256 process reached 15 GB after the full 15K speed matrix, leaving about 9 GB from the 24 GB host total and comfortably exceeding the 4 GB headroom floor.
+All three top sweep settings (ubatch 256, 512 and 1024) loaded a real one-slot 64K server at 14 GB peak physical footprint. The selected ubatch-256 process reached 15 GB after the full 15K speed matrix. A post-matrix `memory_pressure` reading reported 61% system-wide memory free on the 24 GB host, exceeding the about-4-GB headroom floor under that measured metric.

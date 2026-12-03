@@ -94,11 +94,13 @@
   ],
   "selection": {
     "ubatch": 256,
-    "reason": "highest measured 4096-token prefill rate in the authorized q8 sweep; all candidates fit with about 10 GB headroom at 64K",
+    "reason": "highest measured 4096-token prefill rate in the authorized q8 sweep; all candidates fit at 64K and post-probe system memory pressure reported 61% free",
     "prefill_threshold_100_tps_reached": false
   },
   "memory_measurement": {
     "metric": "process physical footprint including unified-memory/GPU mappings",
+    "post_probe_system_memory_free_percentage": 61,
+    "post_probe_measurement_tool": "macOS memory_pressure",
     "peak_process_rss_bytes": null,
     "peak_process_rss_reason": "not available through the non-admin macOS measurement path",
     "tool": "macOS footprint"
