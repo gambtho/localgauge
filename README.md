@@ -14,6 +14,32 @@ This is an experiment, not a benchmark certification.
 
 **Not yet validated:** broad model or hardware generalization, statistically robust task rankings, production worker delegation, or a single score that represents coding ability. Headline comparisons below are fixed samples from the linked evidence, not universal claims.
 
+## Results at a glance
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/pass-rate-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/charts/pass-rate-light.svg">
+  <img alt="Pass rate bars for local Polyglot setups and fixed-subset frontier and hybrid modes, with exact passes and attempts." src="docs/charts/pass-rate-light.svg">
+</picture>
+
+*Six local setups use ten Polyglot tasks; the hosted and hybrid rows use the fixed eight-task subset. Attempt counts differ, so the rates are samples, not rankings. [Quantization details](docs/quantization-comparison.md) · [frontier details](docs/frontier-comparison.md) · [hybrid details](docs/hybrid-workflows.md)*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/time-vs-pass-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/charts/time-vs-pass-light.svg">
+  <img alt="Scatter plot of mean wall time and pass rate for local, hosted, and hybrid results, with each point keyed to exact values." src="docs/charts/time-vs-pass-light.svg">
+</picture>
+
+*Mean wall time from runner start through model-agent completion and pass rate for the same ten-task and eight-task samples. Failed and timed-out attempts are included; fixture preparation and separate verification are excluded. Time is logarithmic, and hosted rows are not statistical estimates. [Frontier comparison](docs/frontier-comparison.md)*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/hybrid-workflows-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/charts/hybrid-workflows-light.svg">
+  <img alt="Pass counts and local versus hosted wall time for local, frontier, and three hybrid workflows on eight tasks." src="docs/charts/hybrid-workflows-light.svg">
+</picture>
+
+*Five workflows on eight tasks: local-only has 24 historical attempts; frontier-only, A (plan then implement), and B (implement, review, fix) have one per task. Mode C (local-first, escalate-on-failure) combines the first local attempt with an existing hosted result and was not rerun. [Hybrid workflow details](docs/hybrid-workflows.md)*
+
 ## How Localgauge differs
 
 - [Aider Polyglot](https://github.com/Aider-AI/aider/tree/main/benchmark) supplies language repair exercises. Localgauge uses a pinned subset and records the Pi/endpoint path, per-request cache data, tool events, and separate acceptance verification.
@@ -224,3 +250,7 @@ Do not commit credentials, private denylist entries, machine identities, or abso
 ## License
 
 Localgauge is available under the [MIT License](LICENSE). Copyright 2026 Thomas Gamble.
+
+## Acknowledgments
+
+Thanks to [elboaf](https://github.com/elboaf) for early support and testing, and for suggesting the web UI.

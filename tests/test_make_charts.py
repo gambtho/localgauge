@@ -1,0 +1,80 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.make_charts import collect_reference_data, render_charts
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class ReferenceChartDataTests(unittest.TestCase):
+    def test_collects_documented_polyglot_and_frontier_results(self):
+        data = collect_reference_data(ROOT / "results" / "reference")
+
+        self.assertEqual(
+            [(row.label, row.passes, row.attempts, row.mean_seconds) for row in data.local_setups],
+            [
+                ("Inkling Q3_K_XL", 3, 10, 313.490),
+                ("Inkling IQ4_XS", 6, 10, 310.859),
+                ("Inkling Q4_K_M 32K", 6, 10, 250.599),
+                ("Inkling Q4_K_M 64K", 16, 30, 382.795),
+                ("Inkling Q4_K_M 64K + 4096 budget", 8, 10, 494.095),
+                ("Caveling Q4_K_M", 24, 30, 438.503),
+            ],
+        )
+        self.assertEqual(
+            [(row.label, row.passes, row.attempts, row.mean_seconds) for row in data.frontier_models],
+            [
+                ("MAI-Code-2", 7, 8, 74.895),
+                ("GPT-6.1 Sol", 7, 8, 50.743),
+                ("Claude Opus 5.5", 6, 8, 35.331),
+            ],
+        )
+
+    def test_collects_hybrid_modes_and_marks_derived_result(self):
+        data = collect_reference_data(ROOT / "results" / "reference")
+
+        self.assertEqual(
+            [(row.label, row.passes, row.attempts, row.local_seconds, row.hosted_seconds) for row in data.hybrid_modes],
+            [
+                ("Local only", 12, 24, 14902.383, 0.0),
+                ("Frontier only", 7, 8, 0.0, 405.941),
+                ("A: plan → implement", 8, 8, 3074.589, 55.382),
+                ("B: implement → review → fix", 7, 8, 3893.578, 65.955),
+                ("C: local first, escalate", 7, 8, 4859.468, 205.529),
+            ],
+        )
+        self.assertEqual([row.derived for row in data.hybrid_modes], [False, False, False, False, True])
+
+
+class ChartRenderingTests(unittest.TestCase):
+    def test_rendering_is_deterministic_and_accessible(self):
+        data = collect_reference_data(ROOT / "results" / "reference")
+        with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
+            first_dir = Path(first)
+            second_dir = Path(second)
+            render_charts(data, first_dir)
+            render_charts(data, second_dir)
+
+            first_bytes = {path.name: path.read_bytes() for path in first_dir.glob("*.svg")}
+            second_bytes = {path.name: path.read_bytes() for path in second_dir.glob("*.svg")}
+            self.assertEqual(set(first_bytes), {
+                "pass-rate-light.svg",
+                "pass-rate-dark.svg",
+                "time-vs-pass-light.svg",
+                "time-vs-pass-dark.svg",
+                "hybrid-workflows-light.svg",
+                "hybrid-workflows-dark.svg",
+            })
+            self.assertEqual(first_bytes, second_bytes)
+            for contents in first_bytes.values():
+                text = contents.decode()
+                self.assertIn("<title ", text)
+                self.assertIn("<desc ", text)
+                self.assertNotIn("<script", text)
+                self.assertNotIn("@font-face", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
