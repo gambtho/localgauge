@@ -54,7 +54,10 @@ Terms used across the results and reference pages, in the sense Localgauge uses 
 : Time to first token, measured over the whole Pi process rather than a single HTTP request.
 
 **Polyglot suite**
-: Ten pinned Go and Python exercises from Aider's Polyglot benchmark (Exercism), run three attempts per task, so 30 attempts per setup.
+: Ten pinned Go and Python exercises from Aider's Polyglot benchmark (Exercism). A full run uses three attempts per task (30 attempts); some quantization samples used one attempt per task (10 attempts, marked 1×). Caveling's 24/30 is a Polyglot result.
+
+**Real-repository corpus**
+: Ten pinned tasks taken from a public repository (bug fixes, refactors, test generation, planning, a feature, CI, code review and recovery), with hidden tests and category-specific checks. It is a separate, harder suite: Caveling passed 14/30 here, against 24/30 on Polyglot.
 
 **Fixed eight-task subset**
 : Four Polyglot exercises plus four pinned real-repository tasks (a bug fix, test generation, a code review and a recovery task), used for the frontier and hybrid comparisons.
@@ -74,7 +77,10 @@ Terms used across the results and reference pages, in the sense Localgauge uses 
 : A Wilson score interval around a pass rate. Attempts on the same task are correlated, so read it as optimistic.
 
 **1×**
-: One attempt per task. These rows are single observations.
+: One attempt per task, so each task contributes a single pass or fail. Rows without it used three attempts per task.
+
+**n/r · n/c · n/m**
+: Table shorthand: not separately reported, not comparable, and not measured (reliably).
 
 **Measured / inferred / derived**
 : Measured values come straight from recorded evidence. Inferred statements interpret that evidence. Derived results are computed from existing runs without running anything new.

@@ -26,7 +26,8 @@ git clone https://github.com/gambtho/localgauge.git && cd localgauge
 
 # terminal 1: a local OpenAI-compatible server
 llama serve -hf unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M --ctx-size 65536 \
-  --gpu-layers 999 --host 127.0.0.1 --port 8080 --jinja
+  --gpu-layers 999 --cache-type-k q8_0 --cache-type-v q8_0 \
+  --host 127.0.0.1 --port 8080 --jinja
 
 # terminal 2: one task, run by Pi in a sandbox and verified separately
 python3 -m evals.run_task --base-url http://127.0.0.1:8080/v1 \

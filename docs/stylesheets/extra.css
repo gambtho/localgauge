@@ -326,6 +326,18 @@ pre,
   color: var(--lg-muted);
 }
 
+.md-footer__direction {
+  color: var(--lg-ink2);
+  opacity: 1;
+}
+
+/* Keep the copy button off the first line of code on narrow screens. */
+@media screen and (max-width: 44.984375em) {
+  .md-typeset pre > code {
+    padding-right: 2.4rem;
+  }
+}
+
 /* Charts */
 .md-typeset picture img,
 .md-typeset img {
