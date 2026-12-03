@@ -245,7 +245,7 @@ def _pass_rate_chart(data: ChartData, palette: Palette) -> str:
     first_y, step = 108.0, 35.0
     body = [
         _text(28, 34, "Pass rate by setup", size=24, fill=palette.foreground, weight=700),
-        _text(28, 57, "Bars show exact passes / attempts; 1× marks one attempt per task.", size=13, fill=palette.muted),
+        _text(28, 57, "Exact passes/attempts; 1× = one attempt/task. Review caveat: frontier expected loader.go:25; A/B accepted equivalent loader.go:252.", size=13, fill=palette.muted),
     ]
     for tick in (0, 25, 50, 75, 100):
         x = left + (right - left) * tick / 100
@@ -263,6 +263,7 @@ def _pass_rate_chart(data: ChartData, palette: Palette) -> str:
         color = getattr(palette, row.kind)
         bar_width = (right - left) * row.pass_rate
         body.append(_text(28, current_y + 4, row.label, size=12, fill=palette.foreground))
+        body.append(_shape(row.kind, 273, current_y, 6, color, palette.foreground))
         if row.attempts == row.tasks:
             body.append(_text(252, current_y + 4, "1×", size=11, fill=palette.muted, anchor="end"))
         body.append(f'<rect x="{left:.1f}" y="{current_y-12:.1f}" width="{bar_width:.1f}" height="24" rx="3" fill="{color}"/>')
@@ -308,7 +309,7 @@ def _time_vs_pass_chart(data: ChartData, palette: Palette) -> str:
     plot_left, plot_right, plot_top, plot_bottom = 95.0, 605.0, 105.0, 625.0
     body = [
         _text(28, 34, "Time vs pass rate", size=24, fill=palette.foreground, weight=700),
-        _text(28, 57, "Runner to model-agent completion; failures included, fixture setup and verification excluded.", size=13, fill=palette.muted),
+        _text(28, 57, "Log time; frontier expected loader.go:25, A/B accepted equivalent loader.go:252; setup/verification excluded.", size=13, fill=palette.muted),
     ]
     minimum, maximum = 25.0, 700.0
     for tick in (25, 50, 100, 200, 400):
@@ -357,7 +358,7 @@ def _hybrid_chart(data: ChartData, palette: Palette) -> str:
     time_left, time_right = 590.0, 900.0
     body = [
         _text(28, 34, "Hybrid workflows on 8 tasks", size=24, fill=palette.foreground, weight=700),
-        _text(28, 57, "Pass counts are shown beside local and hosted wall time on a log scale.", size=13, fill=palette.muted),
+        _text(28, 57, "Pass counts and local/hosted time (log); frontier expected loader.go:25, A/B accepted equivalent loader.go:252.", size=13, fill=palette.muted),
         _text(pass_left, 94, "Passes / attempts", size=13, fill=palette.foreground, weight=700),
         _text(time_left, 94, "Wall time by source (s, log)", size=13, fill=palette.foreground, weight=700),
     ]

@@ -22,7 +22,7 @@ This is an experiment, not a benchmark certification.
   <img alt="Pass rate bars for local Polyglot setups and fixed-subset frontier and hybrid modes, with exact passes and attempts." src="docs/charts/pass-rate-light.svg">
 </picture>
 
-*Six local setups use ten Polyglot tasks; the hosted and hybrid rows use the fixed eight-task subset. Attempt counts differ, so the rates are samples, not rankings. [Quantization details](docs/quantization-comparison.md) · [frontier details](docs/frontier-comparison.md) · [hybrid details](docs/hybrid-workflows.md)*
+*Six local setups use ten Polyglot tasks; the hosted and hybrid rows use the fixed eight-task subset. Attempt counts differ, and the historical frontier review check expected `loader.go:25` while A/B accepted the equivalent finding at `loader.go:252`, so the rates are samples, not rankings. [Quantization details](docs/quantization-comparison.md) · [frontier details](docs/frontier-comparison.md) · [hybrid details](docs/hybrid-workflows.md)*
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/time-vs-pass-dark.svg">
@@ -30,7 +30,7 @@ This is an experiment, not a benchmark certification.
   <img alt="Scatter plot of mean wall time and pass rate for local, hosted, and hybrid results, with each point keyed to exact values." src="docs/charts/time-vs-pass-light.svg">
 </picture>
 
-*Mean wall time from runner start through model-agent completion and pass rate for the same ten-task and eight-task samples. Failed and timed-out attempts are included; fixture preparation and separate verification are excluded. Time is logarithmic, and hosted rows are not statistical estimates. [Frontier comparison](docs/frontier-comparison.md)*
+*Mean wall time from runner start through model-agent completion and pass rate for the same ten-task and eight-task samples. Failed and timed-out attempts are included; fixture preparation and separate verification are excluded. Frontier expected `loader.go:25` while A/B accepted the equivalent finding at `loader.go:252`, so hosted rows are not like-for-like statistical estimates. [Frontier comparison](docs/frontier-comparison.md)*
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/hybrid-workflows-dark.svg">
@@ -38,7 +38,7 @@ This is an experiment, not a benchmark certification.
   <img alt="Pass counts and local versus hosted wall time for local, frontier, and three hybrid workflows on eight tasks." src="docs/charts/hybrid-workflows-light.svg">
 </picture>
 
-*Five workflows on eight tasks: local-only has 24 historical attempts; frontier-only, A (plan then implement), and B (implement, review, fix) have one per task. Mode C (local-first, escalate-on-failure) combines the first local attempt with an existing hosted result and was not rerun. [Hybrid workflow details](docs/hybrid-workflows.md)*
+*Five workflows on eight tasks: local-only has 24 historical attempts; frontier-only, A (plan then implement), and B (implement, review, fix) have one per task. Frontier-only expected `loader.go:25` while A/B accepted the equivalent finding at `loader.go:252`. Mode C (local-first, escalate-on-failure) combines the first local attempt with an existing hosted result and was not rerun. [Hybrid workflow details](docs/hybrid-workflows.md)*
 
 ## How Localgauge differs
 

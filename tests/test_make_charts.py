@@ -85,6 +85,21 @@ class ChartRenderingTests(unittest.TestCase):
             self.assertEqual(set(labels), {"H2", "X1"})
             self.assertNotEqual(labels["H2"], labels["X1"])
 
+            pass_rate_root = ET.fromstring(first_bytes["pass-rate-light.svg"])
+            local_markers = [
+                node for node in pass_rate_root.iter("{http://www.w3.org/2000/svg}circle")
+                if node.attrib.get("cx") == "273.0"
+            ]
+            hosted_markers = [
+                node for node in pass_rate_root.iter("{http://www.w3.org/2000/svg}polygon")
+                if node.attrib.get("points", "").startswith("273.0,")
+            ]
+            hybrid_markers = [
+                node for node in pass_rate_root.iter("{http://www.w3.org/2000/svg}rect")
+                if node.attrib.get("x") == "267.9"
+            ]
+            self.assertEqual((len(local_markers), len(hosted_markers), len(hybrid_markers)), (7, 4, 3))
+
 
 if __name__ == "__main__":
     unittest.main()
