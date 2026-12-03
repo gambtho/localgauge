@@ -321,7 +321,7 @@ def _run_hosted_phase(
     })
     command = [
         str(REPO_ROOT / "profiles" / "pi-frontier" / "pi-frontier"),
-        "--mode", "json", "--thinking", "medium", "-p", prompt,
+        "--mode", "json", "--thinking", "medium", "--no-context-files", "-p", prompt,
     ]
     started = time.monotonic()
     process: subprocess.Popen[str] | None = None
@@ -408,7 +408,7 @@ def _task_prompt(task: HybridTask) -> str:
 
 
 def _commit_submission(root: Path) -> None:
-    subprocess.run(["git", "add", "-A", "--"], cwd=root, env=_git_environment(), check=True)
+    subprocess.run(["git", "add", "-A", "-f", "--"], cwd=root, env=_git_environment(), check=True)
     staged = subprocess.run(
         ["git", "diff", "--cached", "--quiet", "--"], cwd=root, env=_git_environment(), check=False,
     )
@@ -673,17 +673,20 @@ def _durable_write_json(path: Path, document: Mapping[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary_name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
     temporary = Path(temporary_name)
-    with os.fdopen(descriptor, "w") as stream:
-        json.dump(document, stream, indent=2, sort_keys=True, allow_nan=False)
-        stream.write("\n")
-        stream.flush()
-        os.fsync(stream.fileno())
-    os.replace(temporary, path)
-    directory = os.open(path.parent, os.O_RDONLY)
     try:
-        os.fsync(directory)
+        with os.fdopen(descriptor, "w") as stream:
+            json.dump(document, stream, indent=2, sort_keys=True, allow_nan=False)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+        directory = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
     finally:
-        os.close(directory)
+        temporary.unlink(missing_ok=True)
 
 
 def run(args: argparse.Namespace) -> int:

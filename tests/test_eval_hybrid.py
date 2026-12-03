@@ -1,11 +1,13 @@
 import json
+import os
 import subprocess
 import tempfile
-import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
+from evals.delegate import _git_environment
 from evals.real_tasks import RealTaskManifest
 from evals.run_hybrid import (
     HybridTask,
@@ -110,6 +112,31 @@ class HybridContextTests(unittest.TestCase):
 
 
 class HybridReplayTests(unittest.TestCase):
+    def setUp(self):
+        self.environment = mock.patch.dict(os.environ, _git_environment(), clear=True)
+        self.environment.start()
+
+    def tearDown(self):
+        self.environment.stop()
+    def test_commit_continuation_force_stages_ignored_submission(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            subprocess.run(["git", "init", "-q", "--template="], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=root, check=True)
+            (root / ".gitignore").write_text("*.gen\n")
+            subprocess.run(["git", "add", ".gitignore"], cwd=root, check=True)
+            subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "ignore generated"], cwd=root, check=True)
+            (root / "output.gen").write_text("generated\n")
+
+            _commit_submission(root)
+            tracked = subprocess.run(
+                ["git", "ls-files", "--error-unmatch", "output.gen"], cwd=root,
+                capture_output=True, check=False,
+            )
+
+        self.assertEqual(tracked.returncode, 0)
+
     def test_committing_clean_continuation_baseline_is_a_noop(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -205,6 +232,25 @@ class HybridReplayTests(unittest.TestCase):
 
 
 class HybridHostedPhaseTests(unittest.TestCase):
+    def test_hosted_phase_disables_workspace_context_discovery(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            state = Path(temporary) / "budget.json"
+            state.write_text(json.dumps({
+                "requests": 0, "blocked_attempts": 0,
+                "connection_failures": 0, "connection_failure": False,
+            }))
+            process = mock.Mock(returncode=0)
+            process.communicate.return_value = ("", "")
+            with mock.patch("evals.run_hybrid.subprocess.Popen", return_value=process) as popen:
+                _run_hosted_phase(
+                    role="plan", prompt="plan", workspace=Path(temporary),
+                    state_parent=Path(temporary), budget_file=state, budget_limit=1,
+                    timeout_seconds=10,
+                )
+
+        command = popen.call_args.args[0]
+        self.assertIn("--no-context-files", command)
+
     def test_budget_exhaustion_returns_structured_abort_without_launch(self):
         with tempfile.TemporaryDirectory() as temporary:
             state = Path(temporary) / "budget.json"
@@ -281,22 +327,29 @@ class HybridHostedPhaseTests(unittest.TestCase):
         self.assertIn("scope failed", row["aborted"])
         hosted.assert_not_called()
 
+    def test_durable_writer_removes_temp_file_after_publication_failure(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "result.json"
+            with mock.patch("evals.run_hybrid.os.replace", side_effect=OSError("replace failed")), \
+                 self.assertRaisesRegex(OSError, "replace failed"):
+                _durable_write_json(path, {"writer": 1})
+
+            self.assertEqual(list(Path(temporary).glob("*.tmp")), [])
+
     def test_durable_writer_uses_non_conflicting_temp_files(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "result.json"
-            threads = [
-                threading.Thread(target=_durable_write_json, args=(path, {"writer": index}))
-                for index in range(8)
-            ]
-            for thread in threads:
-                thread.start()
-            for thread in threads:
-                thread.join()
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                futures = [
+                    pool.submit(_durable_write_json, path, {"writer": index})
+                    for index in range(8)
+                ]
+                for future in futures:
+                    future.result()
 
             document = json.loads(path.read_text())
-
-        self.assertIn(document["writer"], range(8))
-        self.assertEqual(list(Path(temporary).glob("*.tmp")), [])
+            self.assertIn(document["writer"], range(8))
+            self.assertEqual(list(Path(temporary).glob("*.tmp")), [])
 
 
 class HybridFindingTests(unittest.TestCase):

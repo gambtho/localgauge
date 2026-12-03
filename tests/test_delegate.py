@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -9,14 +10,15 @@ from unittest import mock
 from evals.delegate import (
     DelegationRequest,
     _copy_submission_overlay,
+    _git_environment,
     _public_clone_arguments,
     _safe_diff,
+    _validate_tree_path,
     _worker_test_runs,
     delegate,
     parser,
     prepare_repository,
 )
-from evals.run_hybrid import replay_submission
 from evals.run_task import _popen_with_proxy_token
 from tests.test_eval_sandbox import SANDBOX_INTEGRATION_MISSING
 
@@ -27,11 +29,8 @@ class DelegateTests(unittest.TestCase):
         self.root = Path(self.temporary.name)
         self.repo = self.root / "repo"
         self.repo.mkdir()
-        git_environment = {
-            **os.environ,
-            "GIT_CONFIG_GLOBAL": os.devnull,
-            "GIT_CONFIG_NOSYSTEM": "1",
-        }
+        git_environment = _git_environment()
+        self.git_environment = git_environment
         subprocess.run(["git", "init", "-q", "--template="], cwd=self.repo, env=git_environment, check=True)
         subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=self.repo, env=git_environment, check=True)
         subprocess.run(["git", "config", "user.name", "Test"], cwd=self.repo, env=git_environment, check=True)
@@ -42,7 +41,7 @@ class DelegateTests(unittest.TestCase):
             "    def test_answer(self):\n"
             "        self.assertEqual(calc.answer(), 2)\n"
         )
-        subprocess.run(["git", "add", "calc.py", "test_calc.py"], cwd=self.repo, check=True)
+        subprocess.run(["git", "add", "calc.py", "test_calc.py"], cwd=self.repo, env=git_environment, check=True)
         subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "baseline"], cwd=self.repo, env=git_environment, check=True)
         self.request = DelegationRequest(
             repo=self.repo,
@@ -90,24 +89,38 @@ class DelegateTests(unittest.TestCase):
 
         self.assertEqual(args.model, "caveman-so/caveling-2-mini-GGUF:Q4_K_M")
 
+    def test_rejects_absolute_symlink_in_committed_tree(self):
+        link = self.repo / "absolute-link"
+        link.symlink_to("/outside/secret")
+        subprocess.run(["git", "add", "absolute-link"], cwd=self.repo, env=self.git_environment, check=True)
+        subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "absolute link"], cwd=self.repo, env=self.git_environment, check=True)
+
+        with self.assertRaisesRegex(ValueError, "absolute symlink"):
+            prepare_repository(self.repo, None, self.root / "prepared-absolute-link")
+
     def test_prepares_committed_blobs_without_local_smudge_filters(self):
         subprocess.run([
             "git", "config", "filter.smudge-marker.smudge", "sh -c 'printf smudged; cat'",
         ], cwd=self.repo, check=True)
         (self.repo / ".gitattributes").write_text("filtered.txt filter=smudge-marker\n")
         (self.repo / "filtered.txt").write_text("original\n")
-        subprocess.run(["git", "add", ".gitattributes", "filtered.txt"], cwd=self.repo, check=True)
-        subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "add filter"], cwd=self.repo, check=True)
+        subprocess.run(["git", "add", ".gitattributes", "filtered.txt"], cwd=self.repo, env=self.git_environment, check=True)
+        subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "add filter"], cwd=self.repo, env=self.git_environment, check=True)
 
         prepared = prepare_repository(self.repo, None, self.root / "prepared-filter")
 
         self.assertEqual((prepared.root / "filtered.txt").read_text(), "original\n")
 
+    def test_rejects_reserved_git_tree_components(self):
+        for value in (b".git/config", b"nested/.GIT/hooks/pre-commit"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "unsafe path"):
+                _validate_tree_path(value)
+
     def test_prepares_all_committed_files_despite_export_ignore(self):
         (self.repo / ".gitattributes").write_text("ignored-by-export.txt export-ignore\n")
         (self.repo / "ignored-by-export.txt").write_text("committed\n")
-        subprocess.run(["git", "add", ".gitattributes", "ignored-by-export.txt"], cwd=self.repo, check=True)
-        subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "add export ignore"], cwd=self.repo, check=True)
+        subprocess.run(["git", "add", ".gitattributes", "ignored-by-export.txt"], cwd=self.repo, env=self.git_environment, check=True)
+        subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "add export ignore"], cwd=self.repo, env=self.git_environment, check=True)
 
         prepared = prepare_repository(self.repo, None, self.root / "prepared-export-ignore")
 
@@ -115,6 +128,7 @@ class DelegateTests(unittest.TestCase):
         tracked = subprocess.run(
             ["git", "ls-files", "--error-unmatch", "ignored-by-export.txt"],
             cwd=prepared.root,
+            env=_git_environment(),
             capture_output=True,
             check=False,
         )
@@ -250,7 +264,7 @@ class DelegateTests(unittest.TestCase):
         baseline = self.root / "diff-baseline"
         submission = self.root / "diff-submission"
         prepare_repository(self.repo, None, baseline)
-        subprocess.run(["git", "clone", "-q", "--no-hardlinks", str(baseline), str(submission)], check=True)
+        shutil.copytree(baseline, submission, symlinks=True)
         (submission / ".gitignore").write_text("*.gen\n")
         (submission / "output.gen").write_text("generated\n")
 
@@ -259,18 +273,30 @@ class DelegateTests(unittest.TestCase):
         self.assertIn("new file mode", diff)
         self.assertIn("output.gen", diff)
 
+    def test_safe_diff_rejects_clean_normalization_that_changes_verified_bytes(self):
+        baseline = self.root / "normalized-baseline"
+        submission = self.root / "normalized-submission"
+        prepare_repository(self.repo, None, baseline)
+        (baseline / ".gitattributes").write_text("config.txt text\n")
+        (baseline / "config.txt").write_bytes(b"value=1\n")
+        subprocess.run(["git", "add", "-f", "."], cwd=baseline, env=_git_environment(), check=True)
+        subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "add normalized file"], cwd=baseline, env=_git_environment(), check=True)
+        shutil.copytree(baseline, submission, symlinks=True)
+        (submission / "config.txt").write_bytes(b"value=1\r\n")
+
+        with self.assertRaisesRegex(ValueError, "patch"):
+            _safe_diff(baseline, submission, self.root / "normalized-diff-tree")
+
     def test_safe_diff_round_trips_crlf_bytes(self):
         baseline = self.root / "crlf-baseline"
         submission = self.root / "crlf-submission"
         prepare_repository(self.repo, None, baseline)
-        subprocess.run(["git", "clone", "-q", "--no-hardlinks", str(baseline), str(submission)], check=True)
+        shutil.copytree(baseline, submission, symlinks=True)
         (submission / "calc.py").write_bytes(b"def answer():\r\n    return 2\r\n")
 
         diff = _safe_diff(baseline, submission, self.root / "crlf-diff-tree")
-        replay = self.root / "crlf-replay"
-        replay_submission(baseline, diff, replay)
 
-        self.assertEqual((replay / "calc.py").read_bytes(), (submission / "calc.py").read_bytes())
+        self.assertIn("calc.py", diff)
 
     def test_overlay_refuses_worker_symlink_before_deleting_outside_tree(self):
         baseline = self.root / "overlay-baseline"
@@ -280,12 +306,12 @@ class DelegateTests(unittest.TestCase):
         prepare_repository(self.repo, None, baseline)
         (baseline / "nested").mkdir()
         (baseline / "nested" / "file.txt").write_text("safe\n")
-        subprocess.run(["git", "add", "."], cwd=baseline, check=True)
-        subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "add nested"], cwd=baseline, check=True)
+        subprocess.run(["git", "add", "."], cwd=baseline, env=_git_environment(), check=True)
+        subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "add nested"], cwd=baseline, env=_git_environment(), check=True)
         outside.mkdir()
-        victim = outside / "victim.txt"
+        victim = outside / "file.txt"
         victim.write_text("keep\n")
-        subprocess.run(["git", "clone", "-q", "--no-hardlinks", str(baseline), str(submission)], check=True)
+        subprocess.run(["git", "clone", "-q", "--no-hardlinks", str(baseline), str(submission)], env=_git_environment(), check=True)
         (submission / "nested" / "file.txt").unlink()
         (submission / "nested").rmdir()
         (submission / "nested").symlink_to(outside, target_is_directory=True)

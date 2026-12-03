@@ -71,9 +71,7 @@ class FrontierBudgetTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             state = Path(temporary) / "budget.json"
             lock = Path(f"{state}.lock")
-            lock.mkdir()
-            import os as os_module
-            os_module.utime(lock, (1, 1))
+            lock.write_text('{"pid":99999999,"token":"stale"}\n')
             script = Path(__file__).resolve().parents[1] / "bench" / "pi_frontier_budget.cjs"
             environment = os.environ.copy()
             environment.update({
@@ -89,9 +87,8 @@ class FrontierBudgetTests(unittest.TestCase):
                 timeout=10,
                 check=False,
             )
-
-        self.assertEqual(completed.returncode, 0, completed.stderr)
-        self.assertFalse(lock.exists())
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertFalse(lock.exists())
 
     @unittest.skipUnless(shutil.which("node"), "Node is required")
     def test_concurrent_processes_cannot_exceed_shared_limit(self):

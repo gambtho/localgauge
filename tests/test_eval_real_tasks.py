@@ -180,9 +180,8 @@ class ManifestTests(unittest.TestCase):
             "id": "CFG-1", "path": "main.go", "line": 1,
             "alternatives": {"path": "main.go", "line": 9},
         }]
-        with tempfile.TemporaryDirectory() as temporary:
-            with self.assertRaisesRegex(TypeError, "alternatives"):
-                RealTaskManifest.load(write_manifest(Path(temporary), document))
+        with tempfile.TemporaryDirectory() as temporary, self.assertRaisesRegex(TypeError, "alternatives"):
+            RealTaskManifest.load(write_manifest(Path(temporary), document))
 
     def test_rejects_invalid_review_alternative_location(self):
         document = json.loads(json.dumps(VALID_MANIFEST))
@@ -190,18 +189,14 @@ class ManifestTests(unittest.TestCase):
             "id": "CFG-1", "path": "main.go", "line": 1,
             "alternatives": [{"path": "main.go", "line": 0}],
         }]
-        with tempfile.TemporaryDirectory() as temporary:
-            with self.assertRaisesRegex(ValueError, "positive line"):
-                RealTaskManifest.load(write_manifest(Path(temporary), document))
+        with tempfile.TemporaryDirectory() as temporary, self.assertRaisesRegex(ValueError, "positive line"):
+            RealTaskManifest.load(write_manifest(Path(temporary), document))
 
     def test_rejects_unknown_category(self):
         document = json.loads(json.dumps(VALID_MANIFEST))
         document["category"] = "made-up"
-        with tempfile.TemporaryDirectory() as temporary:
-            path = write_manifest(Path(temporary), document)
-
-            with self.assertRaisesRegex(ValueError, "category"):
-                RealTaskManifest.load(path)
+        with tempfile.TemporaryDirectory() as temporary, self.assertRaisesRegex(ValueError, "category"):
+            RealTaskManifest.load(write_manifest(Path(temporary), document))
 
     def test_rejects_escaping_or_absolute_patch_paths(self):
         for bad_path in ("../outside.patch", "/tmp/outside.patch"):

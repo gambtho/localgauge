@@ -41,32 +41,73 @@ function writeState(state) {
   fs.renameSync(temporary, statePath);
 }
 
-function mutateState(update) {
+function processExists(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code !== "ESRCH";
+  }
+}
+
+function acquireStateLock() {
   if (!statePath) throw new Error("LOCALGAUGE_FRONTIER_BUDGET_FILE is required");
   const lockPath = `${statePath}.lock`;
+  const stalePath = `${statePath}.lock.stale`;
   const wait = new Int32Array(new SharedArrayBuffer(4));
+  const token = `${process.pid}:${require("node:crypto").randomUUID()}`;
   for (;;) {
+    let fd;
     try {
-      fs.mkdirSync(lockPath, { mode: 0o700 });
-      break;
+      fd = fs.openSync(lockPath, "wx", 0o600);
+      fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, token }));
+      fs.closeSync(fd);
+      return { lockPath, stalePath, token };
     } catch (error) {
+      if (fd !== undefined) {
+        try { fs.closeSync(fd); } catch {}
+      }
       if (error.code !== "EEXIST") throw error;
+      let owner = null;
       try {
-        const ageMilliseconds = Date.now() - fs.statSync(lockPath).mtimeMs;
-        if (ageMilliseconds > 30_000) fs.rmdirSync(lockPath);
-      } catch (lockError) {
-        if (lockError.code !== "ENOENT") throw lockError;
+        owner = JSON.parse(fs.readFileSync(lockPath, "utf8"));
+      } catch {}
+      if (owner && Number.isSafeInteger(owner.pid) && !processExists(owner.pid)) {
+        try {
+          fs.renameSync(lockPath, stalePath);
+          fs.unlinkSync(stalePath);
+          continue;
+        } catch (renameError) {
+          if (renameError.code !== "EEXIST" && renameError.code !== "ENOENT") throw renameError;
+        }
       }
       Atomics.wait(wait, 0, 0, 10);
     }
   }
+}
+
+function releaseStateLock(lock) {
   try {
+    const owner = JSON.parse(fs.readFileSync(lock.lockPath, "utf8"));
+    if (owner.token === lock.token) fs.unlinkSync(lock.lockPath);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+}
+
+function mutateState(update) {
+  const lock = acquireStateLock();
+  try {
+    const owner = JSON.parse(fs.readFileSync(lock.lockPath, "utf8"));
+    if (owner.token !== lock.token) throw new Error("frontier budget lock lost ownership");
     const state = readState();
     update(state);
+    const currentOwner = JSON.parse(fs.readFileSync(lock.lockPath, "utf8"));
+    if (currentOwner.token !== lock.token) throw new Error("frontier budget lock changed during mutation");
     writeState(state);
     return state;
   } finally {
-    fs.rmdirSync(lockPath);
+    releaseStateLock(lock);
   }
 }
 

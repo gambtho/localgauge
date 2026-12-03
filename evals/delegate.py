@@ -151,6 +151,18 @@ def _run_git(arguments: Sequence[str], *, cwd: Path | None = None, timeout: int 
     return completed.stdout.strip()
 
 
+def _validate_tree_path(raw_path: bytes) -> Path:
+    relative = Path(os.fsdecode(raw_path))
+    if (
+        relative.is_absolute()
+        or ".." in relative.parts
+        or not relative.parts
+        or any(part.casefold() == ".git" for part in relative.parts)
+    ):
+        raise ValueError(f"commit contains unsafe path: {os.fsdecode(raw_path)}")
+    return relative
+
+
 def _materialize_committed_tree(source_repo: Path, ref: str, destination: Path) -> None:
     """Write Git blobs directly, without archive attributes or checkout filters."""
     listing = subprocess.run(
@@ -165,9 +177,7 @@ def _materialize_committed_tree(source_repo: Path, ref: str, destination: Path) 
             continue
         header, raw_path = record.split(b"\t", 1)
         mode, object_type, object_id = header.decode("ascii").split(" ")
-        relative = Path(os.fsdecode(raw_path))
-        if relative.is_absolute() or ".." in relative.parts or not relative.parts:
-            raise ValueError(f"commit contains unsafe path: {os.fsdecode(raw_path)}")
+        relative = _validate_tree_path(raw_path)
         if object_type == b"commit".decode():
             raise ValueError(f"submodule export is unsupported: {relative}")
         if object_type != "blob":
@@ -317,6 +327,37 @@ def _copy_submission_overlay(source: Path, destination: Path, baseline: Path, al
         original = source / rel
         shutil.copy2(original, destination / rel, follow_symlinks=False)
 
+def _content_snapshot(root: Path) -> dict[str, str]:
+    snapshot = snapshot_tree(root)
+    contents = {}
+    for path, value in snapshot.items():
+        if value.startswith("file:"):
+            _, _mode, digest = value.split(":", 2)
+            contents[path] = "file:" + digest
+        else:
+            contents[path] = value
+    return contents
+
+
+def _executable_changes(baseline: Path, submission: Path) -> dict[str, bool]:
+    before = snapshot_tree(baseline)
+    after = snapshot_tree(submission)
+    changes = {}
+    for path in set(before) | set(after):
+        before_value = before.get(path)
+        after_value = after.get(path)
+        if not after_value or not after_value.startswith("file:"):
+            continue
+        after_exec = bool(int(after_value.split(":", 2)[1], 8) & 0o111)
+        before_exec = bool(
+            before_value and before_value.startswith("file:")
+            and int(before_value.split(":", 2)[1], 8) & 0o111
+        )
+        if before_exec != after_exec:
+            changes[path] = after_exec
+    return changes
+
+
 def _safe_diff(baseline: Path, submission: Path, destination: Path) -> str:
     shutil.copytree(baseline, destination, symlinks=True)
     _copy_submission_overlay(submission, destination, baseline, None)
@@ -326,6 +367,40 @@ def _safe_diff(baseline: Path, submission: Path, destination: Path) -> str:
         [*git, "diff", "--cached", "--no-ext-diff", "--no-textconv", "--binary", "HEAD", "--"],
         cwd=destination, env=_git_environment(), capture_output=True, check=True, timeout=30,
     )
+    replay_root = destination.parent / f"patch-replay-{uuid.uuid4().hex}"
+    shutil.copytree(baseline, replay_root, symlinks=True)
+    try:
+        if completed.stdout:
+            replayed = subprocess.run(
+                ["git", "apply", "--binary", "--whitespace=nowarn", "-"],
+                cwd=replay_root,
+                env=_git_environment(),
+                input=completed.stdout,
+                capture_output=True,
+                check=False,
+                timeout=30,
+            )
+            if replayed.returncode != 0:
+                raise ValueError("generated patch could not be replayed")
+        replayed_snapshot = _content_snapshot(replay_root)
+        expected_snapshot = _content_snapshot(submission)
+        if replayed_snapshot != expected_snapshot:
+            mismatches = sorted(
+                path
+                for path in set(replayed_snapshot) | set(expected_snapshot)
+                if replayed_snapshot.get(path) != expected_snapshot.get(path)
+            )
+            raise ValueError(
+                "generated patch does not reproduce the verified snapshot: " + ", ".join(mismatches[:10])
+            )
+        replay_modes = snapshot_tree(replay_root)
+        for path, executable in _executable_changes(baseline, submission).items():
+            value = replay_modes.get(path, "")
+            replay_executable = bool(value.startswith("file:") and int(value.split(":", 2)[1], 8) & 0o111)
+            if replay_executable != executable:
+                raise ValueError(f"generated patch does not reproduce executable mode for: {path}")
+    finally:
+        shutil.rmtree(replay_root, ignore_errors=True)
     try:
         return completed.stdout.decode("utf-8")
     except UnicodeDecodeError:
