@@ -47,6 +47,43 @@ def _paired_interval(differences: Sequence[float]) -> tuple[float, float]:
     return _percentile(sample_means, 0.025), _percentile(sample_means, 0.975)
 
 
+def _paired_median_interval(differences: Sequence[float]) -> tuple[float, float, float]:
+    if not differences:
+        raise ValueError("median bootstrap requires at least one difference")
+    randomizer = random.Random(BOOTSTRAP_SEED)
+    count = len(differences)
+    medians = [
+        _median([differences[randomizer.randrange(count)] for _ in range(count)])
+        for _ in range(BOOTSTRAP_SAMPLES)
+    ]
+    return _median(differences), _percentile(medians, 0.025), _percentile(medians, 0.975)
+
+
+def _median(values: Sequence[float]) -> float:
+    ordered = sorted(values)
+    midpoint = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[midpoint]
+    return (ordered[midpoint - 1] + ordered[midpoint]) / 2
+
+
+def _newcombe_wilson_interval(
+    left_passes: int,
+    left_attempts: int,
+    right_passes: int,
+    right_attempts: int,
+) -> tuple[float, float]:
+    """Return Newcombe's Wilson-score interval for a difference in paired rates."""
+    left_rate = left_passes / left_attempts
+    right_rate = right_passes / right_attempts
+    left_low, left_high = wilson_interval(left_passes, left_attempts)
+    right_low, right_high = wilson_interval(right_passes, right_attempts)
+    estimate = right_rate - left_rate
+    lower = estimate - math.sqrt((right_rate - right_low) ** 2 + (left_high - left_rate) ** 2)
+    upper = estimate + math.sqrt((right_high - right_rate) ** 2 + (left_rate - left_low) ** 2)
+    return max(-1.0, lower), min(1.0, upper)
+
+
 def _rows_by_task(rows: Sequence[Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:
     indexed: dict[str, Mapping[str, Any]] = {}
     for row in rows:
@@ -105,7 +142,23 @@ def compare_setups(
     if not tasks:
         raise ValueError("setups have no shared task set")
     differences = [_rate(right[task]) - _rate(left[task]) for task in tasks]
-    low, high = _paired_interval(differences)
+    left_passes = sum(int(left[task]["passes"]) for task in tasks)
+    right_passes = sum(int(right[task]["passes"]) for task in tasks)
+    left_attempts = sum(int(left[task]["attempts"]) for task in tasks)
+    right_attempts = sum(int(right[task]["attempts"]) for task in tasks)
+    if all(int(left[task]["attempts"]) == 1 for task in tasks) or all(
+        int(right[task]["attempts"]) == 1 for task in tasks
+    ):
+        low, high = _newcombe_wilson_interval(
+            left_passes,
+            left_attempts,
+            right_passes,
+            right_attempts,
+        )
+        interval_method = "newcombe-wilson-paired-difference-95"
+    else:
+        low, high = _paired_interval(differences)
+        interval_method = "paired-task-bootstrap-percentile-95"
     distinguishable = low > 0 or high < 0
     direction = "b_better" if low > 0 else "a_better" if high < 0 else "indistinguishable"
 
@@ -120,26 +173,43 @@ def compare_setups(
     if len(shared_passed) < 5:
         speed_ratio = None
         speed_reason = "fewer than five shared passed tasks"
+        speed_gap = {
+            "estimate": None,
+            "low": None,
+            "high": None,
+            "method": "paired-task-bootstrap-median-percentile-95",
+            "shared_passed_tasks": len(shared_passed),
+            "unknown_reason": speed_reason,
+        }
     else:
         left_mean = sum(float(left[task]["mean_seconds"]) for task in shared_passed) / len(shared_passed)
         right_mean = sum(float(right[task]["mean_seconds"]) for task in shared_passed) / len(shared_passed)
         speed_ratio = right_mean / left_mean if left_mean > 0 else None
         speed_reason = None if speed_ratio is not None else "a has zero mean seconds"
-
-    left_passes = sum(int(left[task]["passes"]) for task in tasks)
-    right_passes = sum(int(right[task]["passes"]) for task in tasks)
-    left_attempts = sum(int(left[task]["attempts"]) for task in tasks)
-    right_attempts = sum(int(right[task]["attempts"]) for task in tasks)
+        gaps = [
+            float(right[task]["mean_seconds"]) - float(left[task]["mean_seconds"])
+            for task in shared_passed
+        ]
+        estimate, gap_low, gap_high = _paired_median_interval(gaps)
+        speed_gap = {
+            "estimate": round(estimate, 12),
+            "low": round(gap_low, 12),
+            "high": round(gap_high, 12),
+            "method": "paired-task-bootstrap-median-percentile-95",
+            "shared_passed_tasks": len(shared_passed),
+            "unknown_reason": None,
+        }
     estimate = _sample_size(left_passes / left_attempts, right_passes / right_attempts)
     return {
         "distinguishable": distinguishable,
         "direction": direction,
         "speed_ratio": speed_ratio,
         "speed_unknown_reason": speed_reason,
+        "speed_gap_seconds": speed_gap,
         "interval": {
             "low": round(low, 12),
             "high": round(high, 12),
-            "method": "paired-task-bootstrap-percentile-95",
+            "method": interval_method,
         },
         "rate_intervals": {
             "a": {"low": wilson_interval(left_passes, left_attempts)[0], "high": wilson_interval(left_passes, left_attempts)[1], "method": "wilson-95"},
