@@ -251,6 +251,49 @@ class Schema2AdapterTests(unittest.TestCase):
         verification["failing_criteria"].remove("diff_out_of_scope")
         self.assertEqual(failure_category(verification, {"tool_errors": 1}), "timeout")
 
+    def test_adapter_preserves_existing_schema2_identity_and_evidence(self):
+        source = {
+            "schema_version": 2,
+            "record_type": "task_run",
+            "run_id": "canonical",
+            "task": "example",
+            "setup": {
+                "id": "canonical-setup",
+                "slug": "canonical-setup",
+                "model": "canonical/model",
+                "quant": "Q8",
+                "context": 12345,
+                "profile": "canonical-profile",
+                "sampling": {"temperature": 0.2},
+            },
+            "server": {
+                "launch": {
+                    "build": "custom-build",
+                    "alias": "custom-alias",
+                    "n_ctx": 12345,
+                    "slots": 2,
+                    "kv_type_k": "q8_1",
+                },
+                "evidence": "measured",
+            },
+            "task_set": {"id": "real-tasks", "version": "version-1"},
+            "machine_id": "canonical-machine",
+            "evidence": "measured",
+            "token_source": "llama.cpp",
+            "unknown_reasons": {"setup.quant": "kept on purpose"},
+            "attempts": [{"attempt": 1, "pass": True, "metrics": {
+                "total_prompt_tokens": 2, "generated_tokens": 3,
+            }}],
+        }
+
+        record = adapt_result(source, "canonical.json", evidence="derived")
+
+        self.assertEqual(record["setup"], source["setup"])
+        self.assertEqual(record["server"]["launch"], source["server"]["launch"])
+        self.assertEqual(record["evidence"], "measured")
+        self.assertEqual(record["unknown_reasons"], source["unknown_reasons"])
+        self.assertEqual(record["attempts"][0]["token_source"], "llama.cpp")
+
     def test_suite_with_real_task_fixtures_is_not_classified_as_polyglot(self):
         record = adapt_result({
             "benchmark_commit": "example-commit",
