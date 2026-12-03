@@ -13,6 +13,7 @@ from typing import Any
 
 from evals.run_task import evaluate as evaluate_task
 from evals.run_task import parser as task_parser
+from evals.schema2 import adapt_result
 from evals.summarize_suite import markdown, summarize_suite
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -100,6 +101,8 @@ def _settings(args: argparse.Namespace) -> dict[str, Any]:
         "max_tokens": args.max_tokens,
         "timeout_seconds": args.timeout_seconds,
         "context_window": args.context_window,
+        "server_command": getattr(args, "server_command", None),
+        "machine_id": getattr(args, "machine_id", None),
     }
 
 
@@ -116,6 +119,8 @@ def _runner_args(args: argparse.Namespace, fixture: Path, output_dir: Path) -> a
         cache_dir=None,
         cache_only=False,
         output_dir=str(output_dir),
+        server_command=getattr(args, "server_command", None),
+        machine_id=getattr(args, "machine_id", None),
     )
 
 
@@ -167,8 +172,9 @@ def _completed_documents(
         if path.name in {"suite-run.json", "summary.json"} or not path.is_file():
             continue
         try:
-            document = json.loads(path.read_text())
-        except (OSError, json.JSONDecodeError):
+            source = json.loads(path.read_text())
+            document = adapt_result(source, path, repo_root=REPO_ROOT)
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
             continue
         fixture = document.get("fixture")
         attempts = document.get("attempts")
@@ -260,6 +266,22 @@ def _write_summary(
         documents,
         benchmark_commit=metadata["benchmark_commit"],
         selection_seed=metadata["selection_seed"],
+    )
+    first = documents[0]
+    summary.update({
+        "record_type": "suite_summary",
+        "model": first.get("model"),
+        "profile": (first.get("setup") or {}).get("profile") or first.get("profile", "pi-local"),
+        "server": first.get("server") or {},
+        "settings": first.get("settings") or {},
+    })
+    summary = adapt_result(
+        summary,
+        output_dir / "summary.json",
+        evidence="measured",
+        run_id=output_dir.name,
+        task_set={"id": "polyglot-10", "version": metadata["benchmark_commit"]},
+        machine_id=first.get("machine_id"),
     )
     _atomic_write_json(output_dir / "summary.json", summary)
     _atomic_write_text(output_dir / "summary.md", markdown(summary))
@@ -379,6 +401,8 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--max-tokens", type=int, default=defaults.max_tokens)
     result.add_argument("--timeout-seconds", type=int, default=defaults.timeout_seconds)
     result.add_argument("--context-window", type=int)
+    result.add_argument("--server-command", help="Optional exact inference-server launch command")
+    result.add_argument("--machine-id", help="Machine id from scripts/probe_machine.py")
     result.add_argument("--output-dir", type=Path)
     result.add_argument("--resume", action="store_true", help="Skip task results already completed in the output directory")
     return result

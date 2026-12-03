@@ -1,0 +1,267 @@
+import json
+import unittest
+from pathlib import Path
+from typing import Any
+
+from evals.schema2 import (
+    adapt_reference_directory,
+    adapt_result,
+    attempt_id,
+    build_setup,
+    failure_category,
+    parse_server_launch,
+    run_id_from_path,
+)
+
+
+class Schema2PublicationTests(unittest.TestCase):
+    def test_one_json_schema_is_published_for_every_record_type(self):
+        root = Path("schemas")
+        record_types = {
+            "task_run",
+            "suite_summary",
+            "speed_probe",
+            "fit_probe",
+            "hybrid_comparison",
+            "delegation_result",
+        }
+        found = set()
+        for record_type in record_types:
+            path = root / f"{record_type}.schema.json"
+            schema = json.loads(path.read_text())
+            self.assertEqual(schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
+            self.assertEqual(schema["properties"]["record_type"]["const"], record_type)
+            self.assertIn("schema_version", schema["required"])
+            found.add(record_type)
+        self.assertEqual(found, record_types)
+
+
+class Schema2IdentityTests(unittest.TestCase):
+    def test_build_setup_hashes_canonical_facts_with_readable_slug(self):
+        facts: dict[str, Any] = {
+            "model": "unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M",
+            "quant": "Q4_K_M",
+            "context": 65536,
+            "profile": "pi-local",
+            "sampling": {"temperature": 0},
+            "launch": {"n_ctx": 65536, "build": "b12652-212c547fe"},
+        }
+
+        setup = build_setup(**facts)
+
+        self.assertEqual(setup["id"], "bb606786dd79fd1ff2d8b0c18976ef6f04dc73f45404744eb05a9c1b6ba98310")
+        self.assertEqual(setup["slug"], "inkling-2-mini-ud-q4-k-m-65536-pi-local")
+        self.assertEqual(build_setup(**dict(reversed(list(facts.items())))), setup)
+
+    def test_record_ids_come_from_stable_reference_filename(self):
+        self.assertEqual(
+            run_id_from_path("results/reference/20261201T110432Z-98b7abbc-go-poker.json"),
+            "20261201T110432Z-98b7abbc-go-poker",
+        )
+        self.assertEqual(
+            attempt_id("20261201T110432Z-98b7abbc-go-poker", 1),
+            "20261201T110432Z-98b7abbc-go-poker/1",
+        )
+
+
+class Schema2ServerLaunchTests(unittest.TestCase):
+    def test_launch_command_and_props_become_documented_launch_facts(self):
+        launch = parse_server_launch(
+            {
+                "build_info": "b12652-212c547fe",
+                "model_alias": "Inkling-2-Mini-UD-Q4_K_M",
+                "total_slots": 1,
+                "default_generation_settings": {"n_ctx": 65536},
+            },
+            "llama serve -hf unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M "
+            "--gpu-layers 999 --n-cpu-moe 6 --ctx-size 65536 "
+            "--cache-type-k q8_0 --cache-type-v q8_0 --batch-size 2048 "
+            "--ubatch-size 128 --flash-attn on --parallel 1 --jinja "
+            "--draft-max 8 --reasoning-budget 4096",
+        )
+
+        self.assertEqual(launch["build"], "b12652-212c547fe")
+        self.assertEqual(launch["alias"], "Inkling-2-Mini-UD-Q4_K_M")
+        self.assertEqual(launch["n_ctx"], 65536)
+        self.assertEqual(launch["slots"], 1)
+        self.assertEqual(launch["gpu_layers"], 999)
+        self.assertEqual(launch["cpu_moe"], 6)
+        self.assertEqual(launch["kv_type_k"], "q8_0")
+        self.assertEqual(launch["kv_type_v"], "q8_0")
+        self.assertEqual(launch["batch"], 2048)
+        self.assertEqual(launch["ubatch"], 128)
+        self.assertTrue(launch["flash_attention"])
+        self.assertEqual(launch["draft"], 8)
+        self.assertEqual(launch["mtp"], None)
+        self.assertEqual(launch["reasoning_budget"], 4096)
+
+    def test_zero_cpu_moe_is_a_value_not_a_missing_flag(self):
+        launch = parse_server_launch({}, "llama serve --ctx-size 65536 --n-cpu-moe 0")
+        self.assertEqual(launch["cpu_moe"], 0)
+
+    def test_missing_launch_values_are_null(self):
+        launch = parse_server_launch({}, None)
+        self.assertTrue(all(value is None for value in launch.values()))
+
+
+class Schema2AdapterTests(unittest.TestCase):
+    def test_frontier_single_attempt_becomes_one_attempts_array(self):
+        source = {
+            "schema_version": 1,
+            "profile": "pi-frontier",
+            "provider": "github-copilot",
+            "model": "gpt-test",
+            "task": "go-octal",
+            "fixture": "evals/tasks/polyglot/go-octal",
+            "started_at": "2026-12-02T09:00:00+00:00",
+            "attempt": {"attempt": 1, "pass": True, "metrics": {}},
+            "aborted": None,
+        }
+
+        record = adapt_result(
+            source,
+            "20261202T090000Z-example-go-octal.json",
+            repo_root=".",
+        )
+
+        self.assertEqual(record["record_type"], "task_run")
+        self.assertEqual(record["run_id"], "20261202T090000Z-example-go-octal")
+        self.assertEqual(len(record["attempts"]), 1)
+        self.assertEqual(record["attempts"][0]["attempt_id"], record["run_id"] + "/1")
+        self.assertEqual(record["token_source"], "provider")
+        self.assertEqual(record["evidence"], "derived")
+
+    def test_adapter_does_not_borrow_launch_flags_from_a_different_model(self):
+        path = Path("results/reference/20261202T233000Z-hybrid-workflows.json")
+        record = adapt_result(json.loads(path.read_text()), path, repo_root=".")
+
+        self.assertEqual(record["setup"]["model"], "caveman-so/caveling-2-mini-GGUF:Q4_K_M")
+        self.assertIsNone(record["server"]["launch"]["batch"])
+        self.assertIn("server.launch.batch", record["unknown_reasons"])
+
+    def test_recorded_pre_timeout_5xx_has_server_error_category(self):
+        category = failure_category(
+            {"pass": False, "failing_criteria": []},
+            {},
+            {"server_requests": [{"response_status": 502, "payload": {}}]},
+        )
+        self.assertEqual(category, "server_error")
+
+    def test_speed_probe_recognizes_bench_metric_token_names(self):
+        record = adapt_result({
+            "record_type": "speed_probe",
+            "model": "example/model",
+            "question": "question",
+            "server": {"n_ctx": 4096},
+            "runs": [{
+                "attempt": 1,
+                "name": "direct_http",
+                "metrics": {"input_tokens": 10, "generated_tokens": 2},
+            }],
+            "medians": {},
+            "settings": {"temperature": 0},
+        }, "20261203T000000Z-example.json")
+
+        self.assertNotIn("token_unknown_reason", record["attempts"][0])
+
+    def test_setup_sampling_includes_generation_cap(self):
+        record = adapt_result({
+            "record_type": "task_run",
+            "model": "example/model",
+            "task": "one",
+            "fixture": "evals/tasks/polyglot/go-octal",
+            "server": {"n_ctx": 4096},
+            "settings": {"temperature": 0, "max_tokens": 8192},
+            "attempts": [],
+        }, "20261203T000000Z-example.json")
+
+        self.assertEqual(record["setup"]["sampling"], {"temperature": 0, "max_tokens": 8192})
+
+    def test_normalized_schema2_record_is_an_idempotent_read(self):
+        once = adapt_result({
+            "schema_version": 1,
+            "record_type": "task_run",
+            "model": "example/model",
+            "task": "one",
+            "fixture": "evals/tasks/polyglot/go-octal",
+            "server": {"n_ctx": 4096},
+            "settings": {"temperature": 0, "max_tokens": 8192},
+            "attempts": [],
+        }, "20261203T000000Z-example.json")
+
+        twice = adapt_result(once, "20261203T000000Z-example.json")
+
+        self.assertEqual(twice, once)
+
+    def test_re_adapting_schema2_preserves_explicit_unknown_machine(self):
+        source = {
+            "schema_version": 2,
+            "record_type": "task_run",
+            "model": "example/model",
+            "profile": "pi-local",
+            "task": "one",
+            "fixture": "evals/tasks/polyglot/go-octal",
+            "machine_id": None,
+            "task_set": {"id": "custom", "version": "v1"},
+            "server": {"launch": {}},
+            "settings": {"temperature": 0},
+            "attempts": [],
+        }
+
+        record = adapt_result(source, "20261203T000000Z-example.json")
+
+        self.assertIsNone(record["machine_id"])
+        self.assertIn("machine_id", record["unknown_reasons"])
+        self.assertEqual(record["task_set"], {"id": "custom", "version": "v1"})
+
+    def test_complete_props_do_not_require_a_launch_command_string(self):
+        launch = {
+            "build": "b1", "alias": "model", "n_ctx": 4096, "slots": 1,
+            "kv_type_k": "q8_0", "kv_type_v": "q8_0", "cpu_moe": 0,
+            "gpu_layers": 99, "batch": 512, "ubatch": 64,
+            "flash_attention": True, "draft": None, "mtp": None,
+            "reasoning_budget": None,
+        }
+        record = adapt_result({
+            "record_type": "task_run",
+            "model": "example/model",
+            "task": "one",
+            "fixture": "evals/tasks/polyglot/go-octal",
+            "server": launch,
+            "settings": {"temperature": 0},
+            "attempts": [],
+        }, "20261203T000000Z-example.json", evidence="measured")
+
+        self.assertFalse(any(
+            key.startswith("server.launch") for key in record["unknown_reasons"]
+        ))
+
+    def test_failure_precedence_matches_data_needs(self):
+        verification = {
+            "pass": False,
+            "failing_criteria": [
+                "diff_out_of_scope",
+                "protected_test_hash_mismatch",
+                "test_timed_out",
+            ],
+        }
+        self.assertEqual(failure_category(verification, {"tool_errors": 1}), "edited_tests")
+        verification["failing_criteria"].remove("protected_test_hash_mismatch")
+        self.assertEqual(failure_category(verification, {"tool_errors": 1}), "out_of_scope")
+        verification["failing_criteria"].remove("diff_out_of_scope")
+        self.assertEqual(failure_category(verification, {"tool_errors": 1}), "timeout")
+
+    def test_adapter_reads_every_committed_reference_json_without_writes(self):
+        report, records = adapt_reference_directory("results/reference", repo_root=".")
+
+        self.assertEqual(report["failed"], 0)
+        self.assertEqual(report["total"], len(list(__import__("pathlib").Path("results/reference").glob("*.json"))))
+        self.assertEqual(report["clean"] + report["partial"], report["total"])
+        self.assertEqual(len(records), report["total"])
+        self.assertTrue(all(record["schema_version"] == 2 for record in records))
+        self.assertTrue(all(record["record_type"] for record in records))
+        self.assertTrue(all("_source_filename" not in record for record in records))
+
+
+if __name__ == "__main__":
+    unittest.main()

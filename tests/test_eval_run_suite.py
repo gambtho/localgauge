@@ -120,6 +120,14 @@ class SuiteRunnerTests(unittest.TestCase):
             self.assertTrue((output_dir / "summary.md").is_file())
             manifest = json.loads((output_dir / "suite-run.json").read_text())
             self.assertEqual(len(manifest["completed_results"]), 2)
+            summary = json.loads((output_dir / "summary.json").read_text())
+            self.assertEqual(summary["schema_version"], 2)
+            self.assertEqual(summary["record_type"], "suite_summary")
+            self.assertEqual(summary["setup"]["model"], "owner/model:Q4")
+            self.assertEqual(summary["task_set"], {
+                "id": "polyglot-10",
+                "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f",
+            })
 
     def test_resume_skips_finished_tasks_and_rejects_changed_settings(self):
         with tempfile.TemporaryDirectory() as temporary:

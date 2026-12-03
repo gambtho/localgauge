@@ -5,10 +5,16 @@ from __future__ import annotations
 
 import json
 import math
+import sys
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
 from xml.sax.saxutils import escape
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT))
+
+from evals.schema2 import adapt_result
 
 
 @dataclass(frozen=True)
@@ -67,8 +73,12 @@ def _read_json(path: Path) -> dict:
     with path.open(encoding="utf-8") as stream:
         value = json.load(stream)
     if not isinstance(value, dict):
-        raise ValueError(f"expected a JSON object in {path}")
-    return value
+        raise TypeError(f"expected a JSON object in {path}")
+    return adapt_result(
+        value,
+        path,
+        repo_root=Path(__file__).resolve().parents[1],
+    )
 
 
 def _suite_row(label: str, path: Path) -> ResultRow:

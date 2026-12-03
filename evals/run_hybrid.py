@@ -44,6 +44,7 @@ from evals.run_frontier_task import (
     _verify as verify_harness_submission,
 )
 from evals.run_task import load_runner_task
+from evals.schema2 import adapt_result
 from evals.task import FixtureSpec, prepare_attempt
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -708,7 +709,8 @@ def run(args: argparse.Namespace) -> int:
         raise ValueError(f"hosted budget state is missing: {budget_file}")
     initial_requests, _ = _budget_requests(budget_file)
     document: dict[str, Any] = {
-        "schema_version": 1,
+        "schema_version": 2,
+        "record_type": "hybrid_comparison",
         "mode": args.mode,
         "started_at": datetime.now(timezone.utc).isoformat(),
         "finished_at": None,
@@ -737,7 +739,16 @@ def run(args: argparse.Namespace) -> int:
             row = (_run_mode_a if args.mode == "A" else _run_mode_b)(task, run_root, **common)
             row["task"] = task.spec.name
             document["tasks"].append(row)
-            _durable_write_json(output_path, document)
+            _durable_write_json(
+                output_path,
+                adapt_result(
+                    document,
+                    output_path,
+                    evidence="measured",
+                    server_command=getattr(args, "server_command", None),
+                    machine_id=getattr(args, "machine_id", None),
+                ),
+            )
             if row.get("aborted"):
                 document["aborted"] = row["aborted"]
                 break
@@ -748,7 +759,16 @@ def run(args: argparse.Namespace) -> int:
     document["hosted_requests_after"] = requests_after
     document["hosted_requests_used"] = requests_after - initial_requests
     document["connection_failure_latched"] = latched
-    _durable_write_json(output_path, document)
+    _durable_write_json(
+        output_path,
+        adapt_result(
+            document,
+            output_path,
+            evidence="measured",
+            server_command=getattr(args, "server_command", None),
+            machine_id=getattr(args, "machine_id", None),
+        ),
+    )
     print(output_path)
     return 2 if document.get("aborted") else 0
 
@@ -766,6 +786,8 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--frontier-model", default=FRONTIER_MODEL)
     result.add_argument("--local-model", default=DEFAULT_LOCAL_MODEL)
     result.add_argument("--timeout-seconds", type=int, default=900)
+    result.add_argument("--server-command", help="Optional exact local inference-server launch command")
+    result.add_argument("--machine-id", help="Machine id from scripts/probe_machine.py")
     return result
 
 
