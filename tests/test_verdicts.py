@@ -54,6 +54,24 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(verdict["evidence"], "derived")
         self.assertEqual(verdict, compare_setups(left, right))
 
+    def test_wilson_paired_interval_changes_with_task_pairing(self):
+        left = [
+            {"task": str(index), "passes": int(index < 5), "attempts": 1}
+            for index in range(10)
+        ]
+        concordant = [dict(row) for row in left]
+        discordant = [
+            {"task": str(index), "passes": int(index >= 5), "attempts": 1}
+            for index in range(10)
+        ]
+
+        concordant_interval = compare_setups(left, concordant)["interval"]
+        discordant_interval = compare_setups(left, discordant)["interval"]
+
+        self.assertNotEqual(concordant_interval, discordant_interval)
+        self.assertEqual(concordant_interval["low"], 0.0)
+        self.assertEqual(concordant_interval["high"], 0.0)
+
     def test_speed_ratio_uses_only_five_or_more_shared_passed_tasks(self):
         left = [
             {"task": str(index), "passes": 1, "attempts": 1, "mean_seconds": 10.0}

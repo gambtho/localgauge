@@ -68,19 +68,43 @@ def _median(values: Sequence[float]) -> float:
 
 
 def _newcombe_wilson_interval(
-    left_passes: int,
-    left_attempts: int,
-    right_passes: int,
-    right_attempts: int,
+    left: Mapping[str, Mapping[str, Any]],
+    right: Mapping[str, Mapping[str, Any]],
+    tasks: Sequence[str],
 ) -> tuple[float, float]:
-    """Return Newcombe's Wilson-score interval for a difference in paired rates."""
-    left_rate = left_passes / left_attempts
-    right_rate = right_passes / right_attempts
-    left_low, left_high = wilson_interval(left_passes, left_attempts)
-    right_low, right_high = wilson_interval(right_passes, right_attempts)
+    """Return Newcombe's Wilson-score interval adjusted for task-pair covariance."""
+    left_passes = sum(int(left[task]["passes"]) for task in tasks)
+    right_passes = sum(int(right[task]["passes"]) for task in tasks)
+    count = len(tasks)
+    left_rate = left_passes / count
+    right_rate = right_passes / count
+    left_low, left_high = wilson_interval(left_passes, count)
+    right_low, right_high = wilson_interval(right_passes, count)
+    joint_rate = sum(
+        int(left[task]["passes"] == 1 and right[task]["passes"] == 1)
+        for task in tasks
+    ) / count
+    denominator = math.sqrt(
+        left_rate * (1 - left_rate) * right_rate * (1 - right_rate)
+    )
+    correlation = (
+        max(-1.0, min(1.0, (joint_rate - left_rate * right_rate) / denominator))
+        if denominator
+        else 0.0
+    )
     estimate = right_rate - left_rate
-    lower = estimate - math.sqrt((right_rate - right_low) ** 2 + (left_high - left_rate) ** 2)
-    upper = estimate + math.sqrt((right_high - right_rate) ** 2 + (left_rate - left_low) ** 2)
+    lower_width_squared = (
+        (right_rate - right_low) ** 2
+        + (left_high - left_rate) ** 2
+        - 2 * correlation * (right_rate - right_low) * (left_high - left_rate)
+    )
+    upper_width_squared = (
+        (right_high - right_rate) ** 2
+        + (left_rate - left_low) ** 2
+        - 2 * correlation * (right_high - right_rate) * (left_rate - left_low)
+    )
+    lower = estimate - math.sqrt(max(0.0, lower_width_squared))
+    upper = estimate + math.sqrt(max(0.0, upper_width_squared))
     return max(-1.0, lower), min(1.0, upper)
 
 
@@ -162,15 +186,10 @@ def compare_setups(
     right_passes = sum(int(right[task]["passes"]) for task in tasks)
     left_attempts = sum(int(left[task]["attempts"]) for task in tasks)
     right_attempts = sum(int(right[task]["attempts"]) for task in tasks)
-    if all(int(left[task]["attempts"]) == 1 for task in tasks) or all(
+    if all(int(left[task]["attempts"]) == 1 for task in tasks) and all(
         int(right[task]["attempts"]) == 1 for task in tasks
     ):
-        low, high = _newcombe_wilson_interval(
-            left_passes,
-            left_attempts,
-            right_passes,
-            right_attempts,
-        )
+        low, high = _newcombe_wilson_interval(left, right, tasks)
         interval_method = "newcombe-wilson-paired-difference-95"
     else:
         low, high = _paired_interval(differences)
