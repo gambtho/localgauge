@@ -122,18 +122,18 @@ Writers read `/health` and `/props` even with a context override. An explicit CL
 
 `adapt_reference_directory("results/reference", repo_root=...)` returns `(report, records)` without writing. The report has `total`, `clean`, `partial`, `failed`, `by_record_type` and per-file coverage. Each file entry has `{path, coverage, record_type}` or `{path, coverage: "failed", reason}`. Successful normalized records are filename-sorted.
 
-It read all 120 committed JSON files without changing them.
+It read all 120 committed JSON files without changing them. Suite summaries are reconciled with their linked member task runs before coverage is counted, so a historical summary without model, context, or launch facts inherits the one setup identity shared by all of its members. The reconciliation is derived and records its member run IDs.
 
 | Coverage | Files | Meaning |
 |---|---:|---|
-| Clean | 75 | All required, available facts mapped without an unresolved identity/provenance gap; hosted records treat local server-launch fields as intentionally inapplicable. |
-| Partial | 45 | Mapped to schema 2, with explicit nulls/reasons for historical gaps. |
+| Clean | 80 | All required, available facts mapped without an unresolved identity/provenance gap; hosted records treat local server-launch fields as intentionally inapplicable. |
+| Partial | 40 | Mapped to schema 2, with explicit nulls/reasons for historical gaps. |
 | Failed | 0 | No committed reference file was left unreadable. |
 
 | Record type | Files | Clean / partial |
 |---|---:|---:|
 | `task_run` | 96 | 74 / 22 |
-| `suite_summary` | 7 | 0 / 7 |
+| `suite_summary` | 7 | 5 / 2 |
 | `speed_probe` | 9 | 0 / 9 |
 | `fit_probe` | 7 | 1 / 6 |
 | `hybrid_comparison` | 1 | 0 / 1 |
@@ -184,4 +184,4 @@ Known unit values pin the methods:
 
 ## Resident setup
 
-`detect_resident_setup(base_url, records)` reads `/props`, matches `model_alias` against the records' `server.launch.alias`, and ignores records missing either alias or setup id. It deduplicates matching setup ids because the same setup can have many runs. It returns `{"status": "recognised", "alias": "...", "setup_id": "..."}` for exactly one matching id. A missing/invalid `/props` alias, or zero/multiple matching setup ids, returns `{"status": "unrecognised setup", "alias": ..., "setup_id": null}`. A failed `/props` request raises its endpoint error so transport failure is not reported as an identity mismatch. The function never infers a resident from a similar model name.
+`detect_resident_setup(base_url, records)` reads `/props`, matches `model_alias` against the records' `server.launch.alias`, and uses `/props` `n_ctx` (or `default_generation_settings.n_ctx`) when available to distinguish aliases loaded at different contexts. It ignores records missing either alias or setup id. It deduplicates matching setup ids because the same setup can have many runs. It returns `{"status": "recognised", "alias": "...", "setup_id": "..."}` for exactly one matching id. A missing/invalid `/props` alias, or zero/multiple matching setup ids, returns `{"status": "unrecognised setup", "alias": ..., "setup_id": null}`. A failed `/props` request raises its endpoint error so transport failure is not reported as an identity mismatch. The function never infers a resident from a similar model name.
