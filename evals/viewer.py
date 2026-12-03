@@ -8,7 +8,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from evals.schema2 import adapt_result
+from evals.schema2 import adapt_result, coverage_state, reconcile_suite_setups
 from evals.verdicts import compare_setups, rate_interval
 
 
@@ -155,6 +155,7 @@ class ViewerIndex:
         root = Path(repo_root).resolve()
         records: list[dict[str, Any]] = []
         details: list[dict[str, Any]] = []
+        successful: list[tuple[dict[str, Any], dict[str, Any], Path]] = []
         seen: set[tuple[str, int, int]] = set()
         for input_path in paths:
             path = Path(input_path)
@@ -174,11 +175,13 @@ class ViewerIndex:
                         raise TypeError("top-level JSON value must be an object")
                     record = adapt_result(source, candidate.name, repo_root=root)
                     records.append(record)
-                    details.append({
+                    detail = {
                         "path": str(candidate.relative_to(root)) if candidate.is_relative_to(root) else str(candidate),
                         "coverage": "clean" if not record.get("unknown_reasons") else "partial",
                         "record_type": record["record_type"],
-                    })
+                    }
+                    details.append(detail)
+                    successful.append((record, detail, candidate.resolve()))
                 except (OSError, TypeError, ValueError, json.JSONDecodeError) as error:
                     details.append({"path": str(candidate), "coverage": "failed", "reason": str(error)})
         machine_records: dict[str, Mapping[str, Any]] = {}
@@ -189,6 +192,13 @@ class ViewerIndex:
                 continue
             if isinstance(document, dict):
                 machine_records[document.get("id") or path.stem] = document
+        records = reconcile_suite_setups(
+            records,
+            source_paths={id(record): path for record, _detail, path in successful},
+            repo_root=root,
+        )
+        for record, detail, _path in successful:
+            detail["coverage"] = coverage_state(record)
         by_type = Counter(record["record_type"] for record in records)
         coverage = {
             "total": len(details),
