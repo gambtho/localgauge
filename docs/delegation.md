@@ -30,6 +30,9 @@ The command prints one JSON object:
 
 Apply a diff only when `independent_tests.passed` and `scope.within_allowed_paths` are both true. Real-task manifests still own hidden patches, mutant checks, structured reviews and recovery-event checks. A generic test command does not replace that stronger acceptance.
 
+<details class="note" markdown>
+<summary>What an orchestrator can do with the result</summary>
+
 An orchestrator can:
 
 1. select a committed repository ref;
@@ -38,5 +41,7 @@ An orchestrator can:
 4. trust `independent_tests.passed` only as the result of a fresh read-only rerun over trusted pre-worker inputs;
 5. require `scope.within_allowed_paths` before applying the diff;
 6. keep `status: error` distinct from a completed worker failure.
+
+</details>
 
 The command never publishes, merges, deploys or accepts an unbounded path scope.

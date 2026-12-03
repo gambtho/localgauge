@@ -1,6 +1,6 @@
 # Historical measurements
 
-The 2026-11-30 brief supplied everything below. It is **previously observed, not reproduced** by the first benchmark run. Current results belong in `results/reference/` with their own JSON evidence.
+In the supplied runs, prompt speed fell as context grew, from 323.7 t/s at 32K to 137.3 t/s at 128K, with a severe cliff near VRAM limits. The 2026-11-30 brief supplied everything below. It is **previously observed, not reproduced** by the first benchmark run. Current results belong in `results/reference/` with their own JSON evidence.
 
 ## Best supplied configurations
 

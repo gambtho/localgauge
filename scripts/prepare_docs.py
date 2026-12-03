@@ -133,11 +133,11 @@ def _promote_headings(markdown: str) -> str:
 
 
 PICTURE_PATTERN = re.compile(r"<picture>.*?</picture>", re.DOTALL)
-PICTURE_IMG_PATTERN = re.compile(r'<img alt="([^"]*)" src="([^"]+)-light\.svg">')
+PICTURE_IMG_PATTERN = re.compile(r'<img alt="([^"]*)" src="([^"]+)-light\.(svg|png)">')
 
 
 def _theme_pictures(markdown: str) -> str:
-    """Make light/dark chart pictures follow the site's theme toggle.
+    """Make light/dark chart and screenshot pictures follow the site's theme toggle.
 
     README pictures switch on prefers-color-scheme, which ignores the site's palette
     toggle. On the site each chart becomes two pictures whose images carry Material's
@@ -148,17 +148,17 @@ def _theme_pictures(markdown: str) -> str:
         image = PICTURE_IMG_PATTERN.search(match.group(0))
         if image is None:
             return match.group(0)
-        alt, base = image.groups()
-        narrow = "-narrow.svg" in match.group(0)
+        alt, base, extension = image.groups()
+        narrow = f"-narrow.{extension}" in match.group(0)
         pictures = []
         for theme in ("light", "dark"):
             source = (
-                f'  <source media="(max-width: 600px)" srcset="{base}-{theme}-narrow.svg">\n'
+                f'  <source media="(max-width: 600px)" srcset="{base}-{theme}-narrow.{extension}">\n'
                 if narrow
                 else ""
             )
             pictures.append(
-                f'<picture>\n{source}  <img alt="{alt}" src="{base}-{theme}.svg#only-{theme}">\n</picture>'
+                f'<picture>\n{source}  <img alt="{alt}" src="{base}-{theme}.{extension}#only-{theme}">\n</picture>'
             )
         return "\n".join(pictures)
 

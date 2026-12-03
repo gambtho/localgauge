@@ -1,89 +1,92 @@
 # Localgauge
 
-**Measure what a local coding model can really get done.**
+**Find out whether a local model can do your coding work, on your hardware.**
 
-Localgauge helps you answer one question: **can a local open-weight model do my real coding work, on my hardware, and how does it compare with frontier models and hybrid setups?** It is for people evaluating local models, [Pi coding-agent](https://github.com/earendil-works/pi) users and researchers measuring endpoint overhead alongside useful coding work. Pi means the terminal coding-agent CLI, not Raspberry Pi hardware.
+You have a GPU and an open-weight model. Leaderboards won't tell you whether it can fix a bug in a real repository, how long that takes on your machine, or which tasks to hand to a frontier model instead. Localgauge runs pinned coding tasks against your endpoint, checks every result with tests the model cannot edit, and reports what passed, how often and how sure that is.
 
 ## Why use it
 
-- **Real tasks, isolated.** Run pinned coding tasks in a Bubblewrap sandbox, then verify the result separately.
-- **Rates with honest uncertainty.** Every pass rate travels with `k/n` and a Wilson 95% interval. One-attempt results use one run per task; inferred claims interpret evidence, and derived results reuse existing runs.
-- **One endpoint format.** Run the task harness against any OpenAI-compatible API root.
+- **Verified, not self-reported.** Each attempt runs [Pi](https://github.com/earendil-works/pi) (the terminal coding agent) in a Bubblewrap sandbox; a separate sandbox reruns the tests, and the model's final message never counts as a pass.
+- **Honest numbers.** Every pass rate travels with `k/n` and a Wilson 95% interval; one-attempt results are marked `1×` and derived results say so.
+- **Your endpoint.** Point the task harness at any OpenAI-compatible API root.
 
-## Results so far
+## Results
 
-- **Caveling-2-Mini Q4_K_M at 64K passed 24/30 · 63–90%** on ten Polyglot tasks with three attempts per task. This is a fixed measured sample, not a ranking. [Full comparison](docs/quantization-comparison.md)
-- **A GPT-6.1 Sol plan followed by Caveling implementation passed 8/8 · 68–100%** on the fixed eight-task subset. This is measured with one attempt per task. [Hybrid results](docs/hybrid-workflows.md)
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/charts/pass-rate-dark-narrow.svg">
+  <source media="(max-width: 600px)" srcset="docs/charts/pass-rate-light-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/pass-rate-dark.svg">
+  <img alt="Pass rate with 95% Wilson interval for six local setups on ten Polyglot tasks and for local, frontier and hybrid setups on a fixed eight-task subset, with exact passes, attempts and mean time per attempt." src="docs/charts/pass-rate-light.svg">
+</picture>
 
-## Quick start
+*Caveling-2-Mini Q4_K_M at 64K passed 24/30 · 63–90% on ten Polyglot tasks, three attempts each. Frontier and hybrid rows ran a fixed eight-task subset once per task (`1×`). Frontier rows predate a [review-check correction](docs/hybrid-workflows.md#review-task-acceptance-finding). Samples, not rankings. [Quantization](docs/quantization-comparison.md) · [frontier](docs/frontier-comparison.md)*
 
-### 1. Install the tested tools
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/charts/hybrid-workflows-dark-narrow.svg">
+  <source media="(max-width: 600px)" srcset="docs/charts/hybrid-workflows-light-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/hybrid-workflows-dark.svg">
+  <img alt="Mean seconds per attempt on the fixed eight-task subset, split into local and frontier time, with passes for Caveling only, GPT-6.1 Sol only, and hybrid modes A, B and derived C." src="docs/charts/hybrid-workflows-light.svg">
+</picture>
 
-Use Linux with Pi, Bubblewrap, Go, Python and pytest. For the model server, install llama.cpp. [Exact tested versions and prerequisites](docs/getting-started.md#prerequisites)
+*A GPT-6.1 Sol plan followed by Caveling implementation passed 8/8 · 68–100%, one attempt per task; the frontier calls add 7 to 26 seconds per attempt. C is derived, not rerun. [Hybrid results](docs/hybrid-workflows.md)*
 
-```bash
-npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.7.0
-git clone https://github.com/gambtho/localgauge.git
-cd localgauge
-```
+On a harder ten-task real-repository corpus, the same Caveling setup passed 14/30 · 30–64%. [Frontier comparison](docs/frontier-comparison.md#full-caveling-real-world-corpus)
 
-### 2. Start a local server
-
-```bash
-llama serve -hf unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M --ctx-size 65536 \
-  --gpu-layers 999 --cache-type-k q8_0 --cache-type-v q8_0 \
-  --host 127.0.0.1 --port 8080 --jinja
-```
-
-### 3. Run one independently verified task
-
-```bash
-python3 -m evals.run_task --base-url http://127.0.0.1:8080/v1 \
-  --model 'unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M' \
-  --fixture evals/tasks/go-bugfix-01 --attempts 1
-```
-
-This is a new Inkling run on the supplied sample, not a reproduction of the Caveling result above. The [full guide](docs/getting-started.md) covers custom inputs and result files.
-
-## Where to go next
-
-- [See the results](https://localgauge.dev/quantization-comparison/)
-- [How it measures](https://localgauge.dev/methodology/)
-- [Run it yourself](https://localgauge.dev/getting-started/)
-
-## How it measures
-
-Localgauge runs Pi in a disposable fixture, records model calls and verifies the patch in a separate sandbox. The fixture's `acceptance.json` protects tests and allowed implementation paths. The model's final message is not proof of a pass. [Methodology](https://localgauge.dev/methodology/) explains pass verification, sample limits and the difference between measured, inferred and derived evidence.
-
-## Results and reference
-
-- [Quantization comparison](docs/quantization-comparison.md)
-- [Frontier comparison](docs/frontier-comparison.md)
-- [Hybrid workflows](docs/hybrid-workflows.md)
-- [Historical measurements](docs/history.md)
-- [Result schema](docs/schema.md)
-- [Evidence files](results/README.md)
-- [Glossary](docs/glossary.md)
-
-## Getting started
-
-[The getting-started guide](docs/getting-started.md) covers prerequisites, the quick task, the full Polyglot suite, output fields, resume behavior and where results go.
-
-### 5. Browse results locally
-
-Start the read-only result viewer from the repository root:
+## See every attempt
 
 ```bash
 ./localgauge serve
 ```
 
-It binds to `127.0.0.1:8000` by default and reads committed reference results plus ignored runs. Use `--results PATH` to add another result directory. Overview, Suite, Attempt, Compare, and Machines pages each have a matching `.json` response and use the same verdict rows. The server has no run-control or inference endpoint; it only reads the local inference server's `/props` once to identify the resident setup. An explicit non-loopback `--host` prints a warning.
+Open `http://127.0.0.1:8000`. The viewer is read-only, has no run controls, and gives every page a `.json` twin for agents. [Viewer guide](docs/viewer.md)
 
-The viewer is self-contained: no external fonts, scripts, or data fetches. See [the viewer guide](docs/viewer.md) for routes, JSON twins, schema endpoints, and statistical rules.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png">
+  <img alt="Viewer overview: one row per setup with pass rate, passes over attempts, 95% interval and failure categories." src="docs/screenshots/overview-light.png">
+</picture>
 
-### Delegate one bounded task
+*Overview: each setup's pass rate with passes/attempts and its 95% interval, tasks × attempts, and failure causes.*
 
-Use `localgauge delegate` when an orchestrator needs a worker result and fresh independent-test evidence. [Delegation](docs/delegation.md) documents the command, JSON fields and trust rules.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/attempt-dark.png">
+  <img alt="Viewer attempt page: a failed timeout verdict, a per-request timing bar and the independent test output." src="docs/screenshots/attempt-light.png">
+</picture>
+
+*Attempt: the verdict, the independent test output, and where the wall time went.*
+
+## Quick start
+
+On Linux with Pi, Bubblewrap, Go, Python, pytest and llama.cpp ([tested versions](docs/getting-started.md#prerequisites)):
+
+1. Install Pi and clone the repository:
+
+    ```bash
+    npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.7.0
+    git clone https://github.com/gambtho/localgauge.git
+    cd localgauge
+    ```
+
+2. Start a local server. It stays in the foreground:
+
+    ```bash
+    llama serve -hf unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M --ctx-size 65536 \
+      --gpu-layers 999 --cache-type-k q8_0 --cache-type-v q8_0 \
+      --host 127.0.0.1 --port 8080 --jinja
+    ```
+
+3. Once it is ready, run one independently verified task from the repository root in a second terminal:
+
+    ```bash
+    python3 -m evals.run_task --base-url http://127.0.0.1:8080/v1 \
+      --model 'unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M' \
+      --fixture evals/tasks/go-bugfix-01 --attempts 1
+    ```
+
+This is a new Inkling run, not a reproduction of the Caveling result above. Next: [the full guide](https://localgauge.dev/getting-started/), [how it measures](https://localgauge.dev/methodology/), [delegating one task](https://localgauge.dev/delegation/).
+
+## How it measures
+
+[Methodology](https://localgauge.dev/methodology/) covers pass verification, sample limits and measured, inferred and derived evidence. More: [historical measurements](docs/history.md), [Apple M6 Mac mini](docs/mac-mini.md), [result schema](docs/schema.md), [evidence files](results/README.md), [glossary](docs/glossary.md).
 
 ## Status
 
@@ -91,9 +94,7 @@ Use `localgauge delegate` when an orchestrator needs a worker result and fresh i
 
 **Not yet validated:** broad model or hardware generalization, robust task rankings, production worker delegation, or one score for coding ability. These comparisons are fixed samples, not universal claims.
 
-## How Localgauge differs
-
-Localgauge uses pinned samples and recorded endpoint evidence. It is narrower than [Aider Polyglot](https://github.com/Aider-AI/aider/tree/main/benchmark), [SWE-bench](https://www.swebench.com/), [mini-SWE-agent](https://github.com/SWE-agent/mini-swe-agent) and [Harbor](https://github.com/harbor-framework/harbor). Those projects remain useful companions, not replacements or targets.
+Localgauge is narrower than [Aider Polyglot](https://github.com/Aider-AI/aider/tree/main/benchmark), [SWE-bench](https://www.swebench.com/), [mini-SWE-agent](https://github.com/SWE-agent/mini-swe-agent) and [Harbor](https://github.com/harbor-framework/harbor): companions, not replacements or targets.
 
 ## Checks
 
@@ -107,23 +108,15 @@ node --check bench/pi_fetch_capture.cjs
 node --check bench/pi_frontier_budget.cjs
 ```
 
-The optional real-task integration gate uses the pre-fetched cache described in the getting-started guide:
+Optional real-task integration gate, with the pre-fetched cache from the getting-started guide:
 
 ```bash
 MODEL_REAL_TASK_CACHE=/path/to/scratch python3 -m unittest discover
 ```
 
-## Contributing
+## Contributing, security and license
 
-Use a fresh branch, preserve measurement provenance, and add focused tests for serialization or verification changes. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Security
-
-Report suspected vulnerabilities privately through the [security policy](SECURITY.md).
-
-## License
-
-Localgauge is available under the [MIT License](LICENSE). Copyright 2026 Thomas Gamble.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [security policy](SECURITY.md). Localgauge is available under the [MIT License](LICENSE). Copyright 2026 Thomas Gamble.
 
 ## Acknowledgments
 
