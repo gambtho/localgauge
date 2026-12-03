@@ -2,10 +2,23 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.prepare_docs import prepare_docs
+from scripts.prepare_docs import _theme_pictures, prepare_docs
 
 
 class PrepareDocsTest(unittest.TestCase):
+    def test_screenshot_pictures_follow_the_site_theme_toggle(self):
+        readme = (
+            "<picture>\n"
+            '  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/view-dark.png">\n'
+            '  <img alt="View." src="docs/screenshots/view-light.png">\n'
+            "</picture>\n"
+        )
+        themed = _theme_pictures(readme)
+        self.assertIn('<img alt="View." src="docs/screenshots/view-light.png#only-light">', themed)
+        self.assertIn('<img alt="View." src="docs/screenshots/view-dark.png#only-dark">', themed)
+        self.assertNotIn("prefers-color-scheme", themed)
+        self.assertNotIn("max-width", themed)
+
     def test_stages_canonical_pages_without_committed_copies(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

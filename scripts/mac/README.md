@@ -18,7 +18,7 @@ The script installs only the prebuilt llama.cpp b12651 macOS arm64 archive under
 MODEL_ROOT=/path/to/external/inference-lab/models scripts/mac/serve.sh
 ```
 
-The server uses one slot, Metal, q8 K/V cache, flash attention, Jinja, `--reasoning-budget 0`, and binds only to the IPv4 address returned by `tailscale ip -4` on port 8080. It runs in the foreground so process ownership stays explicit.
+The server uses one slot, Metal, q8 K/V cache, flash attention, Jinja, `--reasoning-budget 0`, and the measured Inkling ubatch-256 default, and binds only to the IPv4 address returned by `tailscale ip -4` on port 8080. It runs in the foreground so process ownership stays explicit.
 
 For Qwen3-8B, stop Inkling and run the same wrapper with its measured 32K settings:
 
@@ -35,7 +35,7 @@ With the target endpoint running:
 
 ```bash
 MODEL='unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL' \
-SERVER_COMMAND='llama-server --model <external-volume>/.../Inkling-2-Mini-UD-Q3_K_XL.gguf --ctx-size 65536 --ubatch-size 64' \
+SERVER_COMMAND='llama-server --model <external-volume>/.../Inkling-2-Mini-UD-Q3_K_XL.gguf --ctx-size 65536 --ubatch-size 256' \
 scripts/mac/probe.sh
 
 MODEL='Qwen/Qwen3-8B-GGUF:Q4_K_M' OUTPUT_DIR=results/mac-mini-qwen \

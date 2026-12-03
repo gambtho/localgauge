@@ -1,12 +1,6 @@
 # Local Caveling vs subscription frontier models
 
-## Result
-
-**Measured:** Caveling-2-Mini Q4_K_M passed 14/30 · 30–64% on the complete ten-task [real-repository corpus](glossary.md), a separate and harder suite from its 24/30 Polyglot result. On the fixed eight-task comparison subset, Caveling passed 12/24 · 31–69% (three attempts/task), MAI-Code-2 passed 7/8 · 53–98% (one attempt/task), GPT-6.1 Sol passed 7/8 · 53–98%, and Claude Opus 5.5 passed 6/8 · 41–93%.
-
-All three frontier models missed the `review-config-default-port` acceptance check. Opus 5.5 additionally produced the migration fix without the required failed-then-successful tool sequence in `recover-migration-index`.
-
-**Inferred:** hosted models were materially faster and used fewer tool calls in this sample. One hosted attempt per task is not a statistical estimate. Caveling's three-attempt denominator gives it more opportunities, so the rates are not equivalent.
+**Measured** on a fixed eight-task subset: MAI-Code-2 passed 7/8 · 53–98%, GPT-6.1 Sol 7/8 · 53–98% and Claude Opus 5.5 6/8 · 41–93%, one attempt per task, against 12/24 · 31–69% for local Caveling-2-Mini Q4_K_M (three attempts/task). On the complete ten-task [real-repository corpus](glossary.md), a separate and harder suite from its 24/30 Polyglot result, Caveling passed 14/30 · 30–64%. **Inferred:** hosted models were materially faster and used fewer tool calls; one hosted attempt per task is not a statistical estimate, and Caveling's three-attempt denominator gives it more opportunities, so the rates are not equivalent.
 
 ## Comparison
 
@@ -19,7 +13,11 @@ All three frontier models missed the `review-config-default-port` acceptance che
 | GPT-6.1 Sol | 8 | 7/8 · 53–98% | 406 | n/m |
 | Claude Opus 5.5 | 8 | 6/8 · 41–93% | 283 | n/m |
 
-Tokens and tools:
+All three frontier models missed the `review-config-default-port` acceptance check. Opus 5.5 additionally produced the migration fix without the required failed-then-successful tool sequence in `recover-migration-index`.
+
+<details class="note" markdown>
+<summary>Tokens and tool calls</summary>
+
 
 | Model/configuration | Input/new tokens | Cache read | Output | Reasoning | Tool calls / errors |
 |---|---:|---:|---:|---:|---:|
@@ -32,9 +30,13 @@ Tokens and tools:
 
 Caveling has 24 attempts because it uses three per task. Each frontier model had one per task. “Input/new” is provider reporting through Pi; cache reads are separate. Frontier requests kept provider output and temperature defaults, now recorded in the JSON. The first runner passed raw JSONL strings through retry/error counters, so historical retry and extension-error counts are **not reliable measurements**; all 24 files mark them unknown. The normalized runner counts them. Pi did not expose premium-request use, so it is **not measured**.
 
+</details>
+
 ## Fixed eight-task subset
 
-The subset was selected before the hosted runs and was not changed after results:
+<details class="note" markdown>
+<summary>The subset was selected before the hosted runs and was not changed after results</summary>
+
 
 | Task | Source | Why included |
 |---|---|---|
@@ -48,6 +50,8 @@ The subset was selected before the hosted runs and was not changed after results
 | `recover-migration-index` | SlabLedger | Tool-call recovery plus migration fix |
 
 The machine-readable fixed list and reason are in `evals/tasks/frontier-subset.json`.
+
+</details>
 
 ## Per task
 
@@ -104,13 +108,16 @@ The design comparison considered:
 
 Profile loading and all five profile tests passed. No credential contents were read and no hosted request was sent before approval.
 
-### Harness issues and corrections
+<details class="note" markdown>
+<summary>Harness issues and corrections</summary>
 
 MAI-Code-2's eight runs used profile `1d0c72f`. A path bug sent `read` to host-absolute paths. Models recovered with sandboxed `bash`; those failures are counted above. The local server reproduced the bug. `495c7c2` maps host task paths to `/workspace`, and a local Pi probe then read successfully. GPT-6.1 Sol and Opus 5.5 used that profile.
 
 A final review found two differences after 24 hosted attempts. The tool sandbox lacked the pre-fetched Go module cache, so model-driven tests could not resolve dependencies with `GOPROXY=off`. Acceptance still had the cache; models lacked its feedback. Polyglot diff evidence also used host Git, not the runner's sandboxed commands. A benign test showed model-controlled Git metadata could redirect evidence outside the attempt. No redirect appears in the records, but these runs do not evidence the final boundary. Both are fixed: tools receive a read-only cache bind, and test/diff/stat collection is sandboxed.
 
 These setup differences matter: MAI has 36 `read` errors, and every model lacked the module cache during testing. GPT and Opus had working `read` but still lacked the cache. MAI passed 7/8, yet timing, token and tool-error values are not clean like-for-like evidence. Hosted reruns were not used: the task and subscription budget fixed one attempt per model.
+
+</details>
 
 ## Failure classification
 

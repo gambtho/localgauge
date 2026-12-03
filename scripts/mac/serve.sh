@@ -9,7 +9,8 @@ N_CTX="${N_CTX:-65536}"
 CACHE_TYPE_K="${CACHE_TYPE_K:-q8_0}"
 CACHE_TYPE_V="${CACHE_TYPE_V:-q8_0}"
 BATCH_SIZE="${BATCH_SIZE:-2048}"
-UBATCH_SIZE="${UBATCH_SIZE:-64}"
+# Measured fastest 4096-token Inkling Q3_K_XL prefill in the 2026-12-03 Metal sweep; 14 GB peak at load.
+UBATCH_SIZE="${UBATCH_SIZE:-256}"
 N_CPU_MOE="${N_CPU_MOE:-0}"
 TAILNET_IP="$(tailscale ip -4)"
 python3 - "$TAILNET_IP" <<'PY'
