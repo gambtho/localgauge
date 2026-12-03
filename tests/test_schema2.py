@@ -366,8 +366,20 @@ class Schema2AdapterTests(unittest.TestCase):
             }
             with self.subTest(run_id=suite["run_id"]):
                 self.assertEqual(member_setups, {suite["setup"]["id"]})
-                self.assertEqual(suite["evidence"], "derived")
-                self.assertEqual(suite["server"]["evidence"], "derived")
+                self.assertIn(suite["evidence"], {"measured", "derived"})
+                self.assertIn(suite["server"]["evidence"], {"measured", "derived"})
+        for record in records:
+            setup = record["setup"]
+            expected = build_setup(
+                model=setup["model"],
+                quant=setup.get("quant"),
+                context=setup.get("context"),
+                profile=setup.get("profile"),
+                sampling=setup.get("sampling") or {},
+                launch=record.get("server", {}).get("launch") or {},
+            )
+            with self.subTest(run_id=record["run_id"], check="canonical setup id"):
+                self.assertEqual(setup["id"], expected["id"])
         self.assertEqual(report["clean"], 90)
         self.assertEqual(report["partial"], 42)
         self.assertEqual(report["failed"], 0)

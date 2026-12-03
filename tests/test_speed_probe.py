@@ -204,8 +204,17 @@ class SpeedProbePlanTests(unittest.TestCase):
             document = json.loads(next(Path(temporary_dir).glob("*.json")).read_text())
             self.assertIsNone(document["server"]["launch"]["build"])
             self.assertIsNone(document["server"]["launch"]["ubatch"])
+            self.assertEqual(
+                document["settings"]["reasoning_control"],
+                "server reasoning budget not specified",
+            )
             self.assertIn("server.launch.build", document["unknown_reasons"])
             self.assertIn("server.launch.ubatch", document["unknown_reasons"])
+
+    def test_defaults_server_reasoning_budget_to_unknown(self):
+        args = parser().parse_args([])
+
+        self.assertIsNone(args.server_reasoning_budget)
 
     def test_records_nonzero_server_reasoning_budget_as_provenance(self):
         args = parser().parse_args(["--server-reasoning-budget", "-1"])

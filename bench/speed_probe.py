@@ -217,8 +217,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument(
         "--server-reasoning-budget",
         type=int,
-        default=0,
-        help="Server reasoning budget to record in provenance; this probe does not change the server",
+        help="Server reasoning budget to record in provenance; omitted means unknown because this probe does not change the server",
     )
     result.add_argument("--output-dir", default="results")
     return result
@@ -260,7 +259,11 @@ def probe(args: argparse.Namespace) -> int:
             "max_tokens": args.max_tokens,
             "cold_cache_prompt": False,
             "warm_cache_prompt": True,
-            "reasoning_control": f"server --reasoning-budget {args.server_reasoning_budget}",
+            "reasoning_control": (
+                f"server --reasoning-budget {args.server_reasoning_budget}"
+                if args.server_reasoning_budget is not None
+                else "server reasoning budget not specified"
+            ),
             "prompt_token_targets": args.prompt_token_targets,
         },
         "repetitions": args.repetitions,
