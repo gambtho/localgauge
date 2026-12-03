@@ -20,7 +20,7 @@ FENCED_CODE_PATTERN = re.compile(
 )
 INLINE_CODE_PATTERN = re.compile(r"(`+).*?\1", re.DOTALL)
 HEADING_PATTERN = re.compile(r"^(#{1,6})\s+")
-HOME_END_HEADING = "## Layout"
+HOME_END_HEADING = "## How it measures"
 HOME_FRAGMENTS = {
     "try-it",
     "headline-results-so-far",
@@ -333,19 +333,32 @@ def _stage_into(root: Path, output: Path) -> None:
     frontier = (docs / "frontier-comparison.md").read_text()
     hybrid = (docs / "hybrid-workflows.md").read_text()
 
-    getting_started_source = _section(readme, "## Getting started")
-    delegation_source = _section(readme, "### Delegate one bounded task")
-    delegation = "# Delegation\n\n" + delegation_source.split("\n", 1)[1]
-    getting_started = _promote_headings(
-        _without_section(
-            getting_started_source,
-            "### Delegate one bounded task",
-            "### Delegate one bounded task\n\n"
-            "Orchestrators can hand Localgauge a single bounded task and read back verified JSON. "
-            "See [Delegation](#delegate-one-bounded-task).",
+    getting_started_path = docs / "getting-started.md"
+    delegation_path = docs / "delegation.md"
+    if getting_started_path.exists():
+        getting_started = getting_started_path.read_text()
+        delegation = delegation_path.read_text()
+        getting_started_source = getting_started_path
+        delegation_source = delegation_path
+    else:
+        getting_started = _promote_headings(
+            _without_section(
+                _section(readme, "## Getting started"),
+                "### Delegate one bounded task",
+                "### Delegate one bounded task\n\n"
+                "Orchestrators can hand Localgauge a single bounded task and read back verified JSON. "
+                "See [Delegation](#delegate-one-bounded-task).",
+            )
         )
-    )
-    home = _collapse_section(_prefix(readme, HOME_END_HEADING), "## Status")
+        delegation = "# Delegation\n\n" + _section(
+            readme, "### Delegate one bounded task"
+        ).split("\n", 1)[1]
+        getting_started_source = readme_source
+        delegation_source = readme_source
+    if HOME_END_HEADING in readme:
+        home = _prefix(readme, HOME_END_HEADING)
+    else:
+        home = _collapse_section(_prefix(readme, "## Layout"), "## Status")
 
     shutil.copytree(docs, output, dirs_exist_ok=True)
     for source in docs.rglob("*.md"):
@@ -357,8 +370,20 @@ def _stage_into(root: Path, output: Path) -> None:
         )
 
     _write_staged(output / "index.md", home, readme_source, root, output)
-    _write_staged(output / "getting-started.md", getting_started, readme_source, root, output)
-    _write_staged(output / "delegation.md", delegation, readme_source, root, output)
+    _write_staged(
+        output / "getting-started.md",
+        getting_started,
+        getting_started_source,
+        root,
+        output,
+    )
+    _write_staged(
+        output / "delegation.md",
+        delegation,
+        delegation_source,
+        root,
+        output,
+    )
     evidence = "# Evidence files\n" + results.split("\n", 1)[1]
     _write_staged(output / "result-files.md", evidence, results_source, root, output)
     _write_staged(output / "contributing.md", contributing, contributing_source, root, output)

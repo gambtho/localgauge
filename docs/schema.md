@@ -1,6 +1,6 @@
 # Result schema 2
 
-Localgauge stores measurements as schema-2 records. Historical schema-1 files remain immutable; readers call `evals.schema2.adapt_result` or `adapt_reference_directory` to get the same shape. Current writers emit schema 2 directly.
+Localgauge stores measurements as schema-2 records. Historical schema-1 files stay immutable. Readers use `evals.schema2.adapt_result` or `adapt_reference_directory`; current writers emit schema 2.
 
 ## Record types
 
@@ -13,7 +13,7 @@ Each JSON document has `schema_version: 2` and one `record_type`:
 - `hybrid_comparison`: a local/hosted workflow result.
 - `delegation_result`: a bounded delegated repository change and its verification evidence.
 
-The draft 2020-12 JSON Schema for each type is under `schemas/`. Unknown record types are not coerced: `adapt_result` raises `ValueError`. Directory adaptation records that file as `failed` and continues with the remaining files. A suite runner enforces one base URL, model, attempt count, token budget, timeout and context; the summary root `setup` is therefore the shared setup, and a resume with different setup settings is rejected.
+The draft 2020-12 JSON Schemas are under `schemas/`. `adapt_result` raises `ValueError` for unknown types. Directory adaptation marks the file `failed` and continues. A suite requires one base URL, model, attempts, token budget, timeout and context. Its root `setup` is shared; resumes cannot change those settings.
 
 ## Common fields
 
@@ -31,11 +31,11 @@ Every record has:
 | `token_source` | `llama.cpp`, `provider`, or null for a mixed record. |
 | `unknown_reasons` | Reason for each unavailable or intentionally mixed value. |
 
-Legacy fields are retained. This keeps schema-1 chart, summary and resume readers compatible while giving new consumers one normalized root. The adapter spreads the original object first, then replaces the normalized schema-2 fields. `server` is the one merged object: original server facts remain, and normalized `launch`, `evidence` and `unknown_reasons` are set alongside them. If a legacy field and normalized field disagree, consumers should use the normalized field.
+Legacy fields keep schema-1 readers compatible while new consumers get one normalized root. The adapter starts with the original object, then replaces normalized fields. `server` is merged: original facts remain beside normalized `launch`, `evidence` and `unknown_reasons`. Prefer the normalized field when they disagree.
 
-Structured common fields remain objects at the root. If their values are unavailable, fields inside them are null and the reason is recorded by dotted path. For example, a known task set with an unavailable version is `{"id":"real-tasks","version":null}`. Only a record with no classifiable set uses `{"id":"unclassified","version":null}`. `unknown_reasons` is an object keyed by dotted field path, for example `"unknown_reasons": {"machine_id": "writer did not receive a machine id from a completed probe"}`. Each attempt has `token_unknown_reason` beside its `token_source`; nested metric counters remain at `metrics`.
+Common fields stay as root objects. Unavailable nested values are null with a dotted-path reason. A known task set without a version is `{"id":"real-tasks","version":null}`. Only an unclassifiable set uses `{"id":"unclassified","version":null}`. `unknown_reasons` keys are dotted paths, for example `{"machine_id": "writer did not receive a machine id from a completed probe"}`. Attempts carry `token_unknown_reason` beside `token_source`; counters stay under `metrics`.
 
-When no metrics capture exists, the whole `metrics` object may be null and `token_unknown_reason` explains the missing counters. When other metrics exist, unavailable token fields inside `metrics` stay null while timing and request fields remain. An attempt with a missing capture can look like:
+Without a metrics capture, `metrics` may be null and `token_unknown_reason` explains why. Other metrics keep timing and requests while unavailable token fields stay null. A missing capture can look like:
 
 ```json
 {
@@ -51,7 +51,7 @@ When no metrics capture exists, the whole `metrics` object may be null and `toke
 
 ## Identity rules
 
-`setup.id` is the lowercase SHA-256 hex digest of UTF-8 JSON containing exactly `model`, `quant`, `context`, `launch`, `profile` and `sampling`. The `launch` input is the normalized `server.launch` object in full, including every documented key; absent values are inserted as JSON null before hashing. Additional launch keys are retained and included in sorted position so a newly exposed setup-changing fact cannot silently collide. Serialization uses sorted object keys, no insignificant whitespace, `ensure_ascii` escaping and no NaN values. `None` and other missing facts serialize as JSON null. `setup.slug` is a readable lower-case form of the model, quantization, context and profile; it is not an identity key.
+`setup.id` hashes exactly `model`, `quant`, `context`, `launch`, `profile` and `sampling` as canonical UTF-8 JSON with lowercase SHA-256. `launch` is the full normalized `server.launch`; absent keys become null before hashing. Extra launch keys remain in sorted position, so a new setup fact cannot silently collide. Use sorted keys, no insignificant whitespace, `ensure_ascii`, no NaN and null for missing Python `None`. `setup.slug` is readable; it is not identity.
 
 The unit test vector is:
 
@@ -69,7 +69,7 @@ The literal launch keys and types are:
 
 The per-type schemas under `schemas/` are authoritative for the remaining JSON shapes. `setup.profile` is a string or null. `setup.sampling` is the writer-supplied object used exactly as given: no defaults or aliases are inserted, absent top-level sampling is `{}`, and nested keys are sorted in the canonical serialization. Supported values must be JSON types. An unavailable quantization, context or profile becomes null; an unavailable launch key also becomes null. An attempt's `metrics` is a legacy-compatible object because providers expose different counters, with token provenance and unknown reasons normalized alongside it.
 
-For task, probe, hybrid and delegation records, `run_id` is the complete JSON filename stem. For example, `20261201T110432Z-98b7abbc-go-poker.json` has run id `20261201T110432Z-98b7abbc-go-poker`. Standalone writers combine a UTC timestamp and random run suffix, so retries receive new ids. A suite's summary uses the timestamped output-directory name as `run_id`; for example, `results/runs/20261203T120000Z-model/summary.json` has run id `20261203T120000Z-model`, while a task file in that directory keeps its own filename-derived task run id. `--resume` keeps existing task filenames and the suite directory, so their ids do not change. `attempt_id` is `<run_id>/<positive-attempt-number>`.
+For task, probe, hybrid and delegation records, `run_id` is the JSON filename stem. `20261201T110432Z-98b7abbc-go-poker.json` therefore uses `20261201T110432Z-98b7abbc-go-poker`. Standalone writers add a UTC timestamp and random suffix, so retries get new ids. A suite summary uses its output-directory name. A summary at `results/runs/20261203T120000Z-model/summary.json` uses `20261203T120000Z-model`; task files keep filename-derived ids. `--resume` keeps both directory and filenames. `attempt_id` is `<run_id>/<positive-attempt-number>`.
 
 Task-set ids and versions are selected as follows:
 
@@ -90,7 +90,7 @@ A record without one of those sources uses `unclassified` and a null version wit
 - `derived`: rebuilt by the historical adapter from a source result and committed machine notes.
 - `inferred`: a statistical or modelling estimate, not an observation.
 
-Historical adapter values are derived even when the original result was measured. The distinction says that schema-2 values were reconstructed without changing the immutable source file.
+Historical adapter values are derived, even when the source was measured. Schema 2 reconstructed them without changing the immutable file.
 
 Local token counters come from llama.cpp timing/usage payloads. Hosted counters come from the provider. A mixed hybrid record has null root `token_source` and marks that reason; child attempts state their own source. Missing or unreliable counters stay null and carry `token_unknown_reason`; they are never replaced with a plausible value.
 
@@ -114,13 +114,13 @@ An HTTP `response_status` (or `status` from provider-shaped captures) from 500 t
 
 ## Launch and machine facts
 
-Writers read `/health` and `/props` even when a context override was supplied. The explicit CLI context wins when `/props` is available and disagrees; the override is also retained if `/props` is unavailable. The result preserves the winning `server.launch.n_ctx` and does not silently replace it with a server value. Writers also accept `--server-command` because llama.cpp does not expose every launch flag. `--machine-id` must name a completed machine probe.
+Writers read `/health` and `/props` even with a context override. An explicit CLI context wins over `/props` and remains when `/props` is unavailable. The result keeps the winning `server.launch.n_ctx`. `--server-command` captures llama.cpp flags that are not exposed. `--machine-id` must name a completed probe.
 
 `scripts/probe_machine.py` emits no hostname or username. The committed reference record is `machines/personal-4060ti.json`. A writer that receives no machine id writes null and records the reason.
 
 ## Adapter coverage
 
-`adapt_reference_directory("results/reference", repo_root=...)` returns `(report, records)` and does not write files. `report` contains `total`, `clean`, `partial`, `failed`, `by_record_type` and a per-file `files` list. Each file entry is `{path, coverage, record_type}` on success or `{path, coverage: "failed", reason}` on failure. `records` contains the successful normalized objects in filename order.
+`adapt_reference_directory("results/reference", repo_root=...)` returns `(report, records)` without writing. The report has `total`, `clean`, `partial`, `failed`, `by_record_type` and per-file coverage. Each file entry has `{path, coverage, record_type}` or `{path, coverage: "failed", reason}`. Successful normalized records are filename-sorted.
 
 It read all 120 committed JSON files without changing them. Suite summaries are reconciled with their linked member task runs before coverage is counted, so a historical summary without model, context, or launch facts inherits the one setup identity shared by all of its members. The reconciliation is derived and records its member run IDs.
 
