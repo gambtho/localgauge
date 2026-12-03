@@ -1,0 +1,53 @@
+name: Bug report
+description: Report a reproducible Localgauge problem
+labels:
+  - bug
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not use a public bug report for credentials, private data, or a suspected security vulnerability. Use the security policy instead.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: List the operating system, Python, Node.js, Pi, and hardware details relevant to the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: endpoint-runtime
+    attributes:
+      label: Endpoint and runtime
+      description: Identify the endpoint implementation or provider and the tested model or runtime mode. Do not include endpoint credentials or private URLs.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: Paste the exact command and any relevant options, with secrets and private paths removed.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: What happened instead? Include the smallest useful error or log excerpt.
+    validations:
+      required: true
+  - type: input
+    id: result-file
+    attributes:
+      label: Result file
+      description: Name the result JSON or Markdown file that shows the problem. Redact private values before attaching it.
+    validations:
+      required: true

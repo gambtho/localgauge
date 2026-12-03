@@ -245,7 +245,7 @@ Use a fresh branch, preserve measurement provenance, and add focused tests for s
 
 ## Security
 
-Do not commit credentials, private denylist entries, machine identities, or absolute home paths. For a suspected credential exposure or security issue, do not open a public issue; contact the repository owner through a private GitHub channel with the affected revision and file. Public bug reports should contain only reproducible, non-sensitive details.
+Report suspected vulnerabilities privately through the [security policy](SECURITY.md).
 
 ## License
 
