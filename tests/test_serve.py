@@ -1,0 +1,138 @@
+import contextlib
+import json
+import subprocess
+import threading
+import unittest
+from html.parser import HTMLParser
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from evals.schema2 import adapt_reference_directory
+from evals.serve import make_server, parse_serve_args
+from evals.viewer import ViewerIndex
+
+
+class _ExternalAttributeParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.external = []
+
+    def handle_starttag(self, tag, attrs):
+        for name, value in attrs:
+            if name in {"href", "src"} and value and value.startswith(("http://", "https://", "//")):
+                self.external.append((tag, name, value))
+
+
+class ServeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        _, records = adapt_reference_directory("results/reference")
+        resident = next(
+            record["setup"]["id"] for record in records
+            if record["run_id"].startswith("20261202T010000Z-caveling")
+        )
+        cls.index = ViewerIndex.from_paths(
+            [Path("results/reference")],
+            repo_root=Path("."),
+            resident_setup_id=resident,
+            resident_status="recognised",
+        )
+        cls.server = make_server(cls.index, host="127.0.0.1", port=0)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.base = f"http://127.0.0.1:{cls.server.server_port}"
+        rows = cls.index.overview("polyglot-10")["rows"]
+        cls.setup_a, cls.setup_b = rows[0]["setup_id"], rows[1]["setup_id"]
+        cls.suite_id = "20261202T010000Z-caveling-q4-k-m-64k-polyglot-suite"
+        cls.run_record = next(iter(cls.index.task_runs.values()))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=2)
+
+    def get(self, path, *, accept=None):
+        request = Request(self.base + path, headers={"Accept": accept} if accept else {})
+        with urlopen(request) as response:
+            return response.status, dict(response.headers), response.read()
+
+    def test_public_dispatcher_exposes_serve(self):
+        completed = subprocess.run(
+            [str(Path("localgauge").resolve()), "serve", "--help"],
+            cwd=Path("."),
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("--host", completed.stdout)
+
+    def test_default_bind_is_loopback_and_non_loopback_requires_explicit_host(self):
+        self.assertEqual(parse_serve_args([]).host, "127.0.0.1")
+        self.assertTrue(parse_serve_args(["--host", "0.0.0.0"]).allow_non_loopback)
+        self.assertFalse(parse_serve_args([]).allow_non_loopback)
+
+    def test_every_phase_a_page_has_an_html_and_json_twin(self):
+        compare = f"/compare?a={self.setup_a}&b={self.setup_b}&set=polyglot-10"
+        pages = [
+            ("/overview?set=polyglot-10", b"Localgauge overview"),
+            (f"/suites/{self.suite_id}", b"Localgauge suite"),
+            (f"/runs/{self.run_record['run_id']}/attempts/1", b"Localgauge attempt"),
+            (compare, b"Localgauge compare"),
+            ("/machines/personal-4060ti", b"Localgauge machine"),
+        ]
+        for path, marker in pages:
+            with self.subTest(path=path):
+                status, headers, body = self.get(path)
+                self.assertEqual(status, 200)
+                self.assertIn("text/html", headers["Content-Type"])
+                self.assertIn(marker, body)
+                json_path = path.split("?", 1)[0] + ".json"
+                if "?" in path:
+                    json_path += "?" + path.split("?", 1)[1]
+                status, headers, body = self.get(json_path)
+                self.assertEqual(status, 200)
+                self.assertIn("application/json", headers["Content-Type"])
+                self.assertIn("status", json.loads(body))
+
+    def test_accept_json_and_content_security_apply_to_every_page(self):
+        status, headers, body = self.get("/overview", accept="application/json")
+        self.assertEqual(status, 200)
+        self.assertIn("application/json", headers["Content-Type"])
+        self.assertEqual(headers["Content-Security-Policy"], "default-src 'self'; connect-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'")
+        json.loads(body)
+
+    def test_html_serves_no_external_links_fonts_or_scripts(self):
+        _, _, body = self.get("/overview?set=polyglot-10")
+        parser = _ExternalAttributeParser()
+        parser.feed(body.decode())
+        self.assertEqual(parser.external, [])
+
+    def test_read_only_server_rejects_writes(self):
+        request = Request(self.base + "/overview", method="POST")
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(request)
+        self.assertEqual(raised.exception.code, 405)
+        raised.exception.close()
+
+    def test_unknown_route_and_record_are_404(self):
+        for path in ("/missing", "/suites/not-a-run"):
+            with self.subTest(path=path), self.assertRaises(HTTPError) as raised:
+                self.get(path)
+            self.assertEqual(raised.exception.code, 404)
+            raised.exception.close()
+
+    def test_schema_and_llms_routes_are_machine_readable(self):
+        _, headers, body = self.get("/schema/task_run.json")
+        self.assertIn("application/json", headers["Content-Type"])
+        self.assertIn("schema", json.loads(body))
+        _, headers, body = self.get("/llms.txt")
+        self.assertIn("text/plain", headers["Content-Type"])
+        self.assertIn(b"/overview.json", body)
+
+
+if __name__ == "__main__":
+    unittest.main()

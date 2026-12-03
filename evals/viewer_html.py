@@ -1,0 +1,137 @@
+"""Self-contained semantic HTML rendering for the Localgauge viewer."""
+
+from __future__ import annotations
+
+import html
+import json
+from collections.abc import Mapping, Sequence
+from typing import Any
+from urllib.parse import urlencode
+
+from evals.viewer import ViewerIndex
+
+
+def esc(value: object) -> str:
+    return html.escape("" if value is None else str(value), quote=True)
+
+
+def pct(value: object) -> str:
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return "not reported"
+    return f"{value * 100:.0f}%"
+
+
+def seconds(value: object) -> str:
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return "not reported"
+    return f"{value:.1f} s"
+
+
+def json_pretty(value: object) -> str:
+    return html.escape(json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False), quote=False)
+
+
+CSS = """
+:root{color-scheme:dark;--bg:oklch(17.5% .006 237);--surface:oklch(20.7% .010 248);--raise:oklch(23.6% .012 248);--line:oklch(29% .015 252);--ctl:oklch(51.4% .022 256);--ink:oklch(93.9% .005 248);--ink2:oklch(80.5% .014 252);--muted:oklch(66.6% .019 253);--local:oklch(75.9% .106 264);--frontier:oklch(78% .106 57);--pass:oklch(75.6% .107 161);--fail:oklch(73.7% .120 26);--caution:oklch(79.4% .110 84);--chip:oklch(25.7% .014 248);--sel:oklch(29.5% .053 264)}
+html.light{color-scheme:light;--bg:oklch(97% .003 265);--surface:oklch(98.8% .002 265);--raise:oklch(95.4% .005 258);--line:oklch(90.5% .008 254);--ctl:oklch(61.4% .022 257);--ink:oklch(20.4% .011 261);--ink2:oklch(37.3% .021 259);--muted:oklch(48.6% .024 258);--local:oklch(48.9% .189 263);--frontier:oklch(49.4% .133 46);--pass:oklch(46.8% .102 159);--fail:oklch(47.7% .172 29);--caution:oklch(47.8% .101 75);--chip:oklch(94.8% .005 258);--sel:oklch(92.1% .028 265)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--ink);text-decoration-color:var(--ctl);text-underline-offset:3px}button,select,input{font:inherit}.shell-header{background:var(--raise);border-bottom:1px solid var(--line)}.shell-header>div{max-width:1312px;margin:auto;padding:10px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}.brand{font-weight:750;text-decoration:none}.nav{display:flex;gap:2px;flex-wrap:wrap}.nav a{padding:8px 10px;border-radius:6px;text-decoration:none;color:var(--ink2)}.nav a[aria-current=page]{background:var(--chip);color:var(--ink);font-weight:650}.header-meta{margin-left:auto;display:flex;gap:8px;align-items:center}.theme{border:1px solid var(--ctl);border-radius:6px;background:transparent;color:var(--ink);height:34px;padding:0 10px;cursor:pointer}main{max-width:1312px;margin:auto;padding:28px 24px 64px;display:flex;flex-direction:column;gap:28px}h1,h2,h3,p{margin-top:0}.h1{font-size:30px;line-height:1.2}.h2{font-size:20px}.sub,.hint,.note{color:var(--muted)}.sub{max-width:75ch}.mono{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px}.pad{padding:18px 20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}.verdict{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px;padding:24px 0;border-block:1px solid var(--line)}.tag{display:inline-flex;border-radius:4px;background:var(--chip);color:var(--ink2);font:12px/22px ui-monospace,Menlo,monospace;padding:0 8px;gap:5px;white-space:nowrap}.resident{background:transparent;box-shadow:inset 0 0 0 1px var(--ink2)}.good{color:var(--pass)}.bad{color:var(--fail)}.caution{color:var(--caution)}.table-wrap{overflow-x:auto}.data{width:100%;border-collapse:collapse}.data th,.data td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}.data th{font-size:12px;color:var(--muted);white-space:nowrap}.data tbody tr:last-child td{border-bottom:0}.r{text-align:right!important}.controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;color:var(--ink2);font-weight:600}.field select{min-height:40px;background:var(--bg);color:var(--ink);border:1px solid var(--ctl);border-radius:6px;padding:0 10px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid var(--ctl);border-radius:6px;background:transparent;color:var(--ink);text-decoration:none;cursor:pointer}.pf{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:4px;font:700 12px ui-monospace,monospace}.pf.pass{color:var(--pass);box-shadow:inset 0 0 0 1px var(--pass)}.pf.fail{color:var(--fail);box-shadow:inset 0 0 0 1px var(--fail)}.interval{height:10px;background:var(--chip);border-radius:3px;position:relative;min-width:180px}.interval span{position:absolute;top:0;bottom:0;background:var(--local);border-radius:2px}.timing{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--chip)}.timing .prompt{background:var(--local)}.timing .predicted{background:var(--frontier)}.timing .other{background:var(--line)}pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}details{border-top:1px solid var(--line);padding-top:16px}a:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--local);outline-offset:2px}@media(max-width:760px){.verdict{grid-template-columns:1fr}.header-meta{margin-left:0}main{padding-inline:16px}}
+"""
+
+
+def shell(index: ViewerIndex, page: str, title: str, body: str, *, json_url: str) -> str:
+    resident = index.resident_setup_id or "unrecognised setup"
+    if resident and index.resident_setup_id:
+        match = next((record.get("setup") for record in index.records if (record.get("setup") or {}).get("id") == resident), None)
+        if match:
+            from evals.viewer import setup_label
+            resident = setup_label(match)
+    navigation = [
+        ("Overview", "/overview", "overview"),
+        ("Suites", "/overview?set=polyglot-10", "suite"),
+        ("Compare", "/compare?set=polyglot-10", "compare"),
+        ("Machines", "/machines/personal-4060ti", "machine"),
+    ]
+    nav = "".join(
+        f'<a href="{esc(url)}"{(" aria-current=\"page\"" if key == page else "")}>{esc(label)}</a>'
+        for label, url, key in navigation
+    )
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)}</title><style>{CSS}</style></head>
+<body><header class="shell-header"><div><a class="brand" href="/overview">Localgauge</a><nav class="nav" aria-label="Main">{nav}</nav><div class="header-meta"><span class="tag resident">Resident: {esc(resident)}</span><button class="theme" id="theme" type="button" aria-label="Toggle light and dark theme">Light / dark</button></div></div></header>
+<main>{body}<p class="hint">As JSON: <a class="mono" href="{esc(json_url)}">{esc(json_url)}</a></p></main>
+<script>try{{document.documentElement.classList.toggle('light',localStorage.getItem('localgauge-theme')==='light')}}catch(e){{}}document.getElementById('theme').addEventListener('click',function(){{var on=!document.documentElement.classList.contains('light');document.documentElement.classList.toggle('light',on);try{{localStorage.setItem('localgauge-theme',on?'light':'dark')}}catch(e){{}}}})</script></body></html>"""
+
+
+def _rate_text(row: Mapping[str, Any]) -> str:
+    interval = row.get("rate_interval") or {}
+    return f"<b>{pct(row.get('rate'))}</b> · {row.get('passes', 0)}/{row.get('attempts', 0)} · {pct(interval.get('low'))}–{pct(interval.get('high'))}"
+
+
+def render_overview(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str:
+    task_set = data.get("task_set") or {}
+    row_html = []
+    for row in data.get("rows", []):
+        verdict = row.get("verdict") or {}
+        difference = verdict.get("interval") or {}
+        comparison = "resident reference" if row.get("is_resident") else esc(verdict.get("direction", "not compared").replace("_", " "))
+        row_html.append(f"""<tr><th scope="row"><a href="/suites/{esc(row['run_id'])}">{esc(row['label'])}</a><br><a class="hint" href="/compare?{urlencode({'a': index.resident_setup_id or '', 'b': row['setup_id'], 'set': task_set.get('id', '')})}">Compare with resident</a></th><td class="mono">{_rate_text(row)}</td><td class="mono">{comparison}<br>{pct(difference.get('low'))} to {pct(difference.get('high'))}</td><td class="r mono">{row.get('task_count')} × {row.get('attempts') // row.get('task_count', 1) if row.get('task_count') else 0}</td><td>{esc((verdict.get('speed_gap_seconds') or {}).get('unknown_reason') or '—')}</td></tr>""")
+    missing = "" if data.get("status") == "ok" else f'<p class="panel pad caution">{esc(data.get("status").replace("_", " "))}</p>'
+    body = f"""<header><h1 class="h1">Localgauge overview: {esc(task_set.get('id'))}</h1><p class="sub">Results from normalized schema-2 records. Rates and comparisons are evidence-labelled; missing records are omitted, never counted as zero.</p></header><form class="controls" method="get" action="/overview"><label class="field">Task set<select name="set">{''.join(f'<option value="{esc(item.get("id"))}"{(' selected' if item.get('id') == task_set.get('id') else '')}>{esc(item.get('id'))}</option>' for item in index.task_sets())}</select></label><label class="field">Kind<select name="kind"><option value="">All</option><option>local</option><option>frontier</option><option>hybrid</option></select></label><button class="btn" type="submit">Show</button></form>{missing}<section class="panel"><div class="table-wrap"><table class="data"><caption class="hint">Setups on this task set, compared with the resident setup.</caption><thead><tr><th>Setup</th><th>Pass rate · passes/attempts · interval</th><th>Paired difference vs resident</th><th class="r">Tasks × attempts</th><th>Time vs resident</th></tr></thead><tbody>{''.join(row_html) or '<tr><td colspan="5">No results for this task set.</td></tr>'}</tbody></table></div></section><details><summary>How these numbers are made</summary><p class="note">Paired differences compare the same tasks. A setup needs a complete 95% interval away from zero to be called better or worse. Speed gaps use the median per-task gap and a fixed-seed bootstrap, with fewer than five shared passed tasks marked too few.</p></details>"""
+    return shell(index, "overview", "Localgauge overview", body, json_url=f"/overview.json?{query}" if query else "/overview.json")
+
+
+def _attempt_link(index: ViewerIndex, task: Mapping[str, Any], number: int) -> str:
+    match = next((run for run in index.task_runs.values() if run.get("task") == task.get("task") and any(a.get("attempt") == number for a in run.get("attempts", []))), None)
+    if not match:
+        return f'<span class="pf">?</span>'
+    attempt = next((a for a in match["attempts"] if a.get("attempt") == number), {})
+    passed = attempt.get("pass") is True
+    return f'<a class="pf {"pass" if passed else "fail"}" href="/runs/{esc(match["run_id"])}/attempts/{number}" aria-label="Attempt {number}: {"passed" if passed else "failed"}">{"P" if passed else "F"}</a>'
+
+
+def render_suite(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str:
+    record = data["record"]
+    task_rows = []
+    for task in data["tasks"]:
+        attempt_count = task.get("attempts", 0)
+        badges = "".join(_attempt_link(index, task, number) for number in range(1, attempt_count + 1))
+        task_rows.append(f"<tr><td><span class=\"mono\">{esc(task['task'])}</span></td><td>{esc(task.get('language'))}</td><td>{badges}</td><td>{task['passes']}/{task['attempts']}</td><td class=\"r mono\">{seconds(task.get('mean_seconds'))}</td><td class=\"r mono\">{esc(task.get('generated_tokens'))}</td><td class=\"r mono\">{task.get('tool_errors')}</td></tr>")
+    body = f"""<nav class="hint"><a href="/overview?set={esc((record.get('task_set') or {}).get('id'))}">Overview</a> / Suites / {esc(data['run_id'])}</nav><header><h1 class="h1">Localgauge suite: {esc(data.get('run_id'))}</h1><p class="sub"><span class="tag">{esc(record.get('task_set', {}).get('id'))}</span> <span class="tag">{esc(record.get('machine_id'))}</span></p></header><section class="grid"><div class="panel pad"><span class="hint">Pass rate</span><h2>{_rate_text(data)}</h2></div><div class="panel pad"><span class="hint">Task rows</span><h2>{len(data['tasks'])}</h2></div></section><section class="panel table-wrap"><table class="data"><thead><tr><th>Task</th><th>Language</th><th>Attempts</th><th>Passed</th><th class="r">Mean time</th><th class="r">Generated tokens</th><th class="r">Tool errors</th></tr></thead><tbody>{''.join(task_rows)}</tbody></table></section>"""
+    return shell(index, "suite", "Localgauge suite", body, json_url=f"/suites/{esc(data['run_id'])}.json")
+
+
+def render_attempt(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str:
+    record, attempt, timing = data["record"], data["attempt"], data["timing"]
+    verification = attempt.get("verification") or {}
+    diff = verification.get("git_diff") or "No implementation diff reported."
+    tests = json_pretty(verification)
+    request_rows = []
+    metrics = attempt.get("metrics") or {}
+    for number, request in enumerate(metrics.get("server_requests", []), 1):
+        payload = request.get("payload") or {}
+        timings = payload.get("timings") or {}
+        request_rows.append(f"<tr><td>{number}</td><td>{esc(request.get('response_status', request.get('status')))}</td><td class=\"r mono\">{seconds(request.get('wall_seconds'))}</td><td class=\"r mono\">{esc(timings.get('prompt_ms'))}</td><td class=\"r mono\">{esc(timings.get('predicted_ms'))}</td></tr>")
+    if timing.get("reported"):
+        timing_html = f"<p class=\"mono\">Prompt reading {seconds(timing['prompt_seconds'])} · answer writing {seconds(timing['predicted_seconds'])} · unexplained {seconds(timing['unexplained_seconds'])} · wall {seconds(timing['wall_seconds'])}</p>"
+    else:
+        timing_html = f'<p>{esc(timing.get("method"))}</p>'
+    body = f"""<header><h1 class="h1">Localgauge attempt: <span class="mono">{esc(record.get('task'))}</span></h1><p class="sub">{esc(record.get('setup', {}).get('model'))} · attempt {attempt.get('attempt')} · {seconds(attempt.get('elapsed_wall_seconds'))}</p><span class="tag {('good' if attempt.get('pass') else 'bad')}">{'✓ pass' if attempt.get('pass') else '✕ fail'}{(' · ' + esc(attempt.get('failure_category'))) if attempt.get('failure_category') else ''}</span></header><section class="verdict"><div class="panel pad"><h2 class="h2">Evidence and verdict</h2><p>{esc('Passed the recorded verification.' if attempt.get('pass') else attempt.get('failure_category') or 'Failed without a normalized category.')}</p><dl><dt>Intervention reasons</dt><dd>{esc(', '.join(attempt.get('intervention_reasons') or ()) or 'none')}</dd><dt>Timed out</dt><dd>{esc(attempt.get('timed_out', False))}</dd><dt>Tool errors</dt><dd>{esc(attempt.get('tool_errors', 0))}</dd></dl></div><div class="panel pad"><h2 class="h2">Per-request timing</h2>{timing_html}</div></section><section><h2 class="h2">Diff</h2><pre class="panel pad mono">{esc(diff)}</pre></section><section><h2 class="h2">Tests and verification</h2><pre class="panel pad mono">{tests}</pre></section><section><h2 class="h2">Model requests</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>#</th><th>Status</th><th class="r">Wall time</th><th class="r">Prompt ms</th><th class="r">Predicted ms</th></tr></thead><tbody>{''.join(request_rows) or '<tr><td colspan="5">No request timings reported.</td></tr>'}</tbody></table></div></section>"""
+    return shell(index, "suite", "Localgauge attempt", body, json_url=f"/runs/{esc(record['run_id'])}/attempts/{attempt.get('attempt')}.json")
+
+
+def render_compare(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str:
+    left, right = data.get("a") or {}, data.get("b") or {}
+    verdict = data.get("verdict") or {}
+    tasks = []
+    for item in data.get("tasks", []):
+        tasks.append(f"<tr><td class=\"mono\">{esc(item['task'])}</td><td class=\"r mono\">{item['a']['passes']}/{item['a']['attempts']}</td><td class=\"r mono\">{seconds(item['a'].get('mean_seconds'))}</td><td class=\"r mono\">{item['b']['passes']}/{item['b']['attempts']}</td><td class=\"r mono\">{seconds(item['b'].get('mean_seconds'))}</td></tr>")
+    status = data.get("status", "ok").replace("_", " ")
+    direction = verdict.get("direction", "not compared").replace("_", " ")
+    body = f"""<header><h1 class="h1">Localgauge compare</h1><p class="sub">Paired over tasks both setups ran. This is a comparison, never a ranking.</p></header><form class="controls" method="get"><label class="field">Setup A<select name="a"><option value="{esc(left.get('setup_id'))}">{esc(left.get('label'))}</option></select></label><label class="field">Setup B<select name="b"><option value="{esc(right.get('setup_id'))}">{esc(right.get('label'))}</option></select></label><input type="hidden" name="set" value="{esc((data.get('task_set') or {}).get('id', 'polyglot-10'))}"><button class="btn" type="submit">Compare</button></form><section class="verdict"><div><h2 class="h2">{esc(direction)}</h2><p>Status: {esc(status)}</p><p class="mono">{pct((verdict.get('interval') or {}).get('low'))} to {pct((verdict.get('interval') or {}).get('high'))}</p></div><div><p>A: <b>{esc(left.get('label'))}</b> · {_rate_text(left) if left else 'not selected'}</p><p>B: <b>{esc(right.get('label'))}</b> · {_rate_text(right) if right else 'not selected'}</p></div></section><section class="panel table-wrap"><table class="data"><thead><tr><th>Task</th><th class="r">A passes</th><th class="r">A mean</th><th class="r">B passes</th><th class="r">B mean</th></tr></thead><tbody>{''.join(tasks) or '<tr><td colspan="5">No shared task rows.</td></tr>'}</tbody></table></section>"""
+    return shell(index, "compare", "Localgauge compare", body, json_url=f"/compare.json?{query}" if query else "/compare.json")
+
+
+def render_machine(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str:
+    machine = data["record"]
+    body = f"""<header><h1 class="h1">Localgauge machine: {esc(machine.get('name') or data['machine_id'])}</h1><p class="sub">Measured machine facts used to interpret local results.</p></header><section class="panel pad"><pre class="mono">{json_pretty(machine)}</pre></section>"""
+    return shell(index, "machine", "Localgauge machine", body, json_url=f"/machines/{esc(data['machine_id'])}.json")
