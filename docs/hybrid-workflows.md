@@ -1,10 +1,6 @@
 # Hybrid coding workflows
 
-## Result
-
-**Measured on the fixed eight-task subset:** plan → implement (A) passed 8/8 · 68–100%, implement → review → fix (B) passed 7/8 · 53–98%, local-only passed 12/24 · 31–69% historical attempts, and frontier-only passed 7/8 · 53–98% historical attempts. Local-first escalation (C) was **derived**, not run, and passed 7/8 · 53–98%. All five intervals overlap.
-
-The machine-readable comparison is in [the hybrid result](../results/reference/20261202T233000Z-hybrid-workflows.json). It separates measured A/B rows from derived C rows and retains the source result for each historical baseline row.
+A short GPT-6.1 Sol plan followed by local Caveling implementation (A) passed **8/8 · 68–100%** on the fixed eight-task subset, against 12/24 · 31–69% for Caveling alone (historical, three attempts per task); the frontier calls add 7 to 26 seconds per attempt. All five intervals overlap, and each hybrid row is one attempt per task: something to try, not a verdict.
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="charts/hybrid-workflows-dark-narrow.svg">
@@ -14,8 +10,6 @@ The machine-readable comparison is in [the hybrid result](../results/reference/2
 </picture>
 
 *Hybrid modes spend almost all of their time on the local model; the frontier calls add 7 to 26 seconds per attempt.*
-
-A used GPT-6.1 Sol for a short read-only plan and Caveling for implementation. B used Caveling, a read-only GPT-6.1 Sol review and at most one Caveling fix. Both used the existing baselines, scope checks and independent acceptance.
 
 ## Overall comparison
 
@@ -29,7 +23,14 @@ A used GPT-6.1 Sol for a short read-only plan and Caveling for implementation. B
 
 Local-only uses three attempts per task. Frontier-only, A and B use one. These pass rates are not directly comparable statistical estimates; the table reports only this sample.
 
+<details class="note" markdown>
+<summary>What A and B did, and their tokens and tool calls</summary>
+
+A used GPT-6.1 Sol for a short read-only plan and Caveling for implementation. B used Caveling, a read-only GPT-6.1 Sol review and at most one Caveling fix. Both used the existing baselines, scope checks and independent acceptance. The machine-readable comparison is in [the hybrid result](../results/reference/20261202T233000Z-hybrid-workflows.json). It separates measured A/B rows from derived C rows and retains the source result for each historical baseline row.
+
 A's hosted phases used 1,183 output and 216 reasoning tokens across eight requests. B used 1,540 output and 949 reasoning tokens across eight. Hosted phases had no model tools or errors because Localgauge assembled allowlisted read-only context on the host. A's worker generated 34,619 tokens with 71 tool calls and 4 errors. B's implementation and fix rounds generated 44,491 tokens with 82 calls and 5 errors.
+
+</details>
 
 ## Per-task results
 
@@ -46,9 +47,14 @@ Times are end-to-end for that row, including the hosted plan or review and any l
 | `review-config-default-port` | 0/3 | fail | pass, 685 s | pass, 859 s | fail, 958 s |
 | `recover-migration-index` | 3/3 | pass | pass, 590 s | pass, 351 s | pass, 744 s |
 
-No measured A or B submission changed a path outside its declared scope.
+No measured A or B submission changed a path outside its declared scope. B's only failure was `go-robot-simulator`.
+
+<details class="note" markdown>
+<summary>Why B failed go-robot-simulator</summary>
 
 B's `go-robot-simulator` row is the only failure: the first local round and its bounded fix round produced no implementation diff. The review phase returned findings, but the fix round timed out without changing the implementation. The remaining seven B rows passed; four completed their review with no local fix round because the first submission already passed.
+
+</details>
 
 ## Recommendations by task category
 
@@ -66,9 +72,14 @@ Frontier-only was fastest when it passed; try it when latency or one-turn breadt
 
 ## Mode C derivation
 
+<details class="note" markdown>
+<summary>C was not rerun: every C row is derived from existing attempts</summary>
+
 C preselected the **first existing Caveling attempt** for each task. A pass used only its result and time; a failure added GPT-6.1 Sol's existing result and time. C was not rerun, so every C row is `derived`.
 
 C is 7/8. For `review-config-default-port`, the first local attempt timed out and the preserved GPT row failed the original exact-location check. The corrected policy accepts an equivalent location for the same omission, but the JSON cannot support rescoring the historical artifact without guessing. C keeps that failure and says nothing about the corrected check.
+
+</details>
 
 ## Review-task acceptance finding
 
@@ -78,7 +89,7 @@ Caveling did not fail this location rule: its recorded attempt timed out before 
 
 ## Calling delegation from an orchestrator
 
-The hybrid modes above call local workers through `localgauge delegate`. Its inputs, JSON output and trust rules are documented in [Delegation](delegation.md).
+The hybrid modes call local workers through `localgauge delegate`; see [Delegation](delegation.md).
 
 ## Limits and request accounting
 

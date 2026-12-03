@@ -1,16 +1,14 @@
 # Local result viewer
 
-`localgauge serve` is a read-only, standard-library HTTP server for inspecting Localgauge result evidence. It opens no outbound model requests. At startup it may read the local inference server's `/props` route once to identify the resident setup; if that route is unavailable, results remain readable and the resident is reported as unavailable.
-
-## Start it
-
-From the repository root:
+Browse every result, suite and attempt in a read-only page on your own machine. From the repository root:
 
 ```bash
 ./localgauge serve
 ```
 
-The viewer binds to `127.0.0.1:8000` by default. Add `--results PATH` more than once to include additional JSON result files or directories; committed `results/reference/` and, when present, ignored `results/runs/` are used by default. An explicit non-loopback `--host` is allowed, but the command prints a warning. Do not expose result files containing data you consider private.
+Then open `http://127.0.0.1:8000`. The viewer binds to `127.0.0.1:8000` by default. Add `--results PATH` more than once to include additional JSON result files or directories; committed `results/reference/` and, when present, ignored `results/runs/` are used by default. An explicit non-loopback `--host` is allowed, but the command prints a warning. Do not expose result files containing data you consider private.
+
+The server uses only the standard library and opens no outbound model requests. At startup it may read the local inference server's `/props` route once to identify the resident setup; if that route is unavailable, results remain readable and the resident is reported as unavailable.
 
 ## Pages
 
@@ -41,6 +39,11 @@ Missing records and unknown fields remain explicit. A skipped or unreadable file
 
 ## Comparison rules
 
+<details class="note" markdown>
+<summary>How the viewer computes intervals and separates setups</summary>
+
 The viewer reads all result JSON through the schema-2 adapter. Multi-attempt setup rates use a deterministic whole-task bootstrap; one-attempt-per-task rates use Wilson intervals. The paired pass-rate difference uses a task bootstrap for repeated attempts and a Wilson-based Newcombe interval adjusted for task-pair correlation when both sides have one attempt per task. A whole interval must be away from zero for a comparison to be separated.
 
 Time comparisons use the median of the per-task B-minus-A gaps on tasks both setups passed. A fixed-seed 95% bootstrap resamples those tasks; fewer than five shared passed tasks is reported as too few. Local attempt timings sum request `prompt_ms` and `predicted_ms`, then subtract them from the attempt wall time to show an unexplained remainder. Hosted attempts do not invent an equivalent breakdown.
+
+</details>

@@ -1,6 +1,6 @@
 # Getting started
 
-Run Localgauge from the repository root. It uses Python's standard library and Pi's coding-agent CLI. Each attempt copies a fixture, runs Pi under Bubblewrap and verifies the patch in a separate sandbox.
+Install the tools, start a local server, then run one task or the full ten-task suite from the repository root. Each attempt copies a fixture, runs Pi under Bubblewrap and verifies the patch in a separate sandbox.
 
 ## Prerequisites
 
@@ -14,8 +14,6 @@ These are the measured and tested versions. Other versions are unverified:
 - llama.cpp 1.0.0-dev, build 12652 / commit `212c547fe`
 - Bubblewrap (`bwrap`) 0.9.0
 - Bash and Git on Linux with unprivileged user namespaces
-
-The reference host is an RTX 4060 Ti 16GB, Ryzen 9 5900X and 128 GB DDR4 under WSL2. [Machine notes](../machines/personal-4060ti/README.md) contain server settings and fit observations. In the five-way overhead evidence, reduced Pi's cold first prompt used 1,599 tokens versus 20,502 for full Pi; median wall time was 14 s versus 118 s. [Evidence](../results/reference/20261130T053404Z-summary.md)
 
 Install the current Pi profile with:
 
@@ -32,6 +30,13 @@ bwrap --ro-bind / / true
 ```
 
 It should exit silently with status 0. If user namespaces are restricted, use a host that permits unprivileged user namespaces or fix that host setting before running tasks.
+
+<details class="note" markdown>
+<summary>The reference host</summary>
+
+The reference host is an RTX 4060 Ti 16GB, Ryzen 9 5900X and 128 GB DDR4 under WSL2. [Machine notes](../machines/personal-4060ti/README.md) contain server settings and fit observations. In the five-way overhead evidence, reduced Pi's cold first prompt used 1,599 tokens versus 20,502 for full Pi; median wall time was 14 s versus 118 s. [Evidence](../results/reference/20261130T053404Z-summary.md)
+
+</details>
 
 ## Clone the repository
 
@@ -50,7 +55,7 @@ llama serve -hf unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M --ctx-size 65536 \
   --host 127.0.0.1 --port 8080 --jinja
 ```
 
-Quantization sets model weight size and quality. `--gpu-layers` moves work to the GPU. `--ctx-size` reserves token context. If the model does not fit, choose a smaller quantization or context and offload fewer layers; a hardware-specific replacement cannot be inferred here. The reference machine is an RTX 4060 Ti 16 GB. An unauthenticated OpenAI-compatible endpoint also works.
+If the model does not fit, choose a smaller quantization or context (`--ctx-size`) and offload fewer layers (`--gpu-layers`); a hardware-specific replacement cannot be inferred here. The reference machine is an RTX 4060 Ti 16 GB. An unauthenticated OpenAI-compatible endpoint also works.
 
 The runners expect the API at `http://127.0.0.1:8080/v1`. Metadata helpers are `http://127.0.0.1:8080/health` and `http://127.0.0.1:8080/props`. For another endpoint, set `--base-url` to its API root and `--model` to its model name. If either helper route is absent, pass `--context-window N`, where `N` is the configured context capacity rather than the model's advertised maximum.
 
@@ -100,9 +105,14 @@ Replace `--output-dir` with the directory from the interrupted run.
 
 Start with `summary.md` for a suite. It reports pass rates by language and task plus failure categories. `summary.json` contains the same data for programs. Each task has JSON evidence and a per-attempt Markdown table. A single-task run prints its Markdown path; it has no generic root `summary.md`.
 
+<details class="note" markdown>
+<summary>Task JSON fields: settlement, intervention and verification</summary>
+
 Task JSON records settings, Pi settlement, `needed_intervention`, reasons, tool calls, request counts, tokens, wall time and `verification.pass`. `needed_intervention` records a detected condition; it does not prove a person intervened.
 
 `agent_settled` is `true` for Pi's final event without an abort, `false` after an observed abort and `unknown` when Pi exits normally without that event. `needed_intervention` can be true for an abort, timeout, eight identical consecutive tool calls (`tool_loop`), invalid event output, model give-up or a nonzero Pi exit. An unknown settlement state alone is not intervention. Wall time is whole seconds. Token fields are counts. `verification.pass` is the acceptance result.
+
+</details>
 
 For a task-for-task score comparison, use the same ten fixtures, `--max-tokens 8192` and three attempts. The Caveling reference used `caveman-so/caveling-2-mini-GGUF:Q4_K_M` at 65,536 context and passed 24/30 · 63–90% on those tasks. Server settings and caveats are in the [quantization comparison](quantization-comparison.md); raw evidence is under [results/reference](../results/reference/).
 
