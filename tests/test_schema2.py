@@ -307,6 +307,24 @@ class Schema2AdapterTests(unittest.TestCase):
 
         self.assertEqual(record["task_set"]["id"], "real-tasks")
 
+    def test_reference_suite_setup_is_reconciled_from_all_member_task_runs(self):
+        report, records = adapt_reference_directory("results/reference", repo_root=".")
+        by_run_id = {record["run_id"]: record for record in records}
+
+        suites = [record for record in records if record["record_type"] == "suite_summary"]
+        for suite in suites:
+            member_setups = {
+                by_run_id[Path(str(task["result"])).stem]["setup"]["id"]
+                for task in suite["tasks"]
+            }
+            with self.subTest(run_id=suite["run_id"]):
+                self.assertEqual(member_setups, {suite["setup"]["id"]})
+                self.assertEqual(suite["evidence"], "derived")
+                self.assertEqual(suite["server"]["evidence"], "derived")
+        self.assertEqual(report["clean"], 82)
+        self.assertEqual(report["partial"], 38)
+        self.assertEqual(report["failed"], 0)
+
     def test_adapter_reads_every_committed_reference_json_without_writes(self):
         report, records = adapt_reference_directory("results/reference", repo_root=".")
 

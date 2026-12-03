@@ -212,6 +212,22 @@ class ResidentSetupTests(unittest.TestCase):
         self.assertEqual(result["status"], "recognised")
         self.assertEqual(result["setup_id"], "known")
 
+    def test_props_context_disambiguates_an_alias_with_multiple_setups(self):
+        result = detect_resident_setup(
+            "http://127.0.0.1:8080/v1",
+            [
+                {"setup": {"id": "thirty-two", "context": 32768}, "server": {"launch": {"alias": "same", "n_ctx": 32768}}},
+                {"setup": {"id": "sixty-four", "context": 65536}, "server": {"launch": {"alias": "same", "n_ctx": 65536}}},
+            ],
+            get_json=lambda _url: {"model_alias": "same", "default_generation_settings": {"n_ctx": 65536}},
+        )
+
+        self.assertEqual(result, {
+            "status": "recognised",
+            "alias": "same",
+            "setup_id": "sixty-four",
+        })
+
     def test_unknown_alias_is_reported_without_guessing(self):
         result = detect_resident_setup(
             "http://127.0.0.1:8080/v1",

@@ -618,6 +618,75 @@ def adapt_result(
     return record
 
 
+def reconcile_suite_setups(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Use a suite's complete member task runs to restore missing setup identity facts."""
+    by_run_id = {str(record.get("run_id")): record for record in records}
+    for suite in records:
+        if suite.get("record_type") != "suite_summary":
+            continue
+        tasks = suite.get("tasks")
+        if not isinstance(tasks, list) or not tasks:
+            continue
+        members: list[dict[str, Any]] = []
+        for task in tasks:
+            if not isinstance(task, Mapping):
+                break
+            result = task.get("result")
+            member = by_run_id.get(Path(str(result or "")).stem)
+            if not member or member.get("record_type") != "task_run":
+                break
+            members.append(member)
+        if len(members) != len(tasks):
+            continue
+        setup_ids = {
+            str((member.get("setup") or {}).get("id"))
+            for member in members
+            if (member.get("setup") or {}).get("id")
+        }
+        if len(setup_ids) != 1:
+            continue
+        member = members[0]
+        member_setup = member.get("setup")
+        member_launch = (member.get("server") or {}).get("launch")
+        if not isinstance(member_setup, Mapping) or not isinstance(member_launch, Mapping):
+            continue
+        if suite.get("setup") == member_setup and (suite.get("server") or {}).get("launch") == member_launch:
+            continue
+
+        suite["setup"] = dict(member_setup)
+        suite_server = dict(suite.get("server") or {})
+        suite_server["launch"] = dict(member_launch)
+        suite_server["evidence"] = "derived"
+        suite_server["unknown_reasons"] = dict(
+            (member.get("server") or {}).get("unknown_reasons") or {}
+        )
+        suite["server"] = suite_server
+        suite["evidence"] = "derived"
+        suite_unknown = dict(suite.get("unknown_reasons") or {})
+        for key in (
+            key
+            for key in list(suite_unknown)
+            if key == "setup.model"
+            or key == "setup.context"
+            or key.startswith("server.launch.")
+        ):
+            suite_unknown.pop(key, None)
+        suite["unknown_reasons"] = suite_unknown
+        suite["setup_reconciliation"] = {
+            "evidence": "derived",
+            "source": "member_task_runs",
+            "member_run_ids": [str(item.get("run_id")) for item in members],
+        }
+    return records
+
+
+def _coverage_state(record: Mapping[str, Any]) -> str:
+    coverage_gaps = list(record.get("unknown_reasons") or {})
+    if record.get("token_source") == "provider":
+        coverage_gaps = [key for key in coverage_gaps if not key.startswith("server.launch")]
+    return "partial" if coverage_gaps else "clean"
+
+
 def adapt_reference_directory(
     directory: str | Path,
     *,
@@ -626,10 +695,8 @@ def adapt_reference_directory(
     """Read all reference JSON files and return a coverage report plus records."""
     paths = sorted(Path(directory).glob("*.json"))
     records: list[dict[str, Any]] = []
-    by_type: dict[str, int] = {}
     details: list[dict[str, Any]] = []
-    clean = 0
-    partial = 0
+    successful: list[tuple[dict[str, Any], dict[str, Any]]] = []
     failed = 0
     for path in paths:
         try:
@@ -638,22 +705,27 @@ def adapt_reference_directory(
                 raise TypeError("top-level JSON value must be an object")
             record = adapt_result(source, path.name, repo_root=repo_root)
             records.append(record)
-            kind = record["record_type"]
-            by_type[kind] = by_type.get(kind, 0) + 1
-            coverage_gaps = list(record["unknown_reasons"])
-            if record["token_source"] == "provider":
-                coverage_gaps = [key for key in coverage_gaps if not key.startswith("server.launch")]
-            state = "partial" if coverage_gaps else "clean"
-            clean += state == "clean"
-            partial += state == "partial"
-            details.append({"path": path.name, "coverage": state, "record_type": kind})
+            detail = {
+                "path": path.name,
+                "coverage": _coverage_state(record),
+                "record_type": record["record_type"],
+            }
+            details.append(detail)
+            successful.append((record, detail))
         except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
             failed += 1
             details.append({"path": path.name, "coverage": "failed", "reason": str(error)})
+    records = reconcile_suite_setups(records)
+    for record, detail in successful:
+        detail["coverage"] = _coverage_state(record)
+    by_type: dict[str, int] = {}
+    for record in records:
+        kind = record["record_type"]
+        by_type[kind] = by_type.get(kind, 0) + 1
     return {
         "total": len(paths),
-        "clean": clean,
-        "partial": partial,
+        "clean": sum(detail["coverage"] == "clean" for detail in details),
+        "partial": sum(detail["coverage"] == "partial" for detail in details),
         "failed": failed,
         "by_record_type": by_type,
         "files": details,

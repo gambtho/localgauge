@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from evals.schema2 import adapt_result
+from evals.verdicts import detect_resident_setup
 from evals.viewer import ViewerIndex, ViewerLookupError, timing_breakdown
 from evals.viewer_html import render_attempt, render_overview
 
@@ -14,7 +15,7 @@ class ViewerIndexTests(unittest.TestCase):
         cls.index = ViewerIndex.from_paths(
             [Path("results/reference")],
             repo_root=Path("."),
-            resident_setup_id="c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da",
+            resident_setup_id="68c06ed55849418308bd0809240101716a5259a37b2a86d875f46594b256cede",
         )
 
     def test_reference_index_has_suite_and_attempt_lookup_rows(self):
@@ -40,6 +41,56 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertEqual(page["coverage"]["failed"], 0)
         self.assertEqual(page["status"], "ok")
         json.dumps(page, allow_nan=False)
+
+    def test_real_reference_resident_and_suite_members_share_one_setup_identity(self):
+        index = ViewerIndex.from_paths([Path("results/reference")], repo_root=Path("."))
+        resident = detect_resident_setup(
+            "http://127.0.0.1:8080/v1",
+            index.records,
+            get_json=lambda _url: {
+                "model_alias": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+                "n_ctx": 65536,
+            },
+        )
+        index.resident_setup_id = resident["setup_id"]
+
+        page = index.overview("polyglot-10")
+        resident_rows = [row for row in page["rows"] if row["is_resident"]]
+
+        self.assertEqual(resident["status"], "recognised")
+        self.assertEqual(len(resident_rows), 1)
+        self.assertIsNotNone(page["resident"])
+        self.assertEqual(page["resident"]["setup_id"], resident_rows[0]["setup_id"])
+        self.assertEqual(resident_rows[0]["run_id"], "20261202T010000Z-caveling-q4-k-m-64k-polyglot-suite")
+
+    def test_polyglot_suites_reuse_member_task_setup_ids_and_models(self):
+        index = ViewerIndex.from_paths([Path("results/reference")], repo_root=Path("."))
+        suite_prefixes = (
+            "20261130T190520Z-polyglot-suite",
+            "20261201T024500Z-q3-k-xl-64k-polyglot-suite",
+            "20261201T050100Z-iq4-xs-64k-polyglot-suite",
+            "20261201T103500Z-q4-k-m-32k-polyglot-suite",
+            "20261201T121000Z-q4-k-m-64k-budget4096-polyglot-suite",
+            "20261202T010000Z-caveling-q4-k-m-64k-polyglot-suite",
+        )
+
+        for run_id in suite_prefixes:
+            with self.subTest(run_id=run_id):
+                suite = index.suites[run_id]
+                member_ids = {
+                    index.task_runs[Path(str(task["result"])).stem]["setup"]["id"]
+                    for task in suite["tasks"]
+                }
+                member_models = {
+                    index.task_runs[Path(str(task["result"])).stem]["setup"]["model"]
+                    for task in suite["tasks"]
+                }
+                self.assertEqual(member_ids, {suite["setup"]["id"]})
+                self.assertEqual(member_models, {suite["setup"]["model"]})
+                self.assertEqual(suite["server"]["evidence"], "derived")
+
+        overview = index.overview("polyglot-10")
+        self.assertFalse(any(row["label"].startswith("unknown") for row in overview["rows"]))
 
     def test_overview_without_resident_still_renders_results(self):
         index = ViewerIndex.from_paths([Path("results/reference")], repo_root=Path("."), resident_status="endpoint unreachable")

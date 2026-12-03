@@ -12,6 +12,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from evals.schema2 import adapt_reference_directory, adapt_result
+from evals.verdicts import detect_resident_setup
 from evals.serve import make_server, parse_serve_args, resolve_result_paths
 from evals.viewer import ViewerIndex
 
@@ -81,6 +82,23 @@ class ServeTests(unittest.TestCase):
             raise
         self.addCleanup(server.server_close)
         self.assertEqual(server.address_family, socket.AF_INET6)
+
+    def test_compare_defaults_a_to_the_detected_resident_setup(self):
+        resident = detect_resident_setup(
+            "http://127.0.0.1:8080/v1",
+            self.index.records,
+            get_json=lambda _url: {
+                "model_alias": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+                "n_ctx": 65536,
+            },
+        )
+        self.index.resident_setup_id = resident["setup_id"]
+
+        with urlopen(self.base + "/compare.json?set=polyglot-10") as response:
+            data = json.load(response)
+
+        self.assertEqual(data["a"]["setup_id"], resident["setup_id"])
+        self.assertEqual(data["a"]["label"], "caveling-2-mini-GGUF Q4_K_M 64K")
 
     def test_custom_results_are_additive_to_committed_reference(self):
         paths = resolve_result_paths([Path("scratch/my-results")])
