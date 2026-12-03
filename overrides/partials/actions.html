@@ -1,0 +1,9 @@
+{% if "content.action.edit" in features %}
+  {% set edit_path = config.extra.edit_paths.get(page.file.src_uri, "docs/" ~ page.file.src_uri) %}
+  {% if edit_path %}
+    <a href="{{ config.repo_url }}/{{ config.edit_uri }}{{ edit_path }}" title="{{ lang.t('action.edit') }}" class="md-content__button md-icon" rel="edit">
+      {% set icon = config.theme.icon.edit or "material/file-edit-outline" %}
+      {% include ".icons/" ~ icon ~ ".svg" %}
+    </a>
+  {% endif %}
+{% endif %}
