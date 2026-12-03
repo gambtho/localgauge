@@ -36,6 +36,23 @@
     "batch_size": 2048,
     "repetitions": 1
   },
+  "benchmark_commands": [
+    {
+      "scope": "ubatch 64 q8 flash-on results, followed by the rejected q8 flash-off test",
+      "command": "\"$LAB_ROOT/llama.cpp/current/llama-b12651/llama-bench\" -m \"$MODEL_ROOT/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q3_K_XL.gguf\" -ngl 999 -ncmoe 0 -ctk q8_0 -ctv q8_0 -b 2048 -ub 64 -p 512,4096 -n 128 -fa on,off -r 1 -o jsonl",
+      "result": "q8 flash-on completed; q8 flash-off failed during context creation"
+    },
+    {
+      "scope": "ubatch 128, 256, 512, 1024 and 2048 q8 flash-on results",
+      "command": "\"$LAB_ROOT/llama.cpp/current/llama-b12651/llama-bench\" -m \"$MODEL_ROOT/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q3_K_XL.gguf\" -ngl 999 -ncmoe 0 -ctk q8_0 -ctv q8_0 -b 2048 -ub 128,256,512,1024,2048 -p 512,4096 -n 128 -fa on -r 1 -o jsonl",
+      "result": "completed"
+    },
+    {
+      "scope": "bounded f16 flash-off follow-up",
+      "command": "\"$LAB_ROOT/llama.cpp/current/llama-b12651/llama-bench\" -m \"$MODEL_ROOT/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q3_K_XL.gguf\" -ngl 999 -ncmoe 0 -ctk f16 -ctv f16 -b 2048 -ub 64 -p 512,4096 -n 128 -fa off -r 1 -o jsonl",
+      "result": "completed"
+    }
+  ],
   "server": {
     "evidence": "measured",
     "launch": {
