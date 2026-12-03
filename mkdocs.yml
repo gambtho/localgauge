@@ -22,8 +22,10 @@ nav:
 
 theme:
   name: material
+  custom_dir: docs/overrides
   font: false
   features:
+    - content.action.edit
     - content.code.copy
     - navigation.footer
     - navigation.sections
@@ -59,6 +61,15 @@ markdown_extensions:
   - pymdownx.inlinehilite
   - pymdownx.superfences
   - tables
+
+extra:
+  edit_paths:
+    index.md: README.md
+    getting-started.md: README.md
+    delegation.md: README.md
+    result-files.md: results/README.md
+    contributing.md: CONTRIBUTING.md
+    methodology.md: scripts/prepare_docs.py
 
 extra_css:
   - stylesheets/extra.css

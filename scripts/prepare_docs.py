@@ -129,6 +129,12 @@ def prepare_docs(root: Path, output: Path) -> Path:
     contributing = (root / "CONTRIBUTING.md").read_text()
     results = (root / "results" / "README.md").read_text()
 
+    protected_paths = [root, docs, root / "README.md", root / "CONTRIBUTING.md", root / "results" / "README.md"]
+    if output.is_relative_to(docs) or any(
+        output == path or path.is_relative_to(output) for path in protected_paths
+    ):
+        raise ValueError(f"output overlaps canonical documentation: {output}")
+
     if output.exists():
         shutil.rmtree(output)
     shutil.copytree(docs, output)

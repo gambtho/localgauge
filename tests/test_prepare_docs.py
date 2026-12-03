@@ -63,6 +63,23 @@ class PrepareDocsTest(unittest.TestCase):
                 (output / "frontier-comparison.md").read_text(),
             )
 
+    def test_rejects_output_that_overlaps_canonical_sources(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            docs = root / "docs"
+            docs.mkdir()
+            sentinel = docs / "canonical.md"
+            sentinel.write_text("Keep me.\n")
+            (root / "README.md").write_text("# Localgauge\n")
+            (root / "CONTRIBUTING.md").write_text("# Contributing\n")
+            (root / "results").mkdir()
+            (root / "results" / "README.md").write_text("# Results\n")
+
+            with self.assertRaisesRegex(ValueError, "overlaps canonical documentation"):
+                prepare_docs(root, docs)
+
+            self.assertEqual(sentinel.read_text(), "Keep me.\n")
+
     def test_missing_heading_fails_clearly(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
