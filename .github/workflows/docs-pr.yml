@@ -26,3 +26,5 @@ jobs:
         run: python3 scripts/prepare_docs.py
       - name: Build documentation
         run: mkdocs build --strict
+      - name: Check built images
+        run: python3 scripts/check_built_site.py

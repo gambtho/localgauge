@@ -1,0 +1,11 @@
+{% extends "main.html" %}
+{% block content %}
+  <h1>Page not found</h1>
+  <p>Nothing is published at this address. It may have moved when the documentation was reorganized.</p>
+  <p><label class="md-button md-button--primary" for="__search">Search the documentation</label></p>
+  <ul>
+    <li><a href="{{ "." | url }}">Home</a>: what Localgauge measures and the headline results</li>
+    <li><a href="{{ "getting-started/" | url }}">Getting started</a>: run your first verified task</li>
+    <li><a href="{{ "methodology/" | url }}">Methodology</a>: how passes, samples and limits are defined</li>
+  </ul>
+{% endblock %}

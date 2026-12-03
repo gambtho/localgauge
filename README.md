@@ -2,9 +2,52 @@
 
 **Measure what a local coding model can really get done.**
 
-Localgauge is an experimental, standard-library Python and shell harness for measuring local OpenAI-compatible models through both direct HTTP and a coding-agent workflow. It records inference timing, token and cache fields, sandboxed coding-task outcomes, tool failures, and independently verified test results.
+Localgauge is for people evaluating a local model on hardware they own: model experimenters, [Pi coding-agent](https://github.com/earendil-works/pi) users, and researchers comparing endpoint overhead with useful coding work. In this document, Pi means the terminal coding-agent CLI, not Raspberry Pi hardware.
 
-It is for people evaluating a local model on hardware they own: model experimenters, [Pi coding-agent](https://github.com/earendil-works/pi) users, and researchers comparing endpoint overhead with useful coding work. In this document, Pi means the terminal coding-agent CLI, not Raspberry Pi hardware.
+It is an experimental, standard-library Python and shell harness that measures local OpenAI-compatible models through both direct HTTP and a coding-agent workflow. It records inference timing, token and cache fields, sandboxed coding-task outcomes, tool failures, and independently verified test results.
+
+## Results at a glance
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/charts/pass-rate-dark-narrow.svg">
+  <source media="(max-width: 600px)" srcset="docs/charts/pass-rate-light-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/pass-rate-dark.svg">
+  <img alt="Pass rate with 95% Wilson interval for six local setups on ten Polyglot tasks and for local, frontier and hybrid setups on a fixed eight-task subset, with exact passes, attempts and mean time per attempt." src="docs/charts/pass-rate-light.svg">
+</picture>
+
+*Six local setups ran ten Polyglot tasks; the frontier and hybrid rows ran a fixed eight-task subset with one attempt per task (1×), so read these as samples, not rankings. Intervals are optimistic because attempts on one task are correlated; see [Methodology](https://localgauge.dev/methodology/). Frontier rows predate a [review-check correction](docs/hybrid-workflows.md#review-task-acceptance-finding); C is derived from existing results, not rerun. Details: [quantization](docs/quantization-comparison.md) · [frontier](docs/frontier-comparison.md) · [hybrid](docs/hybrid-workflows.md)*
+
+## Try it
+
+On Linux with Pi, Bubblewrap, Go, Python, pytest and llama.cpp installed ([exact versions](#prerequisites)), start a local server and run one sandboxed, independently verified task:
+
+```bash
+git clone https://github.com/gambtho/localgauge.git && cd localgauge
+
+# terminal 1: a local OpenAI-compatible server
+llama serve -hf unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M --ctx-size 65536 \
+  --gpu-layers 999 --cache-type-k q8_0 --cache-type-v q8_0 \
+  --host 127.0.0.1 --port 8080 --jinja
+
+# terminal 2: one task, run by Pi in a sandbox and verified separately
+python3 -m evals.run_task --base-url http://127.0.0.1:8080/v1 \
+  --model 'unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M' \
+  --fixture evals/tasks/go-bugfix-01 --attempts 1
+```
+
+This starts Inkling, so your result is an independent run, not a reproduction of the Caveling results below. [Getting started](#getting-started) explains each step, the full suite, and how to read the output.
+
+## Headline results so far
+
+All items below are **measured** on the reference machine. Terms such as Caveling, Q4_K_M and 1× are defined in the [glossary](docs/glossary.md).
+
+- **Reduced Pi is far cheaper to start.** Its cold first prompt was 1,599 tokens against 20,502 for full Pi, and median wall time fell from 118 s to 14 s. [Five-way evidence](results/reference/20261130T053404Z-summary.md)
+- **Caveling's result depends on the suite.** Caveling Q4_K_M 64K passed 24/30 · 63–90% on the ten Polyglot exercises and 14/30 · 30–64% on the ten-task real-repository corpus; neither is its single score. [What each suite is](docs/glossary.md)
+- **On Polyglot, Caveling passed more than Inkling.** Inkling Q4_K_M 64K passed 16/30 · 36–70% on the same exercises; Caveling generated fewer tokens but took longer per task. [Suite comparison](docs/quantization-comparison.md)
+- **A reasoning budget left only timeouts.** With a 4096-token reasoning budget, Inkling Q4_K_M 64K passed 8/10 · 49–94% in one attempt per task, and both failures were timeouts instead of running out of tokens. [Budget sample](docs/quantization-comparison.md)
+- **Hybrid workflows passed 7 or 8 of 8.** On the fixed eight tasks, a GPT-6.1 Sol plan followed by Caveling implementation passed 8/8 · 68–100%; Caveling implementation with a GPT-6.1 Sol review and one fix round passed 7/8 · 53–98%. [Hybrid comparison](docs/hybrid-workflows.md)
+
+The reference machine is an RTX 4060 Ti 16GB, Ryzen 9 5900X, 128 GB DDR4, under WSL2. See [reference machine notes](machines/personal-4060ti/README.md) for exact server configurations and fit observations. See [historical measurements](docs/history.md) for earlier supplied evidence that is explicitly marked as not reproduced by the current harness.
 
 ## Status
 
@@ -12,33 +55,7 @@ This is an experiment, not a benchmark certification.
 
 **Measured now:** five-way direct/full-agent/lightweight-agent cold and warm inference; request-level timings and cache fields; ten seeded Polyglot coding tasks; a pinned real-task corpus; sandbox and path/privacy protections.
 
-**Not yet validated:** broad model or hardware generalization, statistically robust task rankings, production worker delegation, or a single score that represents coding ability. Headline comparisons below are fixed samples from the linked evidence, not universal claims.
-
-## Results at a glance
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/pass-rate-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/charts/pass-rate-light.svg">
-  <img alt="Pass rate bars for local Polyglot setups and fixed-subset frontier and hybrid modes, with exact passes and attempts." src="docs/charts/pass-rate-light.svg">
-</picture>
-
-*Six local setups use ten Polyglot tasks; the hosted and hybrid rows use the fixed eight-task subset. Attempt counts differ, and the historical frontier review check expected `loader.go:25` while A/B accepted the equivalent finding at `loader.go:252`, so the rates are samples, not rankings. [Quantization details](docs/quantization-comparison.md) · [frontier details](docs/frontier-comparison.md) · [hybrid details](docs/hybrid-workflows.md)*
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/time-vs-pass-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/charts/time-vs-pass-light.svg">
-  <img alt="Scatter plot of mean wall time and pass rate for local, hosted, and hybrid results, with each point keyed to exact values." src="docs/charts/time-vs-pass-light.svg">
-</picture>
-
-*Mean wall time from runner start through model-agent completion and pass rate for the same ten-task and eight-task samples. Failed and timed-out attempts are included; fixture preparation and separate verification are excluded. Frontier expected `loader.go:25` while A/B accepted the equivalent finding at `loader.go:252`, so hosted rows are not like-for-like statistical estimates. [Frontier comparison](docs/frontier-comparison.md)*
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/charts/hybrid-workflows-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/charts/hybrid-workflows-light.svg">
-  <img alt="Pass counts and local versus hosted wall time for local, frontier, and three hybrid workflows on eight tasks." src="docs/charts/hybrid-workflows-light.svg">
-</picture>
-
-*Five workflows on eight tasks: local-only has 24 historical attempts; frontier-only, A (plan then implement), and B (implement, review, fix) have one per task. Frontier-only expected `loader.go:25` while A/B accepted the equivalent finding at `loader.go:252`. Mode C (local-first, escalate-on-failure) combines the first local attempt with an existing hosted result and was not rerun. [Hybrid workflow details](docs/hybrid-workflows.md)*
+**Not yet validated:** broad model or hardware generalization, statistically robust task rankings, production worker delegation, or a single score that represents coding ability. The comparisons on this page are fixed samples from the linked evidence, not universal claims.
 
 ## How Localgauge differs
 
@@ -74,7 +91,7 @@ Localgauge runs the Pi coding-agent CLI on disposable task fixtures: copies of s
 
 ### Prerequisites
 
-These are the measured and tested versions. Compatibility outside this list is unverified:
+The runners use only the Python standard library. These are the measured and tested versions. Compatibility outside this list is unverified:
 
 - Python 3.14.3 locally and Python 3.13 in CI
 - Node 26.14.0 locally and Node 22 in CI
@@ -93,8 +110,6 @@ npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.7.0
 
 This workflow is tested on Linux (including the documented WSL2 reference host). Other operating systems are not covered. Install Node/npm, Bubblewrap, Go, Python, pytest, and the `llama` CLI with Linux packages or the [llama.cpp build instructions](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md). Check that the required tools resolve with `python3 --version`, `node --version`, `go version`, `pytest --version`, `bwrap --version`, and `llama --version`. Test the Linux sandbox once with `bwrap --ro-bind / / true`; it should exit silently with status 0. If that fails because user namespaces are restricted, use a Linux host that permits unprivileged user namespaces or fix that host setting before running tasks.
 
-The Localgauge runners use only the Python standard library. Quantization controls model weight size and quality, `--gpu-layers` controls how much work moves to the GPU, and `--ctx-size` reserves token context. If the model does not fit, choose a smaller quantization or context and offload fewer layers; an exact replacement for your hardware cannot be inferred here. The reference machine is an RTX 4060 Ti 16 GB, but an unauthenticated OpenAI-compatible endpoint can also be used.
-
 ### 1. Start an OpenAI-compatible server
 
 For llama.cpp, select a model and context size that fit your hardware, then start a loopback server. This is the tested reference model and context; adjust the model, quantization, GPU offload, and cache settings for a different machine:
@@ -104,6 +119,8 @@ llama serve -hf unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M --ctx-size 65536 \
   --gpu-layers 999 --cache-type-k q8_0 --cache-type-v q8_0 \
   --host 127.0.0.1 --port 8080 --jinja
 ```
+
+Quantization controls model weight size and quality, `--gpu-layers` controls how much work moves to the GPU, and `--ctx-size` reserves token context. If the model does not fit, choose a smaller quantization or context and offload fewer layers; an exact replacement for your hardware cannot be inferred here. The reference machine is an RTX 4060 Ti 16 GB, but an unauthenticated OpenAI-compatible endpoint can also be used.
 
 The runners expect the OpenAI-compatible API at `http://127.0.0.1:8080/v1`. For the example base URL, the metadata helpers are `http://127.0.0.1:8080/health` and `http://127.0.0.1:8080/props`. For another compatible endpoint, set `--base-url` to its API root and `--model` to the model name returned or required by that API. If either helper route is absent, pass `--context-window N` to either runner, where `N` is the server's configured context capacity in tokens (not necessarily the model's advertised maximum).
 
@@ -147,7 +164,19 @@ python3 -m evals.run_suite \
 
 Replace the example `--output-dir` with the exact directory created by the interrupted run.
 
-### 4. Delegate one bounded task
+### 4. Read and compare the output
+
+For a suite run, start with `summary.md`. It reports the pass rate by language and task plus failure categories; `summary.json` contains the same data for programs. Each suite task also has a JSON evidence file and a per-attempt Markdown table. For a single-task run, open the timestamped Markdown path printed by the command; there is no generic `summary.md` at the root. Task JSON includes settings, Pi settlement state, `needed_intervention`, `intervention_reasons`, Pi tool-call counts, request counts, prompt/cached/generated token counts, wall time, and `verification.pass`. `needed_intervention` records a detected condition; it does not mean a person actually intervened.
+
+`agent_settled` is `true` for Pi's documented final `agent_settled` event with no abort, `false` for an observed abort, and `unknown` when Pi exits normally without that event. `needed_intervention` is true for observed reasons such as abort, timeout, eight identical consecutive tool calls (`tool_loop`), invalid event output, model give-up, or a nonzero Pi exit. An unknown settlement state alone is not an intervention. Wall time is in seconds, token fields are counts, and `verification.pass` is the acceptance result.
+
+For an apples-to-apples task score comparison, use the same ten fixtures, `--max-tokens 8192`, and three attempts. The highlighted reference uses `caveman-so/caveling-2-mini-GGUF:Q4_K_M` at 65,536 context and passed 24/30 · 63–90% on these ten Polyglot tasks on the 16 GB reference machine; its complete server settings and caveats are in [the quantization comparison](docs/quantization-comparison.md), with raw evidence under [results/reference/](results/reference/). This is a comparison of observed scores on those tasks, not proof that one model is better: quantization, accelerator, drivers, KV-cache settings, endpoint, and timeouts can all change the outcome. The command above starts the Inkling reference model, so it will produce an independent run rather than reproduce the Caveling score.
+
+### Where results go
+
+New runs under `results/` are ignored by Git. Committed measurements moved to `results/reference/` and are documented in [results/README.md](results/README.md). Links from the measurement notes point to that reference folder so a newcomer can distinguish published evidence from their own runs.
+
+### Delegate one bounded task
 
 Use `localgauge delegate` when an orchestrator needs a worker result it can parse without trusting the worker's final message:
 
@@ -163,19 +192,32 @@ Use `localgauge delegate` when an orchestrator needs a worker result it can pars
 
 A local path uses committed `HEAD` unless `--ref` selects another commit; caller working-tree edits are not copied. A Git URL must use public HTTPS and include an explicit `--ref`. `--profile` defaults to `pi-local`, and the model defaults to the standard Caveling server profile. Pass `--module-cache /path/to/cache` when the repository's offline test command needs a caller-owned Go module cache.
 
-The command prints one JSON object with `files_changed`, a binary-safe `diff`, `diff_encoding`, worker test runs, tool errors, token and wall-time evidence, and `scope.within_allowed_paths`. `diff_encoding` is normally `utf-8`; `base64` marks a `localgauge-diff-base64-v1:` payload that preserves non-text patch bytes. `independent_tests.passed` comes from a fresh read-only sandbox test rerun after files outside the allowed paths have been restored from the pre-worker baseline. Require that result and the scope result before applying the diff. Real-task manifests still own hidden patches, mutant checks, structured reviews, and recovery-event checks; a generic test command is not a replacement for that stronger acceptance.
+The command prints one JSON object. The fields an orchestrator needs:
 
-### 5. Read and compare the output
+| Field | Meaning |
+|---|---|
+| `status` | `passed`, `failed`, or `error` when the command itself could not run the task |
+| `files_changed` | Paths the worker changed |
+| `diff` | The patch, binary-safe |
+| `diff_encoding` | `utf-8`, or `base64` for a `localgauge-diff-base64-v1:` payload that keeps non-text bytes |
+| `worker_test_runs` | Test commands the worker ran itself, with their results |
+| `independent_tests.passed` | Result of a fresh read-only sandbox rerun of the test command, after files outside the allowed paths are restored from the pre-worker baseline |
+| `scope.within_allowed_paths` | Whether every change stayed inside `--allowed-path`; `scope.out_of_scope_paths` lists any that did not |
+| `tool_errors`, `tokens` | Worker tool errors and token counts |
+| `wall_time_seconds` | Total wall time; `worker_wall_time_seconds` covers the worker alone |
 
-For a suite run, start with `summary.md`. It reports the pass rate by language and task plus failure categories; `summary.json` contains the same data for programs. Each suite task also has a JSON evidence file and a per-attempt Markdown table. For a single-task run, open the timestamped Markdown path printed by the command; there is no generic `summary.md` at the root. Task JSON includes settings, Pi settlement state, `needed_intervention`, `intervention_reasons`, Pi tool-call counts, request counts, prompt/cached/generated token counts, wall time, and `verification.pass`. `needed_intervention` records a detected condition; it does not mean a person actually intervened.
+Apply the diff only when `independent_tests.passed` and `scope.within_allowed_paths` are both true. Real-task manifests still own hidden patches, mutant checks, structured reviews, and recovery-event checks; a generic test command is not a replacement for that stronger acceptance.
 
-`agent_settled` is `true` for Pi's documented final `agent_settled` event with no abort, `false` for an observed abort, and `unknown` when Pi exits normally without that event. `needed_intervention` is true for observed reasons such as abort, timeout, eight identical consecutive tool calls (`tool_loop`), invalid event output, model give-up, or a nonzero Pi exit. An unknown settlement state alone is not an intervention. Wall time is in seconds, token fields are counts, and `verification.pass` is the acceptance result.
+An orchestrator such as a Pi automation or a CI job can:
 
-For an apples-to-apples task score comparison, use the same ten fixtures, `--max-tokens 8192`, and three attempts. The highlighted reference uses `caveman-so/caveling-2-mini-GGUF:Q4_K_M` at 65,536 context and passed 24/30 attempts on the 16 GB reference machine; its complete server settings and caveats are in [the quantization comparison](docs/quantization-comparison.md), with raw evidence under [results/reference/](results/reference/). This is a comparison of observed scores on those tasks, not proof that one model is better: quantization, accelerator, drivers, KV-cache settings, endpoint, and timeouts can all change the outcome. The command above starts the Inkling reference model, so it will produce an independent run rather than reproduce the Caveling score.
+1. select a committed repository ref;
+2. pass a task, optional plan, allowed paths, test command, and timeout;
+3. consume `status`, `files_changed`, `diff`, `worker_test_runs`, `tool_errors`, and `tokens`;
+4. trust `independent_tests.passed` only as the result of the command's fresh read-only test rerun over trusted pre-worker inputs;
+5. additionally require `scope.within_allowed_paths` before applying the returned diff;
+6. keep `status: error` distinct from a completed worker failure.
 
-### Where results go
-
-New runs under `results/` are ignored by Git. Committed measurements moved to `results/reference/` and are documented in [results/README.md](results/README.md). Links from the measurement notes point to that reference folder so a newcomer can distinguish published evidence from their own runs.
+The command never publishes, merges, deploys, or accepts an unbounded path scope.
 
 ### Other entry points
 
@@ -205,17 +247,6 @@ python3 -m evals.run_task \
 ```
 
 See `evals/tasks/real/README.md` for the pinned-source, hidden-test, review, recovery, and attribution contracts.
-
-## Headline results so far
-
-All items below are **measured** samples on the reference machine unless stated otherwise.
-
-- **Reduced Pi prompt overhead:** the measured full-Pi cold initial prompt was 20,502 tokens versus 1,599 for reduced Pi, with median wall time 117.856s versus 14.120s in the same five-way run. The warm rows retained 20,498 and 1,595 cached tokens respectively. [**Measured:** five-way evidence](results/reference/20261130T053404Z.json), [summary](results/reference/20261130T053404Z-summary.md).
-- **Pinned suite comparison:** Caveling (`caveman-so/caveling-2-mini-GGUF:Q4_K_M`) at 64K passed 24/30 attempts (80.0%) while Inkling Q4_K_M at 64K passed 16/30 (53.3%). Caveling had lower generated-token use but higher mean task wall time. [**Measured:** quantization and suite comparison](docs/quantization-comparison.md), [Caveling suite evidence](results/reference/20261202T010000Z-caveling-q4-k-m-64k-polyglot-suite.json).
-- **Reasoning-budget sample:** Inkling Q4_K_M 64K plus a 4096-token reasoning budget passed 8/10 selected tasks in one attempt per task. Both failures were timeouts. This is a single measured sample, not a causal confidence interval. [**Measured:** comparison and limits](docs/quantization-comparison.md).
-- **Hybrid workflows:** on the fixed eight-task subset, GPT plan → Caveling implementation passed 8/8; Caveling implementation → GPT review → one local fix round passed 7/8. A preselected local-first, escalate-on-failure mode is derived at 7/8. [**Measured/derived:** hybrid comparison](docs/hybrid-workflows.md), [sanitized evidence](results/reference/20261202T233000Z-hybrid-workflows.json).
-
-The reference machine is an RTX 4060 Ti 16GB, Ryzen 9 5900X, 128 GB DDR4, under WSL2. See [reference machine notes](machines/personal-4060ti/README.md) for exact server configurations and fit observations. See [historical measurements](docs/history.md) for earlier supplied evidence that is explicitly marked as not reproduced by the current harness.
 
 ## Checks
 

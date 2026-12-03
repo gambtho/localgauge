@@ -1,0 +1,12 @@
+{#- A plain repository link. Material's default widget fetches stars, forks and
+    the latest release from the GitHub API on every page; the repository has no
+    releases, so that request failed and the widget showed empty counts. -#}
+<a href="{{ config.repo_url }}" title="{{ lang.t('source') }}" class="md-source">
+  <div class="md-source__icon md-icon">
+    {% set icon = config.theme.icon.repo or "fontawesome/brands/github" %}
+    {% include ".icons/" ~ icon ~ ".svg" %}
+  </div>
+  <div class="md-source__repository">
+    {{ config.repo_name }}
+  </div>
+</a>
