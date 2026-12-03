@@ -69,6 +69,18 @@ Localgauge runs Pi in a disposable fixture, records model calls and verifies the
 
 [The getting-started guide](docs/getting-started.md) covers prerequisites, the quick task, the full Polyglot suite, output fields, resume behavior and where results go.
 
+### 5. Browse results locally
+
+Start the read-only result viewer from the repository root:
+
+```bash
+./localgauge serve
+```
+
+It binds to `127.0.0.1:8000` by default and reads committed reference results plus ignored runs. Use `--results PATH` to add another result directory. Overview, Suite, Attempt, Compare, and Machines pages each have a matching `.json` response and use the same verdict rows. The server has no run-control or inference endpoint; it only reads the local inference server's `/props` once to identify the resident setup. An explicit non-loopback `--host` prints a warning.
+
+The viewer is self-contained: no external fonts, scripts, or data fetches. See [the viewer guide](docs/viewer.md) for routes, JSON twins, schema endpoints, and statistical rules.
+
 ### Delegate one bounded task
 
 Use `localgauge delegate` when an orchestrator needs a worker result and fresh independent-test evidence. [Delegation](docs/delegation.md) documents the command, JSON fields and trust rules.

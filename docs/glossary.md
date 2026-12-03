@@ -17,7 +17,7 @@ Terms used in Localgauge's results and reference pages.
 : Caveling-2-Mini (`caveman-so/caveling-2-mini-GGUF`), used for most reference results. It passed 24/30 on Polyglot and 14/30 on the real-repository corpus; neither is one score.
 
 **Frontier models**
-: Hosted models reached through GitHub Copilot from sandboxed Pi: MAI-Code-2, GPT-6.1 Sol and Claude Opus 5.5.
+: Hosted models reached through GitHub Copilot from host Pi with sandboxed tools: MAI-Code-2, GPT-6.1 Sol and Claude Opus 5.5.
 
 **Hybrid modes**
 : Frontier/local Caveling workflows on the fixed eight-task subset. **A**: frontier plans, Caveling implements. **B**: Caveling implements, frontier reviews, Caveling gets one fix. **C**: use Caveling's first attempt and replace a failure with the existing frontier result; C is derived, not rerun.
