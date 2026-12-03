@@ -391,6 +391,15 @@ class ViewerIndex:
             str(row["setup_id"]): row
             for row in self._rows_for_set(task_set_id, version)
         }
+        if not rows:
+            return {
+                "status": "no_results",
+                "task_set": {"id": task_set_id, "version": version},
+                "a": None,
+                "b": None,
+                "tasks": [],
+                "verdict": None,
+            }
         left = rows.get(a)
         right = rows.get(b)
         if left is None or right is None:

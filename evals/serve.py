@@ -6,6 +6,7 @@ import argparse
 import ipaddress
 import json
 import re
+import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -136,13 +137,16 @@ class ViewerRequestHandler(BaseHTTPRequestHandler):
                 kind=_query_value(query, "kind"),
                 sort=_query_value(query, "sort"),
             )
-            return "overview", data, render_overview(self.index, data, urlsplit(self.path).query), "text/html; charset=utf-8"
+            body = "" if wants_json else render_overview(self.index, data, urlsplit(self.path).query)
+            return "overview", data, body, "text/html; charset=utf-8"
         if match := re.fullmatch(r"/suites/([^/]+)", path):
             data = self.index.suite(match.group(1))
-            return "suite", data, render_suite(self.index, data, urlsplit(self.path).query), "text/html; charset=utf-8"
+            body = "" if wants_json else render_suite(self.index, data, urlsplit(self.path).query)
+            return "suite", data, body, "text/html; charset=utf-8"
         if match := re.fullmatch(r"/runs/([^/]+)/attempts/(\d+)", path):
             data = self.index.attempt(match.group(1), int(match.group(2)))
-            return "attempt", data, render_attempt(self.index, data, urlsplit(self.path).query), "text/html; charset=utf-8"
+            body = "" if wants_json else render_attempt(self.index, data, urlsplit(self.path).query)
+            return "attempt", data, body, "text/html; charset=utf-8"
         if path == "/compare":
             task_set = _query_value(query, "set", "polyglot-10")
             version = _query_value(query, "version") or None
@@ -153,10 +157,12 @@ class ViewerRequestHandler(BaseHTTPRequestHandler):
             a = _query_value(query, "a", str(resident.get("setup_id") or ""))
             b = _query_value(query, "b", str(other.get("setup_id") or ""))
             data = self.index.compare(a, b, task_set, version=version)
-            return "compare", data, render_compare(self.index, data, urlsplit(self.path).query), "text/html; charset=utf-8"
+            body = "" if wants_json else render_compare(self.index, data, urlsplit(self.path).query)
+            return "compare", data, body, "text/html; charset=utf-8"
         if match := re.fullmatch(r"/machines/([^/]+)", path):
             data = self.index.machine(match.group(1))
-            return "machine", data, render_machine(self.index, data, urlsplit(self.path).query), "text/html; charset=utf-8"
+            body = "" if wants_json else render_machine(self.index, data, urlsplit(self.path).query)
+            return "machine", data, body, "text/html; charset=utf-8"
         raise ViewerLookupError(f"unknown route: {path}")
 
     def _redirect(self, location: str) -> None:
@@ -213,7 +219,16 @@ HTML routes are the same paths without .json. All result records are normalized 
 
 
 def make_server(index: ViewerIndex, *, host: str = "127.0.0.1", port: int = 8000) -> ThreadingHTTPServer:
-    server = ThreadingHTTPServer((host, port), ViewerRequestHandler)
+    server_type: type[ThreadingHTTPServer] = ThreadingHTTPServer
+    try:
+        if ipaddress.ip_address(host).version == 6:
+            class ViewerIPv6Server(ThreadingHTTPServer):
+                address_family = socket.AF_INET6
+
+            server_type = ViewerIPv6Server
+    except ValueError:
+        pass
+    server = server_type((host, port), ViewerRequestHandler)
     server.viewer_index = index  # type: ignore[attr-defined]
     return server
 

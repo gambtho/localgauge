@@ -107,8 +107,13 @@ def render_overview(index: ViewerIndex, data: Mapping[str, Any], query: str) -> 
                 time_text = f'<span class="mono">{speed.get("estimate"):+.0f} s</span> <span class="hint">({speed.get("low"):+.0f} to {speed.get("high"):+.0f})</span><br><span class="hint">median per-task gap · {speed.get("shared_passed_tasks")} shared passed</span>'
         attempts_each = row.get("attempts") // row.get("task_count", 1) if row.get("task_count") else 0
         failure_text = ", ".join(f"{name} ×{count}" for name, count in (row.get("failure_categories") or {}).items()) or "none"
+        tokens_text = (
+            f"{row['mean_generated_tokens']:,}"
+            if isinstance(row.get("mean_generated_tokens"), int)
+            else "not reported"
+        )
         compare_link = "" if row.get("is_resident") else f'<br><a class="hint" href="/compare?{urlencode({"a": index.resident_setup_id or "", "b": row["setup_id"], "set": task_set.get("id", ""), "version": task_set.get("version", "")})}">Compare with resident</a>'
-        grouped.append(f"""<tr><th scope="row"><a href="/suites/{esc(row['run_id'])}">{esc(row['label'])}</a>{compare_link}</th><td class="mono">{_rate_text(row)}</td><td>{comparison}</td><td class="r mono">{row.get('task_count')} × {attempts_each}{' <span class="tag">1×</span>' if attempts_each == 1 else ''}</td><td>{time_text}</td><td class="r mono">{row.get('mean_generated_tokens', 'not reported'):,}</td><td class="r mono">{row.get('tool_errors', 0)}</td><td>{esc(failure_text)}</td></tr>""")
+        grouped.append(f"""<tr><th scope="row"><a href="/suites/{esc(row['run_id'])}">{esc(row['label'])}</a>{compare_link}</th><td class="mono">{_rate_text(row)}</td><td>{comparison}</td><td class="r mono">{row.get('task_count')} × {attempts_each}{' <span class="tag">1×</span>' if attempts_each == 1 else ''}</td><td>{time_text}</td><td class="r mono">{tokens_text}</td><td class="r mono">{row.get('tool_errors', 0)}</td><td>{esc(failure_text)}</td></tr>""")
     comparisons = [row.get("verdict") or {} for row in rows if not row.get("is_resident")]
     above = sum(item.get("direction") == "b_better" for item in comparisons)
     below = sum(item.get("direction") == "a_better" for item in comparisons)
@@ -218,7 +223,9 @@ def render_compare(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
         tasks.append(f"<tr><td class=\"mono\">{esc(item['task'])}</td><td>{esc(item['a'].get('language'))}</td><td>{''.join(_attempt_link(index, item['a'], number) for number in range(1, item['a']['attempts'] + 1))}</td><td class=\"r mono\">{seconds(item['a'].get('mean_seconds'))}</td><td>{''.join(_attempt_link(index, item['b'], number) for number in range(1, item['b']['attempts'] + 1))}</td><td class=\"r mono\">{seconds(item['b'].get('mean_seconds'))}</td><td class=\"mono\">{_signed_points(difference)} · A {item['a']['passes']}/{item['a']['attempts']}, B {item['b']['passes']}/{item['b']['attempts']}</td></tr>")
     interval = verdict.get("interval") or {}
     direction = verdict.get("direction")
-    if data.get("status") == "too_few_shared_tasks":
+    if data.get("status") == "no_results":
+        headline = "No result set is available for comparison"
+    elif data.get("status") == "too_few_shared_tasks":
         headline = f"Too few shared tasks to compare ({len(data.get('tasks', []))}; need at least 5)"
     elif data.get("status") == "same_setup":
         headline = "Choose two different setups"

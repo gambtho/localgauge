@@ -1,5 +1,7 @@
 import contextlib
+import errno
 import json
+import socket
 import subprocess
 import threading
 import unittest
@@ -9,7 +11,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from evals.schema2 import adapt_reference_directory
+from evals.schema2 import adapt_reference_directory, adapt_result
 from evals.serve import make_server, parse_serve_args, resolve_result_paths
 from evals.viewer import ViewerIndex
 
@@ -69,6 +71,16 @@ class ServeTests(unittest.TestCase):
         )
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertIn("--host", completed.stdout)
+
+    def test_ipv6_loopback_uses_an_ipv6_server_socket(self):
+        try:
+            server = make_server(self.index, host="::1", port=0)
+        except OSError as error:
+            if error.errno == errno.EADDRNOTAVAIL:
+                self.skipTest("IPv6 loopback is unavailable on this host")
+            raise
+        self.addCleanup(server.server_close)
+        self.assertEqual(server.address_family, socket.AF_INET6)
 
     def test_custom_results_are_additive_to_committed_reference(self):
         paths = resolve_result_paths([Path("scratch/my-results")])
@@ -184,6 +196,47 @@ class ServeTests(unittest.TestCase):
         _, headers, body = self.get("/llms.txt")
         self.assertIn("text/plain", headers["Content-Type"])
         self.assertIn(b"/overview.json", body)
+
+
+class ServeEdgeStateTests(unittest.TestCase):
+    def serve(self, index):
+        server = make_server(index, host="127.0.0.1", port=0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        def stop():
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+        self.addCleanup(stop)
+        return f"http://127.0.0.1:{server.server_port}"
+
+    def test_json_overview_handles_an_empty_suite_without_rendering_html_first(self):
+        record = adapt_result({
+            "record_type": "suite_summary",
+            "model": "empty/model",
+            "tasks": [],
+            "task_set": {"id": "empty-set", "version": "v1"},
+        }, "empty-suite.json")
+        index = ViewerIndex(
+            [record], {"failed": 0, "files": []}, machines={}, repo_root=Path("."),
+            resident_setup_id=record["setup"]["id"],
+        )
+
+        with urlopen(self.serve(index) + "/overview.json?set=empty-set") as response:
+            data = json.load(response)
+
+        self.assertEqual(response.status, 200)
+        self.assertEqual(data["rows"][0]["mean_generated_tokens"], None)
+
+    def test_compare_json_returns_an_explicit_no_results_state(self):
+        index = ViewerIndex([], {"failed": 0, "files": []}, machines={}, repo_root=Path("."))
+
+        with urlopen(self.serve(index) + "/compare.json?set=missing") as response:
+            data = json.load(response)
+
+        self.assertEqual(response.status, 200)
+        self.assertEqual(data["status"], "no_results")
+        self.assertEqual(data["tasks"], [])
 
 
 if __name__ == "__main__":
