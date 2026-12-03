@@ -207,10 +207,10 @@ LLMS_TEXT = """# Localgauge viewer
 
 Read-only localhost result pages. Every page has a JSON twin with the same rows and verdicts.
 
-- /overview.json?set=&kind=&sort=
+- /overview.json?set=&version=&kind=&sort=
 - /suites/{run_id}.json
 - /runs/{run_id}/attempts/{n}.json
-- /compare.json?a=&b=&set=
+- /compare.json?a=&b=&set=&version=
 - /machines/{id}.json
 - /schema/{record_type}.json
 
