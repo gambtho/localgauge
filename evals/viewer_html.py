@@ -193,7 +193,7 @@ def render_attempt(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
         ("Out-of-scope paths", ", ".join(verification.get("out_of_scope_paths") or ()) or "none"),
     ]
     verdict_html = "".join(f"<dt>{esc(label)}</dt><dd>{esc(value)}</dd>" for label, value in verdict_items)
-    tool_rows = "".join(f"<tr><td class=\"mono\">{esc(name)}</td><td class=\"r mono\">{count}</td></tr>" for name, count in sorted((attempt.get("tools_by_name") or {}).items()))
+    tool_rows = "".join(f"<tr><td class=\"mono\">{esc(name)}</td><td class=\"r mono\">{esc(count)}</td></tr>" for name, count in sorted((attempt.get("tools_by_name") or {}).items()))
     attempts = sorted(item.get("attempt") for item in record.get("attempts", []) if isinstance(item.get("attempt"), int))
     attempt_nav = "".join(f'<a class="btn" href="/runs/{esc(record["run_id"])}/attempts/{number}"{(" aria-current=\"page\"" if number == attempt.get("attempt") else "")}>{"P" if next((item.get("pass") for item in record["attempts"] if item.get("attempt") == number), None) else "F"} · Attempt {number}</a>' for number in attempts)
     suite_link = next((f'/suites/{esc(summary["run_id"])}' for summary in index.suites.values() if any(record["run_id"] == Path(str(task.get("result") or "")).stem for task in summary.get("tasks", []))), "/overview")

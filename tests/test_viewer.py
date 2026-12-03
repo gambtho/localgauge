@@ -1,10 +1,11 @@
+import copy
 import json
 import unittest
 from pathlib import Path
 
 from evals.schema2 import adapt_result
 from evals.viewer import ViewerIndex, timing_breakdown
-from evals.viewer_html import render_overview
+from evals.viewer_html import render_attempt, render_overview
 
 
 class ViewerIndexTests(unittest.TestCase):
@@ -84,6 +85,18 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertIn(page["verdict"]["direction"], {
             "a_better", "b_better", "indistinguishable"
         })
+
+
+    def test_attempt_html_escapes_untrusted_tool_count_values(self):
+        record = next(iter(self.index.task_runs.values()))
+        page = self.index.attempt(record["run_id"], 1)
+        hostile = copy.deepcopy(page)
+        hostile["attempt"]["tools_by_name"] = {"bash": "<script>alert(1)</script>"}
+
+        html = render_attempt(self.index, hostile, "")
+
+        self.assertNotIn("<script>alert(1)</script>", html)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
 
 
 class TimingBreakdownTests(unittest.TestCase):
