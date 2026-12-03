@@ -270,7 +270,7 @@ def _pass_rate_chart(data: ChartData, palette: Palette) -> str:
         if row.derived:
             body.append(f'<rect x="{left:.1f}" y="{current_y-12:.1f}" width="{bar_width:.1f}" height="24" rx="3" fill="url(#derived)" stroke="{palette.derived}"/>')
             body.append(_text(left + bar_width - 8, current_y + 4, "derived", size=10, fill=palette.background, anchor="end", weight=700))
-        value_x = min(left + bar_width + 8, right - 58)
+        value_x = min(left + bar_width + 8, 928)
         body.append(_text(value_x, current_y + 4, f"{row.passes}/{row.attempts}", size=12, fill=palette.foreground, weight=700))
         current_y += step
 
@@ -355,7 +355,7 @@ def _hybrid_chart(data: ChartData, palette: Palette) -> str:
     rows = data.hybrid_modes
     width, height = 960, 620
     pass_left, pass_right = 285.0, 520.0
-    time_left, time_right = 590.0, 900.0
+    time_left, time_right = 590.0, 825.0
     body = [
         _text(28, 34, "Hybrid workflows on 8 tasks", size=24, fill=palette.foreground, weight=700),
         _text(28, 57, "Pass counts and local/hosted time (log); frontier expected loader.go:25, A/B accepted equivalent loader.go:252.", size=13, fill=palette.muted),
@@ -389,7 +389,7 @@ def _hybrid_chart(data: ChartData, palette: Palette) -> str:
             if seconds:
                 end = _log_position(max(seconds, 1.0), 1.0, 20000.0, time_left, time_right)
                 body.append(f'<rect x="{time_left:.1f}" y="{bar_y:.1f}" width="{end-time_left:.1f}" height="10" rx="2" fill="{color}"/>')
-            body.append(_text(time_right - 4, bar_y + 8, f"{seconds:.3f}", size=10, fill=palette.foreground, anchor="end", weight=700))
+            body.append(_text(928, bar_y + 8, f"{seconds:.3f}", size=10, fill=palette.foreground, anchor="end", weight=700))
     body.append(_text(590, 553, "L local  ·  H hosted", size=12, fill=palette.muted))
     body.append(_text(28, 580, "Local/frontier-only use historical samples; only modes A and B were measured as these hybrid workflows.", size=12, fill=palette.muted))
     body.append(_text(28, 599, "Mode C is derived from existing runs. One attempt was used per task except local-only (three attempts per task).", size=12, fill=palette.muted))

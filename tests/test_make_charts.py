@@ -99,6 +99,18 @@ class ChartRenderingTests(unittest.TestCase):
                 if node.attrib.get("x") == "267.9"
             ]
             self.assertEqual((len(local_markers), len(hosted_markers), len(hybrid_markers)), (7, 4, 3))
+            full_rate_label = next(
+                node for node in pass_rate_root.iter("{http://www.w3.org/2000/svg}text")
+                if node.text == "8/8"
+            )
+            self.assertGreaterEqual(float(full_rate_label.attrib["x"]), 920.0)
+
+            hybrid_root = ET.fromstring(first_bytes["hybrid-workflows-light.svg"])
+            longest_time_label = next(
+                node for node in hybrid_root.iter("{http://www.w3.org/2000/svg}text")
+                if node.text == "14902.383"
+            )
+            self.assertGreaterEqual(float(longest_time_label.attrib["x"]), 920.0)
 
 
 if __name__ == "__main__":
