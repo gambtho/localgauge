@@ -30,6 +30,11 @@ def extract_metrics(
     generated_tokens = _number(usage, "completion_tokens")
     cached_tokens = _number(timings, "cache_n")
     new_tokens = _number(timings, "prompt_n")
+    if ttft_seconds is None:
+        prompt_ms = _number(timings, "prompt_ms")
+        first_token_ms = _number(timings, "predicted_per_token_ms")
+        if prompt_ms is not None and first_token_ms is not None:
+            ttft_seconds = (prompt_ms + first_token_ms) / 1000
     if new_tokens is None and input_tokens is not None and cached_tokens is not None:
         new_tokens = max(0, input_tokens - cached_tokens)
 

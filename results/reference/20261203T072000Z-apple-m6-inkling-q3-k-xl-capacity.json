@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "machine": "machines/apple-m6-mac-mini-24gb.json",
+  "model": "unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL",
+  "model_revision": "8078d149286eec7193795413b9e0643da6d11fa1",
+  "model_sha256": "e2d03e8c92ac21cff0e3309b95f40dfd27d1825184f0d2bc09db249797273639",
+  "runtime": {
+    "name": "llama.cpp",
+    "build": "b12651-f5e6915c2",
+    "backend": "Metal",
+    "gpu_layers": 999,
+    "n_cpu_moe": 0,
+    "parallel": 1,
+    "flash_attn": "on",
+    "jinja": true,
+    "reasoning_budget": 0
+  },
+  "loads": [
+    {
+      "n_ctx": 65536,
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
+      "batch_size": 2048,
+      "ubatch_size": 64,
+      "loaded": true,
+      "peak_process_physical_footprint": "14 GB",
+      "result": "final endpoint configuration"
+    },
+    {
+      "n_ctx": 262144,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "batch_size": 1024,
+      "ubatch_size": 32,
+      "loaded": true,
+      "peak_process_physical_footprint": "15 GB",
+      "result": "capacity load only"
+    },
+    {
+      "n_ctx": 524288,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "batch_size": 512,
+      "ubatch_size": 16,
+      "loaded": true,
+      "peak_process_physical_footprint": "17 GB",
+      "result": "largest successful context; capacity load only"
+    },
+    {
+      "n_ctx": 1048576,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "batch_size": 256,
+      "ubatch_size": 16,
+      "loaded": false,
+      "peak_process_physical_footprint": null,
+      "result": "failed during Metal warmup with Insufficient Memory / kIOGPUCommandBufferCallbackErrorOutOfMemory"
+    }
+  ],
+  "memory_measurement": {
+    "tool": "macOS footprint",
+    "metric": "process physical footprint including unified-memory/GPU mappings",
+    "peak_process_rss_bytes": null,
+    "peak_process_rss_reason": "A separate exact RSS counter and peak GPU-only allocation were not available through the non-admin measurement path."
+  },
+  "endpoint": {
+    "binding": "Tailscale IPv4 only",
+    "port": 8080,
+    "loopback_available": false,
+    "final_model": true,
+    "final_n_ctx": 65536
+  }
+}
