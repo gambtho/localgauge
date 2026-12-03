@@ -3,13 +3,20 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from scripts.make_charts import collect_reference_data, render_charts
+from scripts.make_charts import _read_json, collect_reference_data, render_charts
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class ReferenceChartDataTests(unittest.TestCase):
+    def test_chart_reader_uses_schema2_adapter(self):
+        document = _read_json(ROOT / "results" / "reference" / "20261130T190520Z-polyglot-suite.json")
+
+        self.assertEqual(document["schema_version"], 2)
+        self.assertEqual(document["record_type"], "suite_summary")
+        self.assertIn("setup", document)
+
     def test_collects_documented_polyglot_and_frontier_results(self):
         data = collect_reference_data(ROOT / "results" / "reference")
 

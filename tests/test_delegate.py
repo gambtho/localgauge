@@ -186,6 +186,9 @@ class DelegateTests(unittest.TestCase):
 
         self.assertEqual(result["status"], "error")
         self.assertEqual(result["error"], "unsupported_profile")
+        self.assertEqual(result["schema_version"], 2)
+        self.assertEqual(result["record_type"], "delegation_result")
+        self.assertTrue(result["run_id"])
         self.assertFalse(called)
 
     @unittest.skipIf(

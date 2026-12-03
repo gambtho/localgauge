@@ -57,7 +57,7 @@ class FailureCategoryTests(unittest.TestCase):
         events = {"tool_errors": 0, "timed_out": False, "ran_tests": False}
         metrics = {"server_requests": [{"payload": {"usage": {"completion_tokens": 8192}}}]}
 
-        self.assertEqual(_failure_category(verification, events, metrics, 8192), "ran_out_of_tokens_or_turns")
+        self.assertEqual(_failure_category(verification, events, metrics, 8192), "out_of_tokens")
 
     def test_classifies_real_acceptance_failure_as_wrong_fix(self):
         verification = {"pass": False, "failing_criteria": ["behavioral_test_failed"]}
@@ -69,7 +69,7 @@ class FailureCategoryTests(unittest.TestCase):
         verification = {"pass": False, "failing_criteria": ["review_known_defect_missed"]}
         events = {"tool_errors": 0, "timed_out": False, "ran_tests": False}
 
-        self.assertEqual(_failure_category(verification, events, tests_required=False), "other")
+        self.assertIsNone(_failure_category(verification, events, tests_required=False))
 
     def test_returns_none_for_pass(self):
         self.assertIsNone(_failure_category({"pass": True}, {}))
@@ -868,12 +868,23 @@ class PiEventTests(unittest.TestCase):
 
 
 class ServerMetadataTests(unittest.TestCase):
-    def test_explicit_context_window_does_not_require_endpoint_health_or_props(self):
-        with mock.patch("evals.run_task.get_json") as get_json:
+    def test_explicit_context_window_still_captures_available_props(self):
+        props = {
+            "default_generation_settings": {"n_ctx": 65536},
+            "build_info": "b12652",
+            "model_alias": "example/model",
+            "total_slots": 1,
+        }
+        with mock.patch("evals.run_task.get_json", side_effect=[{"status": "ok"}, props]) as get_json:
             metadata = server_metadata("https://endpoint.example/v1", 32768)
 
-        self.assertEqual(metadata, {"n_ctx": 32768})
-        get_json.assert_not_called()
+        self.assertEqual(metadata, {
+            "n_ctx": 32768,
+            "build_info": "b12652",
+            "model_alias": "example/model",
+            "total_slots": 1,
+        })
+        self.assertEqual(get_json.call_count, 2)
 
     def test_records_only_portable_non_sensitive_props_fields(self):
         props = {
@@ -1003,6 +1014,7 @@ class RealTaskDispatchTests(unittest.TestCase):
                 scratch_dir=root / "scratch",
                 cache_dir=root / "caller-cache-layout",
                 cache_only=True,
+                server_command="llama serve -hf example/model --ctx-size 4096 --parallel 1",
             )
             attempt = {"attempt": 1, "pass": True, "failing_criteria": [], "needed_intervention": False,
                        "metrics": None, "elapsed_wall_seconds": 0.1, "tool_calls": 0, "tool_errors": 0}
@@ -1021,6 +1033,12 @@ class RealTaskDispatchTests(unittest.TestCase):
         self.assertEqual(document["task"], "real-sample")
         self.assertEqual(document["scratch_dir"], "<scratch>")
         self.assertEqual(document["settings"]["cache_dir"], "<cache>")
+        self.assertEqual(document["schema_version"], 2)
+        self.assertEqual(document["record_type"], "task_run")
+        self.assertEqual(document["evidence"], "measured")
+        self.assertEqual(document["setup"]["context"], 4096)
+        self.assertEqual(document["attempts"][0]["attempt_id"], document["run_id"] + "/1")
+        self.assertEqual(document["server"]["launch"]["slots"], 1)
 
     def test_records_subprocess_preparation_failures_as_aborted(self):
         with tempfile.TemporaryDirectory() as temporary:

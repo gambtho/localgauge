@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import ipaddress
 import json
 import os
@@ -39,6 +40,7 @@ from evals.run_task import (
     wait_for_slot_idle,
 )
 from evals.sandbox import SandboxPaths, build_bwrap_command
+from evals.schema2 import adapt_result
 from evals.task import snapshot_tree
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -61,6 +63,8 @@ class DelegationRequest:
     max_tokens: int = 8192
     module_cache: Path | None = None
     scratch_dir: Path = Path(tempfile.gettempdir())
+    server_command: str | None = None
+    machine_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -584,6 +588,7 @@ def _run_local_worker(attempt: Path, prompt: str, request: DelegationRequest) ->
         "intervention_reasons": events["intervention_reasons"],
         "slot_recovery_error": slot_recovery_error,
         "stderr": stderr,
+        "server": metadata,
     }
 
 
@@ -657,10 +662,53 @@ def _validate_request(request: DelegationRequest) -> DelegationRequest:
     return replace(request, allowed_paths=allowed)
 
 
+def _delegation_result(request: DelegationRequest, document: dict[str, Any], run_id: str) -> dict[str, Any]:
+    task_set_facts = {
+        "task": request.task,
+        "allowed_paths": list(request.allowed_paths),
+        "test_command": list(request.test_command),
+    }
+    encoded = json.dumps(task_set_facts, sort_keys=True, separators=(",", ":")).encode()
+    attempts: list[dict[str, Any]] = list(document.get("attempts") or ())
+    if not attempts and document.get("status") in {"passed", "failed"}:
+        attempts.append({
+            "attempt": 1,
+            "pass": document["status"] == "passed",
+            "elapsed_wall_seconds": document.get("worker_wall_time_seconds"),
+            "timed_out": document.get("worker_timed_out", False),
+            "metrics": {"tokens": document.get("tokens") or {}},
+            "failure_category": "out_of_scope" if not (document.get("scope") or {}).get("within_allowed_paths", True) else None,
+        })
+    source = {
+        **document,
+        "schema_version": 2,
+        "attempts": attempts,
+        "record_type": "delegation_result",
+        "model": request.model,
+        "profile": request.profile,
+        "server": document.get("server") or {},
+        "settings": {
+            "temperature": 0,
+            "max_tokens": request.max_tokens,
+            "timeout_seconds": request.timeout_seconds,
+        },
+    }
+    return adapt_result(
+        source,
+        f"{run_id}.json",
+        evidence="measured",
+        run_id=run_id,
+        task_set={"id": "delegation", "version": hashlib.sha256(encoded).hexdigest()},
+        server_command=request.server_command,
+        machine_id=request.machine_id,
+    )
+
+
 def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None = None) -> dict[str, Any]:
     """Run one bounded task and return only structured, caller-verifiable evidence."""
+    run_id = f"delegate-{uuid.uuid4().hex}"
     if request.profile != "pi-local":
-        return {
+        return _delegation_result(request, {
             "status": "error",
             "error": "unsupported_profile",
             "profile": request.profile,
@@ -673,18 +721,18 @@ def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None =
             "tokens": {},
             "wall_time_seconds": 0.0,
             "scope": {"within_allowed_paths": False, "out_of_scope_paths": []},
-        }
+        }, run_id)
     try:
         request = _validate_request(request)
     except ValueError as error:
-        return {
+        return _delegation_result(request, {
             "status": "error", "error": str(error), "profile": request.profile,
             "files_changed": [], "diff": "", "worker_test_runs": [],
             "worker_tool_executions": [], "independent_tests": {"passed": False},
             "tool_errors": 0, "tokens": {},
             "wall_time_seconds": 0.0,
             "scope": {"within_allowed_paths": False, "out_of_scope_paths": []},
-        }
+        }, run_id)
 
     started = time.monotonic()
     run_root: Path | None = None
@@ -718,8 +766,8 @@ def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None =
             }
         scope_ok = not out_of_scope
         passed = bool(independent["passed"]) and scope_ok and not bool(worker.get("timed_out"))
-        return {
-            "schema_version": 1,
+        return _delegation_result(request, {
+            "schema_version": 2,
             "status": "passed" if passed else "failed",
             "repo": str(request.repo),
             "ref": prepared.ref,
@@ -738,12 +786,13 @@ def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None =
             "worker_timed_out": bool(worker.get("timed_out")),
             "agent_settled": bool(worker.get("agent_settled")),
             "intervention_reasons": list(worker.get("intervention_reasons") or ()),
+            "server": worker.get("server") or {},
             "scope": {
                 "within_allowed_paths": scope_ok,
                 "allowed_paths": list(request.allowed_paths),
                 "out_of_scope_paths": out_of_scope,
             },
-        }
+        }, run_id)
     except (
         FileNotFoundError,
         OSError,
@@ -752,8 +801,8 @@ def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None =
         ValueError,
         subprocess.SubprocessError,
     ) as error:
-        return {
-            "schema_version": 1,
+        return _delegation_result(request, {
+            "schema_version": 2,
             "status": "error",
             "error": f"{type(error).__name__}: {error}",
             "profile": request.profile,
@@ -766,7 +815,7 @@ def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None =
             "tokens": {},
             "wall_time_seconds": round(time.monotonic() - started, 3),
             "scope": {"within_allowed_paths": False, "out_of_scope_paths": []},
-        }
+        }, run_id)
     finally:
         if run_root is not None:
             shutil.rmtree(run_root, ignore_errors=True)
@@ -787,6 +836,8 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--base-url", default="http://127.0.0.1:8080/v1")
     result.add_argument("--model", default=DEFAULT_LOCAL_MODEL)
     result.add_argument("--context-window", type=int)
+    result.add_argument("--server-command", help="Optional exact inference-server launch command")
+    result.add_argument("--machine-id", help="Machine id from scripts/probe_machine.py")
     result.add_argument("--max-tokens", type=int, default=profile_max_tokens)
     result.add_argument("--module-cache", type=Path)
     result.add_argument("--scratch-dir", type=Path, default=Path(tempfile.gettempdir()))
@@ -810,6 +861,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
         max_tokens=args.max_tokens,
         module_cache=args.module_cache,
         scratch_dir=args.scratch_dir,
+        server_command=args.server_command,
+        machine_id=args.machine_id,
     )
     document = delegate(request)
     print(json.dumps(document, indent=2, sort_keys=True, allow_nan=False))
