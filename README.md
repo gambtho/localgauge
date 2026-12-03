@@ -165,7 +165,19 @@ A local path uses committed `HEAD` unless `--ref` selects another commit; caller
 
 The command prints one JSON object with `files_changed`, a binary-safe `diff`, `diff_encoding`, worker test runs, tool errors, token and wall-time evidence, and `scope.within_allowed_paths`. `diff_encoding` is normally `utf-8`; `base64` marks a `localgauge-diff-base64-v1:` payload that preserves non-text patch bytes. `independent_tests.passed` comes from a fresh read-only sandbox test rerun after files outside the allowed paths have been restored from the pre-worker baseline. Require that result and the scope result before applying the diff. Real-task manifests still own hidden patches, mutant checks, structured reviews, and recovery-event checks; a generic test command is not a replacement for that stronger acceptance.
 
-### 5. Read and compare the output
+### 5. Browse results locally
+
+Start the read-only result viewer from the repository root:
+
+```bash
+./localgauge serve
+```
+
+It binds to `127.0.0.1:8000` by default and reads committed reference results plus ignored runs. Use `--results PATH` to add another result directory. Overview, Suite, Attempt, Compare, and Machines pages each have a matching `.json` response and use the same verdict rows. The server has no run-control or inference endpoint; it only reads the local inference server's `/props` once to identify the resident setup. An explicit non-loopback `--host` prints a warning.
+
+The viewer is self-contained: no external fonts, scripts, or data fetches. See [the viewer guide](docs/viewer.md) for routes, JSON twins, schema endpoints, and statistical rules.
+
+### 6. Read and compare the output
 
 For a suite run, start with `summary.md`. It reports the pass rate by language and task plus failure categories; `summary.json` contains the same data for programs. Each suite task also has a JSON evidence file and a per-attempt Markdown table. For a single-task run, open the timestamped Markdown path printed by the command; there is no generic `summary.md` at the root. Task JSON includes settings, Pi settlement state, `needed_intervention`, `intervention_reasons`, Pi tool-call counts, request counts, prompt/cached/generated token counts, wall time, and `verification.pass`. `needed_intervention` records a detected condition; it does not mean a person actually intervened.
 
