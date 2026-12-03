@@ -77,7 +77,7 @@ Task-set ids and versions are selected as follows:
 |---|---|---|
 | `polyglot-10` | Polyglot tasks and suites | 40-character benchmark commit from `evals/tasks/polyglot/metadata.json` |
 | `frontier-subset-8` | Hosted or hybrid records | SHA-256 of the exact UTF-8 `evals/tasks/frontier-subset.json` bytes |
-| `real-tasks` | Real-task manifests | SHA-256 of that record's exact `task.json` bytes |
+| `real-tasks` | Real-task manifests and suites | SHA-256 of an individual record's exact `task.json`; suites use their `benchmark_commit` when one is recorded |
 | `speed-probe` | Speed probes | SHA-256 of the UTF-8 question bytes |
 | `fit-probe` | Fit/configuration probes | SHA-256 of sorted compact JSON for `configuration` |
 | `delegation` | Delegation results | SHA-256 of sorted compact JSON for task, allowed paths and test command |
@@ -145,9 +145,11 @@ The partial rows include 26 without a matching historical local launch command, 
 
 `evals.verdicts.compare_setups(a, b)` expects pre-aggregated per-task rows, not raw task-run records. Convert a `suite_summary.tasks[]` row by using `task`, `passes`, `attempts` and `mean_wall_seconds` as `mean_seconds`. For separate task runs with repeated attempts, group attempts by the task's stable `task` value, sum passes and attempts, and aggregate wall seconds using the intended suite statistic. This avoids mixing schema shape with statistical policy inside the pure function.
 
-The function expects each input row to have a unique string `task`, integer `passes`, positive integer `attempts`, and optional numeric `mean_seconds`. It pairs by the exact `task` string and uses the intersection; no shared task raises `ValueError`. For each task it calculates `passes / attempts`; the paired statistic is B's task rate minus A's task rate, averaged across shared tasks. Its `interval` is the 2.5th-to-97.5th percentile interval from a deterministic paired-task bootstrap (10,000 samples, seed `20261203`, Python `random.Random` Mersenne Twister). Percentiles linearly interpolate the value at position `quantile × (sample_count - 1)`. Resampling whole tasks avoids treating attempts on the same task as independent. The interval excludes zero to be `distinguishable`.
+The function expects each input row to have a unique string `task`, integer `passes`, positive integer `attempts`, and optional numeric `mean_seconds`. It pairs by the exact `task` string and uses the intersection; no shared task raises `ValueError`. For each task it calculates `passes / attempts`; the paired estimate is B's task rate minus A's task rate, averaged across shared tasks. With repeated attempts on both sides, `interval` is the 2.5th-to-97.5th percentile interval from a deterministic paired-task bootstrap (10,000 samples, seed `20261203`, Python `random.Random` Mersenne Twister). Percentiles linearly interpolate the value at position `quantile × (sample_count - 1)`. Resampling whole tasks avoids treating attempts on the same task as independent.
 
-Standalone rate intervals are Wilson 95% intervals over pooled passes and attempts from the shared-task intersection: each side's numerator is the sum of `passes`, and its denominator is the sum of `attempts`. `direction` means B versus A: `b_better`, `a_better`, or `indistinguishable` at the stated interval. `speed_ratio` uses only tasks where both `passes / attempts > 0` and both `mean_seconds` values are finite positive numbers. It divides the unweighted B mean by the unweighted A mean. A shared passed task with a missing or invalid time is excluded and does not count toward the five-task minimum; fewer than five eligible tasks returns null with a reason. A task with zero attempts is invalid rather than excluded.
+`rate_interval(rows)` uses that whole-task bootstrap for a multi-attempt setup. A setup with one attempt on every task instead uses one Wilson 95% interval over its task-level passes. When both sides have one attempt per task, `compare_setups` uses a Wilson-based Newcombe difference interval adjusted with the observed task-pair correlation, recorded as `newcombe-wilson-paired-difference-95`. This means identical marginal rates on concordant tasks produce a different interval from identical marginal rates on discordant tasks. Mixed or repeated-attempt comparisons use the whole-task bootstrap. The interval must exclude zero to be `distinguishable`. `direction` means B versus A: `b_better`, `a_better`, or `indistinguishable` at the stated interval.
+
+`speed_gap_seconds` uses only tasks where both `passes / attempts > 0` and both `mean_seconds` values are finite positive numbers. It records the median of B's per-task time minus A's per-task time, and a deterministic 95% bootstrap percentile interval from resampling whole shared-passed tasks. Fewer than five eligible tasks returns null values and the reason `fewer than five shared passed tasks`. The legacy `speed_ratio` still divides the unweighted B mean by the unweighted A mean over the same eligible task set. A shared passed task with a missing or invalid time is excluded and does not count toward the five-task minimum; a task with zero attempts is invalid rather than excluded.
 
 For equal group sizes `n`, `n_to_separate` uses `ceil(2 × (1.959964 + 0.841621)^2 × pbar(1-pbar) / (pB-pA)^2)`, where `pA` and `pB` are total shared-task passes divided by total shared-task attempts and `pbar = (pA+pB)/2`. This is an attempt-level power approximation alongside a task-resampled paired interval; the two serve different questions. The result uses 80% power and 95% two-sided significance, is explicitly `inferred`, assumes both observed rates remain true, and returns null when the observed rates match.
 
@@ -159,6 +161,7 @@ A complete verdict keeps the field meanings explicit:
   "direction": "b_better",
   "speed_ratio": 0.5,
   "speed_unknown_reason": null,
+  "speed_gap_seconds": {"estimate": -10.0, "low": -20.0, "high": 5.0, "method": "paired-task-bootstrap-median-percentile-95", "shared_passed_tasks": 5, "unknown_reason": null},
   "interval": {"low": 0.2, "high": 0.6, "method": "paired-task-bootstrap-percentile-95"},
   "rate_intervals": {
     "a": {"low": 0.3, "high": 0.7, "method": "wilson-95"},
@@ -174,6 +177,8 @@ The sample-size value is illustrative; the `compare_setups` unit tests below pin
 Known unit values pin the methods:
 
 - Wilson 95% for 5/10: `0.2365930905` to `0.7634069095`.
+- A one-attempt 0/2 versus 2/2 comparison has method `newcombe-wilson-paired-difference-95` and lower endpoint `0.069985198855`.
+- Median task gaps `[1, 1, 3, 3, 3]` have a `3.0` second estimate and a `1.0` to `3.0` second fixed-seed bootstrap interval.
 - Two all-positive 1.0 task differences: paired interval `1.0` to `1.0`, B better.
 - With equal group sizes and 60% versus 70% aggregate rates: `n_to_separate.value = 358` attempts per setup.
 

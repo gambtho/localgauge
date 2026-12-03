@@ -369,6 +369,17 @@ def _reference_launch(
 
 def _task_set(source: Mapping[str, Any], record_type: str, repo_root: Path) -> dict[str, str | None]:
     fixture = source.get("fixture")
+    tasks = source.get("tasks")
+    real_fixtures = [
+        task.get("fixture")
+        for task in tasks if isinstance(task, Mapping) and "/real/" in str(task.get("fixture") or "")
+    ] if isinstance(tasks, list) else []
+    if real_fixtures:
+        version = source.get("benchmark_commit")
+        return {
+            "id": "real-tasks",
+            "version": str(version) if isinstance(version, str) else _file_sha256(repo_root / real_fixtures[0]),
+        }
     if isinstance(fixture, str) and "/polyglot/" in fixture:
         metadata = repo_root / "evals" / "tasks" / "polyglot" / "metadata.json"
         if metadata.is_file():
@@ -504,46 +515,61 @@ def adapt_result(
     model = _model_from_source(document, record_type)
     server_value = document.get("server")
     server: dict[str, Any] = dict(server_value) if isinstance(server_value, Mapping) else {}
+    is_schema2 = document.get("schema_version") == 2
+    existing_setup = document.get("setup")
+    existing_launch = server.get("launch")
     context = server.get("n_ctx")
     if not isinstance(context, int):
         effective = document.get("effective_context")
         context = effective.get("n_ctx") if isinstance(effective, Mapping) else None
-    command_source = (
-        {**document, "server": {**server, "command": server_command}}
-        if server_command
-        else document
-    )
-    launch, _command = _reference_launch(command_source, model, context, repo_root=root)
+    if is_schema2 and isinstance(existing_setup, Mapping):
+        setup = dict(existing_setup)
+        model = str(existing_setup.get("model")) if existing_setup.get("model") is not None else model
+        context_value = existing_setup.get("context")
+        if isinstance(context_value, int) and not isinstance(context_value, bool):
+            context = context_value
+    else:
+        setup = None
+    if is_schema2 and isinstance(existing_launch, Mapping):
+        launch = dict(existing_launch)
+    else:
+        command_source = (
+            {**document, "server": {**server, "command": server_command}}
+            if server_command
+            else document
+        )
+        launch, _command = _reference_launch(command_source, model, context, repo_root=root)
     if context is None:
         context = launch.get("n_ctx")
-    profile = document.get("profile") or ("pi-frontier" if document.get("provider") else "pi-local")
-    settings_value = document.get("settings")
-    settings = dict(settings_value) if isinstance(settings_value, Mapping) else {}
-    sampling = {
-        key: settings[key]
-        for key in ("temperature", "max_tokens", "top_p", "top_k", "min_p", "cache_prompt")
-        if key in settings
-    }
-    setup = build_setup(
-        model=model or "unknown",
-        quant=_quant(model, document),
-        context=context,
-        profile=str(profile),
-        sampling={key: value for key, value in sampling.items() if value is not None},
-        launch=launch,
-    )
+    if setup is None:
+        profile = document.get("profile") or ("pi-frontier" if document.get("provider") else "pi-local")
+        settings_value = document.get("settings")
+        settings = dict(settings_value) if isinstance(settings_value, Mapping) else {}
+        sampling = {
+            key: settings[key]
+            for key in ("temperature", "max_tokens", "top_p", "top_k", "min_p", "cache_prompt")
+            if key in settings
+        }
+        setup = build_setup(
+            model=model or "unknown",
+            quant=_quant(model, document),
+            context=context,
+            profile=str(profile),
+            sampling={key: value for key, value in sampling.items() if value is not None},
+            launch=launch,
+        )
     token_source = _token_source(document)
-    unknown_reasons: dict[str, str] = {}
-    if model is None:
+    unknown_reasons: dict[str, str] = dict(document.get("unknown_reasons") or {}) if is_schema2 else {}
+    if model is None and "setup.model" not in unknown_reasons:
         unknown_reasons["setup.model"] = "historical result does not identify one model"
-    if machine_id is None:
+    if machine_id is None and "machine_id" not in unknown_reasons:
         unknown_reasons["machine_id"] = "writer did not receive a machine id from a completed probe"
-    for key, value in launch.items():
+    for key, value in (launch.items() if not is_schema2 else ()):
         if value is None and key not in {"draft", "mtp", "reasoning_budget"}:
             unknown_reasons[f"server.launch.{key}"] = (
                 "not reported by the historical result or matching machine note"
             )
-    if token_source is None:
+    if token_source is None and "token_source" not in unknown_reasons:
         unknown_reasons["token_source"] = "record combines local llama.cpp and provider measurements"
     existing_task_set = document.get("task_set")
     if task_set is not None:
@@ -554,6 +580,20 @@ def adapt_result(
         resolved_task_set = _task_set(document, record_type, root)
     if resolved_task_set["version"] is None:
         unknown_reasons["task_set.version"] = "no stable task-set manifest is available"
+    resolved_evidence = (
+        str(document["evidence"])
+        if is_schema2 and isinstance(document.get("evidence"), str)
+        else evidence
+    )
+    server_unknown = (
+        dict(server.get("unknown_reasons") or {})
+        if is_schema2 and isinstance(server.get("unknown_reasons"), Mapping)
+        else {
+            key.removeprefix("server.launch."): reason
+            for key, reason in unknown_reasons.items()
+            if key.startswith("server.launch.")
+        }
+    )
     attempts = _adapt_attempts(document, run_id, token_source)
     record = {
         **document,
@@ -567,14 +607,10 @@ def adapt_result(
         "server": {
             **server,
             "launch": launch,
-            "evidence": evidence,
-            "unknown_reasons": {
-                key.removeprefix("server.launch."): reason
-                for key, reason in unknown_reasons.items()
-                if key.startswith("server.launch.")
-            },
+            "evidence": resolved_evidence,
+            "unknown_reasons": server_unknown,
         },
-        "evidence": evidence,
+        "evidence": resolved_evidence,
         "token_source": token_source,
         "unknown_reasons": unknown_reasons,
     }

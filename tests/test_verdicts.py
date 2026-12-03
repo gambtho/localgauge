@@ -1,6 +1,6 @@
 import unittest
 
-from evals.verdicts import compare_setups, detect_resident_setup, wilson_interval
+from evals.verdicts import compare_setups, detect_resident_setup, rate_interval, wilson_interval
 
 
 class WilsonIntervalTests(unittest.TestCase):
@@ -10,8 +10,30 @@ class WilsonIntervalTests(unittest.TestCase):
         self.assertAlmostEqual(high, 0.7634069095, places=9)
 
 
+class RateIntervalTests(unittest.TestCase):
+    def test_one_attempt_rate_uses_wilson_over_tasks(self):
+        interval = rate_interval([
+            {"task": "one", "passes": 1, "attempts": 1},
+            {"task": "two", "passes": 0, "attempts": 1},
+        ])
+
+        self.assertEqual(interval["method"], "wilson-95")
+        self.assertAlmostEqual(interval["low"], 0.094531205734, places=9)
+        self.assertAlmostEqual(interval["high"], 0.905468794266, places=9)
+
+    def test_multi_attempt_rate_resamples_whole_tasks(self):
+        interval = rate_interval([
+            {"task": "one", "passes": 0, "attempts": 3},
+            {"task": "two", "passes": 3, "attempts": 3},
+        ])
+
+        self.assertEqual(interval["method"], "task-bootstrap-percentile-95")
+        self.assertEqual(interval["low"], 0.0)
+        self.assertEqual(interval["high"], 1.0)
+
+
 class VerdictTests(unittest.TestCase):
-    def test_paired_clear_difference_is_distinguishable_and_deterministic(self):
+    def test_one_attempt_pairs_use_a_wilson_based_difference_interval(self):
         left = [
             {"task": "one", "passes": 0, "attempts": 1, "mean_seconds": 10.0},
             {"task": "two", "passes": 0, "attempts": 1, "mean_seconds": 12.0},
@@ -25,14 +47,30 @@ class VerdictTests(unittest.TestCase):
 
         self.assertTrue(verdict["distinguishable"])
         self.assertEqual(verdict["direction"], "b_better")
-        self.assertEqual(verdict["interval"], {
-            "low": 1.0,
-            "high": 1.0,
-            "method": "paired-task-bootstrap-percentile-95",
-        })
+        self.assertAlmostEqual(verdict["interval"]["low"], 0.069985198855, places=12)
+        self.assertAlmostEqual(verdict["interval"]["high"], 1.0, places=12)
+        self.assertEqual(verdict["interval"]["method"], "newcombe-wilson-paired-difference-95")
         self.assertIsNone(verdict["speed_ratio"])
         self.assertEqual(verdict["evidence"], "derived")
         self.assertEqual(verdict, compare_setups(left, right))
+
+    def test_wilson_paired_interval_changes_with_task_pairing(self):
+        left = [
+            {"task": str(index), "passes": int(index < 5), "attempts": 1}
+            for index in range(10)
+        ]
+        concordant = [dict(row) for row in left]
+        discordant = [
+            {"task": str(index), "passes": int(index >= 5), "attempts": 1}
+            for index in range(10)
+        ]
+
+        concordant_interval = compare_setups(left, concordant)["interval"]
+        discordant_interval = compare_setups(left, discordant)["interval"]
+
+        self.assertNotEqual(concordant_interval, discordant_interval)
+        self.assertEqual(concordant_interval["low"], 0.0)
+        self.assertEqual(concordant_interval["high"], 0.0)
 
     def test_speed_ratio_uses_only_five_or_more_shared_passed_tasks(self):
         left = [
@@ -47,6 +85,46 @@ class VerdictTests(unittest.TestCase):
         verdict = compare_setups(left, right)
 
         self.assertEqual(verdict["speed_ratio"], 0.5)
+
+    def test_speed_gap_reports_median_difference_and_deterministic_bootstrap(self):
+        left = [
+            {"task": str(index), "passes": 1, "attempts": 1, "mean_seconds": 10.0}
+            for index in range(5)
+        ]
+        right = [
+            {"task": str(index), "passes": 1, "attempts": 1, "mean_seconds": seconds}
+            for index, seconds in enumerate((11.0, 11.0, 13.0, 13.0, 13.0))
+        ]
+
+        verdict = compare_setups(left, right)
+
+        self.assertEqual(verdict["speed_gap_seconds"], {
+            "estimate": 3.0,
+            "low": 1.0,
+            "high": 3.0,
+            "method": "paired-task-bootstrap-median-percentile-95",
+            "shared_passed_tasks": 5,
+            "unknown_reason": None,
+        })
+        self.assertEqual(verdict, compare_setups(left, right))
+
+    def test_speed_gap_marks_fewer_than_five_shared_passed_tasks_too_few(self):
+        left = [
+            {"task": str(index), "passes": 1, "attempts": 1, "mean_seconds": 10.0}
+            for index in range(4)
+        ]
+        right = [
+            {"task": str(index), "passes": 1, "attempts": 1, "mean_seconds": 5.0}
+            for index in range(4)
+        ]
+
+        gap = compare_setups(left, right)["speed_gap_seconds"]
+
+        self.assertIsNone(gap["estimate"])
+        self.assertIsNone(gap["low"])
+        self.assertIsNone(gap["high"])
+        self.assertEqual(gap["shared_passed_tasks"], 4)
+        self.assertEqual(gap["unknown_reason"], "fewer than five shared passed tasks")
 
     def test_speed_ratio_excludes_missing_or_non_positive_times(self):
         left = [
@@ -67,12 +145,12 @@ class VerdictTests(unittest.TestCase):
 
     def test_interval_touching_zero_is_not_distinguishable(self):
         left = [
-            {"task": "one", "passes": 0, "attempts": 1},
-            {"task": "two", "passes": 1, "attempts": 1},
+            {"task": "one", "passes": 0, "attempts": 3},
+            {"task": "two", "passes": 3, "attempts": 3},
         ]
         right = [
-            {"task": "one", "passes": 1, "attempts": 1},
-            {"task": "two", "passes": 1, "attempts": 1},
+            {"task": "one", "passes": 3, "attempts": 3},
+            {"task": "two", "passes": 3, "attempts": 3},
         ]
 
         verdict = compare_setups(left, right)

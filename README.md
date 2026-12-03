@@ -172,6 +172,18 @@ For a suite run, start with `summary.md`. It reports the pass rate by language a
 
 For an apples-to-apples task score comparison, use the same ten fixtures, `--max-tokens 8192`, and three attempts. The highlighted reference uses `caveman-so/caveling-2-mini-GGUF:Q4_K_M` at 65,536 context and passed 24/30 · 63–90% on these ten Polyglot tasks on the 16 GB reference machine; its complete server settings and caveats are in [the quantization comparison](docs/quantization-comparison.md), with raw evidence under [results/reference/](results/reference/). This is a comparison of observed scores on those tasks, not proof that one model is better: quantization, accelerator, drivers, KV-cache settings, endpoint, and timeouts can all change the outcome. The command above starts the Inkling reference model, so it will produce an independent run rather than reproduce the Caveling score.
 
+### 5. Browse results locally
+
+Start the read-only result viewer from the repository root:
+
+```bash
+./localgauge serve
+```
+
+It binds to `127.0.0.1:8000` by default and reads committed reference results plus ignored runs. Use `--results PATH` to add another result directory. Overview, Suite, Attempt, Compare, and Machines pages each have a matching `.json` response and use the same verdict rows. The server has no run-control or inference endpoint; it only reads the local inference server's `/props` once to identify the resident setup. An explicit non-loopback `--host` prints a warning.
+
+The viewer is self-contained: no external fonts, scripts, or data fetches. See [the viewer guide](docs/viewer.md) for routes, JSON twins, schema endpoints, and statistical rules.
+
 ### Where results go
 
 New runs under `results/` are ignored by Git. Committed measurements moved to `results/reference/` and are documented in [results/README.md](results/README.md). Links from the measurement notes point to that reference folder so a newcomer can distinguish published evidence from their own runs.
