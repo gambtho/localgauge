@@ -27,6 +27,11 @@ jobs:
           node-version: "22"
       - name: Run Python tests
         run: python3 -m unittest discover
+      - name: Check generated charts
+        run: |
+          python3 scripts/make_charts.py
+          git ls-files --error-unmatch docs/charts/*.svg >/dev/null
+          git diff --exit-code -- docs/charts
       - name: Check tracked paths are portable
         run: python3 scripts/check_home_paths.py
       - name: Check Markdown links
