@@ -1,0 +1,786 @@
+#!/usr/bin/env python3
+"""Run the fixed local/hosted hybrid workflows through verified task workspaces."""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import shutil
+import signal
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+import unicodedata
+import uuid
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from evals.delegate import (
+    DEFAULT_LOCAL_MODEL,
+    DelegationRequest,
+    _git_environment,
+    _safe_diff,
+    delegate,
+)
+from evals.real_tasks import (
+    RealTaskManifest,
+    evaluate_submission,
+    make_offline_verification_runner,
+    prepare_real_attempt,
+)
+from evals.run_frontier_task import (
+    _has_connection_error,
+    extract_pi_metrics,
+    load_frontier_subset,
+)
+from evals.run_frontier_task import (
+    _verify as verify_harness_submission,
+)
+from evals.run_task import load_runner_task
+from evals.task import FixtureSpec, prepare_attempt
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SUBSET_PATH = REPO_ROOT / "evals" / "tasks" / "frontier-subset.json"
+FRONTIER_MODEL = "github-copilot/gpt-6.1-sol"
+MAX_CONTEXT_FILE_BYTES = 128 * 1024
+MAX_CONTEXT_TOTAL_BYTES = 512 * 1024
+
+
+@dataclass(frozen=True)
+class HybridTask:
+    fixture: Path
+    spec: FixtureSpec | RealTaskManifest
+    prepared: Any
+    root: Path
+    module_cache: Path | None
+
+
+@dataclass(frozen=True)
+class HostedPhase:
+    role: str
+    final_text: str
+    metrics: dict[str, Any]
+    elapsed_wall_seconds: float
+    requests_used: int
+    aborted: str | None
+
+
+def _relative_path(value: str) -> Path:
+    path = Path(value)
+    if path.is_absolute() or not value or ".." in path.parts or path.as_posix() == ".":
+        raise ValueError(f"unsafe repository-relative path: {value}")
+    return path
+
+
+def _safe_file(root: Path, relative: str) -> Path:
+    root = root.resolve()
+    candidate = root / _relative_path(relative)
+    cursor = root
+    for part in Path(relative).parts:
+        cursor = cursor / part
+        mode = cursor.lstat().st_mode
+        if stat.S_ISLNK(mode):
+            raise ValueError(f"context path contains symlink: {relative}")
+        if cursor != candidate and not stat.S_ISDIR(mode):
+            raise ValueError(f"context path is not a directory: {relative}")
+    if not stat.S_ISREG(candidate.lstat().st_mode):
+        raise ValueError(f"context path is not a regular file: {relative}")
+    if not candidate.resolve(strict=True).is_relative_to(root):
+        raise ValueError(f"context path escapes repository: {relative}")
+    return candidate
+
+
+def _denylist_terms(path: Path | None) -> tuple[str, ...]:
+    if path is None:
+        return ()
+    terms = []
+    for line in path.read_text().splitlines():
+        value = line.strip()
+        if value and not value.startswith("#"):
+            terms.append(value.lower())
+    return tuple(terms)
+
+
+def _privacy_check(text: str, denylist_path: Path | None) -> None:
+    normalized = unicodedata.normalize("NFKC", text).casefold()
+    if any(unicodedata.normalize("NFKC", term).casefold() in normalized for term in _denylist_terms(denylist_path)):
+        raise ValueError("outbound context failed privacy scan")
+
+
+def collect_host_context(
+    root: Path,
+    relative_paths: Sequence[str],
+    *,
+    denylist_path: Path | None = None,
+    max_file_bytes: int = MAX_CONTEXT_FILE_BYTES,
+    max_total_bytes: int = MAX_CONTEXT_TOTAL_BYTES,
+) -> str:
+    """Collect bounded regular text files for a tool-free hosted phase."""
+    sections: list[str] = []
+    total = 0
+    seen: set[str] = set()
+    for relative in relative_paths:
+        path = root / _relative_path(relative)
+        mode = path.lstat().st_mode
+        if stat.S_ISLNK(mode):
+            raise ValueError(f"context path contains symlink: {relative}")
+        if stat.S_ISDIR(mode):
+            candidates = []
+            for child in sorted(path.rglob("*")):
+                child_mode = child.lstat().st_mode
+                child_relative = child.relative_to(root).as_posix()
+                if stat.S_ISLNK(child_mode):
+                    raise ValueError(f"context path contains symlink: {child_relative}")
+                if stat.S_ISREG(child_mode):
+                    candidates.append(child_relative)
+                elif not stat.S_ISDIR(child_mode):
+                    raise ValueError(f"context path is not a regular file: {child_relative}")
+        else:
+            candidates = [relative]
+        for candidate in candidates:
+            if candidate in seen or ".git" in Path(candidate).parts:
+                continue
+            seen.add(candidate)
+            source = _safe_file(root, candidate)
+            with source.open("rb") as stream:
+                data = stream.read(max_file_bytes + 1)
+            if len(data) > max_file_bytes:
+                raise ValueError(f"context file exceeds size limit: {candidate}")
+            try:
+                text = data.decode("utf-8")
+            except UnicodeDecodeError as error:
+                raise ValueError(f"context file is not UTF-8 text: {candidate}") from error
+            rendered = f"--- {candidate} ---\n{text}"
+            encoded = rendered.encode()
+            total += len(encoded)
+            if total > max_total_bytes:
+                raise ValueError("hosted context exceeds aggregate size limit")
+            sections.append(rendered)
+    context = "\n".join(sections)
+    _privacy_check(context, denylist_path)
+    return context
+
+
+def replay_submission(baseline: Path, patch: str, destination: Path) -> bool:
+    """Copy a trusted baseline and replay one complete binary-safe submission patch."""
+    baseline = baseline.resolve()
+    destination = destination.resolve()
+    if destination.exists():
+        raise FileExistsError(f"replay destination exists: {destination}")
+    shutil.copytree(baseline, destination, symlinks=True)
+    if not patch.strip():
+        return True
+    patch_bytes = patch.encode("utf-8")
+    if patch.startswith("localgauge-diff-base64-v1:"):
+        patch_bytes = base64.b64decode(patch.partition(":")[2], validate=True)
+    completed = subprocess.run(
+        ["git", "apply", "--binary", "--whitespace=nowarn", "-"],
+        cwd=destination,
+        env=_git_environment(),
+        input=patch_bytes,
+        capture_output=True,
+        check=False,
+    )
+    if completed.returncode != 0:
+        shutil.rmtree(destination, ignore_errors=True)
+        raise ValueError(f"replay patch failed: {completed.stderr.strip()}")
+    return True
+
+
+def parse_review_findings(text: str, allowed_paths: Sequence[str]) -> list[dict[str, Any]]:
+    try:
+        document = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise ValueError("hosted review returned invalid JSON") from error
+    if not isinstance(document, dict) or document.get("schema_version") != 1 or not isinstance(document.get("findings"), list):
+        raise ValueError("hosted review returned an invalid schema")
+    allowed = set(allowed_paths)
+    fields = {"path", "line", "why", "suggested_fix"}
+    findings = []
+    for finding in document["findings"]:
+        if not isinstance(finding, dict) or set(finding) != fields:
+            raise ValueError("hosted review finding has an invalid schema")
+        if not isinstance(finding["path"], str) or finding["path"] not in allowed:
+            raise ValueError("hosted review finding is outside the allowed path scope")
+        if not isinstance(finding["line"], int) or isinstance(finding["line"], bool) or finding["line"] < 1:
+            raise ValueError("hosted review finding has an invalid line")
+        if not isinstance(finding["why"], str) or not finding["why"].strip():
+            raise ValueError("hosted review finding lacks a reason")
+        if not isinstance(finding["suggested_fix"], str) or not finding["suggested_fix"].strip():
+            raise ValueError("hosted review finding lacks a concrete fix")
+        findings.append(finding)
+    return findings
+
+
+def _review_acceptance_evidence(verification: Mapping[str, Any]) -> dict[str, Any]:
+    evidence = {
+        key: verification[key]
+        for key in (
+            "pass", "failing_criteria", "changed_paths", "out_of_scope_paths",
+            "protected_file_mismatches", "test_hash_mismatches", "category",
+        )
+        if key in verification
+    }
+    test = verification.get("test")
+    if isinstance(test, Mapping):
+        evidence["test"] = {
+            key: test[key]
+            for key in ("returncode", "stdout", "stderr", "timed_out")
+            if key in test
+        }
+    return evidence
+
+
+def derive_escalation(task: str, *, local: Mapping[str, Any], frontier: Mapping[str, Any]) -> dict[str, Any]:
+    local_seconds = float(local.get("elapsed_wall_seconds") or 0.0)
+    if local.get("pass"):
+        hosted_seconds = 0.0
+        passed = True
+    else:
+        hosted_seconds = float(frontier.get("elapsed_wall_seconds") or 0.0)
+        passed = bool(frontier.get("pass"))
+    return {
+        "task": task,
+        "mode": "C",
+        "evidence_kind": "derived",
+        "pass": passed,
+        "local_attempt": int(local.get("attempt") or 1),
+        "local_seconds": local_seconds,
+        "hosted_seconds": hosted_seconds,
+        "wall_seconds": round(local_seconds + hosted_seconds, 3),
+        "escalated": not bool(local.get("pass")),
+    }
+
+
+def _stop_process(process: subprocess.Popen[str] | None) -> tuple[str, str]:
+    if process is None:
+        return "", ""
+    if process.poll() is None:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    try:
+        return process.communicate(timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return "", ""
+
+
+def _budget_state(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        return {"requests": 0, "blocked_attempts": 0, "connection_failure": False}
+    document = json.loads(path.read_text())
+    return {
+        "requests": int(document.get("requests", 0)),
+        "blocked_attempts": int(document.get("blocked_attempts", 0)),
+        "connection_failure": bool(document.get("connection_failure", False)),
+    }
+
+
+def _budget_requests(path: Path) -> tuple[int, bool]:
+    state = _budget_state(path)
+    return state["requests"], state["connection_failure"]
+
+def _run_hosted_phase(
+    *,
+    role: str,
+    prompt: str,
+    workspace: Path,
+    state_parent: Path,
+    budget_file: Path,
+    budget_limit: int,
+    timeout_seconds: int,
+    model: str = FRONTIER_MODEL,
+    denylist_path: Path | None = None,
+) -> HostedPhase:
+    if model != FRONTIER_MODEL:
+        raise ValueError(f"unsupported hosted model: {model}")
+    _privacy_check(prompt, denylist_path)
+    before_state = _budget_state(budget_file)
+    before = before_state["requests"]
+    if before_state["connection_failure"]:
+        return HostedPhase(role, "", {}, 0.0, 0, "Copilot connection failure was already latched")
+    if before >= budget_limit:
+        return HostedPhase(role, "", {}, 0.0, 0, "frontier request budget exhausted")
+    state_dir = state_parent / f"frontier-state-{role}"
+    state_dir.mkdir(parents=True)
+    environment = os.environ.copy()
+    environment.update({
+        "PI_FRONTIER_STATE_DIR": str(state_dir),
+        "PI_FRONTIER_MODEL": model,
+        "PI_FRONTIER_NO_TOOLS": "1",
+        "LOCALGAUGE_FRONTIER_BUDGET_FILE": str(budget_file),
+        "LOCALGAUGE_FRONTIER_BUDGET_LIMIT": str(budget_limit),
+    })
+    command = [
+        str(REPO_ROOT / "profiles" / "pi-frontier" / "pi-frontier"),
+        "--mode", "json", "--thinking", "medium", "--no-context-files", "-p", prompt,
+    ]
+    started = time.monotonic()
+    process: subprocess.Popen[str] | None = None
+    timed_out = False
+    try:
+        process = subprocess.Popen(
+            command,
+            cwd=workspace,
+            env=environment,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            start_new_session=True,
+        )
+        try:
+            stdout, stderr = process.communicate(timeout=timeout_seconds)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            stdout, stderr = _stop_process(process)
+    finally:
+        _stop_process(process)
+    elapsed = time.monotonic() - started
+    metrics = extract_pi_metrics(_read_events_from_text(stdout), elapsed_wall_seconds=elapsed)
+    if timed_out:
+        metrics["errors"].append("timeout")
+        metrics["needed_intervention"] = True
+    if process is not None and process.returncode not in (0, None):
+        metrics["errors"].append(f"pi_exit_{process.returncode}")
+        metrics["needed_intervention"] = True
+    after_state = _budget_state(budget_file)
+    after = after_state["requests"]
+    connection_latched = after_state["connection_failure"]
+    requests_used = after - before
+    if after_state["blocked_attempts"] > before_state["blocked_attempts"]:
+        return HostedPhase(role, "", metrics, round(elapsed, 3), max(0, requests_used), "frontier request budget exhausted")
+    if requests_used < 1:
+        return HostedPhase(role, "", metrics, round(elapsed, 3), 0, "hosted transport did not reserve a completion request")
+    aborted = None
+    if connection_latched or _has_connection_error(metrics, stderr):
+        aborted = "Copilot connection error; no further hosted requests"
+    elif timed_out:
+        aborted = "hosted phase timed out"
+    return HostedPhase(role, str(metrics.get("final_text") or ""), metrics, round(elapsed, 3), requests_used, aborted)
+
+
+def _read_events_from_text(text: str) -> list[Any]:
+    return [line for line in text.splitlines() if line]
+
+
+def _prepare_task(fixture: Path, cache_dir: Path, run_root: Path) -> HybridTask:
+    spec = load_runner_task(fixture)
+    destination = run_root / "baseline"
+    if isinstance(spec, RealTaskManifest):
+        prepared = prepare_real_attempt(spec, cache_dir / "sources", destination, cache_only=True)
+        module_cache = cache_dir / "go-mod"
+        return HybridTask(fixture, spec, prepared, destination, module_cache)
+    prepare_attempt(fixture, destination)
+    return HybridTask(fixture, spec, None, destination, None)
+
+
+def _task_paths(task: HybridTask) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
+    if isinstance(task.spec, RealTaskManifest):
+        return task.spec.paths.allowed, task.spec.paths.protected, task.spec.runtime.commands[0]
+    return task.spec.allowed_paths, task.spec.test_paths, task.spec.test_command
+
+
+def _context_paths(task: HybridTask) -> list[str]:
+    allowed, protected, _ = _task_paths(task)
+    candidates = [*allowed, *protected]
+    if isinstance(task.spec, FixtureSpec):
+        candidates = ["TASK.md", *candidates]
+    for name in ("go.mod", "go.sum"):
+        if (task.root / name).is_file():
+            candidates.append(name)
+    return [
+        relative
+        for relative in dict.fromkeys(candidates)
+        if (task.root / relative).exists()
+    ]
+
+
+def _task_prompt(task: HybridTask) -> str:
+    return task.spec.prompt if isinstance(task.spec, RealTaskManifest) else task.spec.task
+
+
+def _commit_submission(root: Path) -> None:
+    subprocess.run(["git", "add", "-A", "-f", "--"], cwd=root, env=_git_environment(), check=True)
+    staged = subprocess.run(
+        ["git", "diff", "--cached", "--quiet", "--"], cwd=root, env=_git_environment(), check=False,
+    )
+    if staged.returncode == 0:
+        return
+    if staged.returncode != 1:
+        raise RuntimeError(f"cannot inspect staged continuation diff: {staged.returncode}")
+    subprocess.run(
+        ["git", "commit", "--no-gpg-sign", "-qm", "hybrid continuation"],
+        cwd=root,
+        env=_git_environment(),
+        check=True,
+    )
+
+
+def _verify(task: HybridTask, root: Path, executions: Sequence[Mapping[str, Any]], state_parent: Path) -> dict[str, Any]:
+    state_parent.mkdir(parents=True, exist_ok=True)
+    if isinstance(task.spec, RealTaskManifest):
+        assert task.prepared is not None and task.module_cache is not None
+        runner = make_offline_verification_runner(task.module_cache, state_parent)
+        result = evaluate_submission(task.prepared, root, executions, runner)
+        result["portable_diff"] = _safe_diff(task.root, root, state_parent / "diff-tree")
+        return result
+    return verify_harness_submission(task.spec, None, root, None, state_parent, [])
+
+
+def _local_delegate(
+    task: HybridTask,
+    *,
+    source_root: Path,
+    task_text: str,
+    plan: str | None,
+    scratch_dir: Path,
+    timeout_seconds: int,
+    model: str,
+) -> dict[str, Any]:
+    allowed, _, command = _task_paths(task)
+    request = DelegationRequest(
+        repo=source_root,
+        task=task_text,
+        plan=plan,
+        allowed_paths=allowed,
+        test_command=command,
+        timeout_seconds=timeout_seconds,
+        profile="pi-local",
+        model=model,
+        module_cache=task.module_cache,
+        scratch_dir=scratch_dir,
+    )
+    return delegate(request)
+
+
+def _phase_result(phase: HostedPhase) -> dict[str, Any]:
+    metrics = phase.metrics
+    return {
+        "role": phase.role,
+        "text": phase.final_text,
+        "wall_seconds": phase.elapsed_wall_seconds,
+        "requests_used": phase.requests_used,
+        "input_tokens": metrics.get("input_tokens"),
+        "output_tokens": metrics.get("output_tokens"),
+        "reasoning_tokens": metrics.get("reasoning_tokens"),
+        "cache_read_tokens": metrics.get("cache_read_tokens"),
+        "tool_calls": metrics.get("tool_calls"),
+        "tool_errors": metrics.get("tool_errors"),
+        "aborted": phase.aborted,
+    }
+
+
+def _run_mode_a(
+    task: HybridTask,
+    run_root: Path,
+    *,
+    cache_dir: Path,
+    scratch_dir: Path,
+    budget_file: Path,
+    budget_limit: int,
+    denylist_path: Path | None,
+    local_model: str,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    del cache_dir
+    context = collect_host_context(task.root, _context_paths(task), denylist_path=denylist_path)
+    plan_prompt = (
+        f"Task:\n{_task_prompt(task)}\n\nRepository context:\n{context}\n\n"
+        "Write a short implementation plan only. Do not edit files. Return plain text steps."
+    )
+    plan = _run_hosted_phase(
+        role="plan",
+        prompt=plan_prompt,
+        workspace=task.root,
+        state_parent=run_root,
+        budget_file=budget_file,
+        budget_limit=budget_limit,
+        timeout_seconds=timeout_seconds,
+        denylist_path=denylist_path,
+    )
+    if plan.aborted:
+        return {"mode": "A", "aborted": plan.aborted, "hosted": _phase_result(plan)}
+    local = _local_delegate(
+        task,
+        source_root=task.root,
+        task_text=_task_prompt(task),
+        plan=plan.final_text,
+        scratch_dir=scratch_dir,
+        timeout_seconds=timeout_seconds,
+        model=local_model,
+    )
+    replay = run_root / "a-replay"
+    try:
+        replay_submission(task.root, str(local.get("diff") or ""), replay)
+        verification = _verify(task, replay, local.get("worker_tool_executions") or (), run_root / "a-verify")
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+        verification = {"pass": False, "failing_criteria": [f"replay_or_verification_error:{type(error).__name__}"]}
+    return {
+        "mode": "A",
+        "pass": bool(verification.get("pass")),
+        "local": local,
+        "hosted": _phase_result(plan),
+        "verification": verification,
+        "aborted": None,
+    }
+
+
+def _run_mode_b(
+    task: HybridTask,
+    run_root: Path,
+    *,
+    cache_dir: Path,
+    scratch_dir: Path,
+    budget_file: Path,
+    budget_limit: int,
+    denylist_path: Path | None,
+    local_model: str,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    del cache_dir
+    initial = _local_delegate(
+        task,
+        source_root=task.root,
+        task_text=_task_prompt(task),
+        plan=None,
+        scratch_dir=scratch_dir,
+        timeout_seconds=timeout_seconds,
+        model=local_model,
+    )
+    initial_root = run_root / "b-initial"
+    replay_submission(task.root, str(initial.get("diff") or ""), initial_root)
+    initial_verification = _verify(
+        task,
+        initial_root,
+        initial.get("worker_tool_executions") or (),
+        run_root / "b-initial-verify",
+    )
+    if not bool((initial.get("scope") or {}).get("within_allowed_paths")):
+        return {"mode": "B", "pass": False, "local": initial, "hosted": None,
+                "verification": initial_verification,
+                "aborted": "initial delegation scope failed; hosted review refused"}
+    submission_diff = str(initial.get("diff") or "")
+    if submission_diff.startswith("localgauge-diff-base64-v1:") or "GIT binary patch" in submission_diff:
+        return {
+            "mode": "B", "pass": False, "local": initial, "hosted": None,
+            "verification": initial_verification,
+            "aborted": "binary diff refused for hosted privacy review", "fix": None,
+        }
+    review_evidence = {
+        "task": _task_prompt(task),
+        "diff": submission_diff,
+        "worker_tests": initial.get("worker_test_runs") or [],
+        "independent_tests": initial.get("independent_tests") or {},
+        "acceptance": _review_acceptance_evidence(initial_verification),
+    }
+    def scan(value):
+        if isinstance(value, str):
+            _privacy_check(value, denylist_path)
+        elif isinstance(value, Mapping):
+            for child in value.values(): scan(child)
+        elif isinstance(value, (list, tuple)):
+            for child in value: scan(child)
+    scan(review_evidence)
+    review_input = json.dumps(review_evidence, sort_keys=True)
+    review_prompt = (
+        "Review the following local worker submission without editing anything. "
+        "Return exactly one JSON object with schema_version 1 and a findings array. "
+        "Each finding must contain path, line, why, and suggested_fix. Only report actionable "
+        "findings inside the task's allowed paths; use an empty findings array when none remain.\n\n"
+        + review_input
+    )
+    review = _run_hosted_phase(
+        role="review",
+        prompt=review_prompt,
+        workspace=initial_root,
+        state_parent=run_root,
+        budget_file=budget_file,
+        budget_limit=budget_limit,
+        timeout_seconds=timeout_seconds,
+        denylist_path=denylist_path,
+    )
+    if review.aborted:
+        return {
+            "mode": "B",
+            "pass": bool(initial_verification.get("pass")),
+            "local": initial,
+            "hosted": _phase_result(review),
+            "verification": initial_verification,
+            "aborted": review.aborted,
+        }
+    allowed, _, _ = _task_paths(task)
+    try:
+        findings = parse_review_findings(review.final_text, allowed)
+    except ValueError as error:
+        return {
+            "mode": "B",
+            "pass": bool(initial_verification.get("pass")),
+            "local": initial,
+            "hosted": _phase_result(review),
+            "verification": initial_verification,
+            "aborted": f"hosted review output rejected: {error}",
+            "fix": None,
+        }
+    if not findings:
+        return {
+            "mode": "B",
+            "pass": bool(initial_verification.get("pass")),
+            "local": initial,
+            "hosted": _phase_result(review),
+            "verification": initial_verification,
+            "aborted": None,
+            "fix": None,
+        }
+    _commit_submission(initial_root)
+    fix_prompt = (
+        f"{_task_prompt(task)}\n\nA read-only reviewer found these issues in your prior submission. "
+        "Apply at most one bounded correction pass.\n\n"
+        + json.dumps(findings, indent=2, sort_keys=True)
+    )
+    fix = _local_delegate(
+        task,
+        source_root=initial_root,
+        task_text=fix_prompt,
+        plan=None,
+        scratch_dir=scratch_dir,
+        timeout_seconds=timeout_seconds,
+        model=local_model,
+    )
+    final_root = run_root / "b-final"
+    replay_submission(initial_root, str(fix.get("diff") or ""), final_root)
+    combined_events = [*(initial.get("worker_tool_executions") or ()), *(fix.get("worker_tool_executions") or ())]
+    final_verification = _verify(task, final_root, combined_events, run_root / "b-final-verify")
+    return {
+        "mode": "B",
+        "pass": bool(final_verification.get("pass")),
+        "local": initial,
+        "hosted": _phase_result(review),
+        "fix": fix,
+        "verification": final_verification,
+        "aborted": None,
+    }
+
+
+def _durable_write_json(path: Path, document: Mapping[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary_name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "w") as stream:
+            json.dump(document, stream, indent=2, sort_keys=True, allow_nan=False)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+        directory = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def run(args: argparse.Namespace) -> int:
+    if args.frontier_model != FRONTIER_MODEL:
+        raise ValueError(f"frontier model must be {FRONTIER_MODEL}")
+    if args.local_model != DEFAULT_LOCAL_MODEL:
+        raise ValueError(f"local model must be {DEFAULT_LOCAL_MODEL}")
+    fixtures = [Path(path) for path in load_frontier_subset(SUBSET_PATH)]
+    if args.task:
+        fixtures = [fixture for fixture in fixtures if fixture.name == args.task or fixture.parent.name == args.task]
+        if len(fixtures) != 1:
+            raise ValueError(f"task is not in the approved fixed subset: {args.task}")
+    output_dir = args.output_dir.resolve()
+    scratch_dir = args.scratch_dir.resolve()
+    scratch_dir.mkdir(parents=True, exist_ok=True)
+    cache_dir = args.cache_dir.resolve()
+    budget_file = args.budget_file.resolve()
+    if not budget_file.exists():
+        raise ValueError(f"hosted budget state is missing: {budget_file}")
+    initial_requests, _ = _budget_requests(budget_file)
+    document: dict[str, Any] = {
+        "schema_version": 1,
+        "mode": args.mode,
+        "started_at": datetime.now(timezone.utc).isoformat(),
+        "finished_at": None,
+        "frontier_model": args.frontier_model,
+        "local_model": args.local_model,
+        "hosted_requests_before": initial_requests,
+        "tasks": [],
+        "aborted": None,
+    }
+    name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + f"-{uuid.uuid4().hex[:8]}-hybrid-{args.mode.lower()}"
+    output_path = output_dir / f"{name}.json"
+    for fixture in fixtures:
+        run_root = Path(tempfile.mkdtemp(prefix=f"hybrid-{fixture.name}-", dir=scratch_dir))
+        row: dict[str, Any]
+        try:
+            task = _prepare_task(fixture if fixture.is_absolute() else REPO_ROOT / fixture, cache_dir, run_root)
+            common = {
+                "cache_dir": cache_dir,
+                "scratch_dir": scratch_dir,
+                "budget_file": budget_file,
+                "budget_limit": args.budget_limit,
+                "denylist_path": args.denylist,
+                "local_model": args.local_model,
+                "timeout_seconds": args.timeout_seconds,
+            }
+            row = (_run_mode_a if args.mode == "A" else _run_mode_b)(task, run_root, **common)
+            row["task"] = task.spec.name
+            document["tasks"].append(row)
+            _durable_write_json(output_path, document)
+            if row.get("aborted"):
+                document["aborted"] = row["aborted"]
+                break
+        finally:
+            shutil.rmtree(run_root, ignore_errors=True)
+    requests_after, latched = _budget_requests(budget_file)
+    document["finished_at"] = datetime.now(timezone.utc).isoformat()
+    document["hosted_requests_after"] = requests_after
+    document["hosted_requests_used"] = requests_after - initial_requests
+    document["connection_failure_latched"] = latched
+    _durable_write_json(output_path, document)
+    print(output_path)
+    return 2 if document.get("aborted") else 0
+
+
+def parser() -> argparse.ArgumentParser:
+    result = argparse.ArgumentParser(description=__doc__)
+    result.add_argument("--mode", choices=("A", "B"), required=True)
+    result.add_argument("--task", help="One approved subset task name for a bounded probe")
+    result.add_argument("--cache-dir", type=Path, required=True)
+    result.add_argument("--scratch-dir", type=Path, required=True)
+    result.add_argument("--output-dir", type=Path, default=REPO_ROOT / "results")
+    result.add_argument("--budget-file", type=Path, required=True)
+    result.add_argument("--budget-limit", type=int, default=20)
+    result.add_argument("--denylist", type=Path)
+    result.add_argument("--frontier-model", default=FRONTIER_MODEL)
+    result.add_argument("--local-model", default=DEFAULT_LOCAL_MODEL)
+    result.add_argument("--timeout-seconds", type=int, default=900)
+    return result
+
+
+def main() -> int:
+    args = parser().parse_args()
+    if args.budget_limit < 1:
+        parser().error("--budget-limit must be positive")
+    if args.timeout_seconds < 1:
+        parser().error("--timeout-seconds must be positive")
+    try:
+        return run(args)
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError, json.JSONDecodeError) as error:
+        print(f"hybrid run stopped: {type(error).__name__}: {error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -121,7 +121,25 @@ python3 -m evals.run_suite \
 
 Replace the example `--output-dir` with the exact directory created by the interrupted run.
 
-### 4. Read and compare the output
+### 4. Delegate one bounded task
+
+Use `localgauge delegate` when an orchestrator needs a worker result it can parse without trusting the worker's final message:
+
+```bash
+./localgauge delegate \
+  --repo /path/to/committed/repository \
+  --ref HEAD \
+  --task 'Fix the parser so malformed records are rejected.' \
+  --allowed-path src/parser.py \
+  --test-command 'python3 -m unittest' \
+  --timeout-seconds 900
+```
+
+A local path uses committed `HEAD` unless `--ref` selects another commit; caller working-tree edits are not copied. A Git URL must use public HTTPS and include an explicit `--ref`. `--profile` defaults to `pi-local`, and the model defaults to the standard Caveling server profile. Pass `--module-cache /path/to/cache` when the repository's offline test command needs a caller-owned Go module cache.
+
+The command prints one JSON object with `files_changed`, a binary-safe `diff`, `diff_encoding`, worker test runs, tool errors, token and wall-time evidence, and `scope.within_allowed_paths`. `diff_encoding` is normally `utf-8`; `base64` marks a `localgauge-diff-base64-v1:` payload that preserves non-text patch bytes. `independent_tests.passed` comes from a fresh read-only sandbox test rerun after files outside the allowed paths have been restored from the pre-worker baseline. Require that result and the scope result before applying the diff. Real-task manifests still own hidden patches, mutant checks, structured reviews, and recovery-event checks; a generic test command is not a replacement for that stronger acceptance.
+
+### 5. Read and compare the output
 
 For a suite run, start with `summary.md`. It reports the pass rate by language and task plus failure categories; `summary.json` contains the same data for programs. Each suite task also has a JSON evidence file and a per-attempt Markdown table. For a single-task run, open the timestamped Markdown path printed by the command; there is no generic `summary.md` at the root. Task JSON includes settings, Pi settlement state, `needed_intervention`, `intervention_reasons`, Pi tool-call counts, request counts, prompt/cached/generated token counts, wall time, and `verification.pass`. `needed_intervention` records a detected condition; it does not mean a person actually intervened.
 
@@ -169,6 +187,7 @@ All items below are **measured** samples on the reference machine unless stated 
 - **Reduced Pi prompt overhead:** the measured full-Pi cold initial prompt was 20,502 tokens versus 1,599 for reduced Pi, with median wall time 117.856s versus 14.120s in the same five-way run. The warm rows retained 20,498 and 1,595 cached tokens respectively. [**Measured:** five-way evidence](results/reference/20261130T053404Z.json), [summary](results/reference/20261130T053404Z-summary.md).
 - **Pinned suite comparison:** Caveling (`caveman-so/caveling-2-mini-GGUF:Q4_K_M`) at 64K passed 24/30 attempts (80.0%) while Inkling Q4_K_M at 64K passed 16/30 (53.3%). Caveling had lower generated-token use but higher mean task wall time. [**Measured:** quantization and suite comparison](docs/quantization-comparison.md), [Caveling suite evidence](results/reference/20261202T010000Z-caveling-q4-k-m-64k-polyglot-suite.json).
 - **Reasoning-budget sample:** Inkling Q4_K_M 64K plus a 4096-token reasoning budget passed 8/10 selected tasks in one attempt per task. Both failures were timeouts. This is a single measured sample, not a causal confidence interval. [**Measured:** comparison and limits](docs/quantization-comparison.md).
+- **Hybrid workflows:** on the fixed eight-task subset, GPT plan → Caveling implementation passed 8/8; Caveling implementation → GPT review → one local fix round passed 7/8. A preselected local-first, escalate-on-failure mode is derived at 7/8. [**Measured/derived:** hybrid comparison](docs/hybrid-workflows.md), [sanitized evidence](results/reference/20261202T233000Z-hybrid-workflows.json).
 
 The reference machine is an RTX 4060 Ti 16GB, Ryzen 9 5900X, 128 GB DDR4, under WSL2. See [reference machine notes](machines/personal-4060ti/README.md) for exact server configurations and fit observations. See [historical measurements](docs/history.md) for earlier supplied evidence that is explicitly marked as not reproduced by the current harness.
 
@@ -181,6 +200,7 @@ python3 scripts/check_markdown_links.py
 bash -n profiles/pi-local/pi-local
 bash -n scripts/pre-push-public-privacy
 node --check bench/pi_fetch_capture.cjs
+node --check bench/pi_frontier_budget.cjs
 ```
 
 The optional real-task integration gate points the test suite at the same pre-fetched cache with a test-only environment variable:

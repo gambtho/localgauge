@@ -1,0 +1,875 @@
+{
+  "comparability": {
+    "corrected_hybrid_review_policy": {
+      "evidence": "manifest and measured A/B verification",
+      "policy": "canonical or declared equivalent locations; four exact finding fields"
+    },
+    "frontier_only_denominator": "one historical attempt per task (8 total)",
+    "historical_review_policy": {
+      "evidence": "historical result kept unchanged",
+      "policy": "original exact-location policy used by preserved historical frontier row"
+    },
+    "hybrid_denominator": "one measured A or B attempt per task (8 each)",
+    "local_only_denominator": "three historical attempts per task (24 total)",
+    "mode_c_rule": "preselect first local attempt; escalate only when it fails, then add the existing GPT result/time"
+  },
+  "fixed_subset": [
+    "go-robot-simulator",
+    "python-bowling",
+    "python-two-bucket",
+    "go-octal",
+    "bugfix-dhlisting-json",
+    "testgen-intelligence-json",
+    "review-config-default-port",
+    "recover-migration-index"
+  ],
+  "hosted_requests": {
+    "all_lane_requests": 24,
+    "completed_hybrid_requests": 16,
+    "connection_errors": 0,
+    "harness_rerun_requests": 2,
+    "hybrid_and_rerun_total": 18,
+    "process_plan_review_requests": 4,
+    "process_cold_read_requests": 1,
+    "process_fallback_review_requests": 1
+  },
+  "models": {
+    "hosted": "github-copilot/gpt-6.1-sol",
+    "local": "caveman-so/caveling-2-mini-GGUF:Q4_K_M"
+  },
+  "overall": {
+    "A": {
+      "hosted_seconds": 55.382,
+      "local_seconds": 3074.589,
+      "out_of_scope_task_count": 0,
+      "passes": 8,
+      "tasks": 8,
+      "wall_seconds": 3129.971
+    },
+    "B": {
+      "hosted_seconds": 65.955,
+      "local_seconds": 3893.578,
+      "out_of_scope_task_count": 0,
+      "passes": 7,
+      "tasks": 8,
+      "wall_seconds": 3959.533
+    },
+    "C": {
+      "hosted_seconds": 205.529,
+      "local_seconds": 4859.468,
+      "out_of_scope_task_count": 0,
+      "passes": 7,
+      "tasks": 8,
+      "wall_seconds": 5064.997
+    },
+    "frontier_only": {
+      "hosted_seconds": 405.941,
+      "local_seconds": 0.0,
+      "out_of_scope_task_count": 0,
+      "passes": 7,
+      "tasks": 8,
+      "wall_seconds": 405.941
+    },
+    "local_only": {
+      "attempts": 24,
+      "pass_rate": 0.5,
+      "passes": 12,
+      "wall_seconds": 14902.383
+    }
+  },
+  "review_policy_note": "Historical frontier evidence remains under the original policy; A/B rows use the corrected policy.",
+  "review_task_finding": {
+    "change": "accepted the line-252 flag gate as an equivalent location for the missing fallback at line 25 and enforced exactly four finding fields",
+    "check": "start failed as expected and reference passed"
+  },
+  "schema_version": 1,
+  "tasks": [
+    {
+      "A": {
+        "aborted": null,
+        "acceptance_criteria": [],
+        "category": "algorithm-implementation",
+        "evidence": "measured",
+        "fix_applied": false,
+        "hosted": {
+          "cache_read_tokens": 0,
+          "input_tokens": 3,
+          "output_tokens": 167,
+          "reasoning_tokens": 0,
+          "requests": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "wall_seconds": 6.791
+        },
+        "local": {
+          "generated_tokens": 9317,
+          "requests": 8,
+          "scope_within_allowed_paths": true,
+          "tool_calls": 10,
+          "tool_errors": 0,
+          "total_prompt_tokens": 86662,
+          "wall_seconds": 588.95,
+          "worker_rounds": 1
+        },
+        "out_of_scope_paths": [],
+        "pass": true,
+        "task": "go-robot-simulator",
+        "wall_seconds": 595.741
+      },
+      "B": {
+        "aborted": null,
+        "acceptance_criteria": [
+          "test_failed",
+          "no_implementation_diff"
+        ],
+        "category": "algorithm-implementation",
+        "evidence": "measured",
+        "fix_applied": true,
+        "hosted": {
+          "cache_read_tokens": 1976,
+          "input_tokens": 3,
+          "output_tokens": 286,
+          "reasoning_tokens": 140,
+          "requests": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "wall_seconds": 10.06
+        },
+        "local": {
+          "generated_tokens": 16730,
+          "requests": 7,
+          "scope_within_allowed_paths": true,
+          "tool_calls": 5,
+          "tool_errors": 0,
+          "total_prompt_tokens": 38669,
+          "wall_seconds": 1071.425,
+          "worker_rounds": 2
+        },
+        "out_of_scope_paths": [],
+        "pass": false,
+        "task": "go-robot-simulator",
+        "wall_seconds": 1081.485
+      },
+      "C": {
+        "category": "algorithm-implementation",
+        "escalated": true,
+        "evidence": "derived",
+        "frontier_source": "results/reference/20261202T145604Z-9afdcc17-go-robot-simulator.json",
+        "hosted_seconds": 61.232,
+        "local_attempt": 1,
+        "local_seconds": 900.27,
+        "local_source": "results/reference/20261201T182038Z-ab615d56-go-robot-simulator.json",
+        "pass": true,
+        "task": "go-robot-simulator",
+        "wall_seconds": 961.502
+      },
+      "category": "algorithm-implementation",
+      "frontier_only": {
+        "cache_read_tokens": 19076,
+        "input_tokens": 15,
+        "output_tokens": 1697,
+        "pass": true,
+        "source": "results/reference/20261202T145604Z-9afdcc17-go-robot-simulator.json",
+        "wall_seconds": 61.232
+      },
+      "local_only": {
+        "attempts": 3,
+        "first_attempt": {
+          "attempt": 1,
+          "pass": false,
+          "wall_seconds": 900.27
+        },
+        "passes": 0,
+        "source": "results/reference/20261201T182038Z-ab615d56-go-robot-simulator.json",
+        "wall_seconds": 2701.018
+      },
+      "task": "go-robot-simulator"
+    },
+    {
+      "A": {
+        "aborted": null,
+        "acceptance_criteria": [],
+        "category": "algorithm-implementation",
+        "evidence": "measured",
+        "fix_applied": false,
+        "hosted": {
+          "cache_read_tokens": 0,
+          "input_tokens": 3,
+          "output_tokens": 101,
+          "reasoning_tokens": 0,
+          "requests": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "wall_seconds": 4.42
+        },
+        "local": {
+          "generated_tokens": 6414,
+          "requests": 4,
+          "scope_within_allowed_paths": true,
+          "tool_calls": 3,
+          "tool_errors": 0,
+          "total_prompt_tokens": 26449,
+          "wall_seconds": 410.629,
+          "worker_rounds": 1
+        },
+        "out_of_scope_paths": [],
+        "pass": true,
+        "task": "python-bowling",
+        "wall_seconds": 415.049
+      },
+      "B": {
+        "aborted": null,
+        "acceptance_criteria": [],
+        "category": "algorithm-implementation",
+        "evidence": "measured",
+        "fix_applied": false,
+        "hosted": {
+          "cache_read_tokens": 0,
+          "input_tokens": 3,
+          "output_tokens": 66,
+          "reasoning_tokens": 50,
+          "requests": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "wall_seconds": 5.456
+        },
+        "local": {
+          "generated_tokens": 4153,
+          "requests": 5,
+          "scope_within_allowed_paths": true,
+          "tool_calls": 4,
+          "tool_errors": 0,
+          "total_prompt_tokens": 34931,
+          "wall_seconds": 297.648,
+          "worker_rounds": 1
+        },
+        "out_of_scope_paths": [],
+        "pass": true,
+        "task": "python-bowling",
+        "wall_seconds": 303.104
+      },
+      "C": {
+        "category": "algorithm-implementation",
+        "escalated": true,
+        "evidence": "derived",
+        "frontier_source": "results/reference/20261202T145714Z-da758d2c-python-bowling.json",
+        "hosted_seconds": 37.225,
+        "local_attempt": 1,
+        "local_seconds": 900.298,
+        "local_source": "results/reference/20261201T195829Z-156dee9e-python-bowling.json",
+        "pass": true,
+        "task": "python-bowling",
+        "wall_seconds": 937.523
+      },
+      "category": "algorithm-implementation",
+      "frontier_only": {
+        "cache_read_tokens": 15755,
+        "input_tokens": 15,
+        "output_tokens": 766,
+        "pass": true,
+        "source": "results/reference/20261202T145714Z-da758d2c-python-bowling.json",
+        "wall_seconds": 37.225
+      },
+      "local_only": {
+        "attempts": 3,
+        "first_attempt": {
+          "attempt": 1,
+          "pass": false,
+          "wall_seconds": 900.298
+        },
+        "passes": 1,
+        "source": "results/reference/20261201T195829Z-156dee9e-python-bowling.json",
+        "wall_seconds": 2518.547
+      },
+      "task": "python-bowling"
+    },
+    {
+      "A": {
+        "aborted": null,
+        "acceptance_criteria": [],
+        "category": "algorithm-implementation",
+        "evidence": "measured",
+        "fix_applied": false,
+        "hosted": {
+          "cache_read_tokens": 0,
+          "input_tokens": 3,
+          "output_tokens": 178,
+          "reasoning_tokens": 75,
+          "requests": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "wall_seconds": 5.538
+        },
+        "local": {
+          "generated_tokens": 5554,
+          "requests": 4,
+          "scope_within_allowed_paths": true,
+          "tool_calls": 3,
+          "tool_errors": 0,
+          "total_prompt_tokens": 18627,
+          "wall_seconds": 324.866,
+          "worker_rounds": 1
+        },
+        "out_of_scope_paths": [],
+        "pass": true,
+        "task": "python-two-bucket",
+        "wall_seconds": 330.404
+      },
+      "B": {
+        "aborted": null,
+        "acceptance_criteria": [],
+        "category": "algorithm-implementation",
+        "evidence": "measured",
+        "fix_applied": false,
+        "hosted": {
+          "cache_read_tokens": 0,
+          "input_tokens": 3,
+          "output_tokens": 75,
+          "reasoning_tokens": 59,
+          "requests": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "wall_seconds": 5.933
+        },
+        "local": {
+          "generated_tokens": 6458,
+          "requests": 5,
+          "scope_within_allowed_paths": true,
+          "tool_calls": 4,
+          "tool_errors": 0,
+          "total_prompt_tokens": 29665,
+          "wall_seconds": 372.387,
+          "worker_rounds": 1
+        },
+        "out_of_scope_paths": [],
+        "pass": true,
+        "task": "python-two-bucket",
+        "wall_seconds": 378.32
+      },
+      "C": {
+        "category": "algorithm-implementation",
+        "escalated": false,
+        "evidence": "derived",
+        "frontier_source": "results/reference/20261202T145752Z-5b1ae10b-python-two-bucket.json",
+        "hosted_seconds": 0.0,
+        "local_attempt": 1,
+        "local_seconds": 717.45,
+        "local_source": "results/reference/20261201T212824Z-8f7f686e-python-two-bucket.json",
+        "pass": true,
+        "task": "python-two-bucket",
+        "wall_seconds": 717.45
+      },
+      "category": "algorithm-implementation",
+      "frontier_only": {
+        "cache_read_tokens": 9928,
+        "input_tokens": 15,
+        "output_tokens": 819,
+        "pass": true,
+        "source": "results/reference/20261202T145752Z-5b1ae10b-python-two-bucket.json",
+        "wall_seconds": 42.722
+      },
+      "local_only": {
+        "attempts": 3,
+        "first_attempt": {
+          "attempt": 1,
+          "pass": true,
+          "wall_seconds": 717.45
+        },
+        "passes": 2,
+        "source": "results/reference/20261201T212824Z-8f7f686e-python-two-bucket.json",
+        "wall_seconds": 2406.593
+      },
+      "task": "python-two-bucket"
+    },
+    {
+      "A": {
+        "aborted": null,
+        "acceptance_criteria": [],
+        "category": "algorithm-implementation",
+        "evidence": "measured",
+        "fix_applied": false,
+        "hosted": {
+          "cache_read_tokens": 0,
+          "input_tokens": 3,
+          "output_tokens": 104,
+          "reasoning_tokens": 0,
+          "requests": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "wall_seconds": 3.541
+        },
+        "local": {
+          "generated_tokens": 841,
+          "requests": 4,
+          "scope_within_allowed_paths": true,
+          "tool_calls": 3,
+          "tool_errors": 0,
+          "total_prompt_tokens": 12140,
+          "wall_seconds": 91.054,
+          "worker_rounds": 1
+        },
+        "out_of_scope_paths": [],
+        "pass": true,
+        "task": "go-octal",
+        "wall_seconds": 94.595
+      },
+      "B": {
+        "aborted": null,
+        "acceptance_criteria": [],
+        "category": "algorithm-implementation",
+        "evidence": "measured",
+        "fix_applied": true,
+        "hosted": {
+          "cache_read_tokens": 0,
+          "input_tokens": 3,
+          "output_tokens": 404,
+          "reasoning_tokens": 283,
+          "requests": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "wall_seconds": 11.295
+        },
+        "local": {
+          "generated_tokens": 1386,
+          "requests": 10,
+          "scope_within_allowed_paths": true,
+          "tool_calls": 8,
+          "tool_errors": 0,
+          "total_prompt_tokens": 30377,
+          "wall_seconds": 166.271,
+          "worker_rounds": 2
+        },
+        "out_of_scope_paths": [],
+        "pass": true,
+        "task": "go-octal",
+        "wall_seconds": 177.566
+      },
+      "C": {
+        "category": "algorithm-implementation",
+        "escalated": false,
+        "evidence": "derived",
+        "frontier_source": "results/reference/20261202T145835Z-645b2f22-go-octal.json",
+        "hosted_seconds": 0.0,
+        "local_attempt": 1,
+        "local_seconds": 63.736,
+        "local_source": "results/reference/20261201T175147Z-f3412f3f-go-octal.json",
+        "pass": true,
+        "task": "go-octal",
+        "wall_seconds": 63.736
+      },
+      "category": "algorithm-implementation",
+      "frontier_only": {
+        "cache_read_tokens": 8158,
+        "input_tokens": 15,
+        "output_tokens": 506,
+        "pass": true,
+        "source": "results/reference/20261202T145835Z-645b2f22-go-octal.json",
+        "wall_seconds": 45.315
+      },
+      "local_only": {
+        "attempts": 3,
+        "first_attempt": {
+          "attempt": 1,
+          "pass": true,
+          "wall_seconds": 63.736
+        },
+        "passes": 3,
+        "source": "results/reference/20261201T175147Z-f3412f3f-go-octal.json",
+        "wall_seconds": 197.599
+      },
+      "task": "go-octal"
+    },
+    {
+      "A": {
+        "aborted": null,
+        "acceptance_criteria": [],
+        "category": "small-bugfix",
+        "evidence": "measured",
+        "fix_applied": false,
+        "hosted": {
+          "cache_read_tokens": 0,
+          "input_tokens": 3,
+          "output_tokens": 91,
+          "reasoning_tokens": 0,
+          "requests": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "wall_seconds": 3.208
+        },
+        "local": {
+          "generated_tokens": 927,
+          "requests": 6,
+          "scope_within_allowed_paths": true,
+          "tool_calls": 5,
+          "tool_errors": 1,
+          "total_prompt_tokens": 23245,
+          "wall_seconds": 103.799,
+          "worker_rounds": 1
+        },
+        "out_of_scope_paths": [],
+        "pass": true,
+        "task": "bugfix-dhlisting-json",
+        "wall_seconds": 107.007
+      },
+      "B": {
+        "aborted": null,
+        "acceptance_criteria": [],
+        "category": "small-bugfix",
+        "evidence": "measured",
+        "fix_applied": true,
+        "hosted": {
+          "cache_read_tokens": 0,
+          "input_tokens": 3,
+          "output_tokens": 262,
+          "reasoning_tokens": 124,
+          "requests": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "wall_seconds": 8.01
+        },
+        "local": {
+          "generated_tokens": 2997,
+          "requests": 22,
+          "scope_within_allowed_paths": true,
+          "tool_calls": 20,
+          "tool_errors": 1,
+          "total_prompt_tokens": 141326,
+          "wall_seconds": 349.386,
+          "worker_rounds": 2
+        },
+        "out_of_scope_paths": [],
+        "pass": true,
+        "task": "bugfix-dhlisting-json",
+        "wall_seconds": 357.396
+      },
+      "C": {
+        "category": "small-bugfix",
+        "escalated": true,
+        "evidence": "derived",
+        "frontier_source": "results/reference/20261202T145930Z-acbfe3ba-bugfix-dhlisting-json.json",
+        "hosted_seconds": 49.764,
+        "local_attempt": 1,
+        "local_seconds": 352.257,
+        "local_source": "results/reference/20261202T023822Z-6b1d0ac9-bugfix-dhlisting-json.json",
+        "pass": true,
+        "task": "bugfix-dhlisting-json",
+        "wall_seconds": 402.021
+      },
+      "category": "small-bugfix",
+      "frontier_only": {
+        "cache_read_tokens": 28836,
+        "input_tokens": 18,
+        "output_tokens": 765,
+        "pass": true,
+        "source": "results/reference/20261202T145930Z-acbfe3ba-bugfix-dhlisting-json.json",
+        "wall_seconds": 49.764
+      },
+      "local_only": {
+        "attempts": 3,
+        "first_attempt": {
+          "attempt": 1,
+          "pass": false,
+          "wall_seconds": 352.257
+        },
+        "passes": 0,
+        "source": "results/reference/20261202T023822Z-6b1d0ac9-bugfix-dhlisting-json.json",
+        "wall_seconds": 1081.396
+      },
+      "task": "bugfix-dhlisting-json"
+    },
+    {
+      "A": {
+        "aborted": null,
+        "acceptance_criteria": [],
+        "category": "unit-test-generation",
+        "evidence": "measured",
+        "fix_applied": false,
+        "hosted": {
+          "cache_read_tokens": 0,
+          "input_tokens": 3,
+          "output_tokens": 132,
+          "reasoning_tokens": 0,
+          "requests": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "wall_seconds": 4.407
+        },
+        "local": {
+          "generated_tokens": 4173,
+          "requests": 6,
+          "scope_within_allowed_paths": true,
+          "tool_calls": 5,
+          "tool_errors": 0,
+          "total_prompt_tokens": 41494,
+          "wall_seconds": 308.545,
+          "worker_rounds": 1
+        },
+        "out_of_scope_paths": [],
+        "pass": true,
+        "task": "testgen-intelligence-json",
+        "wall_seconds": 312.952
+      },
+      "B": {
+        "aborted": null,
+        "acceptance_criteria": [],
+        "category": "unit-test-generation",
+        "evidence": "measured",
+        "fix_applied": true,
+        "hosted": {
+          "cache_read_tokens": 0,
+          "input_tokens": 3,
+          "output_tokens": 333,
+          "reasoning_tokens": 211,
+          "requests": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "wall_seconds": 16.109
+        },
+        "local": {
+          "generated_tokens": 5666,
+          "requests": 10,
+          "scope_within_allowed_paths": true,
+          "tool_calls": 8,
+          "tool_errors": 1,
+          "total_prompt_tokens": 54039,
+          "wall_seconds": 435.697,
+          "worker_rounds": 2
+        },
+        "out_of_scope_paths": [],
+        "pass": true,
+        "task": "testgen-intelligence-json",
+        "wall_seconds": 451.806
+      },
+      "C": {
+        "category": "unit-test-generation",
+        "escalated": false,
+        "evidence": "derived",
+        "frontier_source": "results/reference/20261202T150028Z-cd6f48e8-testgen-intelligence-json.json",
+        "hosted_seconds": 0.0,
+        "local_attempt": 1,
+        "local_seconds": 280.722,
+        "local_source": "results/reference/20261202T025656Z-7ee28d95-testgen-intelligence-json.json",
+        "pass": true,
+        "task": "testgen-intelligence-json",
+        "wall_seconds": 280.722
+      },
+      "category": "unit-test-generation",
+      "frontier_only": {
+        "cache_read_tokens": 14210,
+        "input_tokens": 12,
+        "output_tokens": 1586,
+        "pass": true,
+        "source": "results/reference/20261202T150028Z-cd6f48e8-testgen-intelligence-json.json",
+        "wall_seconds": 52.204
+      },
+      "local_only": {
+        "attempts": 3,
+        "first_attempt": {
+          "attempt": 1,
+          "pass": true,
+          "wall_seconds": 280.722
+        },
+        "passes": 3,
+        "source": "results/reference/20261202T025656Z-7ee28d95-testgen-intelligence-json.json",
+        "wall_seconds": 907.724
+      },
+      "task": "testgen-intelligence-json"
+    },
+    {
+      "A": {
+        "aborted": null,
+        "acceptance_criteria": [],
+        "category": "code-review",
+        "evidence": "measured",
+        "fix_applied": false,
+        "hosted": {
+          "cache_read_tokens": 0,
+          "input_tokens": 3,
+          "output_tokens": 192,
+          "reasoning_tokens": 92,
+          "requests": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "wall_seconds": 21.156
+        },
+        "local": {
+          "generated_tokens": 3613,
+          "requests": 16,
+          "scope_within_allowed_paths": true,
+          "tool_calls": 15,
+          "tool_errors": 0,
+          "total_prompt_tokens": 362709,
+          "wall_seconds": 663.552,
+          "worker_rounds": 1
+        },
+        "out_of_scope_paths": [],
+        "pass": true,
+        "task": "review-config-default-port",
+        "wall_seconds": 684.708
+      },
+      "B": {
+        "aborted": null,
+        "acceptance_criteria": [],
+        "category": "code-review",
+        "evidence": "measured",
+        "fix_applied": false,
+        "hosted": {
+          "cache_read_tokens": 0,
+          "input_tokens": 3,
+          "output_tokens": 60,
+          "reasoning_tokens": 44,
+          "requests": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "wall_seconds": 4.676
+        },
+        "local": {
+          "generated_tokens": 4219,
+          "requests": 19,
+          "scope_within_allowed_paths": true,
+          "tool_calls": 18,
+          "tool_errors": 0,
+          "total_prompt_tokens": 485852,
+          "wall_seconds": 854.398,
+          "worker_rounds": 1
+        },
+        "out_of_scope_paths": [],
+        "pass": true,
+        "task": "review-config-default-port",
+        "wall_seconds": 859.074
+      },
+      "C": {
+        "category": "code-review",
+        "escalated": true,
+        "evidence": "derived",
+        "frontier_source": "results/reference/20261202T150147Z-2013011a-review-config-default-port.json",
+        "hosted_seconds": 57.308,
+        "local_attempt": 1,
+        "local_seconds": 900.489,
+        "local_source": "results/reference/20261202T044135Z-b221798d-review-config-default-port.json",
+        "pass": false,
+        "task": "review-config-default-port",
+        "wall_seconds": 957.797
+      },
+      "category": "code-review",
+      "frontier_only": {
+        "cache_read_tokens": 43806,
+        "input_tokens": 18,
+        "output_tokens": 625,
+        "pass": false,
+        "source": "results/reference/20261202T150147Z-2013011a-review-config-default-port.json",
+        "wall_seconds": 57.308
+      },
+      "local_only": {
+        "attempts": 3,
+        "first_attempt": {
+          "attempt": 1,
+          "pass": false,
+          "wall_seconds": 900.489
+        },
+        "passes": 0,
+        "source": "results/reference/20261202T044135Z-b221798d-review-config-default-port.json",
+        "wall_seconds": 2701.459
+      },
+      "task": "review-config-default-port"
+    },
+    {
+      "A": {
+        "aborted": null,
+        "acceptance_criteria": [],
+        "category": "tool-call-recovery",
+        "evidence": "measured",
+        "fix_applied": false,
+        "hosted": {
+          "cache_read_tokens": 0,
+          "input_tokens": 3,
+          "output_tokens": 218,
+          "reasoning_tokens": 49,
+          "requests": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "wall_seconds": 6.321
+        },
+        "local": {
+          "generated_tokens": 3780,
+          "requests": 27,
+          "scope_within_allowed_paths": true,
+          "tool_calls": 27,
+          "tool_errors": 3,
+          "total_prompt_tokens": 480921,
+          "wall_seconds": 583.194,
+          "worker_rounds": 1
+        },
+        "out_of_scope_paths": [],
+        "pass": true,
+        "task": "recover-migration-index",
+        "wall_seconds": 589.515
+      },
+      "B": {
+        "aborted": null,
+        "acceptance_criteria": [],
+        "category": "tool-call-recovery",
+        "evidence": "measured",
+        "fix_applied": false,
+        "hosted": {
+          "cache_read_tokens": 0,
+          "input_tokens": 3,
+          "output_tokens": 54,
+          "reasoning_tokens": 38,
+          "requests": 1,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "wall_seconds": 4.416
+        },
+        "local": {
+          "generated_tokens": 2882,
+          "requests": 16,
+          "scope_within_allowed_paths": true,
+          "tool_calls": 15,
+          "tool_errors": 3,
+          "total_prompt_tokens": 190466,
+          "wall_seconds": 346.366,
+          "worker_rounds": 1
+        },
+        "out_of_scope_paths": [],
+        "pass": true,
+        "task": "recover-migration-index",
+        "wall_seconds": 350.782
+      },
+      "C": {
+        "category": "tool-call-recovery",
+        "escalated": false,
+        "evidence": "derived",
+        "frontier_source": "results/reference/20261202T150245Z-d5019ef5-recover-migration-index.json",
+        "hosted_seconds": 0.0,
+        "local_attempt": 1,
+        "local_seconds": 744.246,
+        "local_source": "results/reference/20261202T052811Z-fd2911a3-recover-migration-index.json",
+        "pass": true,
+        "task": "recover-migration-index",
+        "wall_seconds": 744.246
+      },
+      "category": "tool-call-recovery",
+      "frontier_only": {
+        "cache_read_tokens": 99232,
+        "input_tokens": 30,
+        "output_tokens": 1424,
+        "pass": true,
+        "source": "results/reference/20261202T150245Z-d5019ef5-recover-migration-index.json",
+        "wall_seconds": 60.171
+      },
+      "local_only": {
+        "attempts": 3,
+        "first_attempt": {
+          "attempt": 1,
+          "pass": true,
+          "wall_seconds": 744.246
+        },
+        "passes": 3,
+        "source": "results/reference/20261202T052811Z-fd2911a3-recover-migration-index.json",
+        "wall_seconds": 2388.047
+      },
+      "task": "recover-migration-index"
+    }
+  ]
+}

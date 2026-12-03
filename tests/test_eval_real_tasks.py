@@ -163,14 +163,40 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(manifest.paths.allowed, ("internal/example/behavior.go",))
         self.assertEqual(manifest.paths.protected, ("internal/example/behavior_test.go",))
 
+    def test_accepts_valid_review_alternative_locations(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["acceptance"]["known_findings"] = [{
+            "id": "CFG-1", "path": "main.go", "line": 1,
+            "alternatives": [{"path": "main.go", "line": 9}],
+        }]
+        with tempfile.TemporaryDirectory() as temporary:
+            manifest = RealTaskManifest.load(write_manifest(Path(temporary), document))
+
+        self.assertEqual(manifest.acceptance.options["known_findings"][0]["alternatives"][0]["line"], 9)
+
+    def test_rejects_non_list_review_alternatives(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["acceptance"]["known_findings"] = [{
+            "id": "CFG-1", "path": "main.go", "line": 1,
+            "alternatives": {"path": "main.go", "line": 9},
+        }]
+        with tempfile.TemporaryDirectory() as temporary, self.assertRaisesRegex(TypeError, "alternatives"):
+            RealTaskManifest.load(write_manifest(Path(temporary), document))
+
+    def test_rejects_invalid_review_alternative_location(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["acceptance"]["known_findings"] = [{
+            "id": "CFG-1", "path": "main.go", "line": 1,
+            "alternatives": [{"path": "main.go", "line": 0}],
+        }]
+        with tempfile.TemporaryDirectory() as temporary, self.assertRaisesRegex(ValueError, "positive line"):
+            RealTaskManifest.load(write_manifest(Path(temporary), document))
+
     def test_rejects_unknown_category(self):
         document = json.loads(json.dumps(VALID_MANIFEST))
         document["category"] = "made-up"
-        with tempfile.TemporaryDirectory() as temporary:
-            path = write_manifest(Path(temporary), document)
-
-            with self.assertRaisesRegex(ValueError, "category"):
-                RealTaskManifest.load(path)
+        with tempfile.TemporaryDirectory() as temporary, self.assertRaisesRegex(ValueError, "category"):
+            RealTaskManifest.load(write_manifest(Path(temporary), document))
 
     def test_rejects_escaping_or_absolute_patch_paths(self):
         for bad_path in ("../outside.patch", "/tmp/outside.patch"):
@@ -393,6 +419,34 @@ class PreparationTests(unittest.TestCase):
             self.assertFalse((prepared.root / "absolute-link").is_symlink())
             self.assertTrue((prepared.root / "relative-link").is_symlink())
             self.assertEqual((prepared.root / "relative-link").read_text(), "package example\n\nconst Value = 2\n")
+
+    def test_export_rejects_relative_symlink_escape_before_neutralizing_imports(self):
+        if not hasattr(os, "symlink"):
+            self.skipTest("symlinks unavailable")
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, _start, _reference = self.make_source(root)
+            source_path = Path(source)
+            victim = root / "victim.go"
+            victim.write_text('package victim\n\nimport "github.com/example-owner/demo/internal/value"\n')
+            (source_path / "go.mod").write_text("module github.com/example-owner/demo\n")
+            (source_path / "escape.go").symlink_to("../victim.go")
+            subprocess.run(["git", "add", "."], cwd=source_path, check=True)
+            subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "escape link"], cwd=source_path, check=True)
+            commit = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=source_path,
+                text=True, capture_output=True, check=True,
+            ).stdout.strip()
+            task = root / "task"
+            write_manifest(task, {
+                **json.loads(json.dumps(VALID_MANIFEST)),
+                "source": {**VALID_MANIFEST["source"], "url": source, "start_commit": commit, "reference_commit": commit},
+            })
+
+            prepared = prepare_real_attempt(RealTaskManifest.load(task / "task.json"), root / "cache", root / "attempt")
+
+            self.assertFalse((prepared.root / "escape.go").is_symlink())
+            self.assertIn("github.com/example-owner/demo/internal/value", victim.read_text())
 
     def test_does_not_copy_host_owned_patch_or_cache_directories(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -704,6 +758,66 @@ class EvaluationTests(unittest.TestCase):
         self.assertTrue(review["pass"], review)
         self.assertFalse(bad["pass"])
         self.assertIn("unexpected_review_finding", bad["failing_criteria"])
+
+    def test_review_accepts_declared_equivalent_location(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prepared = self.prepared(
+                Path(temporary),
+                category="code-review",
+                acceptance={
+                    "kind": "review",
+                    "expected_start_failure": "review_submission_missing",
+                    "require_diff": False,
+                    "known_findings": [
+                        {
+                            "id": "CFG-2",
+                            "path": "loader.go",
+                            "line": 25,
+                            "alternatives": [{"path": "loader.go", "line": 252}],
+                        },
+                    ],
+                    "max_extra_findings": 0,
+                },
+            )
+            (prepared.root / "review.json").write_text(json.dumps({
+                "schema_version": 1,
+                "findings": [{
+                    "id": "CFG-2", "path": "loader.go", "line": 252,
+                    "why": "The explicit port reaches the listener only in web mode.",
+                }],
+            }))
+
+            review = evaluate_submission(prepared, prepared.root, [], self.passing_runner)
+
+        self.assertTrue(review["pass"], review)
+
+    def test_review_rejects_extra_finding_fields(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prepared = self.prepared(
+                Path(temporary),
+                category="code-review",
+                acceptance={
+                    "kind": "review",
+                    "expected_start_failure": "review_submission_missing",
+                    "require_diff": False,
+                    "known_findings": [
+                        {"id": "CFG-1", "path": "main.go", "line": 1},
+                    ],
+                    "max_extra_findings": 0,
+                },
+            )
+            (prepared.root / "review.json").write_text(json.dumps({
+                "schema_version": 1,
+                "findings": [{
+                    "id": "CFG-1", "path": "main.go", "line": 1,
+                    "why": "Default is missing.", "severity": "high",
+                }],
+            }))
+
+            review = evaluate_submission(prepared, prepared.root, [], self.passing_runner)
+
+        self.assertFalse(review["pass"])
+        self.assertIn("review_submission_invalid", review["failing_criteria"])
 
     def test_refactor_requires_named_structural_check_as_well_as_tests(self):
         with tempfile.TemporaryDirectory() as temporary:

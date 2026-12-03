@@ -11,6 +11,20 @@ fi
 
 mkdir -p "$PI_FRONTIER_STATE_DIR"
 
+budget_file=${LOCALGAUGE_FRONTIER_BUDGET_FILE:-}
+budget_limit=${LOCALGAUGE_FRONTIER_BUDGET_LIMIT:-}
+if [[ -n $budget_file || -n $budget_limit ]]; then
+  : "${LOCALGAUGE_FRONTIER_BUDGET_FILE:?must name the host-owned budget state}"
+  : "${LOCALGAUGE_FRONTIER_BUDGET_LIMIT:?must cap hosted completion requests}"
+  budget_preload="$profile_dir/../../bench/pi_frontier_budget.cjs"
+  export NODE_OPTIONS="${NODE_OPTIONS:-} --require=\"$budget_preload\""
+fi
+
+tool_args=(--tools read,edit,write,bash)
+if [[ ${PI_FRONTIER_NO_TOOLS:-0} == 1 ]]; then
+  tool_args=(--no-tools)
+fi
+
 # Host Pi reads the existing Copilot credential from the normal agent directory.
 # The explicit extension replaces every model-enabled tool with a bwrap backend.
 exec pi \
@@ -22,7 +36,7 @@ exec pi \
   --no-skills \
   --no-mcp \
   --no-prompt-templates \
-  --tools read,edit,write,bash \
+  "${tool_args[@]}" \
   --no-session \
   --no-approve \
   "$@"

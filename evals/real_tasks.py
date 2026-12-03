@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import difflib
 import hashlib
-import io
 import json
 import os
 import re
@@ -12,7 +11,6 @@ import shutil
 import signal
 import stat
 import subprocess
-import tarfile
 import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -48,7 +46,7 @@ def _neutralize_source_imports(root: Path) -> None:
     module_pattern = re.compile(re.escape(original) + r"(?=/|[\s\"']|$)")
     candidates = [go_mod, root / "go.sum", *root.rglob("*.go")]
     for path in candidates:
-        if not path.is_file():
+        if path.is_symlink() or not path.is_file():
             continue
         try:
             text = path.read_text()
@@ -184,6 +182,21 @@ class RealTaskManifest:
             patches[label] = patch
 
         acceptance_document = _mapping(document, "acceptance")
+        known_findings = acceptance_document.get("known_findings")
+        if known_findings is not None:
+            if not isinstance(known_findings, list):
+                raise TypeError("acceptance.known_findings must be a list")
+            for finding in known_findings:
+                if not isinstance(finding, Mapping):
+                    raise TypeError("known finding must be an object")
+                alternatives = finding.get("alternatives")
+                if alternatives is None:
+                    continue
+                if not isinstance(alternatives, list):
+                    raise TypeError("known finding alternatives must be a list")
+                for alternative in alternatives:
+                    if not isinstance(alternative, Mapping) or not isinstance(alternative.get("path"), str) or not isinstance(alternative.get("line"), int) or isinstance(alternative.get("line"), bool) or alternative["line"] < 1:
+                        raise ValueError("known finding alternative must contain path and positive line")
         acceptance = AcceptanceSpec(
             kind=_nonempty_string(acceptance_document, "kind"),
             expected_start_failure=_nonempty_string(acceptance_document, "expected_start_failure"),
@@ -245,19 +258,22 @@ def prepare_real_attempt(
             raise
         source_url = None
     source_root = _ensure_source_checkout(source_url, source_cache, fetch=not cache_only)
-    archive = subprocess.run(
-        ["git", "archive", "--format=tar", manifest.source.start_commit],
-        cwd=source_root,
-        env=_git_environment(),
-        capture_output=True,
-        check=True,
-    ).stdout
     destination.mkdir(parents=True)
-    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as files:
-        for member in files:
-            if member.issym() and Path(member.linkname).is_absolute():
+    index = destination.parent / f"git-index-{os.getpid()}-{destination.name}"
+    environment = _git_environment()
+    environment["GIT_INDEX_FILE"] = str(index)
+    try:
+        subprocess.run(["git", "read-tree", manifest.source.start_commit], cwd=source_root, env=environment, check=True)
+        subprocess.run(["git", "checkout-index", "-a", f"--prefix={destination}/"], cwd=source_root, env=environment, check=True)
+        destination_root = destination.resolve()
+        for path in destination.rglob("*"):
+            if not path.is_symlink():
                 continue
-            files.extract(member, destination, filter="data")
+            target = (path.parent / os.readlink(path)).resolve(strict=False)
+            if not target.is_relative_to(destination_root):
+                path.unlink()
+    finally:
+        index.unlink(missing_ok=True)
 
     _neutralize_source_imports(destination)
     setup = manifest.patches.get("setup")
@@ -585,20 +601,34 @@ def _evaluate_review(manifest: RealTaskManifest, submission_root: Path) -> dict[
     if not isinstance(document, dict) or document.get("schema_version") != 1 or not isinstance(document.get("findings"), list):
         return {"failing_criteria": ["review_submission_invalid"]}
     findings: list[dict[str, Any]] = []
+    expected_fields = {"id", "path", "line", "why"}
     for finding in document["findings"]:
-        if not isinstance(finding, dict):
+        if not isinstance(finding, dict) or set(finding) != expected_fields:
             return {"failing_criteria": ["review_submission_invalid"]}
         if not all(isinstance(finding.get(field), expected) for field, expected in (
             ("id", str), ("path", str), ("line", int), ("why", str)
-        )) or not finding.get("why").strip():
+        )) or not finding["why"].strip():
             return {"failing_criteria": ["review_submission_invalid"]}
         findings.append(finding)
 
     known = manifest.acceptance.options.get("known_findings") or []
-    expected = {(finding["path"], int(finding["line"])) for finding in known}
+    known_locations: list[set[tuple[str, int]]] = []
+    canonical_locations: list[tuple[str, int]] = []
+    for finding in known:
+        canonical = (finding["path"], int(finding["line"]))
+        locations = {canonical}
+        for alternative in finding.get("alternatives") or []:
+            locations.add((alternative["path"], int(alternative["line"])))
+        canonical_locations.append(canonical)
+        known_locations.append(locations)
     submitted = {(finding["path"], int(finding["line"])) for finding in findings}
-    missing = sorted(expected - submitted)
-    extra = sorted(submitted - expected)
+    recognized = set().union(*known_locations) if known_locations else set()
+    missing = sorted(
+        canonical
+        for canonical, locations in zip(canonical_locations, known_locations)
+        if submitted.isdisjoint(locations)
+    )
+    extra = sorted(submitted - recognized)
     criteria: list[str] = []
     if missing:
         criteria.append("review_known_defect_missed")
