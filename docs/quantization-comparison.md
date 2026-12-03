@@ -1,6 +1,28 @@
-# Inkling quantization comparison on the RTX 4060 Ti 16GB
+# Quantization comparison on the RTX 4060 Ti 16GB
 
-## Result
+## Dirk-Qwen3.8-27B IQ4_XS
+
+**Observed, partial run:** Dirk-Qwen3.8-27B IQ4_XS loaded at 128K with Q8 K/V and all 66/66 layers on the GPU, then completed 15 attempts across the five Go Polyglot tasks. It passed **9/15 · 36–80%**. The five Python tasks were not attempted before the 240-minute lane budget elapsed, so this is not a full-suite ranking or an overall pass-rate comparison. The model used its default medium thinking behavior; `--reasoning-format deepseek` separated reasoning content for the agent.
+
+**Go comparison:** Dirk's 9/15 is three fewer passes than Caveling Q4_K_M's 12/15 and two more than Inkling Q4_K_M's 7/15 on the same tasks. The latter two-pass difference is noise-level; the three-pass difference is beyond the one-to-two-task caution, although these intervals still overlap. The Caveling 24/30 and Inkling 16/30 overall results include all five Python tasks and are not directly comparable overall to this partial run.
+
+Dirk was slower on the measured paths. Its full-Pi cold median generated **4.61 t/s**, versus 22.19 t/s for Caveling, and took **324 s** versus 182 s. Across the shared five Go tasks, its mean wall time was **595 s/attempt**, versus 327 s for Caveling and 379 s for Inkling: 82% and 57% slower, respectively. Generated tokens were 2,284/attempt for Dirk, 2,287 for Caveling and 6,055 for Inkling.
+
+| Task | Dirk Go | Caveling Go | Inkling Go | Dirk mean wall | Caveling mean wall | Inkling mean wall | Dirk generated / attempt |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| go-alphametics | 2/3 | 3/3 | 0/3 | 890 s | 186 s | 492 s | 5,112 |
+| go-octal | 3/3 | 3/3 | 3/3 | 128 s | 66 s | 108 s | 678 |
+| go-paasio | 3/3 | 3/3 | 3/3 | 292 s | 119 s | 270 s | 1,555 |
+| go-poker | 1/3 | 3/3 | 1/3 | 765 s | 362 s | 530 s | 3,852 |
+| go-robot-simulator | 0/3 | 0/3 | 0/3 | 900 s | 900 s | 497 s | 225 |
+
+Across all 15 Dirk attempts, seven carried `intervention_reasons: ["timeout"]`; six were failed timeout attempts and one alphametics attempt passed after reaching the task timeout. The records contain no `missing_agent_settled` intervention. Eight attempts settled, while seven timed out with settlement marked unknown. Seven failed API requests were recorded; all task failures were categorized as timeouts. The llama.cpp records did not report reasoning tokens separately.
+
+The 128K fit used a 13.37 GiB IQ4_XS file. llama.cpp reported 12,821.78 MiB GPU model, 4,352 MiB GPU K/V, 540.5 MiB GPU compute, and 521 MiB host-resident model allocations. These are allocator-reported buffer sizes, not a claim that every byte was resident simultaneously: after the workload, `nvidia-smi` observed 16,046 / 16,380 MiB GPU use. All layers stayed on the GPU; no offloaded-layer speed comparison was needed. Direct 1K/5K/15K cold probes measured 94.34/86.23/66.21 prefill t/s and 9.12/7.56/5.05 generation t/s, respectively.
+
+Raw evidence: [fit](../results/reference/20261203T160500Z-dirk-qwen3-8-27b-iq4-xs-128k-fit.json), [five-way speed](../results/reference/20261203T170507Z-dirk-qwen3-8-27b-iq4-xs-speed.json), [direct size probes](../results/reference/20261203T164316Z-dirk-qwen3-8-27b-iq4-xs-speed.json), and [partial Go suite](../results/reference/20261203T200500Z-dirk-qwen3-8-27b-iq4-xs-partial-go-polyglot-suite.json). The per-attempt task records are named in that suite record.
+
+## Inkling result
 
 **Observed:** with a 4096-token reasoning budget, Inkling Q4_K_M at 64K stopped running out of tokens. Both of its failures were 900-second timeouts, while every failure in the other Inkling samples exhausted tokens or turns. It passed 8/10 · 49–94% in one attempt per task.
 
