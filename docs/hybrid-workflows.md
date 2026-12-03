@@ -6,7 +6,7 @@
 
 A used GPT-6.1 Sol for a short read-only plan and Caveling for implementation. B used Caveling for implementation, GPT-6.1 Sol for a read-only structured review, and at most one Caveling fix round. Both phases used the same task baselines, scope checks, and independent acceptance logic as the existing runners.
 
-The machine-readable comparison is in [the hybrid result](../results/20261202T233000Z-hybrid-workflows.json). It separates measured A/B rows from derived C rows and retains the source result for each historical baseline row.
+The machine-readable comparison is in [the hybrid result](../results/reference/20261202T233000Z-hybrid-workflows.json). It separates measured A/B rows from derived C rows and retains the source result for each historical baseline row.
 
 ## Overall comparison
 
