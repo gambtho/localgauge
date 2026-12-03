@@ -90,6 +90,9 @@ class ProxySocketPathTests(unittest.TestCase):
         self.assertTrue(socket_path.name.endswith(".sock"))
         self.assertTrue(socket_path.is_absolute())
         self.assertNotIn("inference-1", str(socket_path))
+        self.assertNotEqual(socket_path.parent, Path("/tmp"))
+        self.assertEqual(socket_path.parent.stat().st_mode & 0o777, 0o700)
+        shutil.rmtree(socket_path.parent)
 
 
 class ProcessCleanupTests(unittest.TestCase):

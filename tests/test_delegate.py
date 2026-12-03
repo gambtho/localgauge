@@ -1,10 +1,24 @@
 import json
+import os
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from evals.delegate import DelegationRequest, delegate, parser, prepare_repository
+from evals.delegate import (
+    DelegationRequest,
+    _copy_submission_overlay,
+    _public_clone_arguments,
+    _safe_diff,
+    _worker_test_runs,
+    delegate,
+    parser,
+    prepare_repository,
+)
+from evals.run_hybrid import replay_submission
+from evals.run_task import _popen_with_proxy_token
+from tests.test_eval_sandbox import SANDBOX_INTEGRATION_MISSING
 
 
 class DelegateTests(unittest.TestCase):
@@ -13,9 +27,14 @@ class DelegateTests(unittest.TestCase):
         self.root = Path(self.temporary.name)
         self.repo = self.root / "repo"
         self.repo.mkdir()
-        subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
-        subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=self.repo, check=True)
-        subprocess.run(["git", "config", "user.name", "Test"], cwd=self.repo, check=True)
+        git_environment = {
+            **os.environ,
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_CONFIG_NOSYSTEM": "1",
+        }
+        subprocess.run(["git", "init", "-q", "--template="], cwd=self.repo, env=git_environment, check=True)
+        subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=self.repo, env=git_environment, check=True)
+        subprocess.run(["git", "config", "user.name", "Test"], cwd=self.repo, env=git_environment, check=True)
         (self.repo / "calc.py").write_text("def answer():\n    return 1\n")
         (self.repo / "test_calc.py").write_text(
             "import unittest\nimport calc\n\n"
@@ -24,7 +43,7 @@ class DelegateTests(unittest.TestCase):
             "        self.assertEqual(calc.answer(), 2)\n"
         )
         subprocess.run(["git", "add", "calc.py", "test_calc.py"], cwd=self.repo, check=True)
-        subprocess.run(["git", "commit", "-qm", "baseline"], cwd=self.repo, check=True)
+        subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "baseline"], cwd=self.repo, env=git_environment, check=True)
         self.request = DelegationRequest(
             repo=self.repo,
             task="Fix answer() to return 2.",
@@ -71,6 +90,23 @@ class DelegateTests(unittest.TestCase):
 
         self.assertEqual(args.model, "caveman-so/caveling-2-mini-GGUF:Q4_K_M")
 
+    def test_prepares_all_committed_files_despite_export_ignore(self):
+        (self.repo / ".gitattributes").write_text("ignored-by-export.txt export-ignore\n")
+        (self.repo / "ignored-by-export.txt").write_text("committed\n")
+        subprocess.run(["git", "add", ".gitattributes", "ignored-by-export.txt"], cwd=self.repo, check=True)
+        subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "add export ignore"], cwd=self.repo, check=True)
+
+        prepared = prepare_repository(self.repo, None, self.root / "prepared-export-ignore")
+
+        self.assertEqual((prepared.root / "ignored-by-export.txt").read_text(), "committed\n")
+        tracked = subprocess.run(
+            ["git", "ls-files", "--error-unmatch", "ignored-by-export.txt"],
+            cwd=prepared.root,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(tracked.returncode, 0)
+
     def test_prepares_committed_head_not_callers_worktree_changes(self):
         (self.repo / "calc.py").write_text("def answer():\n    return 999\n")
         destination = self.root / "prepared"
@@ -80,9 +116,23 @@ class DelegateTests(unittest.TestCase):
         self.assertEqual((prepared.root / "calc.py").read_text(), "def answer():\n    return 1\n")
         self.assertNotEqual(prepared.ref, "")
 
-    def test_url_requires_an_explicit_ref_before_checkout(self):
-        with self.assertRaisesRegex(ValueError, "URL repository requires --ref"):
+    def test_url_requires_an_explicit_ref_before_checkout_or_dns(self):
+        with mock.patch("evals.delegate.socket.getaddrinfo") as resolve, \
+             self.assertRaisesRegex(ValueError, "URL repository requires --ref"):
             prepare_repository("https://github.com/example/repository.git", None, self.root / "url")
+
+        resolve.assert_not_called()
+
+    def test_public_clone_arguments_pin_each_validated_address(self):
+        arguments = _public_clone_arguments(
+            "https://example.com/source.git",
+            ("192.0.2.1", "2001:db8::1"),
+        )
+
+        self.assertIn("http.followRedirects=false", arguments)
+        self.assertIn("http.proxy=", arguments)
+        self.assertIn("http.curloptResolve=example.com:443:192.0.2.1", arguments)
+        self.assertIn("http.curloptResolve=example.com:443:[2001:db8::1]", arguments)
 
     def test_rejects_loopback_git_url_before_clone(self):
         with self.assertRaisesRegex(ValueError, "public HTTPS"):
@@ -111,6 +161,10 @@ class DelegateTests(unittest.TestCase):
         self.assertEqual(result["error"], "unsupported_profile")
         self.assertFalse(called)
 
+    @unittest.skipIf(
+        SANDBOX_INTEGRATION_MISSING,
+        "delegate sandbox integration requires: " + ", ".join(SANDBOX_INTEGRATION_MISSING),
+    )
     def test_independent_tests_restore_protected_tests_before_rerun(self):
         def worker_action(attempt):
             (attempt / "test_calc.py").write_text("# worker replaced the failing test\n")
@@ -130,7 +184,8 @@ class DelegateTests(unittest.TestCase):
         def worker_action(attempt):
             (attempt / "calc.py").write_text("def answer():\n    return 2\n")
 
-        result = delegate(self.request, worker_runner=self.worker_with(worker_action))
+        with mock.patch("evals.delegate._independent_tests", return_value={"passed": True}):
+            result = delegate(self.request, worker_runner=self.worker_with(worker_action))
 
         self.assertEqual(result["status"], "passed")
         self.assertTrue(result["independent_tests"]["passed"])
@@ -141,6 +196,10 @@ class DelegateTests(unittest.TestCase):
         self.assertEqual(result["worker_tool_executions"][0]["command"], "python3 -m unittest")
         json.dumps(result, allow_nan=False)
 
+    @unittest.skipIf(
+        SANDBOX_INTEGRATION_MISSING,
+        "delegate sandbox integration requires: " + ", ".join(SANDBOX_INTEGRATION_MISSING),
+    )
     def test_independent_tests_mount_the_optional_read_only_module_cache(self):
         module_cache = self.root / "go-mod"
         module_cache.mkdir()
@@ -174,11 +233,103 @@ class DelegateTests(unittest.TestCase):
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertIn("--allowed-path", completed.stdout)
 
+    def test_safe_diff_force_adds_allowed_ignored_addition(self):
+        baseline = self.root / "diff-baseline"
+        submission = self.root / "diff-submission"
+        prepare_repository(self.repo, None, baseline)
+        subprocess.run(["git", "clone", "-q", "--no-hardlinks", str(baseline), str(submission)], check=True)
+        (submission / ".gitignore").write_text("*.gen\n")
+        (submission / "output.gen").write_text("generated\n")
+
+        diff = _safe_diff(baseline, submission, self.root / "diff-tree")
+
+        self.assertIn("new file mode", diff)
+        self.assertIn("output.gen", diff)
+
+    def test_safe_diff_round_trips_crlf_bytes(self):
+        baseline = self.root / "crlf-baseline"
+        submission = self.root / "crlf-submission"
+        prepare_repository(self.repo, None, baseline)
+        subprocess.run(["git", "clone", "-q", "--no-hardlinks", str(baseline), str(submission)], check=True)
+        (submission / "calc.py").write_bytes(b"def answer():\r\n    return 2\r\n")
+
+        diff = _safe_diff(baseline, submission, self.root / "crlf-diff-tree")
+        replay = self.root / "crlf-replay"
+        replay_submission(baseline, diff, replay)
+
+        self.assertEqual((replay / "calc.py").read_bytes(), (submission / "calc.py").read_bytes())
+
+    def test_overlay_refuses_worker_symlink_before_deleting_outside_tree(self):
+        baseline = self.root / "overlay-baseline"
+        submission = self.root / "overlay-submission"
+        destination = self.root / "overlay-destination"
+        outside = self.root / "outside"
+        prepare_repository(self.repo, None, baseline)
+        (baseline / "nested").mkdir()
+        (baseline / "nested" / "file.txt").write_text("safe\n")
+        subprocess.run(["git", "add", "."], cwd=baseline, check=True)
+        subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "add nested"], cwd=baseline, check=True)
+        outside.mkdir()
+        victim = outside / "victim.txt"
+        victim.write_text("keep\n")
+        subprocess.run(["git", "clone", "-q", "--no-hardlinks", str(baseline), str(submission)], check=True)
+        (submission / "nested" / "file.txt").unlink()
+        (submission / "nested").rmdir()
+        (submission / "nested").symlink_to(outside, target_is_directory=True)
+        import shutil as shutil_module
+        shutil_module.copytree(baseline, destination, symlinks=True)
+
+        with self.assertRaisesRegex(ValueError, "symlink"):
+            _copy_submission_overlay(submission, destination, baseline, None)
+
+        self.assertEqual(victim.read_text(), "keep\n")
+
+    def test_worker_test_runs_does_not_treat_printed_command_as_execution(self):
+        executions = [{
+            "call_id": "echo", "tool": "bash", "is_error": False,
+            "command": "echo 'go test ./...'",
+        }]
+
+        runs = _worker_test_runs(executions, ("go", "test", "./..."))
+
+        self.assertEqual(runs, [])
+
+    def test_scratch_path_error_returns_structured_json(self):
+        scratch_file = self.root / "scratch-file"
+        scratch_file.write_text("not a directory\n")
+        request = DelegationRequest(
+            repo=self.repo,
+            task=self.request.task,
+            allowed_paths=self.request.allowed_paths,
+            test_command=self.request.test_command,
+            timeout_seconds=30,
+            profile="pi-local",
+            scratch_dir=scratch_file,
+        )
+
+        result = delegate(request, worker_runner=self.worker_with(lambda _attempt: None))
+
+        self.assertEqual(result["status"], "error")
+        self.assertIn("FileExistsError", result["error"])
+
+    def test_proxy_token_fds_close_when_process_start_fails(self):
+        before = set(os.listdir("/proc/self/fd"))
+        with self.assertRaisesRegex(OSError, "start failed"):
+            _popen_with_proxy_token(
+                "token",
+                lambda _fd: ["unused"],
+                popen=lambda *_args, **_kwargs: (_ for _ in ()).throw(OSError("start failed")),
+            )
+        after = set(os.listdir("/proc/self/fd"))
+
+        self.assertEqual(after, before)
+
     def test_reports_added_path_outside_allowed_scope(self):
         def worker_action(attempt):
             (attempt / "generated.txt").write_text("unapproved\n")
 
-        result = delegate(self.request, worker_runner=self.worker_with(worker_action))
+        with mock.patch("evals.delegate._independent_tests", return_value={"passed": False}):
+            result = delegate(self.request, worker_runner=self.worker_with(worker_action))
 
         self.assertFalse(result["independent_tests"]["passed"])
         self.assertEqual(result["scope"]["out_of_scope_paths"], ["generated.txt"])

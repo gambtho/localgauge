@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import shutil
@@ -13,13 +14,21 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
+import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from evals.delegate import DEFAULT_LOCAL_MODEL, DelegationRequest, _safe_diff, delegate
+from evals.delegate import (
+    DEFAULT_LOCAL_MODEL,
+    DelegationRequest,
+    _git_environment,
+    _safe_diff,
+    delegate,
+)
 from evals.real_tasks import (
     RealTaskManifest,
     evaluate_submission,
@@ -100,8 +109,8 @@ def _denylist_terms(path: Path | None) -> tuple[str, ...]:
 
 
 def _privacy_check(text: str, denylist_path: Path | None) -> None:
-    lowered = text.lower()
-    if any(term in lowered for term in _denylist_terms(denylist_path)):
+    normalized = unicodedata.normalize("NFKC", text).casefold()
+    if any(unicodedata.normalize("NFKC", term).casefold() in normalized for term in _denylist_terms(denylist_path)):
         raise ValueError("outbound context failed privacy scan")
 
 
@@ -140,7 +149,8 @@ def collect_host_context(
                 continue
             seen.add(candidate)
             source = _safe_file(root, candidate)
-            data = source.read_bytes()
+            with source.open("rb") as stream:
+                data = stream.read(max_file_bytes + 1)
             if len(data) > max_file_bytes:
                 raise ValueError(f"context file exceeds size limit: {candidate}")
             try:
@@ -167,12 +177,14 @@ def replay_submission(baseline: Path, patch: str, destination: Path) -> bool:
     shutil.copytree(baseline, destination, symlinks=True)
     if not patch.strip():
         return True
+    patch_bytes = patch.encode("utf-8")
+    if patch.startswith("localgauge-diff-base64-v1:"):
+        patch_bytes = base64.b64decode(patch.partition(":")[2], validate=True)
     completed = subprocess.run(
         ["git", "apply", "--binary", "--whitespace=nowarn", "-"],
         cwd=destination,
-        env=os.environ.copy(),
-        input=patch,
-        text=True,
+        env=_git_environment(),
+        input=patch_bytes,
         capture_output=True,
         check=False,
     )
@@ -261,12 +273,20 @@ def _stop_process(process: subprocess.Popen[str] | None) -> tuple[str, str]:
         return "", ""
 
 
-def _budget_requests(path: Path) -> tuple[int, bool]:
+def _budget_state(path: Path) -> dict[str, Any]:
     if not path.exists():
-        return 0, False
+        return {"requests": 0, "blocked_attempts": 0, "connection_failure": False}
     document = json.loads(path.read_text())
-    return int(document.get("requests", 0)), bool(document.get("connection_failure", False))
+    return {
+        "requests": int(document.get("requests", 0)),
+        "blocked_attempts": int(document.get("blocked_attempts", 0)),
+        "connection_failure": bool(document.get("connection_failure", False)),
+    }
 
+
+def _budget_requests(path: Path) -> tuple[int, bool]:
+    state = _budget_state(path)
+    return state["requests"], state["connection_failure"]
 
 def _run_hosted_phase(
     *,
@@ -283,9 +303,12 @@ def _run_hosted_phase(
     if model != FRONTIER_MODEL:
         raise ValueError(f"unsupported hosted model: {model}")
     _privacy_check(prompt, denylist_path)
-    before, connection_latched = _budget_requests(budget_file)
-    if connection_latched:
+    before_state = _budget_state(budget_file)
+    before = before_state["requests"]
+    if before_state["connection_failure"]:
         return HostedPhase(role, "", {}, 0.0, 0, "Copilot connection failure was already latched")
+    if before >= budget_limit:
+        return HostedPhase(role, "", {}, 0.0, 0, "frontier request budget exhausted")
     state_dir = state_parent / f"frontier-state-{role}"
     state_dir.mkdir(parents=True)
     environment = os.environ.copy()
@@ -328,10 +351,14 @@ def _run_hosted_phase(
     if process is not None and process.returncode not in (0, None):
         metrics["errors"].append(f"pi_exit_{process.returncode}")
         metrics["needed_intervention"] = True
-    after, connection_latched = _budget_requests(budget_file)
+    after_state = _budget_state(budget_file)
+    after = after_state["requests"]
+    connection_latched = after_state["connection_failure"]
     requests_used = after - before
+    if after_state["blocked_attempts"] > before_state["blocked_attempts"]:
+        return HostedPhase(role, "", metrics, round(elapsed, 3), max(0, requests_used), "frontier request budget exhausted")
     if requests_used < 1:
-        raise RuntimeError("hosted phase transport did not reserve a completion request")
+        return HostedPhase(role, "", metrics, round(elapsed, 3), 0, "hosted transport did not reserve a completion request")
     aborted = None
     if connection_latched or _has_connection_error(metrics, stderr):
         aborted = "Copilot connection error; no further hosted requests"
@@ -381,9 +408,9 @@ def _task_prompt(task: HybridTask) -> str:
 
 
 def _commit_submission(root: Path) -> None:
-    subprocess.run(["git", "add", "-A", "--"], cwd=root, check=True)
+    subprocess.run(["git", "add", "-A", "--"], cwd=root, env=_git_environment(), check=True)
     staged = subprocess.run(
-        ["git", "diff", "--cached", "--quiet", "--"], cwd=root, check=False,
+        ["git", "diff", "--cached", "--quiet", "--"], cwd=root, env=_git_environment(), check=False,
     )
     if staged.returncode == 0:
         return
@@ -392,6 +419,7 @@ def _commit_submission(root: Path) -> None:
     subprocess.run(
         ["git", "commit", "--no-gpg-sign", "-qm", "hybrid continuation"],
         cwd=root,
+        env=_git_environment(),
         check=True,
     )
 
@@ -535,14 +563,26 @@ def _run_mode_b(
         initial.get("worker_tool_executions") or (),
         run_root / "b-initial-verify",
     )
-    review_input = json.dumps({
+    if not bool((initial.get("scope") or {}).get("within_allowed_paths")):
+        return {"mode": "B", "pass": False, "local": initial, "hosted": None,
+                "verification": initial_verification,
+                "aborted": "initial delegation scope failed; hosted review refused"}
+    review_evidence = {
         "task": _task_prompt(task),
         "diff": initial.get("diff") or "",
         "worker_tests": initial.get("worker_test_runs") or [],
         "independent_tests": initial.get("independent_tests") or {},
         "acceptance": _review_acceptance_evidence(initial_verification),
-    }, sort_keys=True)
-    _privacy_check(review_input, denylist_path)
+    }
+    def scan(value):
+        if isinstance(value, str):
+            _privacy_check(value, denylist_path)
+        elif isinstance(value, Mapping):
+            for child in value.values(): scan(child)
+        elif isinstance(value, (list, tuple)):
+            for child in value: scan(child)
+    scan(review_evidence)
+    review_input = json.dumps(review_evidence, sort_keys=True)
     review_prompt = (
         "Review the following local worker submission without editing anything. "
         "Return exactly one JSON object with schema_version 1 and a findings array. "
@@ -624,8 +664,9 @@ def _run_mode_b(
 
 def _durable_write_json(path: Path, document: Mapping[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    with temporary.open("w") as stream:
+    descriptor, temporary_name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
+    temporary = Path(temporary_name)
+    with os.fdopen(descriptor, "w") as stream:
         json.dump(document, stream, indent=2, sort_keys=True, allow_nan=False)
         stream.write("\n")
         stream.flush()
@@ -667,7 +708,7 @@ def run(args: argparse.Namespace) -> int:
         "tasks": [],
         "aborted": None,
     }
-    name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + f"-hybrid-{args.mode.lower()}"
+    name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + f"-{uuid.uuid4().hex[:8]}-hybrid-{args.mode.lower()}"
     output_path = output_dir / f"{name}.json"
     for fixture in fixtures:
         run_root = Path(tempfile.mkdtemp(prefix=f"hybrid-{fixture.name}-", dir=scratch_dir))

@@ -17,7 +17,7 @@ if [[ -n $budget_file || -n $budget_limit ]]; then
   : "${LOCALGAUGE_FRONTIER_BUDGET_FILE:?must name the host-owned budget state}"
   : "${LOCALGAUGE_FRONTIER_BUDGET_LIMIT:?must cap hosted completion requests}"
   budget_preload="$profile_dir/../../bench/pi_frontier_budget.cjs"
-  export NODE_OPTIONS="${NODE_OPTIONS:-} --require=$budget_preload"
+  export NODE_OPTIONS="${NODE_OPTIONS:-} --require=\"$budget_preload\""
 fi
 
 tool_args=(--tools read,edit,write,bash)

@@ -1,7 +1,14 @@
 {
   "comparability": {
+    "corrected_hybrid_review_policy": {
+      "evidence": "manifest and measured A/B verification",
+      "policy": "canonical or declared equivalent locations; four exact finding fields"
+    },
     "frontier_only_denominator": "one historical attempt per task (8 total)",
-    "historical_review_policy_revision": "exact canonical or declared equivalent finding locations; four exact finding fields required",
+    "historical_review_policy": {
+      "evidence": "historical result kept unchanged",
+      "policy": "original exact-location policy used by preserved historical frontier row"
+    },
     "hybrid_denominator": "one measured A or B attempt per task (8 each)",
     "local_only_denominator": "three historical attempts per task (24 total)",
     "mode_c_rule": "preselect first local attempt; escalate only when it fails, then add the existing GPT result/time"
@@ -68,6 +75,7 @@
       "wall_seconds": 14902.383
     }
   },
+  "review_policy_note": "Historical frontier evidence remains under the original policy; A/B rows use the corrected policy.",
   "review_task_finding": {
     "change": "accepted the line-252 flag gate as an equivalent location for the missing fallback at line 25 and enforced exactly four finding fields",
     "check": "start failed as expected and reference passed"

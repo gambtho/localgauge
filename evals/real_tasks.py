@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import difflib
 import hashlib
-import io
 import json
 import os
 import re
@@ -12,7 +11,6 @@ import shutil
 import signal
 import stat
 import subprocess
-import tarfile
 import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -184,6 +182,21 @@ class RealTaskManifest:
             patches[label] = patch
 
         acceptance_document = _mapping(document, "acceptance")
+        known_findings = acceptance_document.get("known_findings")
+        if known_findings is not None:
+            if not isinstance(known_findings, list):
+                raise TypeError("acceptance.known_findings must be a list")
+            for finding in known_findings:
+                if not isinstance(finding, Mapping):
+                    raise TypeError("known finding must be an object")
+                alternatives = finding.get("alternatives")
+                if alternatives is None:
+                    continue
+                if not isinstance(alternatives, list):
+                    raise TypeError("known finding alternatives must be a list")
+                for alternative in alternatives:
+                    if not isinstance(alternative, Mapping) or not isinstance(alternative.get("path"), str) or not isinstance(alternative.get("line"), int) or isinstance(alternative.get("line"), bool) or alternative["line"] < 1:
+                        raise ValueError("known finding alternative must contain path and positive line")
         acceptance = AcceptanceSpec(
             kind=_nonempty_string(acceptance_document, "kind"),
             expected_start_failure=_nonempty_string(acceptance_document, "expected_start_failure"),
@@ -245,19 +258,18 @@ def prepare_real_attempt(
             raise
         source_url = None
     source_root = _ensure_source_checkout(source_url, source_cache, fetch=not cache_only)
-    archive = subprocess.run(
-        ["git", "archive", "--format=tar", manifest.source.start_commit],
-        cwd=source_root,
-        env=_git_environment(),
-        capture_output=True,
-        check=True,
-    ).stdout
     destination.mkdir(parents=True)
-    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as files:
-        for member in files:
-            if member.issym() and Path(member.linkname).is_absolute():
-                continue
-            files.extract(member, destination, filter="data")
+    index = destination.parent / f"git-index-{os.getpid()}-{destination.name}"
+    environment = _git_environment()
+    environment["GIT_INDEX_FILE"] = str(index)
+    try:
+        subprocess.run(["git", "read-tree", manifest.source.start_commit], cwd=source_root, env=environment, check=True)
+        subprocess.run(["git", "checkout-index", "-a", f"--prefix={destination}/"], cwd=source_root, env=environment, check=True)
+        for path in destination.rglob("*"):
+            if path.is_symlink() and Path(os.readlink(path)).is_absolute():
+                path.unlink()
+    finally:
+        index.unlink(missing_ok=True)
 
     _neutralize_source_imports(destination)
     setup = manifest.patches.get("setup")

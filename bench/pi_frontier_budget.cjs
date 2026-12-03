@@ -36,16 +36,38 @@ function readState() {
 function writeState(state) {
   if (!statePath) throw new Error("LOCALGAUGE_FRONTIER_BUDGET_FILE is required");
   fs.mkdirSync(path.dirname(statePath), { recursive: true });
-  const temporary = `${statePath}.${process.pid}.tmp`;
-  fs.writeFileSync(temporary, `${JSON.stringify(state, null, 2)}\n`, { mode: 0o600 });
+  const temporary = `${statePath}.${process.pid}.${require("node:crypto").randomUUID()}.tmp`;
+  fs.writeFileSync(temporary, `${JSON.stringify(state, null, 2)}\n`, { mode: 0o600, flag: "wx" });
   fs.renameSync(temporary, statePath);
 }
 
 function mutateState(update) {
-  const state = readState();
-  update(state);
-  writeState(state);
-  return state;
+  if (!statePath) throw new Error("LOCALGAUGE_FRONTIER_BUDGET_FILE is required");
+  const lockPath = `${statePath}.lock`;
+  const wait = new Int32Array(new SharedArrayBuffer(4));
+  for (;;) {
+    try {
+      fs.mkdirSync(lockPath, { mode: 0o700 });
+      break;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+      try {
+        const ageMilliseconds = Date.now() - fs.statSync(lockPath).mtimeMs;
+        if (ageMilliseconds > 30_000) fs.rmdirSync(lockPath);
+      } catch (lockError) {
+        if (lockError.code !== "ENOENT") throw lockError;
+      }
+      Atomics.wait(wait, 0, 0, 10);
+    }
+  }
+  try {
+    const state = readState();
+    update(state);
+    writeState(state);
+    return state;
+  } finally {
+    fs.rmdirSync(lockPath);
+  }
 }
 
 function isCompletionRequest(request) {

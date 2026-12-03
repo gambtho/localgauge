@@ -1,20 +1,27 @@
 import json
 import subprocess
 import tempfile
+import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from evals.real_tasks import RealTaskManifest
 from evals.run_hybrid import (
     HybridTask,
     _commit_submission,
     _context_paths,
+    _durable_write_json,
+    _privacy_check,
     _review_acceptance_evidence,
+    _run_hosted_phase,
+    _run_mode_b,
     collect_host_context,
     derive_escalation,
     parse_review_findings,
     replay_submission,
 )
+from evals.task import FixtureSpec
 
 
 class HybridContextTests(unittest.TestCase):
@@ -41,6 +48,14 @@ class HybridContextTests(unittest.TestCase):
 
             with self.assertRaisesRegex(ValueError, "symlink"):
                 collect_host_context(root, ("src",))
+
+    def test_privacy_scan_normalizes_non_ascii_before_matching(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            denylist = Path(temporary) / "denylist.txt"
+            denylist.write_text("private-name\n")
+
+            with self.assertRaisesRegex(ValueError, "privacy scan"):
+                _privacy_check("ｐｒｉｖａｔｅ－ｎａｍｅ", denylist)
 
     def test_context_rejects_private_denylist_hits_without_echoing_terms(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -98,18 +113,44 @@ class HybridReplayTests(unittest.TestCase):
     def test_committing_clean_continuation_baseline_is_a_noop(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "init", "-q", "--template="], cwd=root, check=True)
             subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=root, check=True)
             subprocess.run(["git", "config", "user.name", "Test"], cwd=root, check=True)
             (root / "main.txt").write_text("baseline\n")
             subprocess.run(["git", "add", "."], cwd=root, check=True)
-            subprocess.run(["git", "commit", "-qm", "baseline"], cwd=root, check=True)
+            subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "baseline"], cwd=root, check=True)
 
             before = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, text=True, capture_output=True, check=True).stdout
             _commit_submission(root)
             after = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, text=True, capture_output=True, check=True).stdout
 
         self.assertEqual(after, before)
+
+    def test_replay_ignores_caller_git_selectors(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            baseline = root / "baseline"
+            submission = root / "submission"
+            replay = root / "replay"
+            baseline.mkdir()
+            (baseline / "main.txt").write_text("before\n")
+            subprocess.run(["git", "init", "-q", "--template="], cwd=baseline, check=True)
+            subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=baseline, check=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=baseline, check=True)
+            subprocess.run(["git", "add", "."], cwd=baseline, check=True)
+            subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "baseline"], cwd=baseline, check=True)
+            subprocess.run(["git", "clone", "-q", "--no-hardlinks", str(baseline), str(submission)], check=True)
+            (submission / "main.txt").write_text("after\n")
+            from evals.delegate import _safe_diff
+            diff = _safe_diff(baseline, submission, root / "diff")
+
+            with mock.patch.dict("os.environ", {
+                "GIT_DIR": str(root / "other.git"),
+                "GIT_WORK_TREE": str(root / "other"),
+            }):
+                replay_submission(baseline, diff, replay)
+
+            self.assertEqual((replay / "main.txt").read_text(), "after\n")
 
     def test_replays_added_untracked_submission_and_preserves_snapshot(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -120,12 +161,12 @@ class HybridReplayTests(unittest.TestCase):
             baseline.mkdir()
             submission.mkdir()
             for repository in (baseline, submission):
-                subprocess.run(["git", "init", "-q"], cwd=repository, check=True)
+                subprocess.run(["git", "init", "-q", "--template="], cwd=repository, check=True)
                 subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=repository, check=True)
                 subprocess.run(["git", "config", "user.name", "Test"], cwd=repository, check=True)
                 (repository / "main.txt").write_text("before\n")
                 subprocess.run(["git", "add", "."], cwd=repository, check=True)
-                subprocess.run(["git", "commit", "-qm", "baseline"], cwd=repository, check=True)
+                subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "baseline"], cwd=repository, check=True)
             (submission / "review.json").write_text('{"findings": []}\n')
             # A review artifact is untracked, so make the submission patch with the host-safe helper.
             from evals.delegate import _safe_diff
@@ -152,7 +193,7 @@ class HybridReplayTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             baseline = Path(temporary) / "baseline"
             baseline.mkdir()
-            subprocess.run(["git", "init", "-q"], cwd=baseline, check=True)
+            subprocess.run(["git", "init", "-q", "--template="], cwd=baseline, check=True)
             (baseline / "main.txt").write_text("before\n")
 
             with self.assertRaisesRegex(ValueError, "replay patch failed"):
@@ -161,6 +202,71 @@ class HybridReplayTests(unittest.TestCase):
                     "diff --git a/missing b/missing\n--- a/missing\n+++ b/missing\n@@ -1 +1 @@\n-old\n+new\n",
                     Path(temporary) / "replay",
                 )
+
+
+class HybridHostedPhaseTests(unittest.TestCase):
+    def test_budget_exhaustion_returns_structured_abort_without_launch(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            state = Path(temporary) / "budget.json"
+            state.write_text(json.dumps({
+                "requests": 2, "blocked_attempts": 0,
+                "connection_failures": 0, "connection_failure": False,
+            }))
+            with mock.patch("evals.run_hybrid.subprocess.Popen") as popen:
+                phase = _run_hosted_phase(
+                    role="review", prompt="review", workspace=Path(temporary),
+                    state_parent=Path(temporary), budget_file=state, budget_limit=2,
+                    timeout_seconds=10,
+                )
+
+        self.assertIn("budget", phase.aborted or "")
+        popen.assert_not_called()
+
+    def test_scope_failure_refuses_hosted_review(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            spec = FixtureSpec(
+                name="sample", task="fix", language="python",
+                test_command=("python3", "-m", "unittest"), allowed_paths=("main.py",),
+                test_paths=(), test_sha256={}, file_snapshot={},
+            )
+            task = HybridTask(root / "fixture", spec, None, root, None)
+            local = {
+                "scope": {"within_allowed_paths": False},
+                "diff": "outside scope", "worker_tool_executions": [],
+                "worker_test_runs": [], "independent_tests": {},
+            }
+            with mock.patch("evals.run_hybrid._local_delegate", return_value=local), \
+                 mock.patch("evals.run_hybrid._verify", return_value={"pass": False}), \
+                 mock.patch("evals.run_hybrid.replay_submission"), \
+                 mock.patch("evals.run_hybrid._run_hosted_phase") as hosted:
+                row = _run_mode_b(
+                    task, root / "run", cache_dir=root, scratch_dir=root,
+                    budget_file=root / "budget.json", budget_limit=20,
+                    denylist_path=None,
+                    local_model="caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+                    timeout_seconds=30,
+                )
+
+        self.assertIn("scope failed", row["aborted"])
+        hosted.assert_not_called()
+
+    def test_durable_writer_uses_non_conflicting_temp_files(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "result.json"
+            threads = [
+                threading.Thread(target=_durable_write_json, args=(path, {"writer": index}))
+                for index in range(8)
+            ]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+
+            document = json.loads(path.read_text())
+
+        self.assertIn(document["writer"], range(8))
+        self.assertEqual(list(Path(temporary).glob("*.tmp")), [])
 
 
 class HybridFindingTests(unittest.TestCase):

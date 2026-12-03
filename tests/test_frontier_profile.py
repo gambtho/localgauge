@@ -34,6 +34,7 @@ class FrontierProfileContractTests(unittest.TestCase):
         self.assertIn("LOCALGAUGE_FRONTIER_BUDGET_LIMIT", text)
         self.assertIn("PI_FRONTIER_NO_TOOLS", text)
         self.assertIn("pi_frontier_budget.cjs", text)
+        self.assertIn('--require=\\"$budget_preload\\"', text)
 
     def test_frontier_model_defaults_are_explicit_and_overrideable(self):
         text = WRAPPER.read_text()

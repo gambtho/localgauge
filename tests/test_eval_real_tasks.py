@@ -163,6 +163,37 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(manifest.paths.allowed, ("internal/example/behavior.go",))
         self.assertEqual(manifest.paths.protected, ("internal/example/behavior_test.go",))
 
+    def test_accepts_valid_review_alternative_locations(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["acceptance"]["known_findings"] = [{
+            "id": "CFG-1", "path": "main.go", "line": 1,
+            "alternatives": [{"path": "main.go", "line": 9}],
+        }]
+        with tempfile.TemporaryDirectory() as temporary:
+            manifest = RealTaskManifest.load(write_manifest(Path(temporary), document))
+
+        self.assertEqual(manifest.acceptance.options["known_findings"][0]["alternatives"][0]["line"], 9)
+
+    def test_rejects_non_list_review_alternatives(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["acceptance"]["known_findings"] = [{
+            "id": "CFG-1", "path": "main.go", "line": 1,
+            "alternatives": {"path": "main.go", "line": 9},
+        }]
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaisesRegex(TypeError, "alternatives"):
+                RealTaskManifest.load(write_manifest(Path(temporary), document))
+
+    def test_rejects_invalid_review_alternative_location(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["acceptance"]["known_findings"] = [{
+            "id": "CFG-1", "path": "main.go", "line": 1,
+            "alternatives": [{"path": "main.go", "line": 0}],
+        }]
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaisesRegex(ValueError, "positive line"):
+                RealTaskManifest.load(write_manifest(Path(temporary), document))
+
     def test_rejects_unknown_category(self):
         document = json.loads(json.dumps(VALID_MANIFEST))
         document["category"] = "made-up"

@@ -7,7 +7,9 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 import time
 import uuid
 from collections.abc import Iterable
@@ -169,7 +171,35 @@ def _proxy_socket_path(run_root: Path, number: int) -> Path:
     socket_path = run_root / f"inference-{number}" / "proxy.sock"
     if len(os.fsencode(socket_path)) < 108:
         return socket_path
-    return Path("/tmp") / f"model-eval-{os.getpid()}-{uuid.uuid4().hex[:8]}.sock"
+    directory = Path(tempfile.mkdtemp(prefix=f"localgauge-proxy-{os.getpid()}-"))
+    return directory / "proxy.sock"
+
+
+def _cleanup_proxy_socket(socket_path: Path, run_root: Path) -> None:
+    try:
+        if not socket_path.resolve(strict=False).is_relative_to(run_root.resolve()):
+            shutil.rmtree(socket_path.parent, ignore_errors=True)
+    except OSError:
+        pass
+
+
+def _popen_with_proxy_token(token: str, command_builder, *, popen=None, **kwargs):
+    read_fd = write_fd = None
+    try:
+        read_fd, write_fd = os.pipe()
+        os.write(write_fd, token.encode())
+        os.close(write_fd)
+        write_fd = None
+        command = command_builder(read_fd)
+        starter = popen or subprocess.Popen
+        return starter(command, pass_fds=(read_fd,), **kwargs)
+    finally:
+        for descriptor in (write_fd, read_fd):
+            if descriptor is not None:
+                try:
+                    os.close(descriptor)
+                except OSError:
+                    pass
 
 
 def attempt_artifact_paths(run_root: Path, number: int) -> dict[str, Path]:
@@ -455,37 +485,34 @@ def run_attempt(
             expected_token=proxy_token,
             socket_path=socket_path,
         ) as proxy:
-            read_fd, write_fd = os.pipe()
-            os.write(write_fd, proxy_token.encode())
-            os.close(write_fd)
-            environment["PI_BENCH_TOKEN_FD"] = str(read_fd)
             for name, value in tuple(environment.items()):
                 if value == "{proxy}":
                     environment[name] = proxy.base_url
-            command = build_bwrap_command(
-                paths,
-                task_dir=attempt_root,
-                state_dir=state_dir,
-                inner_command=[
-                    "/opt/model/profiles/pi-local/pi-local",
-                    "--mode",
-                    "json",
-                    "-p",
-                    spec.prompt if isinstance(spec, RealTaskManifest) else spec.task,
-                ],
-                extra_env=environment,
-                read_only_binds=((module_cache, "/sandbox/.cache/go-mod"),) if module_cache else (),
-                inference_socket=socket_path,
-            )
-            process = subprocess.Popen(
-                command,
+            def build_command(read_fd):
+                environment["PI_BENCH_TOKEN_FD"] = str(read_fd)
+                return build_bwrap_command(
+                    paths,
+                    task_dir=attempt_root,
+                    state_dir=state_dir,
+                    inner_command=[
+                        "/opt/model/profiles/pi-local/pi-local",
+                        "--mode",
+                        "json",
+                        "-p",
+                        spec.prompt if isinstance(spec, RealTaskManifest) else spec.task,
+                    ],
+                    extra_env=environment,
+                    read_only_binds=((module_cache, "/sandbox/.cache/go-mod"),) if module_cache else (),
+                    inference_socket=socket_path,
+                )
+            process = _popen_with_proxy_token(
+                proxy_token,
+                build_command,
                 text=True,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                pass_fds=(read_fd,),
                 start_new_session=True,
             )
-            os.close(read_fd)
             try:
                 stdout, stderr = process.communicate(timeout=timeout_seconds)
                 returncode = process.returncode
@@ -509,6 +536,8 @@ def run_attempt(
         if isinstance(stderr, bytes):
             stderr = stderr.decode("utf-8", errors="replace")
         returncode = None
+    finally:
+        _cleanup_proxy_socket(socket_path, run_root)
     elapsed = time.monotonic() - started
     events_path.write_text(stdout)
     stderr_path.write_text(stderr)

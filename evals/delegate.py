@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import ipaddress
 import json
 import os
@@ -11,14 +12,13 @@ import shlex
 import shutil
 import signal
 import socket
+import stat
 import subprocess
-import tarfile
 import tempfile
 import time
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
-from io import BytesIO
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -28,6 +28,8 @@ from bench.capture import parse_capture
 from bench.profile import extract_max_tokens
 from evals.capture_proxy import RecordingProxy
 from evals.run_task import (
+    _cleanup_proxy_socket,
+    _popen_with_proxy_token,
     _proxy_socket_path,
     attempt_artifact_paths,
     ensure_slot_available,
@@ -41,7 +43,6 @@ from evals.task import snapshot_tree
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_LOCAL_MODEL = "caveman-so/caveling-2-mini-GGUF:Q4_K_M"
-TEST_COMMAND_MARKERS = ("go test", "pytest", "python3 -m unittest", "python -m unittest")
 
 
 @dataclass(frozen=True)
@@ -75,8 +76,8 @@ WorkerRunner = Callable[[Path, str, DelegationRequest], dict[str, Any]]
 def _git_environment() -> dict[str, str]:
     environment = os.environ.copy()
     for name in list(environment):
-        if name.startswith("GIT_"):
-            environment.pop(name)
+        if name.startswith("GIT_") or name.lower() in {"http_proxy", "https_proxy", "all_proxy", "no_proxy"}:
+            environment.pop(name, None)
     environment.update({
         "GIT_CONFIG_GLOBAL": os.devnull,
         "GIT_CONFIG_NOSYSTEM": "1",
@@ -90,7 +91,7 @@ def _is_git_url(value: str) -> bool:
     return bool(parsed.scheme) or value.startswith("git@")
 
 
-def _validate_public_git_url(value: str) -> None:
+def _validate_public_git_url(value: str) -> tuple[str, ...]:
     parsed = urlparse(value)
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
         raise ValueError("Git URL must use public HTTPS without embedded credentials")
@@ -98,14 +99,35 @@ def _validate_public_git_url(value: str) -> None:
     if host == "localhost" or host.endswith((".localhost", ".local")):
         raise ValueError("Git URL must use a public HTTPS host")
     try:
-        addresses = {item[4][0] for item in socket.getaddrinfo(host, parsed.port or 443, type=socket.SOCK_STREAM)}
+        addresses = sorted({str(item[4][0]) for item in socket.getaddrinfo(
+            host, parsed.port or 443, type=socket.SOCK_STREAM
+        )})
     except socket.gaierror as error:
         raise ValueError(f"Git URL host could not be resolved: {host}") from error
+    if not addresses:
+        raise ValueError("Git URL host did not resolve to any validated public address")
     for address in addresses:
         ip = ipaddress.ip_address(address)
         if not ip.is_global:
             raise ValueError("Git URL must use a public HTTPS host")
+    return tuple(addresses)
 
+
+def _public_clone_arguments(source_url: str, addresses: Sequence[str]) -> list[str]:
+    parsed = urlparse(source_url)
+    host = str(parsed.hostname).rstrip(".").lower()
+    port = parsed.port or 443
+    pins = []
+    for address in addresses:
+        rendered = f"[{address}]" if ":" in address else address
+        pins.extend(["-c", f"http.curloptResolve={host}:{port}:{rendered}"])
+    return [
+        "-c", "http.followRedirects=false",
+        "-c", "http.proxy=",
+        "-c", "http.connectTimeout=30",
+        *pins,
+        "clone", "-q", "--no-checkout", source_url,
+    ]
 
 def _relative_path(value: str, label: str = "allowed path") -> str:
     if not value or not isinstance(value, str):
@@ -116,34 +138,24 @@ def _relative_path(value: str, label: str = "allowed path") -> str:
     return path.as_posix()
 
 
-def _run_git(arguments: Sequence[str], *, cwd: Path | None = None) -> str:
+def _run_git(arguments: Sequence[str], *, cwd: Path | None = None, timeout: int = 60, environment: dict[str, str] | None = None) -> str:
     completed = subprocess.run(
         ["git", *arguments],
         cwd=cwd,
-        env=_git_environment(),
+        env=environment or _git_environment(),
         text=True,
+        timeout=timeout,
         capture_output=True,
         check=True,
     )
     return completed.stdout.strip()
 
 
-def _extract_git_archive(archive: bytes, destination: Path) -> None:
-    destination.mkdir(parents=True, exist_ok=False)
-    with tarfile.open(fileobj=BytesIO(archive), mode="r:") as files:
-        for member in files:
-            if member.name.startswith("/") or ".." in Path(member.name).parts:
-                raise ValueError(f"archive contains unsafe path: {member.name}")
-            if member.issym() and Path(member.linkname).is_absolute():
-                raise ValueError(f"archive contains unsafe symlink: {member.name}")
-            files.extract(member, destination, filter="data")
-
-
 def _initialize_baseline(root: Path) -> None:
     _run_git(["init", "-q", "--template="], cwd=root)
     _run_git(["config", "user.email", "delegate@example.invalid"], cwd=root)
     _run_git(["config", "user.name", "Delegation"], cwd=root)
-    _run_git(["add", "."], cwd=root)
+    _run_git(["add", "-A", "-f", "--", "."], cwd=root)
     _run_git(["commit", "--no-gpg-sign", "-qm", "delegation baseline"], cwd=root)
 
 
@@ -155,13 +167,14 @@ def prepare_repository(repo: str | Path, ref: str | None, destination: Path) -> 
     checkout: Path | None = None
     source_url = str(repo)
     if _is_git_url(source_url):
-        _validate_public_git_url(source_url)
         if not ref:
             raise ValueError("URL repository requires --ref")
+        addresses = _validate_public_git_url(source_url)
         checkout = destination.parent / f"checkout-{uuid.uuid4().hex[:8]}"
         checkout.mkdir(parents=True, exist_ok=True)
         try:
-            _run_git(["-c", "http.followRedirects=false", "clone", "-q", "--no-checkout", source_url, str(checkout)])
+            clone_args = _public_clone_arguments(source_url, addresses)
+            _run_git([*clone_args, str(checkout)], cwd=None, timeout=30, environment=_git_environment())
             source_repo = checkout
         except Exception:
             shutil.rmtree(checkout, ignore_errors=True)
@@ -174,14 +187,18 @@ def prepare_repository(repo: str | Path, ref: str | None, destination: Path) -> 
     try:
         selected = ref or "HEAD"
         resolved = _run_git(["rev-parse", f"{selected}^{{commit}}"], cwd=source_repo)
-        completed = subprocess.run(
-            ["git", "archive", "--format=tar", resolved],
-            cwd=source_repo,
-            env=_git_environment(),
-            capture_output=True,
-            check=True,
-        )
-        _extract_git_archive(completed.stdout, destination)
+        destination.mkdir(parents=True, exist_ok=False)
+        index = destination.parent / f"git-index-{uuid.uuid4().hex}"
+        environment = _git_environment()
+        environment["GIT_INDEX_FILE"] = str(index)
+        try:
+            _run_git(["read-tree", resolved], cwd=source_repo, environment=environment)
+            _run_git(["checkout-index", "-a", f"--prefix={destination}/"], cwd=source_repo, environment=environment)
+            for path in destination.rglob("*"):
+                if path.is_symlink() and Path(os.readlink(path)).is_absolute():
+                    raise ValueError(f"repository contains absolute symlink: {path.relative_to(destination)}")
+        finally:
+            index.unlink(missing_ok=True)
         _initialize_baseline(destination)
         return PreparedRepository(destination, resolved, snapshot_tree(destination))
     finally:
@@ -207,47 +224,80 @@ def _changed_paths(baseline: dict[str, str], root: Path) -> list[str]:
     )
 
 
+def _lstat(path: Path):
+    try:
+        return path.lstat()
+    except FileNotFoundError:
+        return None
+
+
+def _real_directory_parents(root: Path, relative: Path) -> bool:
+    cursor = root
+    for part in relative.parts[:-1]:
+        cursor /= part
+        info = _lstat(cursor)
+        if info is None:
+            return False
+        if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+            raise ValueError(f"overlay path contains unsafe ancestor: {relative}")
+    return True
+
+
 def _copy_submission_overlay(source: Path, destination: Path, baseline: Path, allowed_paths: Sequence[str] | None) -> None:
-    """Overlay a frozen worker tree onto a trusted baseline, excluding hostile Git metadata."""
+    """Apply only snapshot deltas without following worker-controlled symlinks."""
     before = snapshot_tree(baseline)
     after = snapshot_tree(source)
-    for relative in sorted(set(before) | set(after)):
-        if allowed_paths is not None and not _path_allowed(relative, allowed_paths):
-            continue
-        target = destination / relative
-        original = source / relative
-        if target.is_symlink() or target.is_file():
-            target.unlink()
-        elif target.exists() and target.is_dir():
-            shutil.rmtree(target)
-        if relative not in after:
-            continue
-        kind = after[relative].split(":", 1)[0]
-        if kind == "special":
+    changed = sorted(path for path in set(before) | set(after) if before.get(path) != after.get(path))
+    changed = [path for path in changed if allowed_paths is None or _path_allowed(path, allowed_paths)]
+    for relative in changed:
+        values = (before.get(relative), after.get(relative))
+        if any(value and value.startswith("symlink:") for value in values):
+            raise ValueError(f"worker changed a symlink: {relative}")
+        if any(value and value.startswith("special:") for value in values):
             raise ValueError(f"worker created an unsupported filesystem entry: {relative}")
-        target.parent.mkdir(parents=True, exist_ok=True)
-        if kind == "symlink":
-            target.symlink_to(os.readlink(original))
-        elif kind == "file":
-            shutil.copy2(original, target, follow_symlinks=False)
-
+    for relative in sorted(changed, key=lambda item: (len(Path(item).parts), item)):
+        rel = Path(relative)
+        parents_exist = _real_directory_parents(destination, rel)
+        if not parents_exist:
+            continue
+        target = destination / rel
+        info = _lstat(target)
+        if info is None:
+            continue
+        if stat.S_ISLNK(info.st_mode):
+            raise ValueError(f"overlay destination is a symlink: {relative}")
+        if stat.S_ISDIR(info.st_mode):
+            shutil.rmtree(target)
+        else:
+            target.unlink()
+    for relative in sorted(changed, key=lambda item: (len(Path(item).parts), item)):
+        if relative not in after or not after[relative].startswith("file:"):
+            continue
+        rel = Path(relative)
+        cursor = destination
+        for part in rel.parts[:-1]:
+            cursor /= part
+            info = _lstat(cursor)
+            if info is None:
+                cursor.mkdir(mode=0o700)
+            elif stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+                raise ValueError(f"overlay path contains unsafe ancestor: {relative}")
+        original = source / rel
+        shutil.copy2(original, destination / rel, follow_symlinks=False)
 
 def _safe_diff(baseline: Path, submission: Path, destination: Path) -> str:
     shutil.copytree(baseline, destination, symlinks=True)
     _copy_submission_overlay(submission, destination, baseline, None)
     git = ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"]
-    subprocess.run([*git, "add", "-A", "--"], cwd=destination, env=_git_environment(), check=True)
+    subprocess.run([*git, "add", "-A", "-f", "--", "."], cwd=destination, env=_git_environment(), check=True)
     completed = subprocess.run(
         [*git, "diff", "--cached", "--no-ext-diff", "--no-textconv", "--binary", "HEAD", "--"],
-        cwd=destination,
-        env=_git_environment(),
-        text=True,
-        capture_output=True,
-        check=True,
-        timeout=30,
+        cwd=destination, env=_git_environment(), capture_output=True, check=True, timeout=30,
     )
-    return completed.stdout
-
+    try:
+        return completed.stdout.decode("utf-8")
+    except UnicodeDecodeError:
+        return "localgauge-diff-base64-v1:" + base64.b64encode(completed.stdout).decode("ascii")
 
 def _stop_process(process: subprocess.Popen[str] | None) -> tuple[str, str]:
     if process is None:
@@ -355,15 +405,13 @@ def _run_local_worker(attempt: Path, prompt: str, request: DelegationRequest) ->
     process: subprocess.Popen[str] | None = None
     try:
         with RecordingProxy(request.base_url, artifacts["capture"], expected_token=proxy_token, socket_path=socket_path) as proxy:
-            read_fd, write_fd = os.pipe()
-            os.write(write_fd, proxy_token.encode())
-            os.close(write_fd)
-            environment["PI_BENCH_TOKEN_FD"] = str(read_fd)
             for name, value in tuple(environment.items()):
                 if value == "{proxy}":
                     environment[name] = proxy.base_url
-            command = build_bwrap_command(
-                paths,
+            def build_command(read_fd):
+                environment["PI_BENCH_TOKEN_FD"] = str(read_fd)
+                return build_bwrap_command(
+                    paths,
                 task_dir=attempt,
                 state_dir=state_dir,
                 inner_command=[
@@ -373,17 +421,16 @@ def _run_local_worker(attempt: Path, prompt: str, request: DelegationRequest) ->
                 read_only_binds=(
                     (request.module_cache, "/sandbox/.cache/go-mod"),
                 ) if request.module_cache else (),
-                inference_socket=socket_path,
-            )
-            process = subprocess.Popen(
-                command,
+                    inference_socket=socket_path,
+                )
+            process = _popen_with_proxy_token(
+                proxy_token,
+                build_command,
                 text=True,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                pass_fds=(read_fd,),
                 start_new_session=True,
             )
-            os.close(read_fd)
             try:
                 stdout, stderr = process.communicate(timeout=request.timeout_seconds)
                 returncode = process.returncode
@@ -392,6 +439,7 @@ def _run_local_worker(attempt: Path, prompt: str, request: DelegationRequest) ->
                 stdout, stderr = _stop_process(process)
     finally:
         _stop_process(process)
+        _cleanup_proxy_socket(socket_path, attempt.parent)
     elapsed = time.monotonic() - started
     slot_recovery_error = None
     if timed_out:
@@ -465,7 +513,22 @@ def _worker_test_runs(executions: Sequence[dict[str, Any]], command: Sequence[st
     rows = []
     for execution in executions:
         actual = str(execution.get("command", ""))
-        if actual == expected or any(marker in actual for marker in TEST_COMMAND_MARKERS):
+        if actual == expected:
+            rows.append({"command": actual, "is_error": bool(execution.get("is_error"))})
+            continue
+        try:
+            words = shlex.split(actual)
+        except ValueError:
+            continue
+        invoked = False
+        for index, word in enumerate(words):
+            boundary = index == 0 or words[index - 1] in {";", "&&", "||", "|", "then", "do"}
+            if not boundary:
+                continue
+            tail = words[index:index + 3]
+            if word in {"go"} and tail[1:2] == ["test"] or word == "pytest" or tail[:3] in (["python3", "-m", "unittest"], ["python", "-m", "unittest"]):
+                invoked = True
+        if invoked:
             rows.append({"command": actual, "is_error": bool(execution.get("is_error"))})
     return rows
 
@@ -516,15 +579,16 @@ def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None =
             "scope": {"within_allowed_paths": False, "out_of_scope_paths": []},
         }
 
-    scratch_parent = request.scratch_dir.resolve()
-    scratch_parent.mkdir(parents=True, exist_ok=True)
-    run_root = Path(tempfile.mkdtemp(prefix="delegate-", dir=scratch_parent))
-    attempt_root = run_root / "attempt"
-    baseline_root = run_root / "baseline"
-    diff_root = run_root / "diff-tree"
-    verification_root = run_root / "verification-tree"
     started = time.monotonic()
+    run_root: Path | None = None
     try:
+        scratch_parent = request.scratch_dir.resolve()
+        scratch_parent.mkdir(parents=True, exist_ok=True)
+        run_root = Path(tempfile.mkdtemp(prefix="delegate-", dir=scratch_parent))
+        attempt_root = run_root / "attempt"
+        baseline_root = run_root / "baseline"
+        diff_root = run_root / "diff-tree"
+        verification_root = run_root / "verification-tree"
         prepared = prepare_repository(request.repo, request.ref, attempt_root)
         shutil.copytree(attempt_root, baseline_root, symlinks=True)
         worker = (worker_runner or _run_local_worker)(attempt_root, _worker_prompt(request), request)
@@ -556,6 +620,7 @@ def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None =
             "model": request.model,
             "files_changed": changed,
             "diff": diff,
+            "diff_encoding": "base64" if diff.startswith("localgauge-diff-base64-v1:") else "utf-8",
             "worker_test_runs": _worker_test_runs(worker.get("tool_executions") or (), request.test_command),
             "worker_tool_executions": list(worker.get("tool_executions") or ()),
             "independent_tests": independent,
@@ -579,7 +644,6 @@ def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None =
         TimeoutError,
         ValueError,
         subprocess.SubprocessError,
-        tarfile.TarError,
     ) as error:
         return {
             "schema_version": 1,
@@ -597,7 +661,8 @@ def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None =
             "scope": {"within_allowed_paths": False, "out_of_scope_paths": []},
         }
     finally:
-        shutil.rmtree(run_root, ignore_errors=True)
+        if run_root is not None:
+            shutil.rmtree(run_root, ignore_errors=True)
 
 
 def parser() -> argparse.ArgumentParser:
