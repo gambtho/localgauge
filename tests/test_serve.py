@@ -10,7 +10,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from evals.schema2 import adapt_reference_directory
-from evals.serve import make_server, parse_serve_args
+from evals.serve import make_server, parse_serve_args, resolve_result_paths
 from evals.viewer import ViewerIndex
 
 
@@ -69,6 +69,11 @@ class ServeTests(unittest.TestCase):
         )
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertIn("--host", completed.stdout)
+
+    def test_custom_results_are_additive_to_committed_reference(self):
+        paths = resolve_result_paths([Path("scratch/my-results")])
+        self.assertEqual(paths[0], Path("results/reference"))
+        self.assertIn(Path("scratch/my-results"), paths)
 
     def test_default_bind_is_loopback_and_non_loopback_requires_explicit_host(self):
         self.assertEqual(parse_serve_args([]).host, "127.0.0.1")

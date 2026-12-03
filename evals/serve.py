@@ -42,6 +42,18 @@ def parse_serve_args(arguments: list[str] | None = None) -> argparse.Namespace:
     return args
 
 
+def resolve_result_paths(extra: list[str | Path], *, root: str | Path = ".") -> list[Path]:
+    repo = Path(root)
+    paths = [repo / "results" / "reference"]
+    if extra:
+        paths.extend(Path(item) for item in extra)
+        return paths
+    own_results = repo / "results" / "runs"
+    if own_results.is_dir():
+        paths.append(own_results)
+    return paths
+
+
 def _loopback(host: str) -> bool:
     if host == "localhost":
         return True
@@ -205,12 +217,7 @@ def main(arguments: list[str] | None = None) -> int:
         if not args.allow_non_loopback:
             raise ValueError("refusing non-loopback bind without an explicit --host")
         print(f"WARNING: binding read-only Localgauge viewer to non-loopback host {args.host}", flush=True)
-    paths = [Path(item) for item in args.results]
-    if not paths:
-        paths = [ROOT / "results" / "reference"]
-        own_results = ROOT / "results" / "runs"
-        if own_results.is_dir():
-            paths.append(own_results)
+    paths = resolve_result_paths(args.results, root=ROOT)
     index = ViewerIndex.from_paths(paths, repo_root=ROOT)
     if args.no_resident_check:
         resident_status = "not checked"
