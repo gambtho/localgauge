@@ -222,6 +222,36 @@ class HybridHostedPhaseTests(unittest.TestCase):
         self.assertIn("budget", phase.aborted or "")
         popen.assert_not_called()
 
+    def test_binary_diff_refuses_hosted_review(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            spec = FixtureSpec(
+                name="sample", task="fix", language="python",
+                test_command=("python3", "-m", "unittest"), allowed_paths=("image.bin",),
+                test_paths=(), test_sha256={}, file_snapshot={},
+            )
+            task = HybridTask(root / "fixture", spec, None, root, None)
+            local = {
+                "scope": {"within_allowed_paths": True},
+                "diff": "GIT binary patch\nliteral 0\n",
+                "worker_tool_executions": [], "worker_test_runs": [],
+                "independent_tests": {"passed": True},
+            }
+            with mock.patch("evals.run_hybrid._local_delegate", return_value=local), \
+                 mock.patch("evals.run_hybrid._verify", return_value={"pass": True}), \
+                 mock.patch("evals.run_hybrid.replay_submission"), \
+                 mock.patch("evals.run_hybrid._run_hosted_phase") as hosted:
+                row = _run_mode_b(
+                    task, root / "run", cache_dir=root, scratch_dir=root,
+                    budget_file=root / "budget.json", budget_limit=20,
+                    denylist_path=None,
+                    local_model="caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+                    timeout_seconds=30,
+                )
+
+        self.assertIn("binary", row["aborted"])
+        hosted.assert_not_called()
+
     def test_scope_failure_refuses_hosted_review(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

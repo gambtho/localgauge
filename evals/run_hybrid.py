@@ -567,9 +567,16 @@ def _run_mode_b(
         return {"mode": "B", "pass": False, "local": initial, "hosted": None,
                 "verification": initial_verification,
                 "aborted": "initial delegation scope failed; hosted review refused"}
+    submission_diff = str(initial.get("diff") or "")
+    if submission_diff.startswith("localgauge-diff-base64-v1:") or "GIT binary patch" in submission_diff:
+        return {
+            "mode": "B", "pass": False, "local": initial, "hosted": None,
+            "verification": initial_verification,
+            "aborted": "binary diff refused for hosted privacy review", "fix": None,
+        }
     review_evidence = {
         "task": _task_prompt(task),
-        "diff": initial.get("diff") or "",
+        "diff": submission_diff,
         "worker_tests": initial.get("worker_test_runs") or [],
         "independent_tests": initial.get("independent_tests") or {},
         "acceptance": _review_acceptance_evidence(initial_verification),

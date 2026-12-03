@@ -425,6 +425,34 @@ class PreparationTests(unittest.TestCase):
             self.assertTrue((prepared.root / "relative-link").is_symlink())
             self.assertEqual((prepared.root / "relative-link").read_text(), "package example\n\nconst Value = 2\n")
 
+    def test_export_rejects_relative_symlink_escape_before_neutralizing_imports(self):
+        if not hasattr(os, "symlink"):
+            self.skipTest("symlinks unavailable")
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, _start, _reference = self.make_source(root)
+            source_path = Path(source)
+            victim = root / "victim.go"
+            victim.write_text('package victim\n\nimport "github.com/example-owner/demo/internal/value"\n')
+            (source_path / "go.mod").write_text("module github.com/example-owner/demo\n")
+            (source_path / "escape.go").symlink_to("../victim.go")
+            subprocess.run(["git", "add", "."], cwd=source_path, check=True)
+            subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "escape link"], cwd=source_path, check=True)
+            commit = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=source_path,
+                text=True, capture_output=True, check=True,
+            ).stdout.strip()
+            task = root / "task"
+            write_manifest(task, {
+                **json.loads(json.dumps(VALID_MANIFEST)),
+                "source": {**VALID_MANIFEST["source"], "url": source, "start_commit": commit, "reference_commit": commit},
+            })
+
+            prepared = prepare_real_attempt(RealTaskManifest.load(task / "task.json"), root / "cache", root / "attempt")
+
+            self.assertFalse((prepared.root / "escape.go").is_symlink())
+            self.assertIn("github.com/example-owner/demo/internal/value", victim.read_text())
+
     def test_does_not_copy_host_owned_patch_or_cache_directories(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

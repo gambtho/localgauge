@@ -90,6 +90,19 @@ class DelegateTests(unittest.TestCase):
 
         self.assertEqual(args.model, "caveman-so/caveling-2-mini-GGUF:Q4_K_M")
 
+    def test_prepares_committed_blobs_without_local_smudge_filters(self):
+        subprocess.run([
+            "git", "config", "filter.smudge-marker.smudge", "sh -c 'printf smudged; cat'",
+        ], cwd=self.repo, check=True)
+        (self.repo / ".gitattributes").write_text("filtered.txt filter=smudge-marker\n")
+        (self.repo / "filtered.txt").write_text("original\n")
+        subprocess.run(["git", "add", ".gitattributes", "filtered.txt"], cwd=self.repo, check=True)
+        subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "add filter"], cwd=self.repo, check=True)
+
+        prepared = prepare_repository(self.repo, None, self.root / "prepared-filter")
+
+        self.assertEqual((prepared.root / "filtered.txt").read_text(), "original\n")
+
     def test_prepares_all_committed_files_despite_export_ignore(self):
         (self.repo / ".gitattributes").write_text("ignored-by-export.txt export-ignore\n")
         (self.repo / "ignored-by-export.txt").write_text("committed\n")

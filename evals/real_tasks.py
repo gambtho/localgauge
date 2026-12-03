@@ -46,7 +46,7 @@ def _neutralize_source_imports(root: Path) -> None:
     module_pattern = re.compile(re.escape(original) + r"(?=/|[\s\"']|$)")
     candidates = [go_mod, root / "go.sum", *root.rglob("*.go")]
     for path in candidates:
-        if not path.is_file():
+        if path.is_symlink() or not path.is_file():
             continue
         try:
             text = path.read_text()
@@ -265,8 +265,12 @@ def prepare_real_attempt(
     try:
         subprocess.run(["git", "read-tree", manifest.source.start_commit], cwd=source_root, env=environment, check=True)
         subprocess.run(["git", "checkout-index", "-a", f"--prefix={destination}/"], cwd=source_root, env=environment, check=True)
+        destination_root = destination.resolve()
         for path in destination.rglob("*"):
-            if path.is_symlink() and Path(os.readlink(path)).is_absolute():
+            if not path.is_symlink():
+                continue
+            target = (path.parent / os.readlink(path)).resolve(strict=False)
+            if not target.is_relative_to(destination_root):
                 path.unlink()
     finally:
         index.unlink(missing_ok=True)

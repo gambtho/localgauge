@@ -151,6 +151,48 @@ def _run_git(arguments: Sequence[str], *, cwd: Path | None = None, timeout: int 
     return completed.stdout.strip()
 
 
+def _materialize_committed_tree(source_repo: Path, ref: str, destination: Path) -> None:
+    """Write Git blobs directly, without archive attributes or checkout filters."""
+    listing = subprocess.run(
+        ["git", "ls-tree", "-rz", "--full-tree", ref],
+        cwd=source_repo,
+        env=_git_environment(),
+        capture_output=True,
+        check=True,
+    ).stdout
+    for record in listing.split(b"\0"):
+        if not record:
+            continue
+        header, raw_path = record.split(b"\t", 1)
+        mode, object_type, object_id = header.decode("ascii").split(" ")
+        relative = Path(os.fsdecode(raw_path))
+        if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+            raise ValueError(f"commit contains unsafe path: {os.fsdecode(raw_path)}")
+        if object_type == b"commit".decode():
+            raise ValueError(f"submodule export is unsupported: {relative}")
+        if object_type != "blob":
+            raise ValueError(f"commit contains unsupported object type: {relative}")
+        target = destination / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        data = subprocess.run(
+            ["git", "cat-file", "blob", object_id],
+            cwd=source_repo,
+            env=_git_environment(),
+            capture_output=True,
+            check=True,
+        ).stdout
+        if mode == "120000":
+            link_target = Path(os.fsdecode(data))
+            if link_target.is_absolute():
+                raise ValueError(f"repository contains absolute symlink: {relative}")
+            target.symlink_to(link_target)
+            continue
+        permissions = 0o755 if mode == "100755" else 0o644
+        with target.open("xb") as stream:
+            stream.write(data)
+        target.chmod(permissions)
+
+
 def _initialize_baseline(root: Path) -> None:
     _run_git(["init", "-q", "--template="], cwd=root)
     _run_git(["config", "user.email", "delegate@example.invalid"], cwd=root)
@@ -188,17 +230,7 @@ def prepare_repository(repo: str | Path, ref: str | None, destination: Path) -> 
         selected = ref or "HEAD"
         resolved = _run_git(["rev-parse", f"{selected}^{{commit}}"], cwd=source_repo)
         destination.mkdir(parents=True, exist_ok=False)
-        index = destination.parent / f"git-index-{uuid.uuid4().hex}"
-        environment = _git_environment()
-        environment["GIT_INDEX_FILE"] = str(index)
-        try:
-            _run_git(["read-tree", resolved], cwd=source_repo, environment=environment)
-            _run_git(["checkout-index", "-a", f"--prefix={destination}/"], cwd=source_repo, environment=environment)
-            for path in destination.rglob("*"):
-                if path.is_symlink() and Path(os.readlink(path)).is_absolute():
-                    raise ValueError(f"repository contains absolute symlink: {path.relative_to(destination)}")
-        finally:
-            index.unlink(missing_ok=True)
+        _materialize_committed_tree(source_repo, resolved, destination)
         _initialize_baseline(destination)
         return PreparedRepository(destination, resolved, snapshot_tree(destination))
     finally:
