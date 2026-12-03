@@ -38,6 +38,12 @@ class PrepareDocsTest(unittest.TestCase):
             (docs / "charts").mkdir()
             for chart in ("rate", "rate-light", "rate-dark", "rate-light-narrow", "rate-dark-narrow"):
                 (docs / "charts" / f"{chart}.svg").write_text("<svg/>")
+            (docs / "getting-started.md").write_text(
+                "# Getting started\n\nCanonical setup. [fixture](../evals/tasks/demo)\n"
+            )
+            (docs / "delegation.md").write_text(
+                "# Delegation\n\nCanonical delegation.\n"
+            )
             (docs / "quantization-comparison.md").write_text(
                 "# Quantization\n\n## Recommendation limits\n\nLimits.\n"
             )
@@ -90,12 +96,10 @@ class PrepareDocsTest(unittest.TestCase):
             self.assertNotIn("## Status", home)
             self.assertIn("# Getting started", getting_started)
             self.assertNotIn("## Getting started", getting_started)
-            self.assertIn("Run it.", getting_started)
-            self.assertNotIn("Delegate it.", getting_started)
-            self.assertIn("[Delegation](delegation.md)", getting_started)
-            self.assertIn("Delegate it.", delegation)
-            self.assertNotIn("Read it.", delegation)
-            self.assertNotIn("Other.", delegation)
+            self.assertIn("Canonical setup.", getting_started)
+            self.assertNotIn("Run it.", getting_started)
+            self.assertIn("Canonical delegation.", delegation)
+            self.assertNotIn("Delegate it.", delegation)
             self.assertIn("Corrected.", methodology)
             self.assertIn("## How a pass is verified", methodology)
             self.assertEqual((output / "result-files.md").read_text(), "# Evidence files\n\nEvidence.\n")

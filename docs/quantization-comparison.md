@@ -4,13 +4,13 @@
 
 **Observed:** with a 4096-token reasoning budget, Inkling Q4_K_M at 64K stopped running out of tokens. Both of its failures were 900-second timeouts, while every failure in the other Inkling samples exhausted tokens or turns. It passed 8/10 · 49–94% in one attempt per task.
 
-**Not separated:** that 8/10 and the 6/10 · 31–83% of Q4_K_M 32K and IQ4_XS sit inside each other's intervals, and suite differences of one or two tasks are noise-level. Q4_K_M at 64K with the 4096 budget is the Inkling setting we use for coding attempts because of the failure-mode change, not because the pass counts rank it first. The cap leaves half of the 8192 response budget for edits and tool actions.
+**Not separated:** 8/10 and the 6/10 · 31–83% of Q4_K_M 32K and IQ4_XS sit inside each other's intervals. Differences of one or two tasks are noise-level. We use Q4_K_M 64K with the 4096 budget for its failure-mode change, not a higher pass rank. The cap leaves half of the 8192 response budget for edits and tools.
 
 **Q4_K_M 32K** was the fastest of the 6/10 setups: 251 s mean task wall, 24.43 full-Pi generation t/s, and 775 MiB idle GPU headroom. **IQ4_XS** also passed 6/10 but was slower at full-Pi cold and needed one CPU-offloaded expert layer. **Q3_K_XL** was fastest and fit at zero CPU expert offload, and passed 3/10 · 11–60%, the lowest count. **Q8_K_XL** loaded but did not produce a usable 64K fit because even a 5K prompt hit the VRAM/paging cliff.
 
 ## Comparison
 
-Initial benchmark metrics below are the median **full-Pi cold** values, except the explicit pi-local numbers in the evidence files. TTFT is full-process TTFT. GPU use is the idle server measurement unless noted. Baseline Q4 64K without a budget was not rerun in the current measurement: the initial benchmark and earlier suite are reused because the server command and measurement harness remained the same.
+Metrics are median **full-Pi cold** values except pi-local evidence. TTFT is full-process. GPU use is idle unless noted. The no-budget Q4 64K baseline was not rerun: the initial benchmark and earlier suite are reused because server and harness stayed the same.
 
 ### Server settings and fit
 
@@ -36,7 +36,7 @@ Initial benchmark metrics below are the median **full-Pi cold** values, except t
 
 *n/m = not measured. ¹ Measured after the suite. ² Reused from the initial benchmark and the earlier three-attempt suite; not rerun (one tool error across 30 attempts). ³ Best usable load setup. ⁴ Idle.*
 
-The GPU column is not equivalent to kernel allocation. The per-configuration JSON records model, KV/context, and compute-buffer values separately. Q3's 128K speed point completed 119,015 prompt tokens at 120.37 prefill and 18.22 generation t/s. IQ4's completed 128K evidence used 61,015 tokens at 107.11 prefill and 21.25 generation t/s; near-capacity probes at lower offload cliffed and are not counted as a usable completion.
+GPU use is not kernel allocation. JSON records model, KV/context and compute buffers separately. Q3's 128K point completed 119,015 prompt tokens at 120.37 prefill and 18.22 generation t/s. IQ4's 128K evidence used 61,015 tokens at 107.11 and 21.25 t/s; lower-offload probes at near capacity cliffed and are not usable completions.
 
 ## Coding result interpretation
 
@@ -46,7 +46,7 @@ The GPU column is not equivalent to kernel allocation. The per-configuration JSO
 - **Q3_K_XL:** 3/10, 76,906 generated tokens, 32 tool calls, no tool errors. Seven failures exhausted tokens/turns.
 - **earlier no-budget baseline:** 16/30, 185,787 generated tokens, 135 tool calls, one tool error. All 14 failures exhausted tokens/turns.
 
-A difference of one or two tasks is **noise-level**. The deciding observation for the budget is therefore not the pass count alone: it is the complete failure-mode shift from all failures exhausting tokens/turns to two wall-clock timeouts. Reasoning tokens were not separately reported by this llama.cpp API/capture format, so they are **not measured separately**.
+One or two tasks is **noise-level**. The key observation is the failure shift: token/turn exhaustion became two wall-clock timeouts. This llama.cpp API/capture did not report reasoning tokens, so they are **not measured separately**.
 
 ## Memory and fit notes
 
@@ -59,22 +59,22 @@ A difference of one or two tasks is **noise-level**. The deciding observation fo
 
 Caveling Q4_K_M at 64K used the measured fit `--n-cpu-moe 5 --ubatch-size 64` with Q8 KV. Its GPU model allocation was 13,742.64 MiB, KV/context 1,194.25 MiB, compute 1,140.30 MiB, and host-resident weights 3,792.21 MiB. The initial full-Pi cold median was 120.017 prefill t/s, 22.193 generation t/s, 181.894s wall, and 171.099s TTFT.
 
-On the complete 10-task, three-attempt Polyglot suite, Caveling passed **24/30 · 63–90%**: Go 12/15 and Python 12/15. Inkling Q4_K_M in the earlier suite passed **16/30 · 36–70%**: Go 7/15 and Python 9/15. Caveling passed eight more attempts, more than the experiment's one-to-two-task noise level, though the two intervals still overlap slightly. Caveling's mean wall was **439 s per attempt**, compared with Inkling's **383 s**: 14.6% slower overall. It generated **72,673 total tokens (2,422.4/attempt)** versus Inkling's **185,787 (6,192.9/attempt)**, 60.9% fewer. Reasoning tokens were not separately reported by the server.
+On the complete 10-task, three-attempt Polyglot suite, Caveling passed **24/30 · 63–90%**: Go 12/15 and Python 12/15. Inkling passed **16/30 · 36–70%**: Go 7/15 and Python 9/15. Caveling passed eight more attempts, beyond the one-to-two-task noise level, though the intervals overlap slightly. Its **439 s per attempt** was 14.6% slower than Inkling's **383 s**. It generated **72,673 total tokens (2,422.4/attempt)** versus **185,787 (6,192.9/attempt)**, 60.9% fewer. The server did not report reasoning tokens separately.
 
-The Inkling reasoning-budget variant was not run for Caveling because fewer than 60 minutes remained after the required zipper run, per the continuation instruction. The full result should therefore be compared with the earlier no-budget 16/30 baseline, not treated as a Caveling budget result.
+Caveling did not receive the Inkling reasoning-budget variant because fewer than 60 minutes remained after the required zipper run. Compare it with the earlier no-budget 16/30 baseline, not a Caveling budget result.
 
 | Model/configuration | Go | Python | Overall | Mean wall / attempt | Generated / attempt | Failure categories |
 |---|---:|---:|---:|---:|---:|---|
 | Caveling Q4_K_M 64K | 12/15 | 12/15 | 24/30 · 63–90% | 439 s | 2,422.4 | timeout 6 |
 | Inkling Q4_K_M 64K, no budget | 7/15 | 9/15 | 16/30 · 36–70% | 383 s | 6,192.9 | ran out of tokens/turns 14 |
 
-**Observed:** higher pass rate and fewer generated tokens for Caveling in this fixed suite; slower overall mean wall time and all six Caveling failures classified as timeouts. **Inferred:** the result supports considering Caveling for coding where concision and pass rate matter more than task wall time, but not changing the default yet without the skipped 4096-budget comparison and a replicated sample.
+**Observed:** Caveling had a higher pass rate and fewer generated tokens in this fixed suite, but slower mean wall time; all six failures were timeouts. **Inferred:** consider Caveling where concision and pass rate matter more than wall time, but do not change the default without the skipped 4096-budget comparison and a replicated sample.
 
 ## Recommendation limits
 
 **Measured:** speed, TTFT, memory, offload, usable load behavior, suite pass count, wall time, generated tokens, tool calls, tool errors, and failure categories.
 
-**Not separated:** the budgeted 8/10 · 49–94% and the 6/10 · 31–83% samples overlap, each is one attempt per task, and no replicated comparison was run. Q4 64K with the 4096 reasoning cap is the setting we use because it removed token/turn exhaustion in this sample. A 32K server gives lower wall time and more VRAM headroom without that change in failure mode.
+**Not separated:** budgeted 8/10 · 49–94% and 6/10 · 31–83% overlap; each uses one attempt per task, with no replicated comparison. We use Q4 64K with the 4096 cap because it removed token/turn exhaustion. A 32K server lowers wall time and leaves more VRAM, without that failure-mode shift.
 
 ## Baseline restoration
 

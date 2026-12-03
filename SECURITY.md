@@ -4,16 +4,16 @@
 
 Use GitHub's private vulnerability reporting to [report a vulnerability](https://github.com/gambtho/localgauge/security/advisories/new). Do not open a public issue for a suspected vulnerability.
 
-Include the affected Git commit SHA or release tag, reproduction steps, potential impact, and relevant repository or result-file paths. Attach only the minimum excerpt needed for reproduction, replacing credentials and private data with placeholders. If redaction prevents reproduction or an excerpt could still expose private information, describe the evidence and where it occurs instead.
+Include the affected commit or tag, reproduction steps, impact and relevant paths. Attach the minimum excerpt needed. Replace credentials and private data with placeholders. If that blocks reproduction or could still expose data, describe where the evidence occurs.
 
 ## Scope
 
-Reports may cover escape from the [documented Bubblewrap sandbox](README.md#getting-started), credential exposure, unintended absolute filesystem paths in generated files, or private prompt and result data leaking from Localgauge code or generated files.
+Reports may cover escape from the [Bubblewrap sandbox](docs/getting-started.md), credential exposure, unintended absolute paths, or private prompt and result data leaking from code or generated files.
 
 ## Out of scope
 
-Unsupported hardware requests, model quality differences, benchmark score expectations, and general questions are not vulnerability reports. Use a regular issue for those topics.
+Unsupported hardware, model quality, expected scores and general questions are not vulnerability reports. Use a regular issue.
 
 ## Response
 
-The maintainer aims to acknowledge every private report within five business days and provide an initial status after reviewing the evidence. Timing may be longer for issues that are difficult to reproduce. Keep the report private while it is reviewed. The maintainer will use the advisory to say when a report is accepted, declined, fixed, or closed without a fix, and to coordinate disclosure.
+The maintainer aims to acknowledge private reports within five business days and provide an initial status after review. Hard-to-reproduce issues may take longer. Keep the report private. The advisory records acceptance, decline, a fix or closure without a fix, and coordinates disclosure.

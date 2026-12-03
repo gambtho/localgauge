@@ -1,6 +1,6 @@
 # Historical measurements
 
-Everything below was supplied from the 2026-11-30 experiment brief. It is **previously observed, not reproduced** by the first benchmark run. Current results belong in `results/reference/` and must stand on their own JSON evidence.
+The 2026-11-30 brief supplied everything below. It is **previously observed, not reproduced** by the first benchmark run. Current results belong in `results/reference/` with their own JSON evidence.
 
 ## Best supplied configurations
 
@@ -12,7 +12,7 @@ For 5,728 prompt tokens and 256 generated tokens:
 | 64K | 6 | 128 | Q8_0 | 192.9 | 18.58 |
 | 128K | 6 | 64 | Q4_0 | 137.3 | 16.96 |
 
-Earlier runs reported a severe performance cliff near VRAM limits. WSL GPU paging was suspected but not proven. Increasing CPU expert layers from 6 to 8 did not help; shrinking the physical batch did.
+Earlier runs showed a severe cliff near VRAM limits. WSL GPU paging was suspected, not proven. Raising CPU expert layers from 6 to 8 did not help; shrinking physical batch did.
 
 ## Supplied long-context observations
 
@@ -20,16 +20,16 @@ Earlier runs reported a severe performance cliff near VRAM limits. WSL GPU pagin
 
 128K Q4: 15,266 prompt tokens produced 137.3 prompt t/s and 17.39 generation t/s; 61,059 produced 99.0/15.71; 119,853 produced 73.4/14.30.
 
-A supplied synthetic retrieval test recovered five random IDs at 1%, 25%, 50%, 75%, and 95% of context, including 119,853 input tokens. That was a retrieval result, not a long-context reasoning assessment.
+A synthetic retrieval test recovered five random IDs at 1%, 25%, 50%, 75% and 95% of context, including 119,853 input tokens. It measured retrieval, not long-context reasoning.
 
 ## Supplied cache observation (64K)
 
-With an identical 15,228-token prompt, 15,224 tokens were cached and 4 were new. Reported cold prefill was 82.96 seconds; reported warm prefill was about 0.29 seconds.
+For the same 15,228-token prompt, 15,224 tokens were cached and 4 were new. Reported cold prefill was 82.96 seconds; warm was about 0.29 seconds.
 
-A supplied `cache_prompt: false` request still populated state that a later cache-enabled request reused. This history is why the current runner records target `cache_n` for every cold and warm run.
+A `cache_prompt: false` request still populated state reused by a later cache-enabled request. The runner now records target `cache_n` for each cold and warm run.
 
 ## Supplied full-Pi observation
 
-The command in the brief produced a 20,490-token prompt, 0 cached tokens, 111.62 seconds of prefill (183.57 t/s), 223 generated tokens in 12.59 seconds (17.63 t/s), and 125.46 seconds total. The likely cause recorded at the time was the full Pi instruction and tool payload, including global skills and instruction payload.
+The brief's command produced a 20,490-token prompt, 0 cached tokens, 111.62 seconds of prefill (183.57 t/s), 223 generated tokens in 12.59 seconds (17.63 t/s), and 125.46 seconds total. The recorded cause was full Pi's instruction and tool payload, including global skills and instructions.
 
-That number is historical context only. The new harness must measure both full Pi and pi-local again from current structured server responses.
+This number is historical. The new harness must measure full Pi and pi-local again from structured server responses.
