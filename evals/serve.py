@@ -129,7 +129,13 @@ class ViewerRequestHandler(BaseHTTPRequestHandler):
         if path == "/overview":
             default_set = next((item["id"] for item in self.index.task_sets() if item["id"] == "polyglot-10"), "polyglot-10")
             task_set = _query_value(query, "set", default_set)
-            data = self.index.overview(task_set, kind=_query_value(query, "kind"), sort=_query_value(query, "sort"))
+            version = _query_value(query, "version") or None
+            data = self.index.overview(
+                task_set,
+                version=version,
+                kind=_query_value(query, "kind"),
+                sort=_query_value(query, "sort"),
+            )
             return "overview", data, render_overview(self.index, data, urlsplit(self.path).query), "text/html; charset=utf-8"
         if match := re.fullmatch(r"/suites/([^/]+)", path):
             data = self.index.suite(match.group(1))
@@ -139,13 +145,14 @@ class ViewerRequestHandler(BaseHTTPRequestHandler):
             return "attempt", data, render_attempt(self.index, data, urlsplit(self.path).query), "text/html; charset=utf-8"
         if path == "/compare":
             task_set = _query_value(query, "set", "polyglot-10")
-            overview = self.index.overview(task_set)
+            version = _query_value(query, "version") or None
+            overview = self.index.overview(task_set, version=version)
             rows = overview["rows"]
             resident = next((row for row in rows if row.get("is_resident")), rows[0] if rows else {})
             other = next((row for row in rows if row.get("setup_id") != resident.get("setup_id")), resident)
             a = _query_value(query, "a", str(resident.get("setup_id") or ""))
             b = _query_value(query, "b", str(other.get("setup_id") or ""))
-            data = self.index.compare(a, b, task_set)
+            data = self.index.compare(a, b, task_set, version=version)
             return "compare", data, render_compare(self.index, data, urlsplit(self.path).query), "text/html; charset=utf-8"
         if match := re.fullmatch(r"/machines/([^/]+)", path):
             data = self.index.machine(match.group(1))

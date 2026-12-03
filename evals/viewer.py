@@ -209,21 +209,26 @@ class ViewerIndex:
         )
 
     def task_sets(self) -> list[dict[str, Any]]:
-        rows: dict[str, dict[str, Any]] = {}
+        grouped: dict[str, list[Mapping[str, Any]]] = {}
         for record in self.records:
-            task_set = record.get("task_set") or {}
-            task_set_id = str(task_set.get("id") or "unclassified")
-            if task_set_id == "unclassified":
-                continue
-            item = rows.setdefault(task_set_id, {
+            task_set_id = str((record.get("task_set") or {}).get("id") or "unclassified")
+            if task_set_id != "unclassified":
+                grouped.setdefault(task_set_id, []).append(record)
+        result = []
+        for task_set_id, records in sorted(grouped.items()):
+            suites = [record for record in records if record.get("record_type") == "suite_summary"]
+            latest = max(suites or records, key=lambda record: str(record.get("run_id") or ""))
+            result.append({
                 "id": task_set_id,
-                "version": task_set.get("version"),
-                "record_count": 0,
+                "version": (latest.get("task_set") or {}).get("version"),
+                "versions": sorted({
+                    str((record.get("task_set") or {}).get("version"))
+                    for record in records
+                    if (record.get("task_set") or {}).get("version") is not None
+                }),
+                "record_count": len(records),
             })
-            if item["version"] is None and task_set.get("version") is not None:
-                item["version"] = task_set.get("version")
-            item["record_count"] += 1
-        return [rows[key] for key in sorted(rows)]
+        return result
 
     def _suite_row(self, record: Mapping[str, Any]) -> dict[str, Any]:
         tasks = []
@@ -274,11 +279,17 @@ class ViewerIndex:
             "record": record,
         }
 
-    def _rows_for_set(self, task_set_id: str) -> list[dict[str, Any]]:
+    def _rows_for_set(self, task_set_id: str, version: str | None = None) -> list[dict[str, Any]]:
+        matching = [
+            record for record in self.suites.values()
+            if (record.get("task_set") or {}).get("id") == task_set_id
+        ]
+        if version is None and matching:
+            version = (max(matching, key=lambda record: str(record.get("run_id") or "")).get("task_set") or {}).get("version")
         candidates = [
             self._suite_row(record)
-            for record in self.suites.values()
-            if (record.get("task_set") or {}).get("id") == task_set_id
+            for record in matching
+            if version is None or (record.get("task_set") or {}).get("version") == version
         ]
         latest: dict[str, dict[str, Any]] = {}
         for candidate in candidates:
@@ -288,8 +299,15 @@ class ViewerIndex:
                 latest[setup_id] = candidate
         return list(latest.values())
 
-    def overview(self, task_set_id: str, *, kind: str = "", sort: str = "") -> dict[str, Any]:
-        rows = self._rows_for_set(task_set_id)
+    def overview(
+        self,
+        task_set_id: str,
+        *,
+        version: str | None = None,
+        kind: str = "",
+        sort: str = "",
+    ) -> dict[str, Any]:
+        rows = self._rows_for_set(task_set_id, version)
         if kind:
             rows = [row for row in rows if row["kind"] == kind]
         resident = next(
@@ -306,10 +324,14 @@ class ViewerIndex:
             rows.sort(key=lambda row: sum(float(task.get("generated_tokens") or 0) for task in row["tasks"]))
         else:
             rows.sort(key=lambda row: (not row["is_resident"], row["label"]))
-        task_set = next(
+        task_set_item = next(
             (item for item in self.task_sets() if item["id"] == task_set_id),
-            {"id": task_set_id, "version": None, "record_count": 0},
+            {"id": task_set_id, "version": None, "versions": [], "record_count": 0},
         )
+        task_set = {
+            **task_set_item,
+            "version": rows[0]["task_set"].get("version") if rows else version or task_set_item["version"],
+        }
         status = "ok" if rows and resident else "resident_missing" if rows else "no_results"
         return {
             "status": status,
@@ -357,8 +379,18 @@ class ViewerIndex:
             "coverage": self.coverage,
         }
 
-    def compare(self, a: str, b: str, task_set_id: str) -> dict[str, Any]:
-        rows = {str(row["setup_id"]): row for row in self._rows_for_set(task_set_id)}
+    def compare(
+        self,
+        a: str,
+        b: str,
+        task_set_id: str,
+        *,
+        version: str | None = None,
+    ) -> dict[str, Any]:
+        rows = {
+            str(row["setup_id"]): row
+            for row in self._rows_for_set(task_set_id, version)
+        }
         left = rows.get(a)
         right = rows.get(b)
         if left is None or right is None:
