@@ -240,6 +240,7 @@ class ViewerIndex:
                 "tool_errors": int(task.get("tool_errors") or 0),
                 "failure_categories": dict(task.get("failure_categories") or {}),
                 "run_id": record.get("run_id"),
+                "result_run_id": Path(str(task.get("result") or "")).stem or None,
             })
         passes = sum(task["passes"] for task in tasks)
         attempts = sum(task["attempts"] for task in tasks)

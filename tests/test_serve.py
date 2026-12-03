@@ -98,6 +98,14 @@ class ServeTests(unittest.TestCase):
                 self.assertIn("application/json", headers["Content-Type"])
                 self.assertIn("status", json.loads(body))
 
+    def test_suite_attempt_badges_link_to_exact_result_runs(self):
+        suite = self.index.suite(self.suite_id)
+        _, _, body = self.get(f"/suites/{self.suite_id}")
+        text = body.decode()
+        for task in suite["tasks"]:
+            self.assertIn(f"/runs/{task['result_run_id']}/attempts/1", text)
+        self.assertNotIn('class="pf">?</span>', text)
+
     def test_overview_places_evidence_before_comparison_summary(self):
         _, _, body = self.get("/overview?set=polyglot-10")
         text = body.decode()

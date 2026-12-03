@@ -124,9 +124,9 @@ def render_overview(index: ViewerIndex, data: Mapping[str, Any], query: str) -> 
 
 
 def _attempt_link(index: ViewerIndex, task: Mapping[str, Any], number: int) -> str:
-    match = next((run for run in index.task_runs.values() if run.get("task") == task.get("task") and any(a.get("attempt") == number for a in run.get("attempts", []))), None)
+    match = index.task_runs.get(str(task.get("result_run_id")))
     if not match:
-        return f'<span class="pf">?</span>'
+        return '<span class="pf" aria-label="record missing">?</span>'
     attempt = next((a for a in match["attempts"] if a.get("attempt") == number), {})
     passed = attempt.get("pass") is True
     return f'<a class="pf {"pass" if passed else "fail"}" href="/runs/{esc(match["run_id"])}/attempts/{number}" aria-label="Attempt {number}: {"passed" if passed else "failed"}">{"P" if passed else "F"}</a>'
@@ -135,11 +135,24 @@ def _attempt_link(index: ViewerIndex, task: Mapping[str, Any], number: int) -> s
 def render_suite(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str:
     record = data["record"]
     task_rows = []
-    for task in data["tasks"]:
+    for task in sorted(data["tasks"], key=lambda item: (item["attempts"] - item["passes"], item["task"]), reverse=True):
         attempt_count = task.get("attempts", 0)
         badges = "".join(_attempt_link(index, task, number) for number in range(1, attempt_count + 1))
-        task_rows.append(f"<tr><td><span class=\"mono\">{esc(task['task'])}</span></td><td>{esc(task.get('language'))}</td><td>{badges}</td><td>{task['passes']}/{task['attempts']}</td><td class=\"r mono\">{seconds(task.get('mean_seconds'))}</td><td class=\"r mono\">{esc(task.get('generated_tokens'))}</td><td class=\"r mono\">{task.get('tool_errors')}</td></tr>")
-    body = f"""<nav class="hint"><a href="/overview?set={esc((record.get('task_set') or {}).get('id'))}">Overview</a> / Suites / {esc(data['run_id'])}</nav><header><h1 class="h1">Localgauge suite: {esc(data.get('run_id'))}</h1><p class="sub"><span class="tag">{esc(record.get('task_set', {}).get('id'))}</span> <span class="tag">{esc(record.get('machine_id'))}</span></p></header><section class="grid"><div class="panel pad"><span class="hint">Pass rate</span><h2>{_rate_text(data)}</h2></div><div class="panel pad"><span class="hint">Task rows</span><h2>{len(data['tasks'])}</h2></div></section><section class="panel table-wrap"><table class="data"><thead><tr><th>Task</th><th>Language</th><th>Attempts</th><th>Passed</th><th class="r">Mean time</th><th class="r">Generated tokens</th><th class="r">Tool errors</th></tr></thead><tbody>{''.join(task_rows)}</tbody></table></section>"""
+        failures = ", ".join(f"{name} ×{count}" for name, count in (task.get("failure_categories") or {}).items()) or "none"
+        task_rows.append(f"<tr><td><span class=\"mono\">{esc(task['task'])}</span></td><td>{esc(task.get('language'))}</td><td>{badges}</td><td>{task['passes']}/{task['attempts']}</td><td class=\"r mono\">{seconds(task.get('mean_seconds'))}</td><td class=\"r mono\">{esc(task.get('generated_tokens'))}</td><td class=\"r mono\">{task.get('tool_errors')}</td><td>{esc(failures)}</td></tr>")
+    languages = []
+    for language in sorted({task.get("language") for task in data["tasks"] if task.get("language")}):
+        language_tasks = [task for task in data["tasks"] if task.get("language") == language]
+        passes = sum(task["passes"] for task in language_tasks)
+        attempts = sum(task["attempts"] for task in language_tasks)
+        mean_seconds = sum(float(task.get("mean_seconds") or 0) for task in language_tasks) / len(language_tasks)
+        tool_errors = sum(int(task.get("tool_errors") or 0) for task in language_tasks)
+        languages.append(f"<tr><td>{esc(language)}</td><td class=\"mono\">{pct(passes / attempts if attempts else None)} · {passes}/{attempts}</td><td class=\"r mono\">{seconds(mean_seconds)}</td><td class=\"r mono\">{tool_errors}</td></tr>")
+    failure_text = ", ".join(f"{name} ×{count}" for name, count in ((record.get("overall") or {}).get("failure_categories") or {}).items()) or "none"
+    setup = record.get("setup") or {}
+    machine_id = record.get("machine_id")
+    machine_link = f'<a href="/machines/{esc(machine_id)}">{esc(machine_id)}</a>' if machine_id else "not reported"
+    body = f"""<nav class="hint"><a href="/overview?set={esc((record.get('task_set') or {}).get('id'))}">Overview</a> / Suites / {esc(data['run_id'])}</nav><header><h1 class="h1">Localgauge suite: {esc(data.get('run_id'))}</h1><p class="sub">{esc(setup.get('model'))} · {esc((record.get('task_set') or {}).get('id'))} · {machine_link} · finished evidence in schema 2</p><div><span class="tag">{len(data['tasks'])} tasks</span> <span class="tag">{data.get('attempts')} attempts</span> <span class="tag">run {esc(data['run_id'])}</span></div></header><section class="grid"><div class="panel pad"><span class="hint">Pass rate</span><h2 class="mono">{_rate_text(data)}</h2><p class="hint">Measured passes and attempts; 95% interval derived by task.</p></div><div class="panel pad"><span class="hint">Time</span><h2 class="mono">{seconds((record.get('overall') or {}).get('mean_wall_seconds'))}</h2><p class="hint">Mean wall time per attempt, including failures.</p></div><div class="panel pad"><span class="hint">Failures</span><h2>{esc(failure_text)}</h2></div></section><section><h2 class="h2">By language</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>Language</th><th>Pass rate</th><th class="r">Mean time</th><th class="r">Tool errors</th></tr></thead><tbody>{''.join(languages) or '<tr><td colspan="4">No language summary reported.</td></tr>'}</tbody></table></div></section><section><h2 class="h2">Per task</h2><div class="panel table-wrap"><table class="data"><caption class="hint">Worst pass counts first. Each P/F badge opens that exact attempt.</caption><thead><tr><th>Task</th><th>Language</th><th>Attempts</th><th>Passed</th><th class="r">Mean time</th><th class="r">Generated tokens</th><th class="r">Tool errors</th><th>Failures</th></tr></thead><tbody>{''.join(task_rows)}</tbody></table></div></section><details><summary>Missing attempt state</summary><p class="note">A missing linked record appears as “?” and contributes no attempt evidence; it is not shown as a failure.</p></details>"""
     return shell(index, "suite", "Localgauge suite", body, json_url=f"/suites/{esc(data['run_id'])}.json")
 
 

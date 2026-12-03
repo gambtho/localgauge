@@ -18,6 +18,8 @@ class ViewerIndexTests(unittest.TestCase):
         caveling = self.index.suite("20261202T010000Z-caveling-q4-k-m-64k-polyglot-suite")
         self.assertEqual(caveling["record"]["record_type"], "suite_summary")
         self.assertEqual(len(caveling["tasks"]), 10)
+        self.assertTrue(all(task["result_run_id"] for task in caveling["tasks"]))
+        self.assertTrue(all(task["result_run_id"] in self.index.task_runs for task in caveling["tasks"]))
 
         run = next(iter(self.index.task_runs.values()))
         attempt = self.index.attempt(run["run_id"], 1)
