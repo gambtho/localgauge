@@ -84,6 +84,6 @@ The command intentionally does not publish, merge, deploy, or accept unbounded p
 
 ## Limits and request accounting
 
-The completed A/B measurements used 16 hosted requests. Two earlier B attempts reached GPT but did not produce durable rows because of development-harness continuation failures; those are recorded as harness reruns, not measured tasks. Four additional GPT calls performed the independent plan reviews required by the development workflow. No Copilot connection error occurred. The total lane use was 22 hosted requests, including 4 process-only reviews and 2 measurement reruns.
+The completed A/B measurements used 16 hosted requests. Two earlier B attempts reached GPT but did not produce durable rows because of development-harness continuation failures; those are recorded as harness reruns, not measured tasks. The request ledger is 18 for hybrid measurements and reruns, plus six workflow-only calls: four independent plan reviews, one cold read, and one current-head fallback review. No Copilot connection error occurred. Total lane use was 24 hosted requests.
 
 Hosted and local timing/token figures are measured where reported. They do not imply statistical significance. Historical Caveling has more attempts than frontier-only, and the historical frontier runs preceded the final sandbox cache and diff hardening described in [the frontier comparison](frontier-comparison.md). A/B used the corrected boundaries and tool-free hosted phases in this lane.
