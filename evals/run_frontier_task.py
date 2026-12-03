@@ -22,8 +22,15 @@ from evals.real_tasks import (
     make_offline_verification_runner,
     prepare_real_attempt,
 )
-from evals.run_task import _failure_modes, _read_events, make_result_portable, parse_pi_events
+from evals.run_task import (
+    _failure_category,
+    _failure_modes,
+    _read_events,
+    make_result_portable,
+    parse_pi_events,
+)
 from evals.sandbox import SandboxPaths, build_bwrap_command
+from evals.schema2 import adapt_result
 from evals.task import FixtureSpec, load_fixture_spec, prepare_attempt, verify_attempt
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -276,7 +283,8 @@ def run_one(args: argparse.Namespace) -> int:
     stderr_path = run_root / "pi-stderr.log"
     cache_dir = Path(args.cache_dir).resolve() if args.cache_dir else None
     document: dict[str, Any] = {
-        "schema_version": 1,
+        "schema_version": 2,
+        "record_type": "task_run",
         "profile": "pi-frontier",
         "provider": "github-copilot",
         "model": args.model,
@@ -338,10 +346,14 @@ def run_one(args: argparse.Namespace) -> int:
             metrics["errors"].append(f"pi_exit_{process.returncode}")
             metrics["needed_intervention"] = True
         verification = _verify(spec, prepared, attempt_root, module_cache, verification_state, events)
+        tests_required = not (
+            isinstance(spec, RealTaskManifest)
+            and (spec.acceptance.kind == "review" or spec.runtime.language != "go")
+        )
         failure_modes = _failure_modes(
             verification,
             metrics,
-            skip_go_test=isinstance(spec, RealTaskManifest) and (spec.acceptance.kind == "review" or spec.runtime.language != "go"),
+            skip_go_test=not tests_required,
         )
         attempt = {
             "attempt": 1,
@@ -355,6 +367,7 @@ def run_one(args: argparse.Namespace) -> int:
             "needed_intervention": metrics["needed_intervention"],
             "intervention_reasons": metrics["intervention_reasons"],
             "failure_modes": failure_modes,
+            "failure_category": _failure_category(verification, metrics, metrics, tests_required=tests_required),
             "failure_source": _failure_source(verification, metrics),
             "metrics": metrics,
             "verification": verification,
@@ -374,6 +387,13 @@ def run_one(args: argparse.Namespace) -> int:
         _stop_process(process)
         document["finished_at"] = datetime.now(timezone.utc).isoformat()
         portable = make_result_portable(document, repo_root=REPO_ROOT, scratch_root=run_root)
+        portable = adapt_result(
+            portable,
+            json_path,
+            repo_root=REPO_ROOT,
+            evidence="measured",
+            machine_id=getattr(args, "machine_id", None),
+        )
         try:
             json_path.write_text(json.dumps(portable, indent=2, sort_keys=True, allow_nan=False) + "\n")
         finally:
@@ -394,6 +414,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--scratch-dir", required=True, type=Path)
     result.add_argument("--cache-dir", type=Path)
     result.add_argument("--output-dir", default="results")
+    result.add_argument("--machine-id", help="Machine id from scripts/probe_machine.py")
     return result
 
 

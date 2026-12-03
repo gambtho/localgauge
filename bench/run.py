@@ -28,6 +28,7 @@ from bench.metrics import (
     summarize_runs,
 )
 from bench.portable import normalize_home_paths
+from evals.schema2 import adapt_result
 
 DEFAULT_QUESTION = "What is the difference between a Go slice and an array? Answer in three sentences."
 DEFAULT_MODEL = "unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M"
@@ -290,13 +291,17 @@ def benchmark(args: argparse.Namespace) -> int:
     validate_endpoint_transport(args.base_url, api_key)
 
     props: dict[str, Any] = {}
-    if args.context_window is None:
+    try:
         get_json(root_url(args.base_url, "/health"), api_key=api_key)
         props = get_json(root_url(args.base_url, "/props"), api_key=api_key)
-        generation = props.get("default_generation_settings") or {}
-        n_ctx = generation.get("n_ctx", props.get("n_ctx"))
-    else:
-        n_ctx = args.context_window
+    except (HTTPError, URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError) as error:
+        if isinstance(error, HTTPError):
+            error.close()
+        if args.context_window is None:
+            raise
+    generation = props.get("default_generation_settings") or {}
+    observed_context = generation.get("n_ctx", props.get("n_ctx"))
+    n_ctx = args.context_window if args.context_window is not None else observed_context
 
     output_dir = Path(args.output_dir)
     if not output_dir.is_absolute():
@@ -307,7 +312,8 @@ def benchmark(args: argparse.Namespace) -> int:
     output_path = output_dir / f"{timestamp}-{invocation}.json"
     summary_path = output_dir / f"{timestamp}-{invocation}-summary.md"
     document: dict[str, Any] = {
-        "schema_version": 1,
+        "schema_version": 2,
+        "record_type": "speed_probe",
         "started_at": datetime.now(timezone.utc).isoformat(),
         "base_url": args.base_url,
         "model": args.model,
@@ -323,6 +329,8 @@ def benchmark(args: argparse.Namespace) -> int:
         "server": {
             "n_ctx": n_ctx,
             "build_info": props.get("build_info"),
+            "model_alias": props.get("model_alias"),
+            "total_slots": props.get("total_slots"),
             "model_path": props.get("model_path"),
         },
         "runs": [],
@@ -435,6 +443,14 @@ def benchmark(args: argparse.Namespace) -> int:
         document["medians"] = summarize_runs(document["runs"])
         document["finished_at"] = datetime.now(timezone.utc).isoformat()
         portable = normalize_home_paths(document)
+        portable = adapt_result(
+            portable,
+            output_path,
+            repo_root=repo_root,
+            evidence="measured",
+            server_command=getattr(args, "server_command", None),
+            machine_id=getattr(args, "machine_id", None),
+        )
         output_path.write_text(json.dumps(portable, indent=2, sort_keys=True, allow_nan=False) + "\n")
         write_summary(summary_path, portable)
 
@@ -449,6 +465,8 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--model", default=DEFAULT_MODEL)
     result.add_argument("--pi-provider", default="local-llama", help="Provider in the normal Pi config for full-Pi runs")
     result.add_argument("--context-window", type=int, help="Use when /health and /props are unavailable")
+    result.add_argument("--server-command", help="Optional exact inference-server launch command")
+    result.add_argument("--machine-id", help="Machine id from scripts/probe_machine.py")
     result.add_argument("--api-key-env", help="Environment variable containing an optional API key")
     result.add_argument("--question", default=DEFAULT_QUESTION)
     result.add_argument("--repetitions", type=int, default=3)

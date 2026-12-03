@@ -3,13 +3,20 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from scripts.make_charts import collect_reference_data, render_charts
+from scripts.make_charts import _read_json, collect_reference_data, render_charts, wilson_interval
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class ReferenceChartDataTests(unittest.TestCase):
+    def test_chart_reader_uses_schema2_adapter(self):
+        document = _read_json(ROOT / "results" / "reference" / "20261130T190520Z-polyglot-suite.json")
+
+        self.assertEqual(document["schema_version"], 2)
+        self.assertEqual(document["record_type"], "suite_summary")
+        self.assertIn("setup", document)
+
     def test_collects_documented_polyglot_and_frontier_results(self):
         data = collect_reference_data(ROOT / "results" / "reference")
 
@@ -49,7 +56,17 @@ class ReferenceChartDataTests(unittest.TestCase):
         self.assertEqual([row.derived for row in data.hybrid_modes], [False, False, False, False, True])
 
 
+SVG = "{http://www.w3.org/2000/svg}"
+
+
 class ChartRenderingTests(unittest.TestCase):
+    def test_wilson_interval_matches_known_values(self):
+        low, high = wilson_interval(24, 30)
+        self.assertAlmostEqual(low, 0.6269, places=3)
+        self.assertAlmostEqual(high, 0.9050, places=3)
+        self.assertEqual(wilson_interval(8, 8)[1], 1.0)
+        self.assertEqual(wilson_interval(0, 5)[0], 0.0)
+
     def test_rendering_is_deterministic_and_accessible(self):
         data = collect_reference_data(ROOT / "results" / "reference")
         with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
@@ -61,56 +78,57 @@ class ChartRenderingTests(unittest.TestCase):
             first_bytes = {path.name: path.read_bytes() for path in first_dir.glob("*.svg")}
             second_bytes = {path.name: path.read_bytes() for path in second_dir.glob("*.svg")}
             self.assertEqual(set(first_bytes), {
-                "pass-rate-light.svg",
-                "pass-rate-dark.svg",
-                "time-vs-pass-light.svg",
-                "time-vs-pass-dark.svg",
-                "hybrid-workflows-light.svg",
-                "hybrid-workflows-dark.svg",
+                f"{name}-{theme}{width}.svg"
+                for name in ("pass-rate", "hybrid-workflows")
+                for theme in ("light", "dark")
+                for width in ("", "-narrow")
             })
             self.assertEqual(first_bytes, second_bytes)
-            for contents in first_bytes.values():
+            for name, contents in first_bytes.items():
                 text = contents.decode()
                 self.assertIn("<title ", text)
                 self.assertIn("<desc ", text)
                 self.assertNotIn("<script", text)
                 self.assertNotIn("@font-face", text)
+                root = ET.fromstring(contents)
+                width = float(root.attrib["width"])
+                for node in root.iter(f"{SVG}text"):
+                    with self.subTest(chart=name, text=node.text):
+                        self.assertGreaterEqual(int(node.attrib["font-size"]), 12)
+                        x = float(node.attrib["x"])
+                        self.assertTrue(0 <= x <= width)
+                        if node.attrib["text-anchor"] == "middle":
+                            self.assertTrue(24 <= x <= width - 24)
 
-            root = ET.fromstring(first_bytes["time-vs-pass-light.svg"])
-            labels = {
-                node.text: (node.attrib["x"], node.attrib["y"])
-                for node in root.iter("{http://www.w3.org/2000/svg}text")
-                if node.text in {"H2", "X1"}
-            }
-            self.assertEqual(set(labels), {"H2", "X1"})
-            self.assertNotEqual(labels["H2"], labels["X1"])
+    def test_pass_rate_chart_uses_glyphs_intervals_and_exact_counts(self):
+        data = collect_reference_data(ROOT / "results" / "reference")
+        with tempfile.TemporaryDirectory() as temp:
+            render_charts(data, Path(temp))
+            contents = (Path(temp) / "pass-rate-light.svg").read_text()
+            root = ET.fromstring(contents)
+            texts = [node.text for node in root.iter(f"{SVG}text")]
+            self.assertIn("24/30", texts)
+            self.assertIn("C: local first (derived)", texts)
+            self.assertNotIn("Frontier only", texts)
+            squares = list(root.iter(f"{SVG}rect"))
+            diamonds = list(root.iter(f"{SVG}polygon"))
+            half_circles = list(root.iter(f"{SVG}path"))
+            # seven local rows, three frontier rows, three hybrid rows, plus one legend glyph each
+            self.assertEqual((len(squares), len(diamonds), len(half_circles)), (8, 4, 4))
+            dashed = [node for node in root.iter(f"{SVG}line") if "stroke-dasharray" in node.attrib]
+            self.assertEqual(len(dashed), 3)
+            description = root.find(f"{SVG}desc").text
+            self.assertIn("Caveling Q4_K_M (local) 24/30, interval 63% to 90%", description)
 
-            pass_rate_root = ET.fromstring(first_bytes["pass-rate-light.svg"])
-            local_markers = [
-                node for node in pass_rate_root.iter("{http://www.w3.org/2000/svg}circle")
-                if node.attrib.get("cx") == "273.0"
-            ]
-            hosted_markers = [
-                node for node in pass_rate_root.iter("{http://www.w3.org/2000/svg}polygon")
-                if node.attrib.get("points", "").startswith("273.0,")
-            ]
-            hybrid_markers = [
-                node for node in pass_rate_root.iter("{http://www.w3.org/2000/svg}rect")
-                if node.attrib.get("x") == "267.9"
-            ]
-            self.assertEqual((len(local_markers), len(hosted_markers), len(hybrid_markers)), (7, 4, 3))
-            full_rate_label = next(
-                node for node in pass_rate_root.iter("{http://www.w3.org/2000/svg}text")
-                if node.text == "8/8"
-            )
-            self.assertGreaterEqual(float(full_rate_label.attrib["x"]), 920.0)
-
-            hybrid_root = ET.fromstring(first_bytes["hybrid-workflows-light.svg"])
-            longest_time_label = next(
-                node for node in hybrid_root.iter("{http://www.w3.org/2000/svg}text")
-                if node.text == "14902.383"
-            )
-            self.assertGreaterEqual(float(longest_time_label.attrib["x"]), 920.0)
+    def test_hybrid_chart_splits_local_and_frontier_time(self):
+        data = collect_reference_data(ROOT / "results" / "reference")
+        with tempfile.TemporaryDirectory() as temp:
+            render_charts(data, Path(temp))
+            root = ET.fromstring((Path(temp) / "hybrid-workflows-dark.svg").read_text())
+            texts = [node.text for node in root.iter(f"{SVG}text")]
+            self.assertIn("621 + 0 s", texts)
+            self.assertIn("384 + 7 s", texts)
+            self.assertIn("C: local first (derived)", texts)
 
 
 if __name__ == "__main__":

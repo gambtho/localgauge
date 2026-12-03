@@ -1,102 +1,104 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="760" viewBox="0 0 960 760" role="img" aria-labelledby="title desc">
-<title id="title">Pass rate by setup</title>
-<desc id="desc">Horizontal bars compare six Polyglot setups and the fixed eight-task subset. Exact passes and attempts are printed on every bar. One-attempt-per-task rows carry a 1x tag, and the derived hybrid mode is marked derived.</desc>
-<defs>
-  <pattern id="derived" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-    <line x1="0" y1="0" x2="0" y2="8" stroke="#0d1117" stroke-width="3"/>
-  </pattern>
-</defs>
-<rect width="960" height="760" fill="#0d1117"/>
-<g font-family="system-ui, -apple-system, Segoe UI, sans-serif">
-<text x="28.0" y="34.0" font-size="24" font-weight="700" text-anchor="start" fill="#f0f3f6">Pass rate by setup</text>
-<text x="28.0" y="57.0" font-size="13" font-weight="400" text-anchor="start" fill="#b1bac4">Exact passes/attempts; 1× = one attempt/task. Review caveat: frontier expected loader.go:25; A/B accepted equivalent loader.go:252.</text>
-<line x1="285.0" y1="79.0" x2="285.0" y2="700.0" stroke="#30363d" stroke-width="1.0"/>
-<text x="285.0" y="727.0" font-size="11" font-weight="400" text-anchor="middle" fill="#b1bac4">0%</text>
-<line x1="443.8" y1="79.0" x2="443.8" y2="700.0" stroke="#30363d" stroke-width="1.0"/>
-<text x="443.8" y="727.0" font-size="11" font-weight="400" text-anchor="middle" fill="#b1bac4">25%</text>
-<line x1="602.5" y1="79.0" x2="602.5" y2="700.0" stroke="#30363d" stroke-width="1.0"/>
-<text x="602.5" y="727.0" font-size="11" font-weight="400" text-anchor="middle" fill="#b1bac4">50%</text>
-<line x1="761.2" y1="79.0" x2="761.2" y2="700.0" stroke="#30363d" stroke-width="1.0"/>
-<text x="761.2" y="727.0" font-size="11" font-weight="400" text-anchor="middle" fill="#b1bac4">75%</text>
-<line x1="920.0" y1="79.0" x2="920.0" y2="700.0" stroke="#30363d" stroke-width="1.0"/>
-<text x="920.0" y="727.0" font-size="11" font-weight="400" text-anchor="middle" fill="#b1bac4">100%</text>
-<text x="28.0" y="82.0" font-size="12" font-weight="700" text-anchor="start" fill="#b1bac4">10-task Polyglot suite</text>
-<line x1="28.0" y1="307.0" x2="932.0" y2="307.0" stroke="#30363d" stroke-width="2.0"/>
-<text x="28.0" y="331.0" font-size="12" font-weight="700" text-anchor="start" fill="#b1bac4">Fixed 8-task subset</text>
-<text x="28.0" y="112.0" font-size="12" font-weight="400" text-anchor="start" fill="#f0f3f6">Inkling Q3_K_XL</text>
-<circle cx="273.0" cy="108.0" r="6.0" fill="#56B4E9" stroke="#f0f3f6" stroke-width="1.5"/>
-<text x="252.0" y="112.0" font-size="11" font-weight="400" text-anchor="end" fill="#b1bac4">1×</text>
-<rect x="285.0" y="96.0" width="190.5" height="24" rx="3" fill="#56B4E9"/>
-<text x="483.5" y="112.0" font-size="12" font-weight="700" text-anchor="start" fill="#f0f3f6">3/10</text>
-<text x="28.0" y="147.0" font-size="12" font-weight="400" text-anchor="start" fill="#f0f3f6">Inkling IQ4_XS</text>
-<circle cx="273.0" cy="143.0" r="6.0" fill="#56B4E9" stroke="#f0f3f6" stroke-width="1.5"/>
-<text x="252.0" y="147.0" font-size="11" font-weight="400" text-anchor="end" fill="#b1bac4">1×</text>
-<rect x="285.0" y="131.0" width="381.0" height="24" rx="3" fill="#56B4E9"/>
-<text x="674.0" y="147.0" font-size="12" font-weight="700" text-anchor="start" fill="#f0f3f6">6/10</text>
-<text x="28.0" y="182.0" font-size="12" font-weight="400" text-anchor="start" fill="#f0f3f6">Inkling Q4_K_M 32K</text>
-<circle cx="273.0" cy="178.0" r="6.0" fill="#56B4E9" stroke="#f0f3f6" stroke-width="1.5"/>
-<text x="252.0" y="182.0" font-size="11" font-weight="400" text-anchor="end" fill="#b1bac4">1×</text>
-<rect x="285.0" y="166.0" width="381.0" height="24" rx="3" fill="#56B4E9"/>
-<text x="674.0" y="182.0" font-size="12" font-weight="700" text-anchor="start" fill="#f0f3f6">6/10</text>
-<text x="28.0" y="217.0" font-size="12" font-weight="400" text-anchor="start" fill="#f0f3f6">Inkling Q4_K_M 64K</text>
-<circle cx="273.0" cy="213.0" r="6.0" fill="#56B4E9" stroke="#f0f3f6" stroke-width="1.5"/>
-<rect x="285.0" y="201.0" width="338.7" height="24" rx="3" fill="#56B4E9"/>
-<text x="631.7" y="217.0" font-size="12" font-weight="700" text-anchor="start" fill="#f0f3f6">16/30</text>
-<text x="28.0" y="252.0" font-size="12" font-weight="400" text-anchor="start" fill="#f0f3f6">Inkling Q4_K_M 64K + 4096 budget</text>
-<circle cx="273.0" cy="248.0" r="6.0" fill="#56B4E9" stroke="#f0f3f6" stroke-width="1.5"/>
-<text x="252.0" y="252.0" font-size="11" font-weight="400" text-anchor="end" fill="#b1bac4">1×</text>
-<rect x="285.0" y="236.0" width="508.0" height="24" rx="3" fill="#56B4E9"/>
-<text x="801.0" y="252.0" font-size="12" font-weight="700" text-anchor="start" fill="#f0f3f6">8/10</text>
-<text x="28.0" y="287.0" font-size="12" font-weight="400" text-anchor="start" fill="#f0f3f6">Caveling Q4_K_M</text>
-<circle cx="273.0" cy="283.0" r="6.0" fill="#56B4E9" stroke="#f0f3f6" stroke-width="1.5"/>
-<rect x="285.0" y="271.0" width="508.0" height="24" rx="3" fill="#56B4E9"/>
-<text x="801.0" y="287.0" font-size="12" font-weight="700" text-anchor="start" fill="#f0f3f6">24/30</text>
-<text x="28.0" y="353.0" font-size="12" font-weight="400" text-anchor="start" fill="#f0f3f6">Local only</text>
-<circle cx="273.0" cy="349.0" r="6.0" fill="#56B4E9" stroke="#f0f3f6" stroke-width="1.5"/>
-<rect x="285.0" y="337.0" width="317.5" height="24" rx="3" fill="#56B4E9"/>
-<text x="610.5" y="353.0" font-size="12" font-weight="700" text-anchor="start" fill="#f0f3f6">12/24</text>
-<text x="28.0" y="388.0" font-size="12" font-weight="400" text-anchor="start" fill="#f0f3f6">MAI-Code-2</text>
-<polygon points="273.0,378.0 279.0,384.0 273.0,390.0 267.0,384.0" fill="#E69F00" stroke="#f0f3f6" stroke-width="1.5"/>
-<text x="252.0" y="388.0" font-size="11" font-weight="400" text-anchor="end" fill="#b1bac4">1×</text>
-<rect x="285.0" y="372.0" width="555.6" height="24" rx="3" fill="#E69F00"/>
-<text x="848.6" y="388.0" font-size="12" font-weight="700" text-anchor="start" fill="#f0f3f6">7/8</text>
-<text x="28.0" y="423.0" font-size="12" font-weight="400" text-anchor="start" fill="#f0f3f6">GPT-6.1 Sol</text>
-<polygon points="273.0,413.0 279.0,419.0 273.0,425.0 267.0,419.0" fill="#E69F00" stroke="#f0f3f6" stroke-width="1.5"/>
-<text x="252.0" y="423.0" font-size="11" font-weight="400" text-anchor="end" fill="#b1bac4">1×</text>
-<rect x="285.0" y="407.0" width="555.6" height="24" rx="3" fill="#E69F00"/>
-<text x="848.6" y="423.0" font-size="12" font-weight="700" text-anchor="start" fill="#f0f3f6">7/8</text>
-<text x="28.0" y="458.0" font-size="12" font-weight="400" text-anchor="start" fill="#f0f3f6">Claude Opus 5.5</text>
-<polygon points="273.0,448.0 279.0,454.0 273.0,460.0 267.0,454.0" fill="#E69F00" stroke="#f0f3f6" stroke-width="1.5"/>
-<text x="252.0" y="458.0" font-size="11" font-weight="400" text-anchor="end" fill="#b1bac4">1×</text>
-<rect x="285.0" y="442.0" width="476.2" height="24" rx="3" fill="#E69F00"/>
-<text x="769.2" y="458.0" font-size="12" font-weight="700" text-anchor="start" fill="#f0f3f6">6/8</text>
-<text x="28.0" y="493.0" font-size="12" font-weight="400" text-anchor="start" fill="#f0f3f6">Frontier only</text>
-<polygon points="273.0,483.0 279.0,489.0 273.0,495.0 267.0,489.0" fill="#E69F00" stroke="#f0f3f6" stroke-width="1.5"/>
-<text x="252.0" y="493.0" font-size="11" font-weight="400" text-anchor="end" fill="#b1bac4">1×</text>
-<rect x="285.0" y="477.0" width="555.6" height="24" rx="3" fill="#E69F00"/>
-<text x="848.6" y="493.0" font-size="12" font-weight="700" text-anchor="start" fill="#f0f3f6">7/8</text>
-<text x="28.0" y="528.0" font-size="12" font-weight="400" text-anchor="start" fill="#f0f3f6">A: plan → implement</text>
-<rect x="267.9" y="518.9" width="10.2" height="10.2" rx="1" fill="#00C48C" stroke="#f0f3f6" stroke-width="1.5"/>
-<text x="252.0" y="528.0" font-size="11" font-weight="400" text-anchor="end" fill="#b1bac4">1×</text>
-<rect x="285.0" y="512.0" width="635.0" height="24" rx="3" fill="#00C48C"/>
-<text x="928.0" y="528.0" font-size="12" font-weight="700" text-anchor="start" fill="#f0f3f6">8/8</text>
-<text x="28.0" y="563.0" font-size="12" font-weight="400" text-anchor="start" fill="#f0f3f6">B: implement → review → fix</text>
-<rect x="267.9" y="553.9" width="10.2" height="10.2" rx="1" fill="#00C48C" stroke="#f0f3f6" stroke-width="1.5"/>
-<text x="252.0" y="563.0" font-size="11" font-weight="400" text-anchor="end" fill="#b1bac4">1×</text>
-<rect x="285.0" y="547.0" width="555.6" height="24" rx="3" fill="#00C48C"/>
-<text x="848.6" y="563.0" font-size="12" font-weight="700" text-anchor="start" fill="#f0f3f6">7/8</text>
-<text x="28.0" y="598.0" font-size="12" font-weight="400" text-anchor="start" fill="#f0f3f6">C: local first, escalate</text>
-<rect x="267.9" y="588.9" width="10.2" height="10.2" rx="1" fill="#00C48C" stroke="#f0f3f6" stroke-width="1.5"/>
-<text x="252.0" y="598.0" font-size="11" font-weight="400" text-anchor="end" fill="#b1bac4">1×</text>
-<rect x="285.0" y="582.0" width="555.6" height="24" rx="3" fill="#00C48C"/>
-<rect x="285.0" y="582.0" width="555.6" height="24" rx="3" fill="url(#derived)" stroke="#F17BC0"/>
-<text x="832.6" y="598.0" font-size="10" font-weight="700" text-anchor="end" fill="#0d1117">derived</text>
-<text x="848.6" y="598.0" font-size="12" font-weight="700" text-anchor="start" fill="#f0f3f6">7/8</text>
-<circle cx="290.0" cy="743.0" r="6.0" fill="#56B4E9" stroke="#f0f3f6" stroke-width="1.5"/>
-<text x="304.0" y="747.0" font-size="12" font-weight="400" text-anchor="start" fill="#f0f3f6">Local</text>
-<polygon points="405.0,737.0 411.0,743.0 405.0,749.0 399.0,743.0" fill="#E69F00" stroke="#f0f3f6" stroke-width="1.5"/>
-<text x="419.0" y="747.0" font-size="12" font-weight="400" text-anchor="start" fill="#f0f3f6">Hosted</text>
-<rect x="514.9" y="737.9" width="10.2" height="10.2" rx="1" fill="#00C48C" stroke="#f0f3f6" stroke-width="1.5"/>
-<text x="534.0" y="747.0" font-size="12" font-weight="400" text-anchor="start" fill="#f0f3f6">Hybrid</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="648" viewBox="0 0 720 648" role="img" aria-labelledby="title desc">
+<title id="title">Pass rate with 95% interval</title>
+<desc id="desc">Pass rate with 95% Wilson interval for each setup. Square is local, diamond is frontier, half-filled circle is hybrid. Ten Polyglot tasks: Inkling Q3_K_XL (local) 3/10, interval 11% to 60%, 313 s per attempt; Inkling IQ4_XS (local) 6/10, interval 31% to 83%, 311 s per attempt; Inkling Q4_K_M 32K (local) 6/10, interval 31% to 83%, 251 s per attempt; Inkling Q4_K_M 64K (local) 16/30, interval 36% to 70%, 383 s per attempt; Inkling Q4_K_M 64K + 4096 budget (local) 8/10, interval 49% to 94%, 494 s per attempt; Caveling Q4_K_M (local) 24/30, interval 63% to 90%, 439 s per attempt. Fixed eight-task subset: Caveling Q4_K_M (3 per task) (local) 12/24, interval 31% to 69%, 621 s per attempt; MAI-Code-2 (frontier) 7/8, interval 53% to 98%, 75 s per attempt; GPT-6.1 Sol (frontier) 7/8, interval 53% to 98%, 51 s per attempt; Claude Opus 5.5 (frontier) 6/8, interval 41% to 93%, 35 s per attempt; A: plan → implement (hybrid) 8/8, interval 68% to 100%, 391 s per attempt; B: implement → review → fix (hybrid) 7/8, interval 53% to 98%, 495 s per attempt; C: local first (derived) (hybrid) 7/8, interval 53% to 98%, 633 s per attempt.</desc>
+<g font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+<text x="0.0" y="22.0" font-size="20" font-weight="700" text-anchor="start" fill="#e8ebee">Pass rate with 95% interval</text>
+<text x="0.0" y="46.0" font-size="14" font-weight="400" text-anchor="start" fill="#8c95a0">Glyph = rate, line = 95% Wilson interval. 1× = one attempt per task.</text>
+<line x1="290.0" y1="94.0" x2="290.0" y2="582.0" stroke="#262c33" stroke-width="1.0"/>
+<text x="290.0" y="600.0" font-size="13" font-weight="400" text-anchor="middle" fill="#8c95a0" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">0%</text>
+<line x1="352.5" y1="94.0" x2="352.5" y2="582.0" stroke="#262c33" stroke-width="1.0"/>
+<text x="352.5" y="600.0" font-size="13" font-weight="400" text-anchor="middle" fill="#8c95a0" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">25%</text>
+<line x1="415.0" y1="94.0" x2="415.0" y2="582.0" stroke="#262c33" stroke-width="1.0"/>
+<text x="415.0" y="600.0" font-size="13" font-weight="400" text-anchor="middle" fill="#8c95a0" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">50%</text>
+<line x1="477.5" y1="94.0" x2="477.5" y2="582.0" stroke="#262c33" stroke-width="1.0"/>
+<text x="477.5" y="600.0" font-size="13" font-weight="400" text-anchor="middle" fill="#8c95a0" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">75%</text>
+<line x1="540.0" y1="94.0" x2="540.0" y2="582.0" stroke="#262c33" stroke-width="1.0"/>
+<text x="540.0" y="600.0" font-size="13" font-weight="400" text-anchor="middle" fill="#8c95a0" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">100%</text>
+<text x="290.0" y="84.0" font-size="13" font-weight="400" text-anchor="start" fill="#8c95a0">pass rate</text>
+<text x="604.0" y="84.0" font-size="13" font-weight="400" text-anchor="end" fill="#8c95a0">passes</text>
+<text x="716.0" y="84.0" font-size="13" font-weight="400" text-anchor="end" fill="#8c95a0">time / attempt</text>
+<text x="0.0" y="118.0" font-size="12" font-weight="600" text-anchor="start" fill="#8c95a0">TEN POLYGLOT TASKS</text>
+<text x="0.0" y="149.0" font-size="14" font-weight="400" text-anchor="start" fill="#e8ebee">Inkling Q3_K_XL</text>
+<line x1="316.9" y1="144.0" x2="440.8" y2="144.0" stroke="#8eb0f5" stroke-width="3.0"/>
+<rect x="360.5" y="139.5" width="9.0" height="9.0" fill="#8eb0f5" stroke="#0e1113" stroke-width="1.5"/>
+<text x="604.0" y="149.0" font-size="14" font-weight="600" text-anchor="end" fill="#e8ebee" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">3/10</text>
+<text x="612.0" y="149.0" font-size="13" font-weight="400" text-anchor="start" fill="#8c95a0" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">1×</text>
+<text x="716.0" y="149.0" font-size="14" font-weight="400" text-anchor="end" fill="#b9c0c8" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">313 s</text>
+<text x="0.0" y="181.0" font-size="14" font-weight="400" text-anchor="start" fill="#e8ebee">Inkling IQ4_XS</text>
+<line x1="368.2" y1="176.0" x2="498.0" y2="176.0" stroke="#8eb0f5" stroke-width="3.0"/>
+<rect x="435.5" y="171.5" width="9.0" height="9.0" fill="#8eb0f5" stroke="#0e1113" stroke-width="1.5"/>
+<text x="604.0" y="181.0" font-size="14" font-weight="600" text-anchor="end" fill="#e8ebee" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">6/10</text>
+<text x="612.0" y="181.0" font-size="13" font-weight="400" text-anchor="start" fill="#8c95a0" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">1×</text>
+<text x="716.0" y="181.0" font-size="14" font-weight="400" text-anchor="end" fill="#b9c0c8" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">311 s</text>
+<text x="0.0" y="213.0" font-size="14" font-weight="400" text-anchor="start" fill="#e8ebee">Inkling Q4_K_M 32K</text>
+<line x1="368.2" y1="208.0" x2="498.0" y2="208.0" stroke="#8eb0f5" stroke-width="3.0"/>
+<rect x="435.5" y="203.5" width="9.0" height="9.0" fill="#8eb0f5" stroke="#0e1113" stroke-width="1.5"/>
+<text x="604.0" y="213.0" font-size="14" font-weight="600" text-anchor="end" fill="#e8ebee" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">6/10</text>
+<text x="612.0" y="213.0" font-size="13" font-weight="400" text-anchor="start" fill="#8c95a0" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">1×</text>
+<text x="716.0" y="213.0" font-size="14" font-weight="400" text-anchor="end" fill="#b9c0c8" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">251 s</text>
+<text x="0.0" y="245.0" font-size="14" font-weight="400" text-anchor="start" fill="#e8ebee">Inkling Q4_K_M 64K</text>
+<line x1="380.4" y1="240.0" x2="464.4" y2="240.0" stroke="#8eb0f5" stroke-width="3.0"/>
+<rect x="418.8" y="235.5" width="9.0" height="9.0" fill="#8eb0f5" stroke="#0e1113" stroke-width="1.5"/>
+<text x="604.0" y="245.0" font-size="14" font-weight="600" text-anchor="end" fill="#e8ebee" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">16/30</text>
+<text x="716.0" y="245.0" font-size="14" font-weight="400" text-anchor="end" fill="#b9c0c8" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">383 s</text>
+<text x="0.0" y="277.0" font-size="14" font-weight="400" text-anchor="start" fill="#e8ebee">Inkling Q4_K_M 64K + 4096 budget</text>
+<line x1="412.5" y1="272.0" x2="525.8" y2="272.0" stroke="#8eb0f5" stroke-width="3.0"/>
+<rect x="485.5" y="267.5" width="9.0" height="9.0" fill="#8eb0f5" stroke="#0e1113" stroke-width="1.5"/>
+<text x="604.0" y="277.0" font-size="14" font-weight="600" text-anchor="end" fill="#e8ebee" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">8/10</text>
+<text x="612.0" y="277.0" font-size="13" font-weight="400" text-anchor="start" fill="#8c95a0" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">1×</text>
+<text x="716.0" y="277.0" font-size="14" font-weight="400" text-anchor="end" fill="#b9c0c8" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">494 s</text>
+<text x="0.0" y="309.0" font-size="14" font-weight="400" text-anchor="start" fill="#e8ebee">Caveling Q4_K_M</text>
+<line x1="446.7" y1="304.0" x2="516.2" y2="304.0" stroke="#8eb0f5" stroke-width="3.0"/>
+<rect x="485.5" y="299.5" width="9.0" height="9.0" fill="#8eb0f5" stroke="#0e1113" stroke-width="1.5"/>
+<text x="604.0" y="309.0" font-size="14" font-weight="600" text-anchor="end" fill="#e8ebee" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">24/30</text>
+<text x="716.0" y="309.0" font-size="14" font-weight="400" text-anchor="end" fill="#b9c0c8" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">439 s</text>
+<text x="0.0" y="346.0" font-size="12" font-weight="600" text-anchor="start" fill="#8c95a0">FIXED EIGHT-TASK SUBSET</text>
+<text x="0.0" y="377.0" font-size="14" font-weight="400" text-anchor="start" fill="#e8ebee">Caveling Q4_K_M (3 per task)</text>
+<line x1="368.6" y1="372.0" x2="461.4" y2="372.0" stroke="#8eb0f5" stroke-width="3.0"/>
+<rect x="410.5" y="367.5" width="9.0" height="9.0" fill="#8eb0f5" stroke="#0e1113" stroke-width="1.5"/>
+<text x="604.0" y="377.0" font-size="14" font-weight="600" text-anchor="end" fill="#e8ebee" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">12/24</text>
+<text x="716.0" y="377.0" font-size="14" font-weight="400" text-anchor="end" fill="#b9c0c8" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">621 s</text>
+<text x="0.0" y="409.0" font-size="14" font-weight="400" text-anchor="start" fill="#e8ebee">MAI-Code-2</text>
+<line x1="422.3" y1="404.0" x2="534.4" y2="404.0" stroke="#eba672" stroke-width="3.0"/>
+<polygon points="508.8,398.0 514.8,404.0 508.8,410.0 502.8,404.0" fill="#eba672" stroke="#0e1113" stroke-width="1.5"/>
+<text x="604.0" y="409.0" font-size="14" font-weight="600" text-anchor="end" fill="#e8ebee" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">7/8</text>
+<text x="612.0" y="409.0" font-size="13" font-weight="400" text-anchor="start" fill="#8c95a0" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">1×</text>
+<text x="716.0" y="409.0" font-size="14" font-weight="400" text-anchor="end" fill="#b9c0c8" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">75 s</text>
+<text x="0.0" y="441.0" font-size="14" font-weight="400" text-anchor="start" fill="#e8ebee">GPT-6.1 Sol</text>
+<line x1="422.3" y1="436.0" x2="534.4" y2="436.0" stroke="#eba672" stroke-width="3.0"/>
+<polygon points="508.8,430.0 514.8,436.0 508.8,442.0 502.8,436.0" fill="#eba672" stroke="#0e1113" stroke-width="1.5"/>
+<text x="604.0" y="441.0" font-size="14" font-weight="600" text-anchor="end" fill="#e8ebee" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">7/8</text>
+<text x="612.0" y="441.0" font-size="13" font-weight="400" text-anchor="start" fill="#8c95a0" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">1×</text>
+<text x="716.0" y="441.0" font-size="14" font-weight="400" text-anchor="end" fill="#b9c0c8" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">51 s</text>
+<text x="0.0" y="473.0" font-size="14" font-weight="400" text-anchor="start" fill="#e8ebee">Claude Opus 5.5</text>
+<line x1="392.3" y1="468.0" x2="522.1" y2="468.0" stroke="#eba672" stroke-width="3.0"/>
+<polygon points="477.5,462.0 483.5,468.0 477.5,474.0 471.5,468.0" fill="#eba672" stroke="#0e1113" stroke-width="1.5"/>
+<text x="604.0" y="473.0" font-size="14" font-weight="600" text-anchor="end" fill="#e8ebee" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">6/8</text>
+<text x="612.0" y="473.0" font-size="13" font-weight="400" text-anchor="start" fill="#8c95a0" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">1×</text>
+<text x="716.0" y="473.0" font-size="14" font-weight="400" text-anchor="end" fill="#b9c0c8" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">35 s</text>
+<text x="0.0" y="505.0" font-size="14" font-weight="400" text-anchor="start" fill="#e8ebee">A: plan → implement</text>
+<line x1="458.9" y1="500.0" x2="540.0" y2="500.0" stroke="#b9c0c8" stroke-width="3.0" stroke-dasharray="5 3"/>
+<circle cx="540.0" cy="500.0" r="5.1" fill="#0e1113" stroke="#b9c0c8" stroke-width="1.5"/><path d="M540.0,494.9 A5.1,5.1 0 0 0 540.0,505.1 Z" fill="#b9c0c8"/>
+<text x="604.0" y="505.0" font-size="14" font-weight="600" text-anchor="end" fill="#e8ebee" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">8/8</text>
+<text x="612.0" y="505.0" font-size="13" font-weight="400" text-anchor="start" fill="#8c95a0" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">1×</text>
+<text x="716.0" y="505.0" font-size="14" font-weight="400" text-anchor="end" fill="#b9c0c8" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">391 s</text>
+<text x="0.0" y="537.0" font-size="14" font-weight="400" text-anchor="start" fill="#e8ebee">B: implement → review → fix</text>
+<line x1="422.3" y1="532.0" x2="534.4" y2="532.0" stroke="#b9c0c8" stroke-width="3.0" stroke-dasharray="5 3"/>
+<circle cx="508.8" cy="532.0" r="5.1" fill="#0e1113" stroke="#b9c0c8" stroke-width="1.5"/><path d="M508.8,526.9 A5.1,5.1 0 0 0 508.8,537.1 Z" fill="#b9c0c8"/>
+<text x="604.0" y="537.0" font-size="14" font-weight="600" text-anchor="end" fill="#e8ebee" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">7/8</text>
+<text x="612.0" y="537.0" font-size="13" font-weight="400" text-anchor="start" fill="#8c95a0" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">1×</text>
+<text x="716.0" y="537.0" font-size="14" font-weight="400" text-anchor="end" fill="#b9c0c8" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">495 s</text>
+<text x="0.0" y="569.0" font-size="14" font-weight="400" text-anchor="start" fill="#e8ebee">C: local first (derived)</text>
+<line x1="422.3" y1="564.0" x2="534.4" y2="564.0" stroke="#b9c0c8" stroke-width="3.0" stroke-dasharray="5 3"/>
+<circle cx="508.8" cy="564.0" r="5.1" fill="#0e1113" stroke="#b9c0c8" stroke-width="1.5"/><path d="M508.8,558.9 A5.1,5.1 0 0 0 508.8,569.1 Z" fill="#b9c0c8"/>
+<text x="604.0" y="569.0" font-size="14" font-weight="600" text-anchor="end" fill="#e8ebee" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">7/8</text>
+<text x="612.0" y="569.0" font-size="13" font-weight="400" text-anchor="start" fill="#8c95a0" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">1×</text>
+<text x="716.0" y="569.0" font-size="14" font-weight="400" text-anchor="end" fill="#b9c0c8" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">633 s</text>
+<rect x="291.5" y="622.5" width="9.0" height="9.0" fill="#8eb0f5" stroke="#0e1113" stroke-width="1.5"/>
+<text x="308.0" y="632.0" font-size="13" font-weight="400" text-anchor="start" fill="#b9c0c8">local</text>
+<polygon points="388.0,621.0 394.0,627.0 388.0,633.0 382.0,627.0" fill="#eba672" stroke="#0e1113" stroke-width="1.5"/>
+<text x="400.0" y="632.0" font-size="13" font-weight="400" text-anchor="start" fill="#b9c0c8">frontier</text>
+<circle cx="480.0" cy="627.0" r="5.1" fill="#0e1113" stroke="#b9c0c8" stroke-width="1.5"/><path d="M480.0,621.9 A5.1,5.1 0 0 0 480.0,632.1 Z" fill="#b9c0c8"/>
+<text x="492.0" y="632.0" font-size="13" font-weight="400" text-anchor="start" fill="#b9c0c8">hybrid</text>
 </g>
 </svg>

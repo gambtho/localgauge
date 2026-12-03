@@ -33,6 +33,8 @@ from evals.real_tasks import (
     prepare_real_attempt,
 )
 from evals.sandbox import SandboxPaths, build_bwrap_command
+from evals.schema2 import adapt_result
+from evals.schema2 import failure_category as schema2_failure_category
 from evals.task import FixtureSpec, load_fixture_spec, prepare_attempt, verify_attempt
 from evals.task import stop_process as _stop_process
 
@@ -289,20 +291,41 @@ def write_summary(path: Path, document: dict[str, Any]) -> None:
 
 
 def server_metadata(base_url: str, context_window: int | None) -> dict[str, Any]:
-    if context_window is not None:
-        return {"n_ctx": context_window}
-    get_json(root_url(base_url, "/health"))
-    props = get_json(root_url(base_url, "/props"))
+    try:
+        get_json(root_url(base_url, "/health"))
+        props = get_json(root_url(base_url, "/props"))
+    except (HTTPError, URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError) as error:
+        if isinstance(error, HTTPError):
+            error.close()
+        if context_window is not None:
+            return {"n_ctx": context_window}
+        raise
     generation = props.get("default_generation_settings") or {}
-    n_ctx = generation.get("n_ctx", props.get("n_ctx"))
-    if not isinstance(n_ctx, int) or n_ctx < 1:
+    observed_context = generation.get("n_ctx", props.get("n_ctx"))
+    n_ctx = context_window if context_window is not None else observed_context
+    if not isinstance(n_ctx, int) or isinstance(n_ctx, bool) or n_ctx < 1:
         raise RuntimeError("server /props did not provide a positive n_ctx")
-    return {
+    metadata = {
         "n_ctx": n_ctx,
         "build_info": props.get("build_info"),
         "model_alias": props.get("model_alias"),
         "total_slots": props.get("total_slots"),
     }
+    for key in (
+        "cache_type_k",
+        "cache_type_v",
+        "n_cpu_moe",
+        "gpu_layers",
+        "batch_size",
+        "ubatch_size",
+        "flash_attention",
+        "draft",
+        "mtp",
+        "reasoning_budget",
+    ):
+        if props.get(key) is not None:
+            metadata[key] = props[key]
+    return metadata
 
 
 def wait_for_slot_idle(
@@ -366,28 +389,14 @@ def _failure_category(
     *,
     tests_required: bool = True,
 ) -> str | None:
-    """Classify one failed attempt from verification and observed Pi events."""
-    if verification.get("pass"):
-        return None
-    criteria = set(verification.get("failing_criteria", []))
-    if "protected_test_hash_mismatch" in criteria or "protected_file_hash_mismatch" in criteria:
-        return "edited_tests"
-    if events.get("timed_out") or "test_timed_out" in criteria:
-        return "timeout"
-    for request in (metrics or {}).get("server_requests", []):
-        usage = (request.get("payload") or {}).get("usage") or {}
-        if max_tokens and usage.get("completion_tokens") == max_tokens:
-            return "ran_out_of_tokens_or_turns"
-    if events.get("tool_errors"):
-        return "tool_error"
-    if "no_implementation_diff" in criteria or (tests_required and not events.get("ran_tests", True)):
-        return "no_edit"
-    reasons = set(events.get("intervention_reasons", []))
-    if "missing_agent_settled" in reasons or "ran_out_of_tokens" in reasons:
-        return "ran_out_of_tokens_or_turns"
-    if "test_failed" in criteria or "behavioral_test_failed" in criteria:
-        return "wrong_fix"
-    return "other"
+    """Classify one failed attempt with the fixed schema-2 precedence."""
+    return schema2_failure_category(
+        verification,
+        events,
+        metrics,
+        max_tokens,
+        tests_required=tests_required,
+    )
 
 
 def _failure_modes(
@@ -671,7 +680,8 @@ def evaluate(args: argparse.Namespace) -> int:
 
     task_spec = load_runner_task(fixture)
     document: dict[str, Any] = {
-        "schema_version": 1,
+        "schema_version": 2,
+        "record_type": "task_run",
         "task": task_spec.name,
         "language": task_spec.runtime.language if isinstance(task_spec, RealTaskManifest) else task_spec.language,
         "started_at": datetime.now(timezone.utc).isoformat(),
@@ -736,6 +746,14 @@ def evaluate(args: argparse.Namespace) -> int:
         document["finished_at"] = datetime.now(timezone.utc).isoformat()
         document["summary"] = summarize_attempts(document["attempts"])
         portable = make_result_portable(document, repo_root=repo_root, scratch_root=run_root)
+        portable = adapt_result(
+            portable,
+            json_path,
+            repo_root=repo_root,
+            evidence="measured",
+            server_command=getattr(args, "server_command", None),
+            machine_id=getattr(args, "machine_id", None),
+        )
         json_path.write_text(json.dumps(portable, indent=2, sort_keys=True, allow_nan=False) + "\n")
         write_summary(summary_path, portable)
 
@@ -755,6 +773,11 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--max-tokens", type=int, default=profile_max_tokens)
     result.add_argument("--timeout-seconds", type=int, default=900)
     result.add_argument("--context-window", type=int)
+    result.add_argument(
+        "--server-command",
+        help="Optional exact inference-server launch command when /props does not expose all flags",
+    )
+    result.add_argument("--machine-id", help="Machine id from scripts/probe_machine.py")
     result.add_argument("--scratch-dir", type=Path)
     result.add_argument(
         "--cache-dir",

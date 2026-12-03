@@ -1038,7 +1038,10 @@ class PartialResultTests(unittest.TestCase):
 
             json_paths = list(Path(temporary_dir).glob("*.json"))
             self.assertEqual(len(json_paths), 1)
-            self.assertEqual(json.loads(json_paths[0].read_text())["aborted"], "benchmark interrupted")
+            document = json.loads(json_paths[0].read_text())
+            self.assertEqual(document["aborted"], "benchmark interrupted")
+            self.assertEqual(document["schema_version"], 2)
+            self.assertEqual(document["record_type"], "speed_probe")
             self.assertEqual(len(list(Path(temporary_dir).glob("*-summary.md"))), 1)
 
 

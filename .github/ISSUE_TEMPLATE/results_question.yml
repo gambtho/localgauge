@@ -1,0 +1,34 @@
+name: Results question
+description: Ask about a Localgauge result, comparison, or interpretation
+labels:
+  - question
+assignees: []
+body:
+  - type: textarea
+    id: result-file
+    attributes:
+      label: Result file
+      description: Link to or name the relevant result file. Redact private values and paths first.
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What do you want to understand about this result?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Comparison or context
+      description: Add the workflow, model, endpoint, hardware, or other result needed to understand the question.
+    validations:
+      required: false
+  - type: textarea
+    id: checked
+    attributes:
+      label: What you checked
+      description: Note the documentation or evidence you have already reviewed.
+    validations:
+      required: false

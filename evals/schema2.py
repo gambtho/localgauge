@@ -1,0 +1,660 @@
+"""Canonical helpers for Localgauge schema-2 result records."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import shlex
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+RECORD_TYPES = frozenset({
+    "task_run",
+    "suite_summary",
+    "speed_probe",
+    "fit_probe",
+    "hybrid_comparison",
+    "delegation_result",
+})
+
+LAUNCH_KEYS = (
+    "build",
+    "alias",
+    "n_ctx",
+    "slots",
+    "kv_type_k",
+    "kv_type_v",
+    "cpu_moe",
+    "gpu_layers",
+    "batch",
+    "ubatch",
+    "flash_attention",
+    "draft",
+    "mtp",
+    "reasoning_budget",
+)
+
+
+def _slug(value: object) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", str(value).lower()).strip("-")
+
+
+def build_setup(
+    *,
+    model: str,
+    quant: str | None,
+    context: int | None,
+    profile: str | None,
+    sampling: Mapping[str, Any],
+    launch: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Return a deterministic setup identity from all setup-changing facts."""
+    normalized_launch = {key: launch.get(key) for key in LAUNCH_KEYS}
+    normalized_launch.update({key: value for key, value in launch.items() if key not in normalized_launch})
+    identity = {
+        "model": model,
+        "quant": quant,
+        "context": context,
+        "launch": normalized_launch,
+        "profile": profile,
+        "sampling": dict(sampling),
+    }
+    encoded = json.dumps(
+        identity,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+        allow_nan=False,
+    ).encode()
+    model_parts = [part for part in model.split("/") if part]
+    model_name = model_parts[-1] if model_parts else model
+    suffix = model_name.split(":", 1)[1] if ":" in model_name else ""
+    if suffix:
+        model_name = model_name.split(":", 1)[0]
+    model_name = model_name.removesuffix("-GGUF")
+    readable = "-".join(filter(None, (
+        model_name.removesuffix(":" + suffix) if suffix else model_name,
+        suffix,
+        str(context) if context is not None else None,
+        profile,
+    )))
+    return {
+        "id": hashlib.sha256(encoded).hexdigest(),
+        "slug": _slug(readable),
+        "model": model,
+        "quant": quant,
+        "context": context,
+        "profile": profile,
+        "sampling": dict(sampling),
+    }
+
+
+def run_id_from_path(path: str | Path) -> str:
+    """Derive the stable run id from the complete JSON filename stem."""
+    filename = Path(path).name
+    if not filename.endswith(".json"):
+        raise ValueError("schema-2 run id requires a JSON filename")
+    return filename[:-5]
+
+
+def attempt_id(run_id: str, number: int) -> str:
+    """Build a stable attempt id inside one run."""
+    if number < 1:
+        raise ValueError("attempt number must be positive")
+    return f"{run_id}/{number}"
+
+
+def _command_options(command: str | None) -> dict[str, list[str] | None]:
+    if not command:
+        return {}
+    words = shlex.split(command)
+    options: dict[str, list[str] | None] = {}
+    index = 0
+    while index < len(words):
+        word = words[index]
+        if not word.startswith("--"):
+            index += 1
+            continue
+        name, separator, inline = word.partition("=")
+        values: list[str] = []
+        if separator:
+            values.append(inline)
+            index += 1
+        else:
+            index += 1
+            while index < len(words) and not words[index].startswith("--"):
+                values.append(words[index])
+                index += 1
+        options[name] = values or None
+    return options
+
+
+def _option_int(options: Mapping[str, list[str] | None], *names: str) -> int | None:
+    for name in names:
+        values = options.get(name)
+        if values:
+            try:
+                return int(values[0])
+            except ValueError:
+                return None
+    return None
+
+
+def _option_text(options: Mapping[str, list[str] | None], *names: str) -> str | None:
+    for name in names:
+        values = options.get(name)
+        if values:
+            return values[0]
+    return None
+
+
+def _option_bool(options: Mapping[str, list[str] | None], *names: str) -> bool | None:
+    for name in names:
+        if name not in options:
+            continue
+        values = options[name]
+        if values is None:
+            return True
+        return values[0].lower() not in {"0", "false", "off", "no", "disabled"}
+    return None
+
+
+def parse_server_launch(
+    props: Mapping[str, Any] | None,
+    command: str | None = None,
+) -> dict[str, Any]:
+    """Merge observed endpoint props with explicitly supplied launch flags."""
+    observed: dict[str, Any] = dict(props) if props is not None else {}
+    options = _command_options(command)
+    generation_value = observed.get("default_generation_settings")
+    generation: Mapping[str, Any] = generation_value if isinstance(generation_value, Mapping) else {}
+    n_ctx = generation.get("n_ctx", observed.get("n_ctx"))
+    if not isinstance(n_ctx, int) or isinstance(n_ctx, bool):
+        n_ctx = _option_int(options, "--ctx-size", "--n-ctx")
+    slots = observed.get("total_slots", observed.get("slots"))
+    if not isinstance(slots, int) or isinstance(slots, bool):
+        slots = _option_int(options, "--parallel")
+
+    def value_or_props(value: Any, *keys: str) -> Any:
+        if value is not None:
+            return value
+        return next((observed.get(key) for key in keys if observed.get(key) is not None), None)
+
+    return {
+        "build": observed.get("build_info") or observed.get("build"),
+        "alias": observed.get("model_alias") or observed.get("alias"),
+        "n_ctx": n_ctx,
+        "slots": slots,
+        "kv_type_k": _option_text(options, "--cache-type-k") or observed.get("cache_type_k") or observed.get("kv_type_k"),
+        "kv_type_v": _option_text(options, "--cache-type-v") or observed.get("cache_type_v") or observed.get("kv_type_v"),
+        "cpu_moe": value_or_props(_option_int(options, "--n-cpu-moe"), "n_cpu_moe", "cpu_moe"),
+        "gpu_layers": value_or_props(_option_int(options, "--gpu-layers"), "gpu_layers"),
+        "batch": value_or_props(_option_int(options, "--batch-size"), "batch_size", "batch"),
+        "ubatch": value_or_props(_option_int(options, "--ubatch-size"), "ubatch_size", "ubatch"),
+        "flash_attention": value_or_props(_option_bool(options, "--flash-attn"), "flash_attention"),
+        "draft": value_or_props(_option_int(options, "--draft-max"), "draft"),
+        "mtp": value_or_props(_option_int(options, "--mtp"), "mtp"),
+        "reasoning_budget": value_or_props(_option_int(options, "--reasoning-budget"), "reasoning_budget"),
+    }
+
+
+def failure_category(
+    verification: Mapping[str, Any],
+    events: Mapping[str, Any],
+    metrics: Mapping[str, Any] | None = None,
+    max_tokens: int | None = None,
+    *,
+    tests_required: bool = True,
+) -> str | None:
+    """Apply the fixed schema-2 precedence to one failed attempt."""
+    if verification.get("pass"):
+        return None
+    criteria = set(verification.get("failing_criteria") or ())
+    if criteria.intersection({"protected_test_hash_mismatch", "protected_file_hash_mismatch"}):
+        return "edited_tests"
+    if "diff_out_of_scope" in criteria:
+        return "out_of_scope"
+    if events.get("timed_out") or "test_timed_out" in criteria:
+        return "timeout"
+    reasons = set(events.get("intervention_reasons") or ())
+    if criteria.intersection({"ran_out_of_tokens_or_turns"}) or reasons.intersection({
+        "missing_agent_settled",
+        "ran_out_of_tokens",
+        "ran_out_of_tokens_or_turns",
+    }):
+        return "out_of_tokens"
+    for request in (metrics or {}).get("server_requests", []):
+        usage = (request.get("payload") or {}).get("usage") or {}
+        if max_tokens and usage.get("completion_tokens") == max_tokens:
+            return "out_of_tokens"
+    if events.get("tool_errors"):
+        return "tool_error"
+    if "no_implementation_diff" in criteria or (tests_required and not events.get("ran_tests", True)):
+        return "no_edit"
+    if criteria.intersection({"test_failed", "behavioral_test_failed"}):
+        return "wrong_fix"
+    if not tests_required and criteria.intersection({
+        "missing_required_finding",
+        "unexpected_findings",
+        "review_findings_mismatch",
+    }):
+        return "missed_review_finding"
+    for request in (metrics or {}).get("server_requests", []):
+        status = request.get("response_status", request.get("status"))
+        if isinstance(status, int) and 500 <= status < 600 and not events.get("timed_out"):
+            return "server_error"
+    return None
+
+
+def _file_sha256(path: Path) -> str | None:
+    if not path.is_file():
+        return None
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _record_type(source: Mapping[str, Any]) -> str:
+    if source.get("record_type") in RECORD_TYPES:
+        return str(source["record_type"])
+    if "provider" in source and ("attempt" in source or "profile" in source):
+        return "task_run"
+    if "attempt" in source and "task" in source:
+        return "task_run"
+    if "attempts" in source and "task" in source:
+        return "task_run"
+    if "benchmark_commit" in source and "tasks" in source:
+        return "suite_summary"
+    if "frontier_model" in source and "tasks" in source:
+        return "hybrid_comparison"
+    if "fixed_subset" in source and "models" in source:
+        return "hybrid_comparison"
+    if "runs" in source and "medians" in source:
+        return "speed_probe"
+    if "fit_probe" in source or "effective_context" in source or "configuration" in source:
+        return "fit_probe"
+    if source.get("status") in {"passed", "failed", "error"} and "independent_tests" in source:
+        return "delegation_result"
+    raise ValueError("unrecognised legacy result shape")
+
+
+def _model_from_source(source: Mapping[str, Any], record_type: str) -> str | None:
+    model = source.get("model")
+    if isinstance(model, str) and model:
+        return model
+    models = source.get("models")
+    if isinstance(models, dict):
+        for key in ("local", "frontier"):
+            candidate = models.get(key)
+            if isinstance(candidate, str):
+                return candidate
+    if record_type == "hybrid_comparison":
+        candidate = source.get("local_model") or source.get("frontier_model")
+        return candidate if isinstance(candidate, str) else None
+    if record_type == "suite_summary":
+        filename_hint = source.get("_source_filename", "").lower()
+        if "q3-k-xl" in filename_hint:
+            return "unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL"
+        if "iq4-xs" in filename_hint:
+            return "unsloth/Inkling-2-Mini-GGUF:UD-IQ4_XS"
+        if "caveling" in filename_hint:
+            return "caveman-so/caveling-2-mini-GGUF:Q4_K_M"
+        if "q4-k-m" in filename_hint:
+            return "unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M"
+    return None
+
+
+def _quant(model: str | None, source: Mapping[str, Any]) -> str | None:
+    explicit = source.get("model_quant")
+    if isinstance(explicit, str):
+        return explicit
+    if model and ":UD-" in model:
+        return model.split(":UD-", 1)[1]
+    return None
+
+
+def _launch_commands(repo_root: Path) -> list[str]:
+    notes = repo_root / "machines" / "personal-4060ti" / "README.md"
+    if not notes.is_file():
+        return []
+    chunks = re.findall(r"```bash\n(.*?)\n```", notes.read_text(), flags=re.DOTALL)
+    return [re.sub(r"\\\s*\n\s*", " ", chunk).strip() for chunk in chunks]
+
+
+def _reference_launch(
+    source: Mapping[str, Any],
+    model: str | None,
+    context: int | None,
+    *,
+    repo_root: Path,
+) -> tuple[dict[str, Any], str | None]:
+    server = dict(source.get("server") or {})
+    supplied = next(
+        (
+            server.get(key)
+            for key in ("command", "best_attempted_command")
+            if isinstance(server.get(key), str)
+        ),
+        None,
+    )
+    commands = [supplied] if supplied else _launch_commands(repo_root)
+    quant = _quant(model, source)
+    budget = server.get("reasoning_budget")
+    selected: str | None = None
+    for command in commands:
+        if not supplied and model and model not in command:
+            continue
+        if quant and quant.lower().replace("_", "-") not in command.lower().replace("_", "-"):
+            continue
+        if context is not None and str(context) not in command:
+            continue
+        if budget is not None and f"--reasoning-budget {budget}" not in command:
+            continue
+        selected = command
+        break
+    launch = parse_server_launch(server, selected)
+    if selected and launch["build"] is None:
+        machine_path = repo_root / "machines" / "personal-4060ti.json"
+        if machine_path.is_file():
+            launch["build"] = json.loads(machine_path.read_text()).get("llama_cpp_build")
+    if launch["alias"] is None:
+        restored = server.get("lane8_final_restore") or {}
+        props = restored.get("props") if isinstance(restored, Mapping) else None
+        if isinstance(props, Mapping):
+            launch["alias"] = props.get("model_alias")
+    return launch, selected
+
+
+def _task_set(source: Mapping[str, Any], record_type: str, repo_root: Path) -> dict[str, str | None]:
+    fixture = source.get("fixture")
+    tasks = source.get("tasks")
+    real_fixtures = [
+        task.get("fixture")
+        for task in tasks if isinstance(task, Mapping) and "/real/" in str(task.get("fixture") or "")
+    ] if isinstance(tasks, list) else []
+    if real_fixtures:
+        version = source.get("benchmark_commit")
+        return {
+            "id": "real-tasks",
+            "version": str(version) if isinstance(version, str) else _file_sha256(repo_root / real_fixtures[0]),
+        }
+    if isinstance(fixture, str) and "/polyglot/" in fixture:
+        metadata = repo_root / "evals" / "tasks" / "polyglot" / "metadata.json"
+        if metadata.is_file():
+            document = json.loads(metadata.read_text())
+            return {"id": "polyglot-10", "version": document.get("benchmark_commit")}
+    if isinstance(source.get("benchmark_commit"), str):
+        return {"id": "polyglot-10", "version": source["benchmark_commit"]}
+    if record_type == "hybrid_comparison" or source.get("profile") == "pi-frontier":
+        path = repo_root / "evals" / "tasks" / "frontier-subset.json"
+        return {"id": "frontier-subset-8", "version": _file_sha256(path)}
+    if isinstance(fixture, str) and "/real/" in fixture:
+        manifest = repo_root / fixture
+        if manifest.is_dir():
+            manifest /= "task.json"
+        return {"id": "real-tasks", "version": _file_sha256(manifest)}
+    if record_type == "speed_probe":
+        question = str(source.get("question") or "").encode()
+        return {"id": "speed-probe", "version": hashlib.sha256(question).hexdigest()}
+    if record_type == "fit_probe":
+        configuration = json.dumps(
+            source.get("configuration"),
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=True,
+        ).encode()
+        return {"id": "fit-probe", "version": hashlib.sha256(configuration).hexdigest()}
+    if record_type == "delegation_result":
+        return {"id": "delegation", "version": None}
+    return {"id": "unclassified", "version": None}
+
+
+def _token_source(source: Mapping[str, Any]) -> str | None:
+    if source.get("provider") or source.get("profile") == "pi-frontier":
+        return "provider"
+    if source.get("frontier_model") and source.get("local_model"):
+        return None
+    if source.get("models") or source.get("fixed_subset"):
+        return None
+    return "llama.cpp"
+
+
+def _normalise_failure(attempt: Mapping[str, Any]) -> str | None:
+    old = attempt.get("failure_category")
+    if old == "ran_out_of_tokens_or_turns":
+        return "out_of_tokens"
+    if old in {"edited_tests", "out_of_scope", "timeout", "out_of_tokens", "tool_error", "no_edit", "wrong_fix", "missed_review_finding", "server_error"}:
+        return str(old)
+    return None
+
+
+def _adapt_attempts(source: Mapping[str, Any], run_id: str, token_source: str | None) -> list[dict[str, Any]]:
+    values = source.get("attempts")
+    if isinstance(values, list):
+        rows = values
+    elif isinstance(source.get("attempt"), Mapping):
+        rows = [source["attempt"]]
+    elif isinstance(source.get("runs"), list):
+        rows = [
+            {
+                "attempt": index,
+                "pass": None,
+                "configuration": row.get("name") or row.get("configuration"),
+                "metrics": row.get("metrics"),
+                "status": row.get("status"),
+                "error": row.get("error"),
+            }
+            for index, row in enumerate(source["runs"], 1)
+            if isinstance(row, Mapping)
+        ]
+    elif source.get("frontier_model") and isinstance(source.get("tasks"), list):
+        rows = [
+            {
+                "attempt": index,
+                "pass": row.get("pass"),
+                "task": row.get("task"),
+                "comparison": row,
+            }
+            for index, row in enumerate(source["tasks"], 1)
+            if isinstance(row, Mapping)
+        ]
+    else:
+        rows = []
+    adapted: list[dict[str, Any]] = []
+    for index, row in enumerate(rows, 1):
+        if not isinstance(row, Mapping):
+            continue
+        candidate = row.get("attempt")
+        number = int(candidate) if isinstance(candidate, int) and not isinstance(candidate, bool) else index
+        item = dict(row)
+        item["attempt"] = number
+        item["attempt_id"] = attempt_id(run_id, number)
+        if item.get("pass") is None:
+            item.setdefault("pass", None)
+        item["failure_category"] = _normalise_failure(item)
+        item["token_source"] = token_source
+        metrics = item.get("metrics")
+        token_groups = (
+            (("total_prompt_tokens", "input_tokens"), ("generated_tokens", "output_tokens"))
+            if token_source == "llama.cpp"
+            else (("input_tokens",), ("output_tokens", "generated_tokens")) if token_source == "provider" else ()
+        )
+        tokens_missing = not isinstance(metrics, Mapping) or any(
+            not any(metrics.get(field) is not None for field in group)
+            for group in token_groups
+        )
+        if token_source is None:
+            item["token_unknown_reason"] = "record contains more than one token source"
+        elif tokens_missing:
+            item["token_unknown_reason"] = str(item.get("capture_error") or "token counters were not reported reliably")
+        adapted.append(item)
+    return adapted
+
+
+def adapt_result(
+    source: Mapping[str, Any],
+    source_path: str | Path,
+    *,
+    repo_root: str | Path = REPO_ROOT,
+    evidence: str = "derived",
+    run_id: str | None = None,
+    task_set: Mapping[str, str | None] | None = None,
+    server_command: str | None = None,
+    machine_id: str | None = "personal-4060ti",
+) -> dict[str, Any]:
+    """Adapt one schema-1 (or already schema-2) object without mutating it."""
+    root = Path(repo_root)
+    document = dict(source)
+    document["_source_filename"] = Path(source_path).name
+    if document.get("schema_version") == 2 and "machine_id" in document and machine_id == "personal-4060ti":
+        machine_id = document["machine_id"]
+    record_type = _record_type(document)
+    run_id = str(run_id or document.get("run_id") or run_id_from_path(source_path))
+    model = _model_from_source(document, record_type)
+    server_value = document.get("server")
+    server: dict[str, Any] = dict(server_value) if isinstance(server_value, Mapping) else {}
+    is_schema2 = document.get("schema_version") == 2
+    existing_setup = document.get("setup")
+    existing_launch = server.get("launch")
+    context = server.get("n_ctx")
+    if not isinstance(context, int):
+        effective = document.get("effective_context")
+        context = effective.get("n_ctx") if isinstance(effective, Mapping) else None
+    if is_schema2 and isinstance(existing_setup, Mapping):
+        setup = dict(existing_setup)
+        model = str(existing_setup.get("model")) if existing_setup.get("model") is not None else model
+        context_value = existing_setup.get("context")
+        if isinstance(context_value, int) and not isinstance(context_value, bool):
+            context = context_value
+    else:
+        setup = None
+    if is_schema2 and isinstance(existing_launch, Mapping):
+        launch = dict(existing_launch)
+    else:
+        command_source = (
+            {**document, "server": {**server, "command": server_command}}
+            if server_command
+            else document
+        )
+        launch, _command = _reference_launch(command_source, model, context, repo_root=root)
+    if context is None:
+        context = launch.get("n_ctx")
+    if setup is None:
+        profile = document.get("profile") or ("pi-frontier" if document.get("provider") else "pi-local")
+        settings_value = document.get("settings")
+        settings = dict(settings_value) if isinstance(settings_value, Mapping) else {}
+        sampling = {
+            key: settings[key]
+            for key in ("temperature", "max_tokens", "top_p", "top_k", "min_p", "cache_prompt")
+            if key in settings
+        }
+        setup = build_setup(
+            model=model or "unknown",
+            quant=_quant(model, document),
+            context=context,
+            profile=str(profile),
+            sampling={key: value for key, value in sampling.items() if value is not None},
+            launch=launch,
+        )
+    token_source = _token_source(document)
+    unknown_reasons: dict[str, str] = dict(document.get("unknown_reasons") or {}) if is_schema2 else {}
+    if model is None and "setup.model" not in unknown_reasons:
+        unknown_reasons["setup.model"] = "historical result does not identify one model"
+    if machine_id is None and "machine_id" not in unknown_reasons:
+        unknown_reasons["machine_id"] = "writer did not receive a machine id from a completed probe"
+    for key, value in (launch.items() if not is_schema2 else ()):
+        if value is None and key not in {"draft", "mtp", "reasoning_budget"}:
+            unknown_reasons[f"server.launch.{key}"] = (
+                "not reported by the historical result or matching machine note"
+            )
+    if token_source is None and "token_source" not in unknown_reasons:
+        unknown_reasons["token_source"] = "record combines local llama.cpp and provider measurements"
+    existing_task_set = document.get("task_set")
+    if task_set is not None:
+        resolved_task_set = dict(task_set)
+    elif isinstance(existing_task_set, Mapping):
+        resolved_task_set = dict(existing_task_set)
+    else:
+        resolved_task_set = _task_set(document, record_type, root)
+    if resolved_task_set["version"] is None:
+        unknown_reasons["task_set.version"] = "no stable task-set manifest is available"
+    resolved_evidence = (
+        str(document["evidence"])
+        if is_schema2 and isinstance(document.get("evidence"), str)
+        else evidence
+    )
+    server_unknown = (
+        dict(server.get("unknown_reasons") or {})
+        if is_schema2 and isinstance(server.get("unknown_reasons"), Mapping)
+        else {
+            key.removeprefix("server.launch."): reason
+            for key, reason in unknown_reasons.items()
+            if key.startswith("server.launch.")
+        }
+    )
+    attempts = _adapt_attempts(document, run_id, token_source)
+    record = {
+        **document,
+        "schema_version": 2,
+        "record_type": record_type,
+        "run_id": run_id,
+        "attempts": attempts,
+        "setup": setup,
+        "machine_id": machine_id,
+        "task_set": resolved_task_set,
+        "server": {
+            **server,
+            "launch": launch,
+            "evidence": resolved_evidence,
+            "unknown_reasons": server_unknown,
+        },
+        "evidence": resolved_evidence,
+        "token_source": token_source,
+        "unknown_reasons": unknown_reasons,
+    }
+    record.pop("_source_filename", None)
+    return record
+
+
+def adapt_reference_directory(
+    directory: str | Path,
+    *,
+    repo_root: str | Path = REPO_ROOT,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Read all reference JSON files and return a coverage report plus records."""
+    paths = sorted(Path(directory).glob("*.json"))
+    records: list[dict[str, Any]] = []
+    by_type: dict[str, int] = {}
+    details: list[dict[str, Any]] = []
+    clean = 0
+    partial = 0
+    failed = 0
+    for path in paths:
+        try:
+            source = json.loads(path.read_text())
+            if not isinstance(source, dict):
+                raise TypeError("top-level JSON value must be an object")
+            record = adapt_result(source, path.name, repo_root=repo_root)
+            records.append(record)
+            kind = record["record_type"]
+            by_type[kind] = by_type.get(kind, 0) + 1
+            coverage_gaps = list(record["unknown_reasons"])
+            if record["token_source"] == "provider":
+                coverage_gaps = [key for key in coverage_gaps if not key.startswith("server.launch")]
+            state = "partial" if coverage_gaps else "clean"
+            clean += state == "clean"
+            partial += state == "partial"
+            details.append({"path": path.name, "coverage": state, "record_type": kind})
+        except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
+            failed += 1
+            details.append({"path": path.name, "coverage": "failed", "reason": str(error)})
+    return {
+        "total": len(paths),
+        "clean": clean,
+        "partial": partial,
+        "failed": failed,
+        "by_record_type": by_type,
+        "files": details,
+    }, records
