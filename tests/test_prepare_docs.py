@@ -16,6 +16,7 @@ class PrepareDocsTest(unittest.TestCase):
                 "## Try it\n\nSee [Getting started](#getting-started).\n\n"
                 "## Headline results so far\n\nResult.\n\n"
                 "## Status\n\nAn experiment.\n\nMeasured.\n\n"
+                "See [Methodology](https://localgauge.dev/methodology/#limits).\n\n"
                 "## Results at a glance\n\n![chart](docs/charts/rate.svg)\n\n"
                 "<picture>\n"
                 '  <source media="(max-width: 600px)" srcset="docs/charts/rate-light-narrow.svg">\n'
@@ -71,6 +72,8 @@ class PrepareDocsTest(unittest.TestCase):
             self.assertIn('<img alt="Rates." src="charts/rate-dark.svg#only-dark">', home)
             self.assertIn('srcset="charts/rate-dark-narrow.svg"', home)
             self.assertNotIn("prefers-color-scheme", home)
+            self.assertIn("[Methodology](methodology.md#limits)", home)
+            self.assertTrue(home.startswith("---\nhide:\n  - navigation\n---\n"))
             hybrid = (output / "hybrid-workflows.md").read_text()
             # served from hybrid-workflows/, so raw HTML paths climb one level
             self.assertIn('src="../charts/rate-dark.svg#only-dark"', hybrid)
@@ -94,7 +97,10 @@ class PrepareDocsTest(unittest.TestCase):
             self.assertIn("Corrected.", methodology)
             self.assertIn("## How a pass is verified", methodology)
             self.assertEqual((output / "result-files.md").read_text(), "# Evidence files\n\nEvidence.\n")
-            self.assertEqual((output / "contributing.md").read_text(), "# Contributing\n\nContribute.\n")
+            self.assertEqual(
+                (output / "contributing.md").read_text(),
+                "---\nhide:\n  - navigation\n---\n\n# Contributing\n\nContribute.\n",
+            )
             self.assertIn(
                 "https://github.com/gambtho/localgauge/tree/main/evals/tasks/demo",
                 getting_started,

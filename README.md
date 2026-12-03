@@ -38,12 +38,12 @@ This starts Inkling, so your result is an independent run: the 24/30 headline be
 
 ## Headline results so far
 
-All items below are **measured** samples on the reference machine unless stated otherwise.
+All items below are **measured** on the reference machine. Terms such as Caveling, Q4_K_M and 1× are defined in the [glossary](docs/glossary.md).
 
-- **Reduced Pi prompt overhead:** the measured full-Pi cold initial prompt was 20,502 tokens versus 1,599 for reduced Pi, with median wall time 118 s versus 14 s in the same five-way run. The warm rows retained 20,498 and 1,595 cached tokens respectively. [**Measured:** five-way evidence](results/reference/20261130T053404Z.json), [summary](results/reference/20261130T053404Z-summary.md).
-- **Pinned suite comparison:** Caveling (`caveman-so/caveling-2-mini-GGUF:Q4_K_M`) at 64K passed 24/30 attempts (80.0%) while Inkling Q4_K_M at 64K passed 16/30 (53.3%). Caveling had lower generated-token use but higher mean task wall time. [**Measured:** quantization and suite comparison](docs/quantization-comparison.md), [Caveling suite evidence](results/reference/20261202T010000Z-caveling-q4-k-m-64k-polyglot-suite.json).
-- **Reasoning-budget sample:** Inkling Q4_K_M 64K plus a 4096-token reasoning budget passed 8/10 selected tasks in one attempt per task. Both failures were timeouts. This is a single measured sample, not a causal confidence interval. [**Measured:** comparison and limits](docs/quantization-comparison.md).
-- **Hybrid workflows:** on the fixed eight-task subset, GPT plan → Caveling implementation passed 8/8; Caveling implementation → GPT review → one local fix round passed 7/8. A preselected local-first, escalate-on-failure mode is derived at 7/8. [**Measured/derived:** hybrid comparison](docs/hybrid-workflows.md), [sanitized evidence](results/reference/20261202T233000Z-hybrid-workflows.json).
+- **Reduced Pi is far cheaper to start.** Its cold first prompt was 1,599 tokens against 20,502 for full Pi, and median wall time fell from 118 s to 14 s. [Five-way evidence](results/reference/20261130T053404Z-summary.md)
+- **Caveling passed more of the suite.** Caveling Q4_K_M 64K passed 24/30 attempts and Inkling Q4_K_M 64K passed 16/30; Caveling generated fewer tokens but took longer per task. [Suite comparison](docs/quantization-comparison.md)
+- **A reasoning budget left only timeouts.** With a 4096-token reasoning budget, Inkling Q4_K_M 64K passed 8/10 in one attempt per task, and both failures were timeouts instead of running out of tokens. [Budget sample](docs/quantization-comparison.md)
+- **Hybrid workflows passed 7 or 8 of 8.** On the fixed eight tasks, a GPT-6.1 Sol plan followed by Caveling implementation passed 8/8; Caveling implementation with a GPT-6.1 Sol review and one fix round passed 7/8. [Hybrid comparison](docs/hybrid-workflows.md)
 
 The reference machine is an RTX 4060 Ti 16GB, Ryzen 9 5900X, 128 GB DDR4, under WSL2. See [reference machine notes](machines/personal-4060ti/README.md) for exact server configurations and fit observations. See [historical measurements](docs/history.md) for earlier supplied evidence that is explicitly marked as not reproduced by the current harness.
 

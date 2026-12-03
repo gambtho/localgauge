@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
 GITHUB_REPOSITORY = "https://github.com/gambtho/localgauge"
+SITE_URL = "https://localgauge.dev/"
 LINK_PATTERN = re.compile(r"(!?\[[^\]]*\]\()([^)]+)(\))")
 HTML_SOURCE_PATTERN = re.compile(r'((?:src|srcset)=")([^"]+)(")')
 FENCED_CODE_PATTERN = re.compile(
@@ -27,6 +28,8 @@ HOME_FRAGMENTS = {
     "results-at-a-glance",
     "how-localgauge-differs",
 }
+# Top-level tabs with a single page: their left sidebar would list only themselves.
+SINGLE_PAGE_TABS = {"index.md", "getting-started.md", "delegation.md", "contributing.md"}
 # Results pages whose tables need the full content width (no right-hand TOC).
 WIDE_TABLE_PAGES = {"quantization-comparison.md", "frontier-comparison.md", "hybrid-workflows.md"}
 # README headings that become a whole staged page; links drop the fragment.
@@ -187,6 +190,16 @@ def _staged_target(target: Path, root: Path, fragment: str = "") -> Path | None:
     return None
 
 
+def _site_relative(url: str, staged: Path) -> str:
+    """Turn an absolute localgauge.dev link (used in README.md for site-only pages,
+    such as Methodology) into a relative link so local and preview builds stay local."""
+    parsed = urlsplit(url)
+    page = parsed.path[len(urlsplit(SITE_URL).path):].strip("/")
+    target = Path(f"{page}.md") if page else Path("index.md")
+    result = Path(os.path.relpath(target, start=staged.parent)).as_posix()
+    return result + (f"#{parsed.fragment}" if parsed.fragment else "")
+
+
 def _rewrite_target(raw: str, source: Path, staged: Path, root: Path) -> str:
     raw = raw.strip()
     if raw.startswith("<") and ">" in raw:
@@ -202,6 +215,8 @@ def _rewrite_target(raw: str, source: Path, staged: Path, root: Path) -> str:
         return relative if fragment in PAGE_FRAGMENTS else f"{relative}#{fragment}"
 
     path_text, separator, title = raw.partition(" ")
+    if path_text.startswith(SITE_URL):
+        return _site_relative(path_text, staged) + (f" {title}" if separator else "")
     parsed = urlsplit(path_text)
     if parsed.scheme or parsed.netloc:
         return raw
@@ -290,7 +305,10 @@ def _rewrite_links(markdown: str, source: Path, staged: Path, root: Path) -> str
 
 def _write_staged(path: Path, markdown: str, source: Path, root: Path, output: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(_rewrite_links(_theme_pictures(markdown), source, path.relative_to(output), root))
+    text = _rewrite_links(_theme_pictures(markdown), source, path.relative_to(output), root)
+    if path.name in SINGLE_PAGE_TABS:
+        text = "---\nhide:\n  - navigation\n---\n\n" + text
+    path.write_text(text)
 
 
 def _stage_into(root: Path, output: Path) -> None:

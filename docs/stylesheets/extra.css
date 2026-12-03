@@ -119,6 +119,10 @@ pre,
   max-width: 66ch;
 }
 
+.md-typeset > p:has(> picture) {
+  max-width: none;
+}
+
 /* Header: a dim surface band with a 1px rule, not a coloured bar. */
 .md-header {
   background-color: var(--lg-surface);
@@ -135,6 +139,43 @@ pre,
 
 .md-header__topic:first-child {
   font-weight: 700;
+}
+
+/* Logo and wordmark sit together, as in the app header. */
+.md-header__button.md-logo {
+  margin-right: 0;
+  padding-right: 0.2rem;
+}
+
+.md-header__title {
+  margin-left: 0.2rem;
+}
+
+/* Top-level sections read as part of the header band, like the app's nav. */
+.md-header:has(+ .md-container .md-tabs),
+.md-header {
+  border-bottom: 0;
+}
+
+.md-tabs {
+  background-color: var(--lg-surface);
+  border-bottom: 1px solid var(--lg-line);
+  color: var(--lg-ink2);
+}
+
+.md-tabs__link {
+  font-size: 0.7rem;
+  margin-top: 0.5rem;
+  opacity: 1;
+}
+
+.md-tabs__item--active .md-tabs__link {
+  color: var(--lg-ink);
+  font-weight: 600;
+}
+
+.md-tabs__link:is(:hover, :focus) {
+  color: var(--lg-local);
 }
 
 .md-search__form {
