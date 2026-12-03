@@ -1,6 +1,6 @@
 # Glossary
 
-Terms used across the results and reference pages, in the sense Localgauge uses them.
+Terms used in Localgauge's results and reference pages.
 
 ## Models and agents
 
@@ -8,19 +8,19 @@ Terms used across the results and reference pages, in the sense Localgauge uses 
 : The terminal coding-agent CLI that Localgauge drives ([earendil-works/pi](https://github.com/earendil-works/pi)). Not Raspberry Pi hardware.
 
 **Full Pi / reduced Pi**
-: Pi with its default profile, and Pi with the isolated `pi-local` profile in `profiles/pi-local/`, whose cold first prompt is much smaller (1,599 tokens instead of 20,502 in the five-way run).
+: Default Pi and isolated `pi-local` in `profiles/pi-local/`. Its cold first prompt was 1,599 tokens, versus 20,502 for full Pi in the five-way run.
 
 **Inkling**
-: Inkling-2-Mini, a local open-weight model run from the `unsloth/Inkling-2-Mini-GGUF` builds. The quick start uses it.
+: Inkling-2-Mini from `unsloth/Inkling-2-Mini-GGUF`, used by the quick start.
 
 **Caveling**
-: Caveling-2-Mini (`caveman-so/caveling-2-mini-GGUF`), the local model behind most reference results. It passed 24/30 on the Polyglot suite and 14/30 on the real-repository corpus; neither is its single score.
+: Caveling-2-Mini (`caveman-so/caveling-2-mini-GGUF`), used for most reference results. It passed 24/30 on Polyglot and 14/30 on the real-repository corpus; neither is one score.
 
 **Frontier models**
-: Hosted models reached through GitHub Copilot from a sandboxed Pi profile: MAI-Code-2, GPT-6.1 Sol and Claude Opus 5.5. Older pages also call them hosted.
+: Hosted models reached through GitHub Copilot from host Pi with sandboxed tools: MAI-Code-2, GPT-6.1 Sol and Claude Opus 5.5.
 
 **Hybrid modes**
-: Workflows that combine a frontier model with local Caveling on the fixed eight-task subset. **A**: the frontier model plans, Caveling implements. **B**: Caveling implements, the frontier model reviews, Caveling gets one fix round. **C**: take Caveling's first attempt and use the frontier result only when it failed; C is derived from existing runs, not rerun.
+: Frontier/local Caveling workflows on the fixed eight-task subset. **A**: frontier plans, Caveling implements. **B**: Caveling implements, frontier reviews, Caveling gets one fix. **C**: use Caveling's first attempt and replace a failure with the existing frontier result; C is derived, not rerun.
 
 ## Server settings
 
@@ -54,13 +54,13 @@ Terms used across the results and reference pages, in the sense Localgauge uses 
 : Time to first token, measured over the whole Pi process rather than a single HTTP request.
 
 **Polyglot suite**
-: Ten pinned Go and Python exercises from Aider's Polyglot benchmark (Exercism). A full run uses three attempts per task (30 attempts); some quantization samples used one attempt per task (10 attempts, marked 1×).
+: Ten pinned Go and Python exercises from Aider's Polyglot benchmark (Exercism). A full run has three attempts per task (30 attempts); one-attempt samples have 10 attempts and carry 1×.
 
 **Real-repository corpus**
-: Ten pinned tasks taken from a public repository (bug fixes, refactors, test generation, planning, a feature, CI, code review and recovery), with hidden tests and category-specific checks. It is a separate, harder suite: Caveling passed 14/30 here, against 24/30 on Polyglot.
+: Ten pinned public-repository tasks with hidden and category-specific checks. It is separate and harder: Caveling passed 14/30 here, versus 24/30 on Polyglot.
 
 **Fixed eight-task subset**
-: Four Polyglot exercises plus four pinned real-repository tasks (a bug fix, test generation, a code review and a recovery task), used for the frontier and hybrid comparisons.
+: Four Polyglot and four real-repository tasks used for frontier and hybrid comparisons.
 
 **Attempt / pass**
 : One run of one task from a fresh copy. It passes only if separate, sandboxed verification succeeds; see [how a pass is verified](https://localgauge.dev/methodology/#how-a-pass-is-verified).
@@ -83,4 +83,4 @@ Terms used across the results and reference pages, in the sense Localgauge uses 
 : Table shorthand: not separately reported, not comparable, and not measured (reliably).
 
 **Measured / inferred / derived**
-: Measured values come straight from recorded evidence. Inferred statements interpret that evidence. Derived results are computed from existing runs without running anything new.
+: Measured values come from recorded evidence. Inferred statements interpret it. Derived results use existing runs without rerunning.
