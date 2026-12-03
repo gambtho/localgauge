@@ -1,0 +1,38 @@
+:root {
+  --md-primary-fg-color: oklch(48.9% 0.189 263);
+  --md-primary-fg-color--light: oklch(58% 0.16 263);
+  --md-primary-fg-color--dark: oklch(38% 0.17 263);
+  --md-accent-fg-color: oklch(49.4% 0.133 46);
+  --md-typeset-a-color: var(--md-accent-fg-color);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: oklch(17.5% 0.006 237);
+  --md-default-fg-color: oklch(93.9% 0.005 248);
+  --md-primary-fg-color: oklch(75.9% 0.106 264);
+  --md-primary-fg-color--light: oklch(82% 0.08 264);
+  --md-primary-fg-color--dark: oklch(66% 0.12 264);
+  --md-accent-fg-color: oklch(78% 0.106 57);
+  --md-code-bg-color: oklch(20.7% 0.01 248);
+  --md-code-fg-color: oklch(93.9% 0.005 248);
+  --md-typeset-a-color: var(--md-primary-fg-color);
+}
+
+.md-typeset table:not([class]) {
+  font-size: 0.72rem;
+}
+
+.md-typeset picture img,
+.md-typeset img {
+  height: auto;
+  max-width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
