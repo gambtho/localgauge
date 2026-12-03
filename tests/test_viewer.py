@@ -29,6 +29,9 @@ class ViewerIndexTests(unittest.TestCase):
 
         self.assertEqual(page["task_set"]["id"], "polyglot-10")
         self.assertTrue(any(row["passes"] == 24 and row["attempts"] == 30 for row in page["rows"]))
+        self.assertTrue(all(row["mean_generated_tokens"] is not None for row in page["rows"]))
+        self.assertTrue(any(row["rate_interval"]["method"] == "task-bootstrap-percentile-95" for row in page["rows"]))
+        self.assertTrue(any(row["rate_interval"]["method"] == "wilson-95" for row in page["rows"]))
         self.assertEqual(page["coverage"]["failed"], 0)
         self.assertEqual(page["status"], "ok")
         json.dumps(page, allow_nan=False)

@@ -84,6 +84,22 @@ def _newcombe_wilson_interval(
     return max(-1.0, lower), min(1.0, upper)
 
 
+def rate_interval(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Return the approved setup rate interval for one-attempt or repeated attempts."""
+    if not rows:
+        raise ValueError("rate interval requires at least one task")
+    indexed = _rows_by_task(rows)
+    rates = [_rate(indexed[task]) for task in sorted(indexed)]
+    if all(int(indexed[task]["attempts"]) == 1 for task in indexed):
+        passes = sum(int(indexed[task]["passes"]) for task in indexed)
+        low, high = wilson_interval(passes, len(indexed))
+        method = "wilson-95"
+    else:
+        low, high = _paired_interval(rates)
+        method = "task-bootstrap-percentile-95"
+    return {"low": round(low, 12), "high": round(high, 12), "method": method}
+
+
 def _rows_by_task(rows: Sequence[Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:
     indexed: dict[str, Mapping[str, Any]] = {}
     for row in rows:

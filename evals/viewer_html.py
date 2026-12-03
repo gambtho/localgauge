@@ -67,16 +67,59 @@ def _rate_text(row: Mapping[str, Any]) -> str:
     return f"<b>{pct(row.get('rate'))}</b> · {row.get('passes', 0)}/{row.get('attempts', 0)} · {pct(interval.get('low'))}–{pct(interval.get('high'))}"
 
 
+def _signed_points(value: object) -> str:
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return "not reported"
+    points = value * 100
+    return f"{points:+.0f} pts".replace("+0 pts", "0 pts")
+
+
+def _interval_strip(interval: Mapping[str, Any]) -> str:
+    low = interval.get("low")
+    high = interval.get("high")
+    if not isinstance(low, (int, float)) or not isinstance(high, (int, float)):
+        return '<span class="hint">not compared</span>'
+    left = max(0.0, min(100.0, (float(low) + 1) * 50))
+    width = max(1.0, min(100.0 - left, (float(high) - float(low)) * 50))
+    return f'<div class="interval" aria-hidden="true"><span style="left:{left:.2f}%;width:{width:.2f}%"></span></div>'
+
+
 def render_overview(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str:
     task_set = data.get("task_set") or {}
-    row_html = []
-    for row in data.get("rows", []):
+    rows = list(data.get("rows", []))
+    order = {"b_better": 0, "indistinguishable": 1, "a_better": 2}
+    rows.sort(key=lambda row: (not row.get("is_resident"), order.get((row.get("verdict") or {}).get("direction"), 3), row.get("label", "")))
+    grouped = []
+    for row in rows:
         verdict = row.get("verdict") or {}
         difference = verdict.get("interval") or {}
-        comparison = "resident reference" if row.get("is_resident") else esc(verdict.get("direction", "not compared").replace("_", " "))
-        row_html.append(f"""<tr><th scope="row"><a href="/suites/{esc(row['run_id'])}">{esc(row['label'])}</a><br><a class="hint" href="/compare?{urlencode({'a': index.resident_setup_id or '', 'b': row['setup_id'], 'set': task_set.get('id', '')})}">Compare with resident</a></th><td class="mono">{_rate_text(row)}</td><td class="mono">{comparison}<br>{pct(difference.get('low'))} to {pct(difference.get('high'))}</td><td class="r mono">{row.get('task_count')} × {row.get('attempts') // row.get('task_count', 1) if row.get('task_count') else 0}</td><td>{esc((verdict.get('speed_gap_seconds') or {}).get('unknown_reason') or '—')}</td></tr>""")
-    missing = "" if data.get("status") == "ok" else f'<p class="panel pad caution">{esc(data.get("status").replace("_", " "))}</p>'
-    body = f"""<header><h1 class="h1">Localgauge overview: {esc(task_set.get('id'))}</h1><p class="sub">Results from normalized schema-2 records. Rates and comparisons are evidence-labelled; missing records are omitted, never counted as zero.</p></header><form class="controls" method="get" action="/overview"><label class="field">Task set<select name="set">{''.join(f'<option value="{esc(item.get("id"))}"{(' selected' if item.get('id') == task_set.get('id') else '')}>{esc(item.get('id'))}</option>' for item in index.task_sets())}</select></label><label class="field">Kind<select name="kind"><option value="">All</option><option>local</option><option>frontier</option><option>hybrid</option></select></label><button class="btn" type="submit">Show</button></form>{missing}<section class="panel"><div class="table-wrap"><table class="data"><caption class="hint">Setups on this task set, compared with the resident setup.</caption><thead><tr><th>Setup</th><th>Pass rate · passes/attempts · interval</th><th>Paired difference vs resident</th><th class="r">Tasks × attempts</th><th>Time vs resident</th></tr></thead><tbody>{''.join(row_html) or '<tr><td colspan="5">No results for this task set.</td></tr>'}</tbody></table></div></section><details><summary>How these numbers are made</summary><p class="note">Paired differences compare the same tasks. A setup needs a complete 95% interval away from zero to be called better or worse. Speed gaps use the median per-task gap and a fixed-seed bootstrap, with fewer than five shared passed tasks marked too few.</p></details>"""
+        speed = verdict.get("speed_gap_seconds") or {}
+        direction = verdict.get("direction", "not compared")
+        if row.get("is_resident"):
+            comparison = '<b>resident reference</b>'
+            time_text = '<span class="hint">the reference</span>'
+        else:
+            comparison = f'{_interval_strip(difference)}<span class="mono">{_signed_points(difference.get("low"))} to {_signed_points(difference.get("high"))}</span> · {esc(direction.replace("_", " "))}'
+            if speed.get("estimate") is None:
+                time_text = f'<span class="tag caution">too few tasks</span><br><span class="hint">{esc(speed.get("unknown_reason") or "not reported")}</span>'
+            else:
+                time_text = f'<span class="mono">{speed.get("estimate"):+.0f} s</span> <span class="hint">({speed.get("low"):+.0f} to {speed.get("high"):+.0f})</span><br><span class="hint">median per-task gap · {speed.get("shared_passed_tasks")} shared passed</span>'
+        attempts_each = row.get("attempts") // row.get("task_count", 1) if row.get("task_count") else 0
+        failure_text = ", ".join(f"{name} ×{count}" for name, count in (row.get("failure_categories") or {}).items()) or "none"
+        compare_link = "" if row.get("is_resident") else f'<br><a class="hint" href="/compare?{urlencode({"a": index.resident_setup_id or "", "b": row["setup_id"], "set": task_set.get("id", "")})}">Compare with resident</a>'
+        grouped.append(f"""<tr><th scope="row"><a href="/suites/{esc(row['run_id'])}">{esc(row['label'])}</a>{compare_link}</th><td class="mono">{_rate_text(row)}</td><td>{comparison}</td><td class="r mono">{row.get('task_count')} × {attempts_each}{' <span class="tag">1×</span>' if attempts_each == 1 else ''}</td><td>{time_text}</td><td class="r mono">{row.get('mean_generated_tokens', 'not reported'):,}</td><td class="r mono">{row.get('tool_errors', 0)}</td><td>{esc(failure_text)}</td></tr>""")
+    comparisons = [row.get("verdict") or {} for row in rows if not row.get("is_resident")]
+    above = sum(item.get("direction") == "b_better" for item in comparisons)
+    below = sum(item.get("direction") == "a_better" for item in comparisons)
+    open_count = sum(item.get("direction") == "indistinguishable" for item in comparisons)
+    summary = f"No setup is clearly above the resident in this view; {below} below it and {open_count} not yet separated."
+    if above:
+        summary = f"{above} setup{'s are' if above != 1 else ' is'} clearly above the resident in this view; {below} below it and {open_count} not yet separated."
+    missing = "" if data.get("status") == "ok" else f'<p class="panel pad caution">{esc(str(data.get("status")).replace("_", " "))}</p>'
+    skipped = sum(1 for item in data.get("coverage", {}).get("files", []) if item.get("coverage") == "failed")
+    skipped_html = "" if not skipped else f'<p class="panel pad caution">{skipped} result file(s) could not be read; they are omitted from every number.</p>'
+    options = "".join(f'<option value="{esc(item.get("id"))}"{(" selected" if item.get("id") == task_set.get("id") else "")}>{esc(item.get("id"))} · {item.get("record_count")} records</option>' for item in index.task_sets() if item.get("id") not in {"speed-probe", "fit-probe"})
+    body = f"""<header><h1 class="h1">Localgauge overview: {esc(task_set.get('id'))}</h1><p class="sub">Evidence before summary: every row gives the measured rate and count, then its derived 95% interval and paired comparison.</p></header><form class="controls" method="get" action="/overview"><label class="field">Task set<select name="set">{options}</select></label><label class="field">Kind<select name="kind"><option value="">All kinds</option><option value="local">Local</option><option value="frontier">Frontier</option><option value="hybrid">Hybrid</option></select></label><label class="field">Sort<select name="sort"><option value="">Comparison group</option><option value="tokens">Mean generated tokens</option></select></label><button class="btn" type="submit">Show</button></form>{missing}{skipped_html}<section class="verdict"><div><h2 class="h2">{esc(summary)}</h2><p class="sub">“Above” and “below” mean the whole paired 95% interval is away from zero; this page does not rank setups.</p></div><div class="panel pad"><span class="hint">Resident setup</span><h2>{esc(data.get('resident', {}).get('label') or 'not recognised')}</h2><p class="hint">Status: {esc(data.get('resident_status'))}. Results stay readable if the endpoint is unavailable.</p></div></section><section class="panel"><div class="table-wrap"><table class="data"><caption class="hint">Each setup against the resident, grouped by the paired evidence.</caption><thead><tr><th>Setup</th><th>Pass rate · passes/attempts · 95% interval</th><th>Paired difference vs resident</th><th class="r">Tasks × attempts</th><th>Time vs resident<br><span class="hint">median per-task gap</span></th><th class="r">Mean generated tokens</th><th class="r">Tool errors</th><th>Failures</th></tr></thead><tbody>{''.join(grouped) or '<tr><td colspan="8">No results for this task set.</td></tr>'}</tbody></table></div></section><details><summary>How these numbers are made</summary><div class="grid"><p class="note"><b>Pass rate.</b> 3× setups resample whole tasks; 1× setups use Wilson intervals. A task is the unit, not each correlated attempt.</p><p class="note"><b>Paired difference.</b> B minus the resident on the same tasks. Touching zero remains not separated.</p><p class="note"><b>Time.</b> The median per-task gap over tasks both setups passed, with a fixed-seed 95% bootstrap; fewer than five shared passed tasks is too few.</p></div></details>"""
     return shell(index, "overview", "Localgauge overview", body, json_url=f"/overview.json?{query}" if query else "/overview.json")
 
 

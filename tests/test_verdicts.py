@@ -1,6 +1,6 @@
 import unittest
 
-from evals.verdicts import compare_setups, detect_resident_setup, wilson_interval
+from evals.verdicts import compare_setups, detect_resident_setup, rate_interval, wilson_interval
 
 
 class WilsonIntervalTests(unittest.TestCase):
@@ -8,6 +8,28 @@ class WilsonIntervalTests(unittest.TestCase):
         low, high = wilson_interval(5, 10)
         self.assertAlmostEqual(low, 0.2365930905, places=9)
         self.assertAlmostEqual(high, 0.7634069095, places=9)
+
+
+class RateIntervalTests(unittest.TestCase):
+    def test_one_attempt_rate_uses_wilson_over_tasks(self):
+        interval = rate_interval([
+            {"task": "one", "passes": 1, "attempts": 1},
+            {"task": "two", "passes": 0, "attempts": 1},
+        ])
+
+        self.assertEqual(interval["method"], "wilson-95")
+        self.assertAlmostEqual(interval["low"], 0.094531205734, places=9)
+        self.assertAlmostEqual(interval["high"], 0.905468794266, places=9)
+
+    def test_multi_attempt_rate_resamples_whole_tasks(self):
+        interval = rate_interval([
+            {"task": "one", "passes": 0, "attempts": 3},
+            {"task": "two", "passes": 3, "attempts": 3},
+        ])
+
+        self.assertEqual(interval["method"], "task-bootstrap-percentile-95")
+        self.assertEqual(interval["low"], 0.0)
+        self.assertEqual(interval["high"], 1.0)
 
 
 class VerdictTests(unittest.TestCase):

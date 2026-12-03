@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from evals.schema2 import adapt_result
-from evals.verdicts import compare_setups, wilson_interval
+from evals.verdicts import compare_setups, rate_interval
 
 
 class ViewerLookupError(LookupError):
@@ -209,17 +209,21 @@ class ViewerIndex:
         )
 
     def task_sets(self) -> list[dict[str, Any]]:
-        rows: dict[tuple[str, str | None], int] = {}
+        rows: dict[str, dict[str, Any]] = {}
         for record in self.records:
             task_set = record.get("task_set") or {}
-            key = (str(task_set.get("id") or "unclassified"), task_set.get("version"))
-            if key[0] == "unclassified":
+            task_set_id = str(task_set.get("id") or "unclassified")
+            if task_set_id == "unclassified":
                 continue
-            rows[key] = rows.get(key, 0) + 1
-        return [
-            {"id": task_set_id, "version": version, "record_count": count}
-            for (task_set_id, version), count in sorted(rows.items())
-        ]
+            item = rows.setdefault(task_set_id, {
+                "id": task_set_id,
+                "version": task_set.get("version"),
+                "record_count": 0,
+            })
+            if item["version"] is None and task_set.get("version") is not None:
+                item["version"] = task_set.get("version")
+            item["record_count"] += 1
+        return [rows[key] for key in sorted(rows)]
 
     def _suite_row(self, record: Mapping[str, Any]) -> dict[str, Any]:
         tasks = []
@@ -239,7 +243,14 @@ class ViewerIndex:
             })
         passes = sum(task["passes"] for task in tasks)
         attempts = sum(task["attempts"] for task in tasks)
-        interval = wilson_interval(passes, attempts) if attempts else (None, None)
+        generated_tokens = sum(float(task.get("generated_tokens") or 0) for task in tasks)
+        failure_categories: Counter[str] = Counter()
+        for task in tasks:
+            for category, count in (task.get("failure_categories") or {}).items():
+                failure_categories[str(category)] += int(count)
+        interval = rate_interval(tasks) if attempts else {
+            "low": None, "high": None, "method": "unavailable"
+        }
         setup = dict(record.get("setup") or {})
         return {
             "setup_id": setup.get("id"),
@@ -254,11 +265,10 @@ class ViewerIndex:
             "attempts": attempts,
             "task_count": len(tasks),
             "rate": passes / attempts if attempts else None,
-            "rate_interval": {
-                "low": interval[0],
-                "high": interval[1],
-                "method": "wilson-95" if attempts else "unavailable",
-            },
+            "rate_interval": interval,
+            "mean_generated_tokens": round(generated_tokens / attempts) if attempts else None,
+            "tool_errors": sum(int(task.get("tool_errors") or 0) for task in tasks),
+            "failure_categories": dict(sorted(failure_categories.items())),
             "tasks": tasks,
             "record": record,
         }

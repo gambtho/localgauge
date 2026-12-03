@@ -98,6 +98,14 @@ class ServeTests(unittest.TestCase):
                 self.assertIn("application/json", headers["Content-Type"])
                 self.assertIn("status", json.loads(body))
 
+    def test_overview_places_evidence_before_comparison_summary(self):
+        _, _, body = self.get("/overview?set=polyglot-10")
+        text = body.decode()
+        self.assertIn("Pass rate · passes/attempts · 95% interval", text)
+        self.assertIn("median per-task gap", text)
+        self.assertIn("Mean generated tokens", text)
+        self.assertIn("1×", text)
+
     def test_accept_json_and_content_security_apply_to_every_page(self):
         status, headers, body = self.get("/overview", accept="application/json")
         self.assertEqual(status, 200)
