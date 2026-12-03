@@ -274,17 +274,33 @@ def detect_resident_setup(
     """Match an endpoint's /props alias to exactly one known setup record."""
     props = get_json(_props_url(base_url))
     alias = props.get("model_alias")
-    if not isinstance(alias, str) or not alias:
-        return {"status": "unrecognised setup", "alias": None, "setup_id": None}
+    generation = props.get("default_generation_settings")
+    context = props.get("n_ctx")
+    if not isinstance(context, int) and isinstance(generation, Mapping):
+        context = generation.get("n_ctx")
+    if not isinstance(context, int) or isinstance(context, bool):
+        context = None
+    if not isinstance(alias, str) or not alias or context is None:
+        return {
+            "status": "unrecognised setup",
+            "alias": alias if isinstance(alias, str) else None,
+            "setup_id": None,
+        }
     matches = set()
     for record in records:
         server = record.get("server") or {}
         launch = server.get("launch") or {}
-        if launch.get("alias") == alias:
-            setup = record.get("setup") or {}
-            setup_id = setup.get("id")
-            if isinstance(setup_id, str):
-                matches.add(setup_id)
+        if launch.get("alias") != alias:
+            continue
+        setup = record.get("setup") or {}
+        if context is not None:
+            setup_context = setup.get("context")
+            launch_context = launch.get("n_ctx")
+            if setup_context != context and launch_context != context:
+                continue
+        setup_id = setup.get("id")
+        if isinstance(setup_id, str):
+            matches.add(setup_id)
     if len(matches) != 1:
         return {"status": "unrecognised setup", "alias": alias, "setup_id": None}
     return {"status": "recognised", "alias": alias, "setup_id": next(iter(matches))}
