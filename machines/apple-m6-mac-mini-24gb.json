@@ -1,0 +1,39 @@
+{
+  "schema_version": 2,
+  "id": "apple-m6-mac-mini-24gb",
+  "evidence": "measured",
+  "gpu": "Apple M6 Metal",
+  "vram_mib": null,
+  "cpu": "Apple M6",
+  "architecture": "arm64",
+  "ram_mib": 24576,
+  "os": "macOS 27.2.1 (26B131)",
+  "driver": null,
+  "cuda": null,
+  "llama_cpp_build": "b12651-f5e6915c2",
+  "memory": {
+    "unified_bytes": 25769803776,
+    "default_gpu_memory_limit_unchanged": true
+  },
+  "storage": {
+    "internal": {
+      "capacity_gib": 228,
+      "type": "NVMe SSD",
+      "filesystem": "APFS"
+    },
+    "model_storage": {
+      "capacity_gib": 466,
+      "type": "external PCIe storage",
+      "filesystem": "APFS"
+    }
+  },
+  "runtime": {
+    "binary": "prebuilt macOS arm64",
+    "backend": "Metal"
+  },
+  "unknown_reasons": {
+    "vram_mib": "Apple unified memory does not expose a dedicated VRAM total",
+    "driver": "macOS did not expose a comparable standalone GPU driver version",
+    "cuda": "CUDA is unavailable on Metal"
+  }
+}
