@@ -53,6 +53,7 @@ class PrepareDocsTest(unittest.TestCase):
                 '  <source media="(max-width: 600px)" srcset="charts/rate-light-narrow.svg">\n'
                 '  <img alt="Rates." src="charts/rate-light.svg">\n'
                 "</picture>\n\n"
+                "| Mode | Pass |\n|---|---|\n| A | 8/8\u00a0·\u00a068–100% |\n\n"
                 "## Review-task acceptance finding\n\nCorrected.\n\n"
                 "## Limits and request accounting\n\nSamples.\n"
             )
@@ -78,7 +79,8 @@ class PrepareDocsTest(unittest.TestCase):
             # served from hybrid-workflows/, so raw HTML paths climb one level
             self.assertIn('src="../charts/rate-dark.svg#only-dark"', hybrid)
             self.assertIn('srcset="../charts/rate-light-narrow.svg"', hybrid)
-            self.assertTrue(hybrid.startswith("---\nhide:\n  - toc\n---\n"))
+            self.assertTrue(hybrid.startswith("# Hybrid"))
+            self.assertIn('| A | <span class="lg-rate">8/8\u00a0·\u00a068–100%</span> |', hybrid)
             self.assertIn("Result.", home)
             self.assertIn("Comparison.", home)
             self.assertNotIn("Folders.", home)

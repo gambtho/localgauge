@@ -15,6 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
 from evals.schema2 import adapt_result
+from evals.verdicts import wilson_interval as _verdict_wilson_interval
 
 
 @dataclass(frozen=True)
@@ -189,15 +190,10 @@ def collect_reference_data(reference_dir: Path) -> ChartData:
     )
 
 
-def wilson_interval(passes: int, attempts: int, z: float = 1.959964) -> tuple[float, float]:
-    """Return the 95% Wilson score interval for a pass rate."""
-    if attempts <= 0:
-        raise ValueError("attempts must be positive")
-    rate = passes / attempts
-    denominator = 1 + z * z / attempts
-    centre = (rate + z * z / (2 * attempts)) / denominator
-    margin = z * math.sqrt(rate * (1 - rate) / attempts + z * z / (4 * attempts * attempts)) / denominator
-    return max(0.0, centre - margin), min(1.0, centre + margin)
+def wilson_interval(passes: int, attempts: int) -> tuple[float, float]:
+    """95% Wilson interval from evals.verdicts, clamped for drawing."""
+    low, high = _verdict_wilson_interval(passes, attempts)
+    return max(0.0, low), min(1.0, high)
 
 
 @dataclass(frozen=True)

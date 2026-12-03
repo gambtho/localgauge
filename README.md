@@ -2,9 +2,9 @@
 
 **Measure what a local coding model can really get done.**
 
-Localgauge is an experimental, standard-library Python and shell harness for measuring local OpenAI-compatible models through both direct HTTP and a coding-agent workflow. It records inference timing, token and cache fields, sandboxed coding-task outcomes, tool failures, and independently verified test results.
+Localgauge is for people evaluating a local model on hardware they own: model experimenters, [Pi coding-agent](https://github.com/earendil-works/pi) users, and researchers comparing endpoint overhead with useful coding work. In this document, Pi means the terminal coding-agent CLI, not Raspberry Pi hardware.
 
-It is for people evaluating a local model on hardware they own: model experimenters, [Pi coding-agent](https://github.com/earendil-works/pi) users, and researchers comparing endpoint overhead with useful coding work. In this document, Pi means the terminal coding-agent CLI, not Raspberry Pi hardware.
+It is an experimental, standard-library Python and shell harness that measures local OpenAI-compatible models through both direct HTTP and a coding-agent workflow. It records inference timing, token and cache fields, sandboxed coding-task outcomes, tool failures, and independently verified test results.
 
 ## Results at a glance
 
@@ -35,16 +35,17 @@ python3 -m evals.run_task --base-url http://127.0.0.1:8080/v1 \
   --fixture evals/tasks/go-bugfix-01 --attempts 1
 ```
 
-This starts Inkling, so your result is an independent run: the 24/30 headline below is Caveling's. [Getting started](#getting-started) explains each step, the full suite, and how to read the output.
+This starts Inkling, so your result is an independent run, not a reproduction of the Caveling results below. [Getting started](#getting-started) explains each step, the full suite, and how to read the output.
 
 ## Headline results so far
 
 All items below are **measured** on the reference machine. Terms such as Caveling, Q4_K_M and 1× are defined in the [glossary](docs/glossary.md).
 
 - **Reduced Pi is far cheaper to start.** Its cold first prompt was 1,599 tokens against 20,502 for full Pi, and median wall time fell from 118 s to 14 s. [Five-way evidence](results/reference/20261130T053404Z-summary.md)
-- **Caveling passed more of the suite.** Caveling Q4_K_M 64K passed 24/30 attempts and Inkling Q4_K_M 64K passed 16/30; Caveling generated fewer tokens but took longer per task. [Suite comparison](docs/quantization-comparison.md)
-- **A reasoning budget left only timeouts.** With a 4096-token reasoning budget, Inkling Q4_K_M 64K passed 8/10 in one attempt per task, and both failures were timeouts instead of running out of tokens. [Budget sample](docs/quantization-comparison.md)
-- **Hybrid workflows passed 7 or 8 of 8.** On the fixed eight tasks, a GPT-6.1 Sol plan followed by Caveling implementation passed 8/8; Caveling implementation with a GPT-6.1 Sol review and one fix round passed 7/8. [Hybrid comparison](docs/hybrid-workflows.md)
+- **Caveling's result depends on the suite.** Caveling Q4_K_M 64K passed 24/30 · 63–90% on the ten Polyglot exercises and 14/30 · 30–64% on the ten-task real-repository corpus; neither is its single score. [What each suite is](docs/glossary.md)
+- **On Polyglot, Caveling passed more than Inkling.** Inkling Q4_K_M 64K passed 16/30 · 36–70% on the same exercises; Caveling generated fewer tokens but took longer per task. [Suite comparison](docs/quantization-comparison.md)
+- **A reasoning budget left only timeouts.** With a 4096-token reasoning budget, Inkling Q4_K_M 64K passed 8/10 · 49–94% in one attempt per task, and both failures were timeouts instead of running out of tokens. [Budget sample](docs/quantization-comparison.md)
+- **Hybrid workflows passed 7 or 8 of 8.** On the fixed eight tasks, a GPT-6.1 Sol plan followed by Caveling implementation passed 8/8 · 68–100%; Caveling implementation with a GPT-6.1 Sol review and one fix round passed 7/8 · 53–98%. [Hybrid comparison](docs/hybrid-workflows.md)
 
 The reference machine is an RTX 4060 Ti 16GB, Ryzen 9 5900X, 128 GB DDR4, under WSL2. See [reference machine notes](machines/personal-4060ti/README.md) for exact server configurations and fit observations. See [historical measurements](docs/history.md) for earlier supplied evidence that is explicitly marked as not reproduced by the current harness.
 
@@ -169,7 +170,7 @@ For a suite run, start with `summary.md`. It reports the pass rate by language a
 
 `agent_settled` is `true` for Pi's documented final `agent_settled` event with no abort, `false` for an observed abort, and `unknown` when Pi exits normally without that event. `needed_intervention` is true for observed reasons such as abort, timeout, eight identical consecutive tool calls (`tool_loop`), invalid event output, model give-up, or a nonzero Pi exit. An unknown settlement state alone is not an intervention. Wall time is in seconds, token fields are counts, and `verification.pass` is the acceptance result.
 
-For an apples-to-apples task score comparison, use the same ten fixtures, `--max-tokens 8192`, and three attempts. The highlighted reference uses `caveman-so/caveling-2-mini-GGUF:Q4_K_M` at 65,536 context and passed 24/30 attempts on the 16 GB reference machine; its complete server settings and caveats are in [the quantization comparison](docs/quantization-comparison.md), with raw evidence under [results/reference/](results/reference/). This is a comparison of observed scores on those tasks, not proof that one model is better: quantization, accelerator, drivers, KV-cache settings, endpoint, and timeouts can all change the outcome. The command above starts the Inkling reference model, so it will produce an independent run rather than reproduce the Caveling score.
+For an apples-to-apples task score comparison, use the same ten fixtures, `--max-tokens 8192`, and three attempts. The highlighted reference uses `caveman-so/caveling-2-mini-GGUF:Q4_K_M` at 65,536 context and passed 24/30 · 63–90% on these ten Polyglot tasks on the 16 GB reference machine; its complete server settings and caveats are in [the quantization comparison](docs/quantization-comparison.md), with raw evidence under [results/reference/](results/reference/). This is a comparison of observed scores on those tasks, not proof that one model is better: quantization, accelerator, drivers, KV-cache settings, endpoint, and timeouts can all change the outcome. The command above starts the Inkling reference model, so it will produce an independent run rather than reproduce the Caveling score.
 
 ### Where results go
 
@@ -191,7 +192,21 @@ Use `localgauge delegate` when an orchestrator needs a worker result it can pars
 
 A local path uses committed `HEAD` unless `--ref` selects another commit; caller working-tree edits are not copied. A Git URL must use public HTTPS and include an explicit `--ref`. `--profile` defaults to `pi-local`, and the model defaults to the standard Caveling server profile. Pass `--module-cache /path/to/cache` when the repository's offline test command needs a caller-owned Go module cache.
 
-The command prints one JSON object with `files_changed`, a binary-safe `diff`, `diff_encoding`, worker test runs, tool errors, token and wall-time evidence, and `scope.within_allowed_paths`. `diff_encoding` is normally `utf-8`; `base64` marks a `localgauge-diff-base64-v1:` payload that preserves non-text patch bytes. `independent_tests.passed` comes from a fresh read-only sandbox test rerun after files outside the allowed paths have been restored from the pre-worker baseline. Require that result and the scope result before applying the diff. Real-task manifests still own hidden patches, mutant checks, structured reviews, and recovery-event checks; a generic test command is not a replacement for that stronger acceptance.
+The command prints one JSON object. The fields an orchestrator needs:
+
+| Field | Meaning |
+|---|---|
+| `status` | `passed`, `failed`, or `error` when the command itself could not run the task |
+| `files_changed` | Paths the worker changed |
+| `diff` | The patch, binary-safe |
+| `diff_encoding` | `utf-8`, or `base64` for a `localgauge-diff-base64-v1:` payload that keeps non-text bytes |
+| `worker_test_runs` | Test commands the worker ran itself, with their results |
+| `independent_tests.passed` | Result of a fresh read-only sandbox rerun of the test command, after files outside the allowed paths are restored from the pre-worker baseline |
+| `scope.within_allowed_paths` | Whether every change stayed inside `--allowed-path`; `scope.out_of_scope_paths` lists any that did not |
+| `tool_errors`, `tokens` | Worker tool errors and token counts |
+| `wall_time_seconds` | Total wall time; `worker_wall_time_seconds` covers the worker alone |
+
+Apply the diff only when `independent_tests.passed` and `scope.within_allowed_paths` are both true. Real-task manifests still own hidden patches, mutant checks, structured reviews, and recovery-event checks; a generic test command is not a replacement for that stronger acceptance.
 
 An orchestrator such as a Pi automation or a CI job can:
 

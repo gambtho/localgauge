@@ -248,6 +248,15 @@ pre,
   min-width: 10ch;
 }
 
+.md-typeset .lg-rate {
+  white-space: nowrap;
+}
+
+/* A trailing notes column stays readable instead of stretching rows to six lines. */
+.md-typeset table:not([class]) td:last-child:not(:first-child) {
+  min-width: 18ch;
+}
+
 /* Keep numbers with their units ("313.490 s"); right-aligned columns are numeric. */
 .md-typeset table:not([class]) td[style*="right"] {
   white-space: nowrap;

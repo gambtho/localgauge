@@ -14,7 +14,7 @@ Terms used across the results and reference pages, in the sense Localgauge uses 
 : Inkling-2-Mini, a local open-weight model run from the `unsloth/Inkling-2-Mini-GGUF` builds. The quick start uses it.
 
 **Caveling**
-: Caveling-2-Mini (`caveman-so/caveling-2-mini-GGUF`), the local model behind the standard 24/30 reference result.
+: Caveling-2-Mini (`caveman-so/caveling-2-mini-GGUF`), the local model behind most reference results. It passed 24/30 on the Polyglot suite and 14/30 on the real-repository corpus; neither is its single score.
 
 **Frontier models**
 : Hosted models reached through GitHub Copilot from a sandboxed Pi profile: MAI-Code-2, GPT-6.1 Sol and Claude Opus 5.5. Older pages also call them hosted.
@@ -54,7 +54,7 @@ Terms used across the results and reference pages, in the sense Localgauge uses 
 : Time to first token, measured over the whole Pi process rather than a single HTTP request.
 
 **Polyglot suite**
-: Ten pinned Go and Python exercises from Aider's Polyglot benchmark (Exercism). A full run uses three attempts per task (30 attempts); some quantization samples used one attempt per task (10 attempts, marked 1×). Caveling's 24/30 is a Polyglot result.
+: Ten pinned Go and Python exercises from Aider's Polyglot benchmark (Exercism). A full run uses three attempts per task (30 attempts); some quantization samples used one attempt per task (10 attempts, marked 1×).
 
 **Real-repository corpus**
 : Ten pinned tasks taken from a public repository (bug fixes, refactors, test generation, planning, a feature, CI, code review and recovery), with hidden tests and category-specific checks. It is a separate, harder suite: Caveling passed 14/30 here, against 24/30 on Polyglot.

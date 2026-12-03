@@ -30,8 +30,6 @@ HOME_FRAGMENTS = {
 }
 # Top-level tabs with a single page: their left sidebar would list only themselves.
 SINGLE_PAGE_TABS = {"index.md", "getting-started.md", "delegation.md", "contributing.md"}
-# Results pages whose tables need the full content width (no right-hand TOC).
-WIDE_TABLE_PAGES = {"quantization-comparison.md", "frontier-comparison.md", "hybrid-workflows.md"}
 # README headings that become a whole staged page; links drop the fragment.
 PAGE_FRAGMENTS = {"delegate-one-bounded-task"}
 GETTING_STARTED_FRAGMENTS = {
@@ -165,6 +163,19 @@ def _theme_pictures(markdown: str) -> str:
         return "\n".join(pictures)
 
     return PICTURE_PATTERN.sub(replacement, markdown)
+
+
+RATE_PATTERN = re.compile(r"\b\d+/\d+[ \u00a0]·[ \u00a0]\d+–\d+%")
+
+
+def _mark_rates(markdown: str) -> str:
+    """Keep "k/n · low–high%" on one line inside table cells (site-only markup)."""
+    lines = []
+    for line in markdown.splitlines(keepends=True):
+        if line.lstrip().startswith("|"):
+            line = RATE_PATTERN.sub(lambda match: f'<span class="lg-rate">{match.group(0)}</span>', line)
+        lines.append(line)
+    return "".join(lines)
 
 
 def _staged_target(target: Path, root: Path, fragment: str = "") -> Path | None:
@@ -305,7 +316,7 @@ def _rewrite_links(markdown: str, source: Path, staged: Path, root: Path) -> str
 
 def _write_staged(path: Path, markdown: str, source: Path, root: Path, output: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    text = _rewrite_links(_theme_pictures(markdown), source, path.relative_to(output), root)
+    text = _mark_rates(_rewrite_links(_theme_pictures(markdown), source, path.relative_to(output), root))
     if path.name in SINGLE_PAGE_TABS:
         text = "---\nhide:\n  - navigation\n---\n\n" + text
     path.write_text(text)
@@ -339,10 +350,11 @@ def _stage_into(root: Path, output: Path) -> None:
     shutil.copytree(docs, output, dirs_exist_ok=True)
     for source in docs.rglob("*.md"):
         staged = output / source.relative_to(docs)
-        text = _rewrite_links(_theme_pictures(source.read_text()), source, staged.relative_to(output), root)
-        if source.name in WIDE_TABLE_PAGES:
-            text = "---\nhide:\n  - toc\n---\n\n" + text
-        staged.write_text(text)
+        staged.write_text(
+            _mark_rates(
+                _rewrite_links(_theme_pictures(source.read_text()), source, staged.relative_to(output), root)
+            )
+        )
 
     _write_staged(output / "index.md", home, readme_source, root, output)
     _write_staged(output / "getting-started.md", getting_started, readme_source, root, output)

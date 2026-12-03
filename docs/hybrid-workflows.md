@@ -2,7 +2,7 @@
 
 ## Result
 
-**Measured on the fixed eight-task subset:** plan → implement (A) passed 8/8, implement → review → fix (B) passed 7/8, local-only passed 12/24 historical attempts, and frontier-only passed 7/8 historical attempts. Local-first escalation (C) was **derived**, not run, and passed 7/8.
+**Measured on the fixed eight-task subset:** plan → implement (A) passed 8/8 · 68–100%, implement → review → fix (B) passed 7/8 · 53–98%, local-only passed 12/24 · 31–69% historical attempts, and frontier-only passed 7/8 · 53–98% historical attempts. Local-first escalation (C) was **derived**, not run, and passed 7/8 · 53–98%. All five intervals overlap.
 
 A used GPT-6.1 Sol for a short read-only plan and Caveling for implementation. B used Caveling for implementation, GPT-6.1 Sol for a read-only structured review, and at most one Caveling fix round. Both phases used the same task baselines, scope checks, and independent acceptance logic as the existing runners.
 
@@ -19,13 +19,13 @@ The machine-readable comparison is in [the hybrid result](../results/reference/2
 
 ## Overall comparison
 
-| Mode | Evidence | Tasks or attempts | Pass | Local seconds | Hosted seconds | Total seconds |
+| Mode | Evidence | Tasks or attempts | Pass, 95% interval | Local seconds | Hosted seconds | Total seconds |
 |---|---|---:|---:|---:|---:|---:|
-| Local only | measured, historical | 24 attempts | 12 (50.0%) | 14,902.383 | 0 | 14,902.383 |
-| Frontier only | measured, historical | 8 tasks | 7 (87.5%) | 0 | 405.941 | 405.941 |
-| A: plan → implement | measured | 8 tasks | 8 (100%) | 3,074.589 | 55.382 | 3,129.971 |
-| B: implement → review → fix | measured | 8 tasks | 7 (87.5%) | 3,893.578 | 65.955 | 3,959.533 |
-| C: local first, escalate | **derived** | 8 tasks | 7 (87.5%) | 4,859.468 | 205.529 | 5,064.997 |
+| Local only | measured, historical | 24 attempts | 12/24 · 31–69% | 14,902 | 0 | 14,902 |
+| Frontier only | measured, historical | 8 tasks | 7/8 · 53–98% | 0 | 406 | 406 |
+| A: plan → implement | measured | 8 tasks | 8/8 · 68–100% | 3,075 | 55 | 3,130 |
+| B: implement → review → fix | measured | 8 tasks | 7/8 · 53–98% | 3,894 | 66 | 3,960 |
+| C: local first, escalate | **derived** | 8 tasks | 7/8 · 53–98% | 4,859 | 206 | 5,065 |
 
 The local-only denominator is three attempts per task. Frontier-only, A, and B use one attempt per task. Their pass rates are not directly comparable statistical estimates. The table reports this sample only.
 
@@ -37,14 +37,14 @@ Times are end-to-end for that row, including the hosted plan or review and any l
 
 | Task | Local only | Frontier only | A | B | C (derived) |
 |---|---:|---|---|---|---|
-| `go-robot-simulator` | 0/3 | pass | pass, 595.741 s | fail, 1,081.485 s | pass, 961.502 s |
-| `python-bowling` | 1/3 | pass | pass, 415.049 s | pass, 303.104 s | pass, 937.523 s |
-| `python-two-bucket` | 2/3 | pass | pass, 330.404 s | pass, 378.320 s | pass, 717.450 s |
-| `go-octal` | 3/3 | pass | pass, 94.595 s | pass, 177.566 s | pass, 63.736 s |
-| `bugfix-dhlisting-json` | 0/3 | pass | pass, 107.007 s | pass, 357.396 s | pass, 402.021 s |
-| `testgen-intelligence-json` | 3/3 | pass | pass, 312.952 s | pass, 451.806 s | pass, 280.722 s |
-| `review-config-default-port` | 0/3 | fail | pass, 684.708 s | pass, 859.074 s | fail, 957.797 s |
-| `recover-migration-index` | 3/3 | pass | pass, 589.515 s | pass, 350.782 s | pass, 744.246 s |
+| `go-robot-simulator` | 0/3 | pass | pass, 596 s | fail, 1,081 s | pass, 962 s |
+| `python-bowling` | 1/3 | pass | pass, 415 s | pass, 303 s | pass, 938 s |
+| `python-two-bucket` | 2/3 | pass | pass, 330 s | pass, 378 s | pass, 717 s |
+| `go-octal` | 3/3 | pass | pass, 95 s | pass, 178 s | pass, 64 s |
+| `bugfix-dhlisting-json` | 0/3 | pass | pass, 107 s | pass, 357 s | pass, 402 s |
+| `testgen-intelligence-json` | 3/3 | pass | pass, 313 s | pass, 452 s | pass, 281 s |
+| `review-config-default-port` | 0/3 | fail | pass, 685 s | pass, 859 s | fail, 958 s |
+| `recover-migration-index` | 3/3 | pass | pass, 590 s | pass, 351 s | pass, 744 s |
 
 No measured A or B submission changed a path outside its declared scope.
 
@@ -52,17 +52,17 @@ B's `go-robot-simulator` row is the only failure: the first local round and its 
 
 ## Recommendations by task category
 
-These recommendations are **inferred** from the eight rows, not universal model claims.
+These are **inferred** from the eight rows. Each frontier and hybrid result is one task with one attempt, so each line is something to try, not a verdict.
 
-| Category | Rows | Inferred recommendation |
+| Category | Rows | What to try (inferred) |
 |---|---|---|
-| Small Go/Python exercises | Four Polyglot tasks | **Keep local for bounded conversions such as `go-octal`; use A for multi-step implementations.** Local passed 6/12 historical attempts here, while A passed 4/4 and B passed 3/4. GPT review did not rescue the hardest local no-edit failure. |
-| Small production bug fix | `bugfix-dhlisting-json` | **Use hybrid A or frontier.** Local passed 0/3 historically; both A and B passed, and frontier passed once. A used less total time than B on this row. |
-| Unit-test generation | `testgen-intelligence-json` | **Keep local.** Local passed 3/3, frontier passed 1/1, and A/B both passed. Escalating did not add reliability in this sample. |
-| Structured code review | `review-config-default-port` | **Use hybrid A or B, with corrected acceptance.** Local timed out or omitted a submission, and the historical frontier row is incomparable after the acceptance correction. Both hybrid modes produced a passing structured review. |
-| Tool-call recovery | `recover-migration-index` | **Keep local, with an explicit recovery test.** Local passed 3/3 and both hybrid modes passed. A added planning without improving the row, so use hosted work only if the migration itself grows beyond the local task. |
+| Small Go/Python exercises | Four Polyglot tasks | **Try local for bounded conversions such as `go-octal`, and A for multi-step implementations** (four tasks, one attempt each). Local passed 6/12 historical attempts here, while A passed 4/4 and B passed 3/4. GPT review did not rescue the hardest local no-edit failure. |
+| Small production bug fix | `bugfix-dhlisting-json` | **Try hybrid A or frontier** (one task, one attempt). Local passed 0/3 historically; both A and B passed, and frontier passed once. A used less total time than B on this row. |
+| Unit-test generation | `testgen-intelligence-json` | **Try local** (one task, one attempt). Local passed 3/3, frontier passed 1/1, and A/B both passed, so escalating showed no difference here. |
+| Structured code review | `review-config-default-port` | **Try hybrid A or B, with corrected acceptance** (one task, one attempt). Local timed out or omitted a submission, and the historical frontier row is incomparable after the acceptance correction. Both hybrid modes produced a passing structured review. |
+| Tool-call recovery | `recover-migration-index` | **Try local, with an explicit recovery test** (one task, one attempt). Local passed 3/3 and both hybrid modes passed, so hosted planning showed no difference here; consider it only if the migration grows beyond the local task. |
 
-Frontier-only remained fastest when it passed. Prefer it when latency or one-turn breadth matters more than keeping work local. Prefer A when a good short plan is the missing ingredient. B adds cost and did not improve the difficult local no-edit case; use it when an existing local diff already exists and the risk is reviewable implementation defects rather than failure to start.
+Frontier-only was fastest when it passed; try it when latency or one-turn breadth matters more than keeping work local. Try A when a good short plan is the missing ingredient. B added cost and did not rescue the difficult local no-edit case in this sample; try it when a local diff already exists and the risk is reviewable implementation defects rather than failure to start.
 
 ## Mode C derivation
 

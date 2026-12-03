@@ -2,7 +2,7 @@
 
 ## Result
 
-**Measured:** Caveling-2-Mini Q4_K_M passed 14/30 attempts on the complete ten-task real-world corpus. On the fixed eight-task comparison subset, Caveling passed 12/24 attempts (three attempts/task), MAI-Code-2 passed 7/8 (one attempt/task), GPT-6.1 Sol passed 7/8, and Claude Opus 5.5 passed 6/8.
+**Measured:** Caveling-2-Mini Q4_K_M passed 14/30 · 30–64% on the complete ten-task [real-repository corpus](glossary.md), a separate and harder suite from its 24/30 Polyglot result. On the fixed eight-task comparison subset, Caveling passed 12/24 · 31–69% (three attempts/task), MAI-Code-2 passed 7/8 · 53–98% (one attempt/task), GPT-6.1 Sol passed 7/8 · 53–98%, and Claude Opus 5.5 passed 6/8 · 41–93%.
 
 All three frontier models missed the `review-config-default-port` acceptance check. Opus 5.5 additionally produced the migration fix without the required failed-then-successful tool sequence in `recover-migration-index`.
 
@@ -29,12 +29,12 @@ The machine-readable fixed list and reason are in `evals/tasks/frontier-subset.j
 
 ### Overall
 
-| Model/configuration | Attempts | Pass | Wall time (s) | Retries |
+| Model/configuration | Attempts | Pass, 95% interval | Wall time (s) | Retries |
 |---|---:|---:|---:|---:|
-| Caveling Q4_K_M 64K, subset | 24 | 12 (50.0%) | 14,902 | n/r |
-| MAI-Code-2 | 8 | 7 (87.5%) | 599 | n/m |
-| GPT-6.1 Sol | 8 | 7 (87.5%) | 406 | n/m |
-| Claude Opus 5.5 | 8 | 6 (75.0%) | 283 | n/m |
+| Caveling Q4_K_M 64K, subset | 24 | 12/24 · 31–69% | 14,902 | n/r |
+| MAI-Code-2 | 8 | 7/8 · 53–98% | 599 | n/m |
+| GPT-6.1 Sol | 8 | 7/8 · 53–98% | 406 | n/m |
+| Claude Opus 5.5 | 8 | 6/8 · 41–93% | 283 | n/m |
 
 Tokens and tools:
 
@@ -66,7 +66,7 @@ No result had an out-of-scope changed path. GPT-6.1 Sol's passing generated test
 
 ## Full Caveling real-world corpus
 
-**Measured, all ten tasks × three attempts: 14/30 (46.7%)**, 20,533.934 s total wall, 118,327 generated tokens, 556 tool calls and 22 tool errors across Go tasks, plus 30,971 generated tokens and 46 tool calls for the Python CI task.
+**Measured, all ten tasks × three attempts: 14/30 · 30–64%**, 20,534 s total wall, 118,327 generated tokens, 556 tool calls and 22 tool errors across Go tasks, plus 30,971 generated tokens and 46 tool calls for the Python CI task.
 
 | Task | Caveling |
 |---|---:|
