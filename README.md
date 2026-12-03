@@ -58,22 +58,29 @@ Open `http://127.0.0.1:8000`. The viewer is read-only, has no run controls, and 
 
 On Linux with Pi, Bubblewrap, Go, Python, pytest and llama.cpp ([tested versions](docs/getting-started.md#prerequisites)):
 
-```bash
-# 1. Install Pi and clone
-npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.7.0
-git clone https://github.com/gambtho/localgauge.git
-cd localgauge
+1. Install Pi and clone the repository:
 
-# 2. Start a local server
-llama serve -hf unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M --ctx-size 65536 \
-  --gpu-layers 999 --cache-type-k q8_0 --cache-type-v q8_0 \
-  --host 127.0.0.1 --port 8080 --jinja
+    ```bash
+    npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.7.0
+    git clone https://github.com/gambtho/localgauge.git
+    cd localgauge
+    ```
 
-# 3. Run one independently verified task
-python3 -m evals.run_task --base-url http://127.0.0.1:8080/v1 \
-  --model 'unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M' \
-  --fixture evals/tasks/go-bugfix-01 --attempts 1
-```
+2. Start a local server. It stays in the foreground:
+
+    ```bash
+    llama serve -hf unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M --ctx-size 65536 \
+      --gpu-layers 999 --cache-type-k q8_0 --cache-type-v q8_0 \
+      --host 127.0.0.1 --port 8080 --jinja
+    ```
+
+3. Once it is ready, run one independently verified task from the repository root in a second terminal:
+
+    ```bash
+    python3 -m evals.run_task --base-url http://127.0.0.1:8080/v1 \
+      --model 'unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M' \
+      --fixture evals/tasks/go-bugfix-01 --attempts 1
+    ```
 
 This is a new Inkling run, not a reproduction of the Caveling result above. Next: [the full guide](https://localgauge.dev/getting-started/), [how it measures](https://localgauge.dev/methodology/), [delegating one task](https://localgauge.dev/delegation/).
 
