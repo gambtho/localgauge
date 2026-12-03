@@ -11,12 +11,16 @@ CACHE_TYPE_V="${CACHE_TYPE_V:-q8_0}"
 BATCH_SIZE="${BATCH_SIZE:-2048}"
 UBATCH_SIZE="${UBATCH_SIZE:-64}"
 N_CPU_MOE="${N_CPU_MOE:-0}"
-TAILNET_IP="${TAILNET_IP:-$(tailscale ip -4)}"
-if [[ -z "$TAILNET_IP" ]]; then
-  echo "TAILNET_IP is empty; set it or make tailscale ip -4 available" >&2
-  exit 1
-fi
-BINARY="${BINARY:-$LAB_ROOT/llama.cpp/current/llama-b12651/llama-server}"
+TAILNET_IP="$(tailscale ip -4)"
+python3 - "$TAILNET_IP" <<'PY'
+import ipaddress
+import sys
+
+address = ipaddress.ip_address(sys.argv[1])
+if address.version != 4 or address not in ipaddress.ip_network("100.64.0.0/10"):
+    raise SystemExit("tailscale ip -4 did not return a carrier-grade Tailscale IPv4 address")
+PY
+BINARY="${BINARY:-$LAB_ROOT/llama.cpp/llama-b12651/llama-server}"
 export HF_HOME="${HF_HOME:-$(dirname "$MODEL_ROOT")/hf-cache}"
 export LLAMA_CACHE="${LLAMA_CACHE:-$(dirname "$MODEL_ROOT")/llama-cache}"
 

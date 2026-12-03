@@ -4,13 +4,13 @@ The commands below keep model files and Hugging Face state off the internal SSD.
 
 ## Install
 
-First create a writable model directory on the external volume. Then run:
+First create a writable model directory on the external volume. The installer uses the Hugging Face CLI at `$LAB_ROOT/.venv/bin/hf`; install that CLI in the existing lab environment first, or set `HF_CLI` to its executable path. Then run:
 
 ```bash
 MODEL_ROOT=/path/to/external/inference-lab/models scripts/mac/install.sh
 ```
 
-The script installs only the prebuilt llama.cpp b12651 macOS arm64 archive under `~/inference-lab`, verifies its published SHA-256, downloads the two approved GGUF files to `MODEL_ROOT`, and verifies their model-file checksums.
+The script installs only the prebuilt llama.cpp b12651 macOS arm64 archive under `~/inference-lab`, verifies its published SHA-256, downloads the two approved GGUF files to `MODEL_ROOT`, and verifies their model-file checksums. Runtime and model files are staged in separate directories and moved into serving paths only after verification.
 
 ## Serve Inkling at 64K
 

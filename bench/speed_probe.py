@@ -4,7 +4,9 @@
 import argparse
 import json
 import os
+import shlex
 import sys
+import uuid
 from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
@@ -20,6 +22,33 @@ from evals.schema2 import adapt_result
 
 DEFAULT_MODEL = "unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL"
 DEFAULT_PROMPT_TARGETS = (1000, 5000, 15000)
+
+
+def portable_server_command(command: str | None, api_key: str | None, base_url: str) -> str | None:
+    """Remove credentials and machine identity from persisted launch provenance."""
+    if command is None:
+        return None
+    endpoint_host = urlsplit(base_url).hostname
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        words = command.split()
+    sanitized: list[str] = []
+    previous = ""
+    path_flags = {"--model", "--mmproj"}
+    for word in words:
+        value = redact_text(word, (api_key,))
+        if endpoint_host and endpoint_host not in {"localhost", "127.0.0.1", "::1"}:
+            value = value.replace(endpoint_host, "<endpoint-host>")
+        if previous in path_flags and Path(value).is_absolute():
+            value = Path(value).name
+        for flag in path_flags:
+            prefix = flag + "="
+            if value.startswith(prefix) and Path(value[len(prefix):]).is_absolute():
+                value = prefix + Path(value[len(prefix):]).name
+        sanitized.append(value)
+        previous = word
+    return shlex.join(sanitized).replace("'<endpoint-host>'", "<endpoint-host>").replace("'[REDACTED]'", "[REDACTED]")
 
 
 def portable_base_url(base_url: str) -> str:
@@ -73,9 +102,13 @@ def direct_speed_plan(
                         "configuration": configuration,
                         "repetition": repetition,
                         "cache_prompt": cache_prompt,
-                        "status": "warm_cache_miss"
-                        if cache_prompt and metrics.get("cached_tokens") == 0
-                        else "ok",
+                        "status": (
+                            "warm_cache_unknown"
+                            if cache_prompt and metrics.get("cached_tokens") is None
+                            else "warm_cache_miss"
+                            if cache_prompt and metrics.get("cached_tokens") == 0
+                            else "ok"
+                        ),
                         "metrics": metrics,
                         "server_payload": measured["payload"],
                     }
@@ -135,16 +168,20 @@ def write_speed_summary(path: Path, document: dict[str, Any]) -> None:
     for size, configurations in document["medians"].items():
         for configuration, metrics in configurations.items():
             values = [metrics.get(field, "n/a") for field in fields]
+            if values[-1] in (None, "n/a") and metrics.get("estimated_time_to_first_token_seconds") is not None:
+                values[-1] = metrics["estimated_time_to_first_token_seconds"]
             values = ["n/a" if value is None else value for value in values]
             lines.append(f"| {size} | {configuration} | {' | '.join(map(str, values))} |")
+    if any(
+        "estimated_time_to_first_token_seconds" in (run.get("metrics") or {})
+        for run in document.get("runs", [])
+    ):
+        lines.extend(("", "- TTFT uses `estimated_time_to_first_token_seconds` when a stream token was not observable."))
     memory = document.get("memory") or {}
-    lines.extend(
-        [
-            "",
-            f"- Peak process RSS bytes: `{memory.get('peak_process_rss_bytes', 'null')}`",
-            f"- Memory reason: {memory.get('reason', 'not recorded')}",
-        ]
-    )
+    lines.extend(["", f"- Peak process RSS bytes: `{memory.get('peak_process_rss_bytes', 'null')}`"])
+    if peak_physical := memory.get("peak_process_physical_footprint"):
+        lines.append(f"- Peak process physical footprint: `{peak_physical}`")
+    lines.append(f"- Memory reason: {memory.get('reason', 'not recorded')}")
     path.write_text("\n".join(lines) + "\n")
 
 
@@ -185,7 +222,7 @@ def probe(args: argparse.Namespace) -> int:
         output_dir = repo_root / output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now(timezone.utc)
-    invocation = timestamp.strftime("%Y%m%dT%H%M%SZ")
+    invocation = f"{timestamp.strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:8]}"
     stem = f"{invocation}-speed-probe"
     output_path = output_dir / f"{stem}.json"
     summary_path = output_dir / f"{stem}-summary.md"
@@ -210,7 +247,7 @@ def probe(args: argparse.Namespace) -> int:
         },
         "repetitions": args.repetitions,
         "server": {
-            "command": args.server_command,
+            "command": portable_server_command(args.server_command, api_key, args.base_url),
             "n_ctx": generation.get("n_ctx", props.get("n_ctx")),
             "build_info": props.get("build_info"),
             "model_alias": props.get("model_alias"),
@@ -243,6 +280,9 @@ def probe(args: argparse.Namespace) -> int:
             nonce=nonce,
             completed=document["runs"],
         )
+    except KeyboardInterrupt:
+        document["aborted"] = "benchmark interrupted"
+        raise
     except (HTTPError, URLError, OSError, RuntimeError, TimeoutError, ValueError) as error:
         document["aborted"] = f"{type(error).__name__}: {redact_text(str(error), (api_key,))}"
     finally:

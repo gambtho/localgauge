@@ -10,14 +10,16 @@ Qwen3-8B Q4_K_M fit comfortably at 32K q8 K/V, with about 7.8 GB peak process ph
 
 The Metal measurements used about 1K, 5K and 15K prompt tokens, three cold and three warm requests per size, 256-token maximum output, temperature 0, and server `--reasoning-budget 0`. Cold means the model was already loaded but the request disabled prompt caching with `cache_prompt: false`; each cold request was followed immediately by the same prompt with `cache_prompt: true`. It does not include loading the model from disk. The table summarizes the raw-run evidence stored in the repository's `results/reference/` directory.
 
-| Model | Prompt | Cold prefill t/s | Cold generation t/s | Cold TTFT s | Warm prefill t/s | Warm generation t/s |
+| Model | Prompt | Cold prefill t/s | Cold generation t/s | Cold TTFT s* | Warm prefill t/s | Warm generation t/s |
 |---|---:|---:|---:|---:|---:|---:|
 | Inkling Q3_K_XL | 1,028 | 25.02 | 14.04 | 41.16 | 14.84 | 14.02 |
 | Inkling Q3_K_XL | 5,028 | 23.77 | 13.91 | 211.59 | 15.36 | 13.97 |
 | Inkling Q3_K_XL | 15,028 | 22.74 | 13.14 | 661.02 | 13.92 | 13.64 |
-| Qwen3-8B Q4_K_M | 1,032 | 777.89 | 28.23 | 2.92 | 28.16 | 27.71 |
-| Qwen3-8B Q4_K_M | 5,032 | 677.84 | 24.00 | 9.30 | 23.05 | 24.21 |
-| Qwen3-8B Q4_K_M | 15,033 | 497.79 | 19.82 | 42.59 | 18.98 | 19.81 |
+| Qwen3-8B Q4_K_M | 1,032 | 783.67 | 28.23 | 1.43 | 26.19 | 27.62 |
+| Qwen3-8B Q4_K_M | 5,032 | 678.76 | 24.17 | 7.54 | 21.30 | 24.01 |
+| Qwen3-8B Q4_K_M | 15,033 | 501.36 | 19.64 | 30.01 | 19.65 | 19.14 |
+
+\* Inkling TTFT values are server-timing estimates because reasoning-budget 0 produced no observable content-token SSE frame. Qwen TTFT values are stream-measured after an incremental-read fix.
 
 For Inkling, warm requests cached all but four prompt tokens. For Qwen, warm requests cached all but one. Warm prefill rates therefore describe only the small uncached suffix and should not be compared as whole-prompt throughput.
 
@@ -53,7 +55,7 @@ No purchase conclusion is made here. A separate Linux evaluation host still need
 
 - `results/reference/20261203T062304Z-apple-m6-inkling-q3-k-xl-speed.json`
 - `results/reference/20261203T062304Z-apple-m6-inkling-q3-k-xl-speed-summary.md`
-- `results/reference/20261203T071611Z-apple-m6-qwen3-8b-q4-k-m-speed.json`
-- `results/reference/20261203T071611Z-apple-m6-qwen3-8b-q4-k-m-speed-summary.md`
+- `results/reference/20261203T150402Z-45743faa-apple-m6-qwen3-8b-q4-k-m-speed.json`
+- `results/reference/20261203T150402Z-45743faa-apple-m6-qwen3-8b-q4-k-m-speed-summary.md`
 - `results/reference/20261203T072000Z-apple-m6-inkling-q3-k-xl-capacity.json`
 - `scripts/mac/README.md`

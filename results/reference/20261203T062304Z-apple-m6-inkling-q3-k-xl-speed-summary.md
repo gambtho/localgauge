@@ -1,10 +1,7 @@
 # Direct HTTP speed probe
 
-- Machine: `machines/apple-m6-mac-mini-24gb.json`
 - Model: `unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL`
 - Server n_ctx: `65536`
-- Runtime: `llama.cpp b12651-f5e6915c2, Metal`
-- Endpoint binding: Tailscale IPv4 only; loopback unavailable
 - Repetitions per prompt size and cache mode: `3`
 
 | Target prompt tokens | Cache mode | Input | Cached | New | Generated | Prefill t/s | Generation t/s | Wall s | TTFT s |
@@ -16,7 +13,8 @@
 | 5000 | direct_cold | 5028 | 0 | 5028 | 256 | 23.7709475743145 | 13.91144953212522 | 229.86942616698798 | 211.59058623529413 |
 | 5000 | direct_warm | 5028 | 5024 | 4 | 256 | 15.363874154506801 | 13.973727529081657 | 18.523524624994025 | 0.33191386666666667 |
 
-- Peak process physical footprint: `15 GB` (macOS `footprint`)
-- Peak RSS bytes: `null` (a separate RSS counter was not available without a different measurement tool)
-- Memory reason: physical footprint includes unified-memory/GPU mappings and is the available non-admin process measurement.
-- Reasoning control: server `--reasoning-budget 0`.
+- TTFT uses `estimated_time_to_first_token_seconds` when a stream token was not observable.
+
+- Peak process RSS bytes: `None`
+- Peak process physical footprint: `15 GB`
+- Memory reason: macOS exposes no non-admin per-process unified-memory/GPU counter to this runner; system memory is recorded separately in the run notes

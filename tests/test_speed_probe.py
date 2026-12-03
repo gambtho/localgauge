@@ -4,28 +4,92 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from bench.run import direct_completion
 from bench.speed_probe import (
     build_probe_prompt,
     direct_speed_plan,
     parser,
     portable_base_url,
+    portable_server_command,
     probe,
     summarize_speed_runs,
 )
 
 
 class SpeedProbePlanTests(unittest.TestCase):
+    def test_direct_completion_reads_incrementally_for_stream_ttft(self):
+        frames = iter([
+            b'data: {"choices":[{"delta":{"content":"hi"}}]}\n\n',
+            (
+                b'data: {"usage":{"prompt_tokens":2,"completion_tokens":1},'
+                b'"timings":{"cache_n":0,"prompt_n":2,"predicted_n":1}}\n\n'
+            ),
+        ])
+
+        class Response:
+            def __init__(self):
+                self.read_called = False
+                self.read1_called = 0
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self, _size):
+                self.read_called = True
+                raise AssertionError("buffered read used")
+
+            def read1(self, _size):
+                self.read1_called += 1
+                return next(frames, b"")
+
+        response = Response()
+        with mock.patch("bench.run.open_url", return_value=response):
+            result = direct_completion(
+                "http://127.0.0.1:8080/v1",
+                "model",
+                "hello",
+                api_key=None,
+                max_tokens=1,
+                temperature=0,
+                cache_prompt=False,
+            )
+
+        self.assertFalse(response.read_called)
+        self.assertEqual(response.read1_called, 3)
+        self.assertIsNotNone(result["ttft_seconds"])
+        self.assertLess(result["ttft_seconds"], result["wall_seconds"])
+
+    def test_redacts_secret_endpoint_and_paths_from_launch_command(self):
+        command = (
+            "llama-server --model /Volumes/Private/models/model.gguf "
+            "--host 100.64.0.42 --api-key secret-value"
+        )
+
+        self.assertEqual(
+            portable_server_command(
+                command,
+                "secret-value",
+                "http://100.64.0.42:8080/v1",
+            ),
+            "llama-server --model model.gguf --host <endpoint-host> --api-key [REDACTED]",
+        )
+
     def test_writes_schema2_record_with_machine_and_launch_provenance(self):
         with tempfile.TemporaryDirectory() as temporary_dir:
             args = parser().parse_args([
-                "--base-url", "http://100.64.0.2:8080/v1",
+                "--base-url", "https://100.64.0.2:8080/v1",
+                "--api-key-env", "TEST_BENCH_KEY",
                 "--machine-id", "apple-m6-mac-mini-24gb",
                 "--server-command",
                 (
                     "llama-server --model Inkling-2-Mini-UD-Q3_K_XL.gguf "
                     "--ctx-size 65536 --parallel 1 --cache-type-k q8_0 "
                     "--cache-type-v q8_0 --batch-size 2048 --ubatch-size 64 "
-                    "--gpu-layers 999 --flash-attn on --reasoning-budget 0"
+                    "--gpu-layers 999 --flash-attn on --reasoning-budget 0 "
+                    "--api-key secret-value"
                 ),
                 "--output-dir", temporary_dir,
                 "--repetitions", "1",
@@ -39,6 +103,7 @@ class SpeedProbePlanTests(unittest.TestCase):
                 "default_generation_settings": {"n_ctx": 65536},
             }
             with (
+                mock.patch.dict("os.environ", {"TEST_BENCH_KEY": "secret-value"}),
                 mock.patch("bench.speed_probe.get_json", side_effect=[{}, props]),
                 mock.patch("bench.speed_probe.direct_speed_plan"),
             ):
@@ -52,7 +117,48 @@ class SpeedProbePlanTests(unittest.TestCase):
             self.assertEqual(document["setup"]["profile"], "direct-http")
             self.assertEqual(document["server"]["launch"]["ubatch"], 64)
             self.assertIn("--ubatch-size 64", document["server"]["command"])
-            self.assertEqual(document["base_url"], "http://<endpoint-host>:8080/v1")
+            self.assertNotIn("secret-value", json.dumps(document))
+            self.assertEqual(document["base_url"], "https://<endpoint-host>:8080/v1")
+
+    def test_marks_warm_cache_state_unknown_instead_of_confirmed(self):
+        def operation(_prompt, _cache_prompt):
+            return {
+                "payload": {
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 1},
+                    "timings": {"prompt_n": 10, "predicted_n": 1},
+                },
+                "wall_seconds": 0.5,
+                "ttft_seconds": 0.25,
+            }
+
+        runs = direct_speed_plan(operation, [1000], 1, nonce="stable")
+
+        self.assertEqual(runs[1]["status"], "warm_cache_unknown")
+
+    def test_marks_interrupts_and_uses_unique_output_identity(self):
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            args = parser().parse_args([
+                "--output-dir", temporary_dir,
+                "--repetitions", "1",
+                "--prompt-token-targets", "1000",
+            ])
+            props = {
+                "build_info": "b12651-f5e6915c2",
+                "model_alias": "example/model",
+                "total_slots": 1,
+                "default_generation_settings": {"n_ctx": 65536},
+            }
+            with (
+                mock.patch("bench.speed_probe.get_json", side_effect=[{}, props]),
+                mock.patch("bench.speed_probe.direct_speed_plan", side_effect=KeyboardInterrupt),
+                self.assertRaises(KeyboardInterrupt),
+            ):
+                probe(args)
+
+            output = next(Path(temporary_dir).glob("*.json"))
+            document = json.loads(output.read_text())
+            self.assertRegex(output.name, r"^\d{8}T\d{6}Z-[0-9a-f]{8}-speed-probe\.json$")
+            self.assertEqual(document["aborted"], "benchmark interrupted")
 
     def test_records_nonzero_server_reasoning_budget_as_provenance(self):
         args = parser().parse_args(["--server-reasoning-budget", "-1"])
@@ -149,7 +255,8 @@ class SpeedProbePlanTests(unittest.TestCase):
             },
         }, wall_seconds=0.4, ttft_seconds=None)
 
-        self.assertEqual(metrics["time_to_first_token_seconds"], 0.3)
+        self.assertIsNone(metrics["time_to_first_token_seconds"])
+        self.assertEqual(metrics["estimated_time_to_first_token_seconds"], 0.3)
 
     def test_summary_separates_prompt_sizes_and_configurations(self):
         runs = [

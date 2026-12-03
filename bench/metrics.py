@@ -30,15 +30,16 @@ def extract_metrics(
     generated_tokens = _number(usage, "completion_tokens")
     cached_tokens = _number(timings, "cache_n")
     new_tokens = _number(timings, "prompt_n")
+    estimated_ttft_seconds = None
     if ttft_seconds is None:
         prompt_ms = _number(timings, "prompt_ms")
-        first_token_ms = _number(timings, "predicted_per_token_ms")
-        if prompt_ms is not None and first_token_ms is not None:
-            ttft_seconds = (prompt_ms + first_token_ms) / 1000
+        generated_token_ms = _number(timings, "predicted_per_token_ms")
+        if prompt_ms is not None and generated_token_ms is not None:
+            estimated_ttft_seconds = (prompt_ms + generated_token_ms) / 1000
     if new_tokens is None and input_tokens is not None and cached_tokens is not None:
         new_tokens = max(0, input_tokens - cached_tokens)
 
-    return {
+    metrics: dict[str, int | float | None] = {
         "input_tokens": input_tokens,
         "cached_tokens": cached_tokens,
         "new_tokens": new_tokens,
@@ -48,6 +49,9 @@ def extract_metrics(
         "wall_seconds": wall_seconds,
         "time_to_first_token_seconds": ttft_seconds,
     }
+    if estimated_ttft_seconds is not None:
+        metrics["estimated_time_to_first_token_seconds"] = estimated_ttft_seconds
+    return metrics
 
 
 def parse_sse_events(stream: TextIO) -> list[dict[str, Any]]:

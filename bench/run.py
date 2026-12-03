@@ -117,7 +117,8 @@ def direct_completion(
     pending_frame = ""
     total_bytes = 0
     with open_url(request, timeout=600) as response:
-        while chunk := response.read(64 * 1024):
+        reader = getattr(response, "read1", response.read)
+        while chunk := reader(64 * 1024):
             total_bytes += len(chunk)
             if total_bytes > MAX_RESPONSE_BYTES:
                 raise RuntimeError("response exceeded capture limit")
