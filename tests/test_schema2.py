@@ -251,6 +251,19 @@ class Schema2AdapterTests(unittest.TestCase):
         verification["failing_criteria"].remove("diff_out_of_scope")
         self.assertEqual(failure_category(verification, {"tool_errors": 1}), "timeout")
 
+    def test_suite_with_real_task_fixtures_is_not_classified_as_polyglot(self):
+        record = adapt_result({
+            "benchmark_commit": "example-commit",
+            "tasks": [{
+                "task": "bugfix-example",
+                "fixture": "evals/tasks/real/bugfix-example/task.json",
+                "attempts": 3,
+                "passes": 1,
+            }],
+        }, "real-suite.json")
+
+        self.assertEqual(record["task_set"]["id"], "real-tasks")
+
     def test_adapter_reads_every_committed_reference_json_without_writes(self):
         report, records = adapt_reference_directory("results/reference", repo_root=".")
 

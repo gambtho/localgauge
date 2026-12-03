@@ -1,0 +1,88 @@
+import json
+import unittest
+from pathlib import Path
+
+from evals.viewer import ViewerIndex, timing_breakdown
+
+
+class ViewerIndexTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.index = ViewerIndex.from_paths(
+            [Path("results/reference")],
+            repo_root=Path("."),
+            resident_setup_id="c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da",
+        )
+
+    def test_reference_index_has_suite_and_attempt_lookup_rows(self):
+        caveling = self.index.suite("20261202T010000Z-caveling-q4-k-m-64k-polyglot-suite")
+        self.assertEqual(caveling["record"]["record_type"], "suite_summary")
+        self.assertEqual(len(caveling["tasks"]), 10)
+
+        run = next(iter(self.index.task_runs.values()))
+        attempt = self.index.attempt(run["run_id"], 1)
+        self.assertEqual(attempt["record"]["run_id"], run["run_id"])
+        self.assertEqual(attempt["attempt"]["attempt"], 1)
+
+    def test_overview_uses_normalized_suite_rows_and_reports_skipped_files(self):
+        page = self.index.overview("polyglot-10", kind="", sort="")
+
+        self.assertEqual(page["task_set"]["id"], "polyglot-10")
+        self.assertTrue(any(row["passes"] == 24 and row["attempts"] == 30 for row in page["rows"]))
+        self.assertEqual(page["coverage"]["failed"], 0)
+        self.assertEqual(page["status"], "ok")
+        json.dumps(page, allow_nan=False)
+
+    def test_compare_uses_shared_tasks_and_never_ranks_setups(self):
+        polyglot = self.index.overview("polyglot-10", kind="", sort="")
+        a, b = polyglot["rows"][-2:]
+
+        page = self.index.compare(a["setup_id"], b["setup_id"], "polyglot-10")
+
+        self.assertEqual(page["a"]["setup_id"], a["setup_id"])
+        self.assertEqual(page["b"]["setup_id"], b["setup_id"])
+        self.assertEqual(len(page["tasks"]), 10)
+        self.assertIn(page["verdict"]["direction"], {
+            "a_better", "b_better", "indistinguishable"
+        })
+
+
+class TimingBreakdownTests(unittest.TestCase):
+    def test_local_attempt_splits_wall_time_into_read_write_and_remainder(self):
+        attempt = {
+            "token_source": "llama.cpp",
+            "metrics": {
+                "wall_seconds": 10.0,
+                "server_requests": [
+                    {"payload": {"timings": {"prompt_ms": 2000, "predicted_ms": 3000}}},
+                    {"payload": {"timings": {"prompt_ms": 500, "predicted_ms": 1500}}},
+                ],
+            },
+        }
+
+        self.assertEqual(timing_breakdown(attempt), {
+            "reported": True,
+            "prompt_seconds": 2.5,
+            "predicted_seconds": 4.5,
+            "unexplained_seconds": 3.0,
+            "wall_seconds": 10.0,
+            "method": "sum request prompt_ms and predicted_ms; subtract from attempt wall_seconds",
+        })
+
+    def test_hosted_attempt_does_not_invent_provider_timings(self):
+        breakdown = timing_breakdown({
+            "token_source": "provider",
+            "metrics": {"wall_seconds": 8.0},
+        })
+        self.assertEqual(breakdown, {
+            "reported": False,
+            "prompt_seconds": None,
+            "predicted_seconds": None,
+            "unexplained_seconds": None,
+            "wall_seconds": 8.0,
+            "method": "not reported by provider",
+        })
+
+
+if __name__ == "__main__":
+    unittest.main()

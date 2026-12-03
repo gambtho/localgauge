@@ -369,6 +369,17 @@ def _reference_launch(
 
 def _task_set(source: Mapping[str, Any], record_type: str, repo_root: Path) -> dict[str, str | None]:
     fixture = source.get("fixture")
+    tasks = source.get("tasks")
+    real_fixtures = [
+        task.get("fixture")
+        for task in tasks if isinstance(task, Mapping) and "/real/" in str(task.get("fixture") or "")
+    ] if isinstance(tasks, list) else []
+    if real_fixtures:
+        version = source.get("benchmark_commit")
+        return {
+            "id": "real-tasks",
+            "version": str(version) if isinstance(version, str) else _file_sha256(repo_root / real_fixtures[0]),
+        }
     if isinstance(fixture, str) and "/polyglot/" in fixture:
         metadata = repo_root / "evals" / "tasks" / "polyglot" / "metadata.json"
         if metadata.is_file():

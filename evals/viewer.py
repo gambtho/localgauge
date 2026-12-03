@@ -1,0 +1,380 @@
+"""Schema-2 index and view models for the Localgauge read-only server."""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+from evals.schema2 import adapt_result
+from evals.verdicts import compare_setups, wilson_interval
+
+
+class ViewerLookupError(LookupError):
+    """A requested record cannot be served from the current result index."""
+
+
+def _number(value: Any) -> float | int | None:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return value
+    return None
+
+
+def _record_wall_seconds(record: Mapping[str, Any]) -> float | None:
+    value = _number(record.get("elapsed_wall_seconds"))
+    metrics = record.get("metrics")
+    if value is None and isinstance(metrics, Mapping):
+        value = _number(metrics.get("wall_seconds"))
+    return float(value) if value is not None else None
+
+
+def timing_breakdown(attempt: Mapping[str, Any]) -> dict[str, Any]:
+    """Summarize request prompt/prediction timings without inventing provider data."""
+    metrics = attempt.get("metrics") if isinstance(attempt.get("metrics"), Mapping) else {}
+    wall = _number(metrics.get("wall_seconds"))
+    if wall is None:
+        wall = _number(attempt.get("elapsed_wall_seconds"))
+    wall_seconds = float(wall) if wall is not None else None
+    if attempt.get("token_source") == "provider":
+        return {
+            "reported": False,
+            "prompt_seconds": None,
+            "predicted_seconds": None,
+            "unexplained_seconds": None,
+            "wall_seconds": wall_seconds,
+            "method": "not reported by provider",
+        }
+
+    prompt_ms = 0.0
+    predicted_ms = 0.0
+    found_timing = False
+    for request in metrics.get("server_requests", []):
+        payload = request.get("payload") if isinstance(request, Mapping) else None
+        timings = payload.get("timings") if isinstance(payload, Mapping) else None
+        if not isinstance(timings, Mapping):
+            continue
+        prompt = _number(timings.get("prompt_ms"))
+        predicted = _number(timings.get("predicted_ms"))
+        if prompt is None and predicted is None:
+            continue
+        found_timing = True
+        prompt_ms += float(prompt or 0)
+        predicted_ms += float(predicted or 0)
+    if not found_timing:
+        return {
+            "reported": False,
+            "prompt_seconds": None,
+            "predicted_seconds": None,
+            "unexplained_seconds": None,
+            "wall_seconds": wall_seconds,
+            "method": "not reported by result",
+        }
+    prompt_seconds = prompt_ms / 1000
+    predicted_seconds = predicted_ms / 1000
+    unexplained = None
+    if wall_seconds is not None:
+        unexplained = max(0.0, wall_seconds - prompt_seconds - predicted_seconds)
+    return {
+        "reported": True,
+        "prompt_seconds": round(prompt_seconds, 12),
+        "predicted_seconds": round(predicted_seconds, 12),
+        "unexplained_seconds": round(unexplained, 12) if unexplained is not None else None,
+        "wall_seconds": wall_seconds,
+        "method": "sum request prompt_ms and predicted_ms; subtract from attempt wall_seconds",
+    }
+
+
+def setup_label(setup: Mapping[str, Any]) -> str:
+    model = str(setup.get("model") or "Unknown setup")
+    name = model.rsplit("/", 1)[-1]
+    if ":UD-" in name:
+        name = name.replace(":UD-", " ")
+    elif ":" in name:
+        name = name.replace(":", " ")
+    name = name.removesuffix("-GGUF")
+    quant = setup.get("quant")
+    context = setup.get("context")
+    if context and isinstance(context, int):
+        context_label = f"{context // 1024}K" if context % 1024 == 0 else str(context)
+        if context_label not in name:
+            name = f"{name} {context_label}"
+    if quant and str(quant) not in name:
+        name = f"{name} {quant}"
+    return " ".join(name.split())
+
+
+def _kind(record: Mapping[str, Any]) -> str:
+    if record.get("record_type") == "hybrid_comparison":
+        return "hybrid"
+    if record.get("token_source") == "provider" or record.get("profile") == "pi-frontier":
+        return "frontier"
+    return "local"
+
+
+class ViewerIndex:
+    """Immutable-ish normalized records and derived view models for one server instance."""
+
+    def __init__(
+        self,
+        records: Sequence[Mapping[str, Any]],
+        coverage: Mapping[str, Any],
+        *,
+        machines: Mapping[str, Mapping[str, Any]],
+        repo_root: Path,
+        resident_setup_id: str | None = None,
+        resident_status: str = "not checked",
+    ) -> None:
+        self.records = list(records)
+        self.coverage = dict(coverage)
+        self.machines = dict(machines)
+        self.repo_root = repo_root
+        self.resident_setup_id = resident_setup_id
+        self.resident_status = resident_status
+        self.suites = {
+            str(record["run_id"]): record
+            for record in self.records
+            if record.get("record_type") == "suite_summary"
+        }
+        self.task_runs = {
+            str(record["run_id"]): record
+            for record in self.records
+            if record.get("record_type") == "task_run" and record.get("attempts")
+        }
+
+    @classmethod
+    def from_paths(
+        cls,
+        paths: Sequence[str | Path],
+        *,
+        repo_root: str | Path,
+        resident_setup_id: str | None = None,
+        resident_status: str = "not checked",
+    ) -> ViewerIndex:
+        root = Path(repo_root).resolve()
+        records: list[dict[str, Any]] = []
+        details: list[dict[str, Any]] = []
+        seen: set[tuple[str, int, int]] = set()
+        for input_path in paths:
+            path = Path(input_path)
+            if not path.exists():
+                details.append({"path": str(path), "coverage": "missing"})
+                continue
+            candidates = [path] if path.is_file() else sorted(path.rglob("*.json"))
+            for candidate in candidates:
+                stat = candidate.stat()
+                identity = (str(candidate.resolve()), stat.st_size, stat.st_mtime_ns)
+                if identity in seen:
+                    continue
+                seen.add(identity)
+                try:
+                    source = json.loads(candidate.read_text())
+                    if not isinstance(source, dict):
+                        raise TypeError("top-level JSON value must be an object")
+                    record = adapt_result(source, candidate.name, repo_root=root)
+                    records.append(record)
+                    details.append({
+                        "path": str(candidate.relative_to(root)) if candidate.is_relative_to(root) else str(candidate),
+                        "coverage": "clean" if not record.get("unknown_reasons") else "partial",
+                        "record_type": record["record_type"],
+                    })
+                except (OSError, TypeError, ValueError, json.JSONDecodeError) as error:
+                    details.append({"path": str(candidate), "coverage": "failed", "reason": str(error)})
+        machine_records: dict[str, Mapping[str, Any]] = {}
+        for path in sorted((root / "machines").glob("*.json")):
+            try:
+                document = json.loads(path.read_text())
+            except (OSError, json.JSONDecodeError):
+                continue
+            if isinstance(document, dict):
+                machine_records[document.get("id") or path.stem] = document
+        by_type = Counter(record["record_type"] for record in records)
+        coverage = {
+            "total": len(details),
+            "clean": sum(detail["coverage"] == "clean" for detail in details),
+            "partial": sum(detail["coverage"] == "partial" for detail in details),
+            "failed": sum(detail["coverage"] == "failed" for detail in details),
+            "missing": sum(detail["coverage"] == "missing" for detail in details),
+            "by_record_type": dict(sorted(by_type.items())),
+            "files": details,
+        }
+        return cls(
+            records,
+            coverage,
+            machines=machine_records,
+            repo_root=root,
+            resident_setup_id=resident_setup_id,
+            resident_status=resident_status,
+        )
+
+    def task_sets(self) -> list[dict[str, Any]]:
+        rows: dict[tuple[str, str | None], int] = {}
+        for record in self.records:
+            task_set = record.get("task_set") or {}
+            key = (str(task_set.get("id") or "unclassified"), task_set.get("version"))
+            if key[0] == "unclassified":
+                continue
+            rows[key] = rows.get(key, 0) + 1
+        return [
+            {"id": task_set_id, "version": version, "record_count": count}
+            for (task_set_id, version), count in sorted(rows.items())
+        ]
+
+    def _suite_row(self, record: Mapping[str, Any]) -> dict[str, Any]:
+        tasks = []
+        for task in record.get("tasks", []):
+            if not isinstance(task, Mapping):
+                continue
+            tasks.append({
+                "task": str(task.get("task") or ""),
+                "language": task.get("language"),
+                "passes": int(task.get("passes") or 0),
+                "attempts": int(task.get("attempts") or 0),
+                "mean_seconds": _number(task.get("mean_wall_seconds")),
+                "generated_tokens": _number(task.get("generated_tokens")),
+                "tool_errors": int(task.get("tool_errors") or 0),
+                "failure_categories": dict(task.get("failure_categories") or {}),
+                "run_id": record.get("run_id"),
+            })
+        passes = sum(task["passes"] for task in tasks)
+        attempts = sum(task["attempts"] for task in tasks)
+        interval = wilson_interval(passes, attempts) if attempts else (None, None)
+        setup = dict(record.get("setup") or {})
+        return {
+            "setup_id": setup.get("id"),
+            "setup_slug": setup.get("slug"),
+            "label": setup_label(setup),
+            "setup": setup,
+            "machine_id": record.get("machine_id"),
+            "kind": _kind(record),
+            "task_set": dict(record.get("task_set") or {}),
+            "run_id": record.get("run_id"),
+            "passes": passes,
+            "attempts": attempts,
+            "task_count": len(tasks),
+            "rate": passes / attempts if attempts else None,
+            "rate_interval": {
+                "low": interval[0],
+                "high": interval[1],
+                "method": "wilson-95" if attempts else "unavailable",
+            },
+            "tasks": tasks,
+            "record": record,
+        }
+
+    def _rows_for_set(self, task_set_id: str) -> list[dict[str, Any]]:
+        candidates = [
+            self._suite_row(record)
+            for record in self.suites.values()
+            if (record.get("task_set") or {}).get("id") == task_set_id
+        ]
+        latest: dict[str, dict[str, Any]] = {}
+        for candidate in candidates:
+            setup_id = str(candidate["setup_id"])
+            previous = latest.get(setup_id)
+            if previous is None or str(candidate["run_id"]) > str(previous["run_id"]):
+                latest[setup_id] = candidate
+        return list(latest.values())
+
+    def overview(self, task_set_id: str, *, kind: str = "", sort: str = "") -> dict[str, Any]:
+        rows = self._rows_for_set(task_set_id)
+        if kind:
+            rows = [row for row in rows if row["kind"] == kind]
+        resident = next(
+            (row for row in rows if row["setup_id"] == self.resident_setup_id),
+            None,
+        )
+        for row in rows:
+            row["is_resident"] = row["setup_id"] == self.resident_setup_id
+            if resident and not row["is_resident"]:
+                row["verdict"] = compare_setups(resident["tasks"], row["tasks"])
+            else:
+                row["verdict"] = None
+        if sort == "tokens":
+            rows.sort(key=lambda row: sum(float(task.get("generated_tokens") or 0) for task in row["tasks"]))
+        else:
+            rows.sort(key=lambda row: (not row["is_resident"], row["label"]))
+        task_set = next(
+            (item for item in self.task_sets() if item["id"] == task_set_id),
+            {"id": task_set_id, "version": None, "record_count": 0},
+        )
+        status = "ok" if rows and resident else "resident_missing" if rows else "no_results"
+        return {
+            "status": status,
+            "task_set": task_set,
+            "resident": resident,
+            "resident_status": self.resident_status,
+            "rows": rows,
+            "coverage": self.coverage,
+        }
+
+    def suite(self, run_id: str) -> dict[str, Any]:
+        record = self.suites.get(run_id)
+        if record is None:
+            raise ViewerLookupError(f"unknown suite: {run_id}")
+        row = self._suite_row(record)
+        return {
+            "status": "ok",
+            "record": record,
+            "run_id": run_id,
+            "setup": record.get("setup"),
+            "task_set": record.get("task_set"),
+            "passes": row["passes"],
+            "attempts": row["attempts"],
+            "rate": row["rate"],
+            "rate_interval": row["rate_interval"],
+            "tasks": row["tasks"],
+            "coverage": self.coverage,
+        }
+
+    def attempt(self, run_id: str, number: int) -> dict[str, Any]:
+        record = self.task_runs.get(run_id)
+        if record is None:
+            raise ViewerLookupError(f"unknown run: {run_id}")
+        attempt = next(
+            (item for item in record.get("attempts", []) if item.get("attempt") == number),
+            None,
+        )
+        if attempt is None:
+            raise ViewerLookupError(f"unknown attempt: {run_id}/{number}")
+        return {
+            "status": "ok",
+            "record": record,
+            "attempt": attempt,
+            "timing": timing_breakdown(attempt),
+            "coverage": self.coverage,
+        }
+
+    def compare(self, a: str, b: str, task_set_id: str) -> dict[str, Any]:
+        rows = {str(row["setup_id"]): row for row in self._rows_for_set(task_set_id)}
+        left = rows.get(a)
+        right = rows.get(b)
+        if left is None or right is None:
+            raise ViewerLookupError("one or both setups have no run in this task set")
+        if a == b:
+            return {"status": "same_setup", "a": left, "b": right, "tasks": [], "verdict": None}
+        left_tasks = {task["task"]: task for task in left["tasks"]}
+        right_tasks = {task["task"]: task for task in right["tasks"]}
+        task_ids = sorted(left_tasks.keys() & right_tasks.keys())
+        if not task_ids:
+            return {"status": "no_shared_tasks", "a": left, "b": right, "tasks": [], "verdict": None}
+        verdict = compare_setups(left["tasks"], right["tasks"]) if len(task_ids) >= 2 else None
+        status = "too_few_shared_tasks" if len(task_ids) < 2 else "ok"
+        return {
+            "status": status,
+            "task_set": dict(left["task_set"]),
+            "a": left,
+            "b": right,
+            "tasks": [
+                {"task": task_id, "a": left_tasks[task_id], "b": right_tasks[task_id]}
+                for task_id in task_ids
+            ],
+            "verdict": verdict,
+        }
+
+    def machine(self, machine_id: str) -> dict[str, Any]:
+        record = self.machines.get(machine_id)
+        if record is None:
+            raise ViewerLookupError(f"unknown machine: {machine_id}")
+        return {"status": "ok", "machine_id": machine_id, "record": record}
