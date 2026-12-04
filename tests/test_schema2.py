@@ -380,7 +380,7 @@ class Schema2AdapterTests(unittest.TestCase):
             )
             with self.subTest(run_id=record["run_id"], check="canonical setup id"):
                 self.assertEqual(setup["id"], expected["id"])
-        self.assertEqual(report["clean"], 91)
+        self.assertEqual(report["clean"], 102)
         self.assertEqual(report["partial"], 43)
         self.assertEqual(report["failed"], 0)
 
