@@ -19,11 +19,18 @@ python3 "$profile_dir/install.py" \
 
 export PI_LOCAL_API_KEY=${PI_BENCH_API_KEY:-local}
 
+mcp_args=()
+pi_help=$(pi --help 2>&1 || true)
+if [[ $pi_help == *--no-mcp* ]]; then
+  mcp_args=(--no-mcp)
+fi
+
 PI_CODING_AGENT_DIR=$agent_dir exec pi \
   --provider local-llama \
   --model "$model" \
   --no-extensions \
   --no-skills \
+  "${mcp_args[@]}" \
   --no-prompt-templates \
   --tools read,edit,write,bash \
   --offline \
