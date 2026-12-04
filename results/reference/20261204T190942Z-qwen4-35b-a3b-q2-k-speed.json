@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "speed_probe",
+  "run_id": "20261204T190942Z-qwen4-35b-a3b-q2-k-speed",
+  "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q2_K",
+  "model_quant": "Q2_K",
+  "profile": "direct-http",
+  "machine_id": "personal-4060ti",
+  "evidence": "measured",
+  "repetitions": 1,
+  "prompt_targets": [1000, 5000, 15000, 50000],
+  "medians": {
+    "1000": {
+      "direct_cold": {"input_tokens": 1046, "cached_tokens": 0, "new_tokens": 1046, "generated_tokens": 118, "prefill_tokens_per_second": 691.8415, "generation_tokens_per_second": 54.4122, "time_to_first_token_seconds": 1.5153, "wall_seconds": 3.6657},
+      "direct_warm": {"input_tokens": 1046, "cached_tokens": 1042, "new_tokens": 4, "generated_tokens": 118, "prefill_tokens_per_second": 23.0455, "generation_tokens_per_second": 54.4324, "time_to_first_token_seconds": 0.1771, "wall_seconds": 2.3269}
+    },
+    "5000": {
+      "direct_cold": {"input_tokens": 5046, "cached_tokens": 0, "new_tokens": 5046, "generated_tokens": 120, "prefill_tokens_per_second": 1198.9157, "generation_tokens_per_second": 50.4216, "time_to_first_token_seconds": 4.2709, "wall_seconds": 6.6313},
+      "direct_warm": {"input_tokens": 5046, "cached_tokens": 5042, "new_tokens": 4, "generated_tokens": 120, "prefill_tokens_per_second": 36.6623, "generation_tokens_per_second": 51.1487, "time_to_first_token_seconds": 0.1152, "wall_seconds": 2.4426}
+    },
+    "15000": {
+      "direct_cold": {"input_tokens": 15047, "cached_tokens": 0, "new_tokens": 15047, "generated_tokens": 95, "prefill_tokens_per_second": 1224.7356, "generation_tokens_per_second": 49.5926, "time_to_first_token_seconds": 12.3901, "wall_seconds": 14.2861},
+      "direct_warm": {"input_tokens": 15047, "cached_tokens": 15043, "new_tokens": 4, "generated_tokens": 95, "prefill_tokens_per_second": 25.363, "generation_tokens_per_second": 49.4759, "time_to_first_token_seconds": 0.1698, "wall_seconds": 2.0702}
+    },
+    "50000": {
+      "direct_cold": {"input_tokens": 50047, "cached_tokens": 0, "new_tokens": 50047, "generated_tokens": 116, "prefill_tokens_per_second": 1179.5413, "generation_tokens_per_second": 41.3644, "time_to_first_token_seconds": 42.6402, "wall_seconds": 45.4215},
+      "direct_warm": {"input_tokens": 50047, "cached_tokens": 50043, "new_tokens": 4, "generated_tokens": 116, "prefill_tokens_per_second": 27.0257, "generation_tokens_per_second": 40.4737, "time_to_first_token_seconds": 0.1835, "wall_seconds": 3.0258}
+    }
+  },
+  "long_context": {
+    "n_ctx": 262144,
+    "n_cpu_moe": 10,
+    "prompt_target_tokens": 250000,
+    "processed_prompt_tokens_before_client_timeout": 231437,
+    "partial_prefill_tokens_per_second": 96.42,
+    "elapsed_seconds_at_partial_point": 2400.24,
+    "completed": false,
+    "loaded_gpu_used_mib": 15967,
+    "read_bytes_delta": 512000
+  },
+  "full_pi": {"cold_generation_tokens_per_second": 48.2564, "warm_generation_tokens_per_second": 48.1823, "cold_input_tokens": 17638, "cold_prefill_tokens_per_second": 664.9369},
+  "mtp_5k": {"baseline_generation_tokens_per_second": 50.4216, "mtp_generation_tokens_per_second_cold": 21.3964, "mtp_generation_tokens_per_second_warm": 22.1881, "change_percent": -57.6, "draft_acceptance": 0.36538, "mean_accepted_length": 2.1},
+  "process": {"peak_rss_bytes": 3458273280, "matrix_read_bytes_delta": 13303808, "peak_gpu_mib": 16047},
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "command": "llama-server --model Qwen4-35B-A3B-Q2_K-00001-of-00003.gguf --gpu-layers 999 --n-cpu-moe 2 --ctx-size 65536 --cache-type-k q8_0 --cache-type-v q8_0 --load-mode none --lazy-mode auto --batch-size 2048 --ubatch-size 64 --flash-attn on --parallel 1 --jinja",
+    "evidence": "measured",
+    "launch": {"alias": "ggml-org/Qwen4-35B-A3B-GGUF:Q2_K", "batch": 2048, "build": "b12969-74e7f4465", "cpu_moe": 2, "draft": null, "flash_attention": true, "gpu_layers": 999, "kv_type_k": "q8_0", "kv_type_v": "q8_0", "mtp": null, "n_ctx": 65536, "reasoning_budget": null, "slots": 1, "ubatch": 64}
+  },
+  "setup": {"context": 65536, "id": "0306b513e75bcee33cafcfaf5e6efd876a4e23f2b3941acff7d49e686e6d5608", "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q2_K", "profile": "direct-http-and-pi-local", "quant": "Q2_K", "sampling": {"temperature": 0.0}, "slug": "qwen4-35b-a3b-q2-k-65536-direct-http-and-pi-local"},
+  "task_set": {"id": "speed-probe", "version": "0306b513e75bcee33cafcfaf5e6efd876a4e23f2b3941acff7d49e686e6d5608"},
+  "attempts": [
+    {"attempt": 1, "configuration": "1000 direct_cold", "pass": null, "status": "ok", "metrics": {"input_tokens": 1046, "generated_tokens": 118, "prefill_tokens_per_second": 691.8415, "generation_tokens_per_second": 54.4122}},
+    {"attempt": 2, "configuration": "1000 direct_warm", "pass": null, "status": "ok", "metrics": {"input_tokens": 1046, "generated_tokens": 118, "prefill_tokens_per_second": 23.0455, "generation_tokens_per_second": 54.4324}},
+    {"attempt": 3, "configuration": "5000 direct_cold", "pass": null, "status": "ok", "metrics": {"input_tokens": 5046, "generated_tokens": 120, "prefill_tokens_per_second": 1198.9157, "generation_tokens_per_second": 50.4216}},
+    {"attempt": 4, "configuration": "5000 direct_warm", "pass": null, "status": "ok", "metrics": {"input_tokens": 5046, "generated_tokens": 120, "prefill_tokens_per_second": 36.6623, "generation_tokens_per_second": 51.1487}},
+    {"attempt": 5, "configuration": "15000 direct_cold", "pass": null, "status": "ok", "metrics": {"input_tokens": 15047, "generated_tokens": 95, "prefill_tokens_per_second": 1224.7356, "generation_tokens_per_second": 49.5926}},
+    {"attempt": 6, "configuration": "15000 direct_warm", "pass": null, "status": "ok", "metrics": {"input_tokens": 15047, "generated_tokens": 95, "prefill_tokens_per_second": 25.363, "generation_tokens_per_second": 49.4759}},
+    {"attempt": 7, "configuration": "50000 direct_cold", "pass": null, "status": "ok", "metrics": {"input_tokens": 50047, "generated_tokens": 116, "prefill_tokens_per_second": 1179.5413, "generation_tokens_per_second": 41.3644}},
+    {"attempt": 8, "configuration": "50000 direct_warm", "pass": null, "status": "ok", "metrics": {"input_tokens": 50047, "generated_tokens": 116, "prefill_tokens_per_second": 27.0257, "generation_tokens_per_second": 40.4737}}
+  ],
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
