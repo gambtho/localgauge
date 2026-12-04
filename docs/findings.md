@@ -32,7 +32,7 @@ Each row is one attempt. `F tokens` are the provider's reported new-input/output
 
 ## Recommendations
 
-1. **Try Caveling Q4_K_M 64K as the default local coding worker on the RTX 4060 Ti** when the measured pass count matters more than wall time (30 Polyglot attempts and 30 real-repository attempts).
+1. **Keep Caveling Q4_K_M 64K as the current default local worker on the RTX 4060 Ti**, because it has the most complete coding evidence, but do not treat that as a settled winner: the budgeted Inkling comparison was not matched and replicated (30 Polyglot attempts and 30 real-repository attempts for Caveling).
 2. **Try hybrid A as a hypothesis for multi-step implementation or structured review**, especially where a short read-only plan could reduce rework; the records do not diagnose that cause from the pass alone (eight tasks, one attempt each).
 3. **Try the local worker first on the bounded tasks with direct evidence**—`go-octal`, `testgen-intelligence-json` and `recover-migration-index`—and treat escalation to a fresh hybrid A run after a timeout, token exhaustion or no-edit result as an untested policy to evaluate, not a measured recovery sequence (one or three historical attempts, by task).
 4. **Try frontier-only when faster end-to-end completion is the priority**: it completed the same eight tasks in 405.941 s and passed seven once, but the historical harness and one-attempt limit remain material (eight tasks, one attempt each).
