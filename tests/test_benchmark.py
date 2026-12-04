@@ -548,6 +548,56 @@ class PiFetchCaptureTests(unittest.TestCase):
         self.assertEqual(records[0]["response_status"], None)
         self.assertIn("fetch failed", records[0]["error"])
         self.assertIsInstance(records[0]["wall_milliseconds"], int)
+
+    @unittest.skipUnless(shutil.which("node"), "Node is required")
+    def test_cancelled_request_aborts_passthrough_fetch(self):
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            capture = Path(temporary_dir) / "capture.jsonl"
+            env = os.environ.copy()
+            env.update({
+                "NODE_OPTIONS": f'--require="{Path(__file__).resolve().parents[1] / "bench" / "pi_fetch_capture.cjs"}"',
+                "PI_BENCH_CAPTURE": str(capture),
+                "PI_BENCH_SERVER_URL": "http://example.test/v1",
+            })
+            completed = subprocess.run(
+                [
+                    "node",
+                    "-e",
+                    """
+                    globalThis.fetch = (url, init) => new Promise((resolve, reject) => {
+                      if (!init.signal) {
+                        reject(new Error("missing request signal"));
+                        return;
+                      }
+                      init.signal.addEventListener("abort", () => reject(new Error("request aborted")), { once: true });
+                    });
+                    const controller = new AbortController();
+                    const pending = fetch(process.argv[1], {
+                      method: "POST",
+                      body: "{}",
+                      signal: controller.signal,
+                    });
+                    setTimeout(() => controller.abort(), 10);
+                    pending.then(
+                      () => { console.error("request unexpectedly completed"); process.exit(2); },
+                      error => {
+                        if (error.message === "request aborted") return;
+                        console.error(error.message);
+                        process.exit(3);
+                      },
+                    );
+                    """,
+                    "http://example.test/v1/chat/completions",
+                ],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=10,
+                check=False,
+            )
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+
     @unittest.skipUnless(shutil.which("pi") and shutil.which("node"), "Pi and Node are required")
     def test_survives_real_pi_http_dispatcher_initialization(self):
         from bench.profile import generate_agent_dir

@@ -180,6 +180,7 @@ async function benchmarkFetch(input, init) {
         method: request.method,
         headers,
         body: body || undefined,
+        signal: request.signal,
         redirect: "error",
       });
     } catch (error) {
