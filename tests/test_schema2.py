@@ -366,10 +366,22 @@ class Schema2AdapterTests(unittest.TestCase):
             }
             with self.subTest(run_id=suite["run_id"]):
                 self.assertEqual(member_setups, {suite["setup"]["id"]})
-                self.assertEqual(suite["evidence"], "derived")
-                self.assertEqual(suite["server"]["evidence"], "derived")
-        self.assertEqual(report["clean"], 84)
-        self.assertEqual(report["partial"], 41)
+                self.assertIn(suite["evidence"], {"measured", "derived"})
+                self.assertIn(suite["server"]["evidence"], {"measured", "derived"})
+        for record in records:
+            setup = record["setup"]
+            expected = build_setup(
+                model=setup["model"],
+                quant=setup.get("quant"),
+                context=setup.get("context"),
+                profile=setup.get("profile"),
+                sampling=setup.get("sampling") or {},
+                launch=record.get("server", {}).get("launch") or {},
+            )
+            with self.subTest(run_id=record["run_id"], check="canonical setup id"):
+                self.assertEqual(setup["id"], expected["id"])
+        self.assertEqual(report["clean"], 91)
+        self.assertEqual(report["partial"], 43)
         self.assertEqual(report["failed"], 0)
 
     def test_adapter_reads_every_committed_reference_json_without_writes(self):
