@@ -6,10 +6,10 @@ The model card's benchmark, footprint and architecture claims are author claims.
 
 ## Fit and lazy PLE evidence
 
-| Quant | Best 64K expert placement | GPU used / 16,380 MiB | Process RSS peak | CUDA model | Host model | 5K prefill | 5K generation | 5K disk-read delta |
+| Quant | Best 64K expert placement | GPU used / 16,380 MiB | Process RSS peak | CUDA model | Host model | 5K prefill | 5K generation | 64K speed-matrix disk reads |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Q4_K_M | `--n-cpu-moe 14` | 15,844 MiB | 8.49 GiB | 13,813.46 MiB | 6,563.31 MiB | 760.3 t/s | 35.35 t/s | 1.36 MiB fit; 13.29 MiB matrix |
-| Q2_K | `--n-cpu-moe 2` | 15,959 MiB | 3.22 GiB | 14,437.46 MiB | 1,139.31 MiB | 1,198.9 t/s | 50.42 t/s | 9.33 MiB fit; 12.69 MiB matrix |
+| Q4_K_M | `--n-cpu-moe 14` | 15,844 MiB | 8.49 GiB | 13,813.46 MiB | 6,563.31 MiB | 760.3 t/s | 35.35 t/s | 13.28 MiB |
+| Q2_K | `--n-cpu-moe 2` | 15,959 MiB | 3.22 GiB | 14,437.46 MiB | 1,139.31 MiB | 1,198.9 t/s | 50.42 t/s | 12.69 MiB |
 
 The GGUF sizes were **30.63 GiB for Q4_K_M** and **25.95 GiB for Q2_K**. Their 10.99 GiB `per_layer_token_embd.weight` tensor was recorded as `CPU_Mapped`, with both `lazy read enabled` and PLE prefetch enabled. It did not stay resident in process RSS. The measured request read deltas were small—MiB-scale, not a second full model read—so lazy loading worked as intended on this workload. The disk cache and page cache are still relevant: the process can map the table without charging all of it to ordinary RSS.
 
