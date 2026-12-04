@@ -1,5 +1,7 @@
 # Quantization comparison on the RTX 4060 Ti 16GB
 
+Qwen4-35B-A3B's sparse MoE plus lazy n-gram embedding was tested separately: [fit, long-context speed, MTP and a five-task coding subset](qwen4-35b-a3b.md).
+
 ## Dirk-Qwen3.8-27B IQ4_XS
 
 **Observed, partial run:** Dirk-Qwen3.8-27B IQ4_XS loaded at 128K with Q8 K/V and all 66/66 layers on the GPU, then completed 15 attempts across the five Go Polyglot tasks. It passed **9/15 · 36–80%**. The five Python tasks were not attempted before the 240-minute elapsed measurement window ended, so this is not a full-suite ranking or an overall pass-rate comparison. The model used its default medium thinking behavior; `--reasoning-format deepseek` separated reasoning content for the agent.

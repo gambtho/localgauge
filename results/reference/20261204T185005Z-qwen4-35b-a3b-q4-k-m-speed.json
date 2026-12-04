@@ -1,0 +1,62 @@
+{
+  "schema_version": 2,
+  "record_type": "speed_probe",
+  "run_id": "20261204T185005Z-qwen4-35b-a3b-q4-k-m-speed",
+  "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+  "model_quant": "Q4_K_M",
+  "profile": "direct-http",
+  "machine_id": "personal-4060ti",
+  "evidence": "measured",
+  "repetitions": 1,
+  "prompt_targets": [1000, 5000, 15000, 50000],
+  "medians": {
+    "1000": {
+      "direct_cold": {"input_tokens": 1046, "cached_tokens": 0, "new_tokens": 1046, "generated_tokens": 120, "prefill_tokens_per_second": 485.1708, "generation_tokens_per_second": 37.0707, "time_to_first_token_seconds": 2.1593, "wall_seconds": 5.3697},
+      "direct_warm": {"input_tokens": 1046, "cached_tokens": 1042, "new_tokens": 4, "generated_tokens": 120, "prefill_tokens_per_second": 33.2347, "generation_tokens_per_second": 37.0644, "time_to_first_token_seconds": 0.1238, "wall_seconds": 3.3349}
+    },
+    "5000": {
+      "direct_cold": {"input_tokens": 5046, "cached_tokens": 0, "new_tokens": 5046, "generated_tokens": 101, "prefill_tokens_per_second": 760.2641, "generation_tokens_per_second": 35.3488, "time_to_first_token_seconds": 6.7285, "wall_seconds": 9.5577},
+      "direct_warm": {"input_tokens": 5046, "cached_tokens": 5042, "new_tokens": 4, "generated_tokens": 101, "prefill_tokens_per_second": 25.3773, "generation_tokens_per_second": 35.0123, "time_to_first_token_seconds": 0.164, "wall_seconds": 3.0205}
+    },
+    "15000": {
+      "direct_cold": {"input_tokens": 15047, "cached_tokens": 0, "new_tokens": 15047, "generated_tokens": 105, "prefill_tokens_per_second": 835.9269, "generation_tokens_per_second": 33.9815, "time_to_first_token_seconds": 18.1526, "wall_seconds": 21.2134},
+      "direct_warm": {"input_tokens": 15047, "cached_tokens": 15043, "new_tokens": 4, "generated_tokens": 105, "prefill_tokens_per_second": 32.1882, "generation_tokens_per_second": 34.9209, "time_to_first_token_seconds": 0.1368, "wall_seconds": 3.1154}
+    },
+    "50000": {
+      "direct_cold": {"input_tokens": 50047, "cached_tokens": 0, "new_tokens": 50047, "generated_tokens": 98, "prefill_tokens_per_second": 836.1294, "generation_tokens_per_second": 30.4605, "time_to_first_token_seconds": 60.1578, "wall_seconds": 63.3432},
+      "direct_warm": {"input_tokens": 50047, "cached_tokens": 50043, "new_tokens": 4, "generated_tokens": 98, "prefill_tokens_per_second": 26.6617, "generation_tokens_per_second": 30.4491, "time_to_first_token_seconds": 0.1843, "wall_seconds": 3.3708}
+    }
+  },
+  "long_context": {
+    "n_ctx": 262144,
+    "n_cpu_moe": 20,
+    "prompt_tokens": 250048,
+    "generated_tokens": 64,
+    "prefill_tokens_per_second": 571.2335,
+    "generation_tokens_per_second": 16.7815,
+    "wall_seconds": 441.6348,
+    "loaded_gpu_used_mib": 15959,
+    "read_bytes_delta": 1556480
+  },
+  "process": {"peak_rss_bytes": 9116222464, "matrix_read_bytes_delta": 13926400, "peak_gpu_mib": 15900},
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "command": "llama-server --model Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf --gpu-layers 999 --n-cpu-moe 14 --ctx-size 65536 --cache-type-k q8_0 --cache-type-v q8_0 --load-mode none --lazy-mode auto --batch-size 2048 --ubatch-size 64 --flash-attn on --parallel 1 --jinja",
+    "evidence": "measured",
+    "launch": {"alias": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M", "batch": 2048, "build": "b12969-74e7f4465", "cpu_moe": 14, "draft": null, "flash_attention": true, "gpu_layers": 999, "kv_type_k": "q8_0", "kv_type_v": "q8_0", "mtp": null, "n_ctx": 65536, "reasoning_budget": null, "slots": 1, "ubatch": 64}
+  },
+  "setup": {"context": 65536, "id": "39833a0dbe183d7f8d9a8cbe6270a2c68eed76c3d04083a19606c3abebbf569a", "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M", "profile": "direct-http", "quant": "Q4_K_M", "sampling": {"temperature": 0.0}, "slug": "qwen4-35b-a3b-q4-k-m-65536-direct-http"},
+  "task_set": {"id": "speed-probe", "version": "39833a0dbe183d7f8d9a8cbe6270a2c68eed76c3d04083a19606c3abebbf569a"},
+  "attempts": [
+    {"attempt": 1, "configuration": "1000 direct_cold", "pass": null, "status": "ok", "metrics": {"input_tokens": 1046, "generated_tokens": 120, "prefill_tokens_per_second": 485.1708, "generation_tokens_per_second": 37.0707}},
+    {"attempt": 2, "configuration": "1000 direct_warm", "pass": null, "status": "ok", "metrics": {"input_tokens": 1046, "generated_tokens": 120, "prefill_tokens_per_second": 33.2347, "generation_tokens_per_second": 37.0644}},
+    {"attempt": 3, "configuration": "5000 direct_cold", "pass": null, "status": "ok", "metrics": {"input_tokens": 5046, "generated_tokens": 101, "prefill_tokens_per_second": 760.2641, "generation_tokens_per_second": 35.3488}},
+    {"attempt": 4, "configuration": "5000 direct_warm", "pass": null, "status": "ok", "metrics": {"input_tokens": 5046, "generated_tokens": 101, "prefill_tokens_per_second": 25.3773, "generation_tokens_per_second": 35.0123}},
+    {"attempt": 5, "configuration": "15000 direct_cold", "pass": null, "status": "ok", "metrics": {"input_tokens": 15047, "generated_tokens": 105, "prefill_tokens_per_second": 835.9269, "generation_tokens_per_second": 33.9815}},
+    {"attempt": 6, "configuration": "15000 direct_warm", "pass": null, "status": "ok", "metrics": {"input_tokens": 15047, "generated_tokens": 105, "prefill_tokens_per_second": 32.1882, "generation_tokens_per_second": 34.9209}},
+    {"attempt": 7, "configuration": "50000 direct_cold", "pass": null, "status": "ok", "metrics": {"input_tokens": 50047, "generated_tokens": 98, "prefill_tokens_per_second": 836.1294, "generation_tokens_per_second": 30.4605}},
+    {"attempt": 8, "configuration": "50000 direct_warm", "pass": null, "status": "ok", "metrics": {"input_tokens": 50047, "generated_tokens": 98, "prefill_tokens_per_second": 26.6617, "generation_tokens_per_second": 30.4491}}
+  ],
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
