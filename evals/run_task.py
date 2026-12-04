@@ -772,7 +772,7 @@ def parser() -> argparse.ArgumentParser:
     template_path = Path(__file__).resolve().parents[1] / "profiles" / "pi-local" / "templates" / "models.json.template"
     profile_max_tokens = extract_max_tokens(json.loads(template_path.read_text()))
     result.add_argument("--max-tokens", type=int, default=profile_max_tokens)
-    result.add_argument("--timeout-seconds", type=int, default=900)
+    result.add_argument("--timeout-seconds", type=int, default=1800)
     result.add_argument("--context-window", type=int)
     result.add_argument(
         "--server-command",

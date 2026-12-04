@@ -276,8 +276,8 @@ class SlotRecoveryTests(unittest.TestCase):
 class RunnerOptionTests(unittest.TestCase):
     def test_default_limits_match_pi_local_profile_and_runtime_budget(self):
         args = parser().parse_args([])
-        self.assertEqual(args.max_tokens, 8192)
-        self.assertEqual(args.timeout_seconds, 900)
+        self.assertEqual(args.max_tokens, 32768)
+        self.assertEqual(args.timeout_seconds, 1800)
 
     def test_accepts_an_existing_real_task_cache_without_fetching(self):
         args = parser().parse_args([

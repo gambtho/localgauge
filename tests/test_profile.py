@@ -22,7 +22,7 @@ class ProfileLimitTests(unittest.TestCase):
         repo_root = Path(__file__).resolve().parents[1]
         template = json.loads((repo_root / "profiles" / "pi-local" / "templates" / "models.json.template").read_text())
 
-        self.assertEqual(extract_max_tokens(template), 8192)
+        self.assertEqual(extract_max_tokens(template), 32768)
 
     def test_rejects_missing_or_invalid_model_max_tokens(self):
         for document in ({}, {"providers": {"local-llama": {"models": [{"maxTokens": 0}]}}}):
