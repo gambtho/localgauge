@@ -12,6 +12,8 @@ You have a GPU and an open-weight model. Leaderboards won't tell you whether it 
 
 ## Results
 
+Start with the [findings and recommendations](docs/findings.md) for what these measurements support and what to try next.
+
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/charts/pass-rate-dark-narrow.svg">
   <source media="(max-width: 600px)" srcset="docs/charts/pass-rate-light-narrow.svg">
@@ -28,7 +30,7 @@ You have a GPU and an open-weight model. Leaderboards won't tell you whether it 
   <img alt="Mean seconds per attempt on the fixed eight-task subset, split into local and frontier time, with passes for Caveling only, GPT-6.1 Sol only, and hybrid modes A, B and derived C." src="docs/charts/hybrid-workflows-light.svg">
 </picture>
 
-*A GPT-6.1 Sol plan followed by Caveling implementation passed 8/8 · 68–100%, one attempt per task; the frontier calls add 7 to 26 seconds per attempt. C is derived, not rerun. [Hybrid results](docs/hybrid-workflows.md)*
+*A GPT-6.1 Sol plan followed by Caveling implementation passed 8/8 · 68–100%, one attempt per task; the plan calls added 6.9 seconds per attempt on average. C is derived, not rerun. [Hybrid results](docs/hybrid-workflows.md)*
 
 On a harder ten-task real-repository corpus, the same Caveling setup passed 14/30 · 30–64%. [Frontier comparison](docs/frontier-comparison.md#full-caveling-real-world-corpus)
 
