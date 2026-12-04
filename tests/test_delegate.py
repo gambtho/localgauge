@@ -88,6 +88,8 @@ class DelegateTests(unittest.TestCase):
         ])
 
         self.assertEqual(args.model, "caveman-so/caveling-2-mini-GGUF:Q4_K_M")
+        self.assertEqual(args.max_tokens, 8192)
+        self.assertEqual(args.timeout_seconds, 900)
 
     def test_rejects_absolute_symlink_in_committed_tree(self):
         link = self.repo / "absolute-link"

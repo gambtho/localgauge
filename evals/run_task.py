@@ -632,6 +632,7 @@ def run_attempt(
     return {
         "attempt": number,
         "max_tokens": max_tokens,
+        "timeout_seconds": timeout_seconds,
         "pass": bool(verification["pass"]),
         "failing_criteria": verification["failing_criteria"],
         "elapsed_wall_seconds": round(elapsed, 3),
@@ -727,6 +728,7 @@ def evaluate(args: argparse.Namespace) -> int:
                 cache_dir=getattr(args, "cache_dir", None),
                 cache_only=bool(getattr(args, "cache_only", False)),
             )
+            attempt.setdefault("timeout_seconds", args.timeout_seconds)
             document["attempts"].append(attempt)
             if attempt.get("slot_recovery_error"):
                 raise RuntimeError(attempt["slot_recovery_error"])
@@ -772,7 +774,7 @@ def parser() -> argparse.ArgumentParser:
     template_path = Path(__file__).resolve().parents[1] / "profiles" / "pi-local" / "templates" / "models.json.template"
     profile_max_tokens = extract_max_tokens(json.loads(template_path.read_text()))
     result.add_argument("--max-tokens", type=int, default=profile_max_tokens)
-    result.add_argument("--timeout-seconds", type=int, default=1800)
+    result.add_argument("--timeout-seconds", type=int, default=900)
     result.add_argument("--context-window", type=int)
     result.add_argument(
         "--server-command",

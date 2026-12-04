@@ -84,7 +84,9 @@ python3 -m evals.run_suite \
   --timeout-seconds 900
 ```
 
-Without fixture paths, this runs all ten pinned Go and Python tasks. Add fixture directories to run a subset. `--max-tokens` applies per Pi model response. `--timeout-seconds` bounds the Pi attempt; separate acceptance verification still runs after a timeout. Ctrl-C keeps completed task results. Output defaults to `results/runs/<timestamp>-<model-slug>/`.
+Without fixture paths, this runs all ten pinned Go and Python tasks. Add fixture directories to run a subset. `--max-tokens` applies per Pi model response and to the generated Pi profile; `--timeout-seconds` bounds the Pi attempt. Separate acceptance verification still runs after a timeout. Ctrl-C keeps completed task results. Output defaults to `results/runs/<timestamp>-<model-slug>/`.
+
+Published results use the 8,192-token / 900-second defaults. To opt in to the longer budget for a task or suite run, add `--max-tokens 32768 --timeout-seconds 1800`. This changes the runtime budget and the generated profile together; it does not claim any result at that budget.
 
 Resume the same directory with `--resume`. The fixture list, base URL, model, attempts, token limit, timeout and optional context window must match the saved `suite-run.json`:
 

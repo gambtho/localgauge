@@ -276,8 +276,8 @@ class SlotRecoveryTests(unittest.TestCase):
 class RunnerOptionTests(unittest.TestCase):
     def test_default_limits_match_pi_local_profile_and_runtime_budget(self):
         args = parser().parse_args([])
-        self.assertEqual(args.max_tokens, 32768)
-        self.assertEqual(args.timeout_seconds, 1800)
+        self.assertEqual(args.max_tokens, 8192)
+        self.assertEqual(args.timeout_seconds, 900)
 
     def test_accepts_an_existing_real_task_cache_without_fetching(self):
         args = parser().parse_args([
@@ -1083,6 +1083,7 @@ class RealTaskDispatchTests(unittest.TestCase):
         self.assertEqual(document["evidence"], "measured")
         self.assertEqual(document["setup"]["context"], 4096)
         self.assertEqual(document["attempts"][0]["attempt_id"], document["run_id"] + "/1")
+        self.assertEqual(document["attempts"][0]["timeout_seconds"], 30)
         self.assertEqual(document["server"]["launch"]["slots"], 1)
 
     def test_records_subprocess_preparation_failures_as_aborted(self):

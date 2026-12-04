@@ -20,14 +20,16 @@ class PropsParsingTests(unittest.TestCase):
 
 
 class PiLocalWrapperTests(unittest.TestCase):
-    def run_with_pi_help(self, help_text: str) -> list[str]:
+    def run_with_pi_help(self, help_text: str, max_tokens: int | None = None) -> tuple[list[str], list[str]]:
         repo_root = Path(__file__).resolve().parents[1]
         wrapper = repo_root / "profiles" / "pi-local" / "pi-local"
         with tempfile.TemporaryDirectory() as temporary_dir:
             root = Path(temporary_dir)
             bin_dir = root / "bin"
             bin_dir.mkdir()
-            (bin_dir / "python3").write_text("#!/usr/bin/env bash\nexit 0\n")
+            (bin_dir / "python3").write_text(
+                "#!/usr/bin/env bash\nprintf '%s\\n' \"$@\" > \"$FAKE_PYTHON_ARGS\"\n"
+            )
             (bin_dir / "pi").write_text(
                 "#!/usr/bin/env bash\n"
                 "if [[ ${1:-} == --help ]]; then\n"
@@ -39,13 +41,17 @@ class PiLocalWrapperTests(unittest.TestCase):
             for executable in (bin_dir / "python3", bin_dir / "pi"):
                 executable.chmod(0o755)
             args_path = root / "args"
+            installer_args_path = root / "installer-args"
             env = os.environ.copy()
             env.update({
                 "FAKE_PI_HELP": help_text,
                 "FAKE_PI_ARGS": str(args_path),
+                "FAKE_PYTHON_ARGS": str(installer_args_path),
                 "PATH": f"{bin_dir}{os.pathsep}{os.defpath}",
                 "PI_LOCAL_AGENT_DIR": str(root / "agent"),
             })
+            if max_tokens is not None:
+                env["PI_BENCH_MAX_TOKENS"] = str(max_tokens)
             completed = subprocess.run(
                 [str(wrapper), "--mode", "json", "-p", "hello"],
                 env=env,
@@ -55,17 +61,23 @@ class PiLocalWrapperTests(unittest.TestCase):
                 check=False,
             )
             self.assertEqual(completed.returncode, 0, completed.stderr)
-            return args_path.read_text().splitlines()
+            return args_path.read_text().splitlines(), installer_args_path.read_text().splitlines()
 
     def test_passes_no_mcp_when_pi_supports_it(self):
-        args = self.run_with_pi_help("  --no-mcp  disable MCP servers")
+        pi_args, _installer_args = self.run_with_pi_help("  --no-mcp  disable MCP servers")
 
-        self.assertIn("--no-mcp", args)
+        self.assertIn("--no-mcp", pi_args)
 
     def test_omits_no_mcp_when_pi_rejects_it(self):
-        args = self.run_with_pi_help("  --offline  disable network access")
+        pi_args, _installer_args = self.run_with_pi_help("  --offline  disable network access")
 
-        self.assertNotIn("--no-mcp", args)
+        self.assertNotIn("--no-mcp", pi_args)
+
+    def test_forwards_runtime_max_tokens_to_profile_installer(self):
+        _pi_args, installer_args = self.run_with_pi_help("--offline", max_tokens=32768)
+
+        self.assertIn("--max-tokens", installer_args)
+        self.assertEqual(installer_args[installer_args.index("--max-tokens") + 1], "32768")
 
 
 class ProfileLimitTests(unittest.TestCase):
@@ -73,7 +85,7 @@ class ProfileLimitTests(unittest.TestCase):
         repo_root = Path(__file__).resolve().parents[1]
         template = json.loads((repo_root / "profiles" / "pi-local" / "templates" / "models.json.template").read_text())
 
-        self.assertEqual(extract_max_tokens(template), 32768)
+        self.assertEqual(extract_max_tokens(template), 8192)
 
     def test_rejects_missing_or_invalid_model_max_tokens(self):
         for document in ({}, {"providers": {"local-llama": {"models": [{"maxTokens": 0}]}}}):
@@ -105,6 +117,24 @@ class ProfileGenerationTests(unittest.TestCase):
             self.assertTrue(settings["compaction"]["enabled"])
             self.assertEqual(settings["httpIdleTimeoutMs"], 0)
             self.assertEqual({path.name for path in agent_dir.iterdir()}, {"models.json", "settings.json"})
+            self.assertEqual(extract_max_tokens(models), 8192)
+
+    def test_generates_the_requested_profile_max_tokens(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            agent_dir = Path(temporary_dir) / "agent"
+            generate_agent_dir(
+                repo_root / "profiles" / "pi-local" / "templates",
+                agent_dir,
+                base_url="http://127.0.0.1:8080/v1",
+                model="example/model",
+                context_window=65536,
+                max_tokens=32768,
+            )
+
+            models = json.loads((agent_dir / "models.json").read_text())
+
+        self.assertEqual(extract_max_tokens(models), 32768)
 
     def test_preserves_known_files_created_by_pi_on_repeated_generation(self):
         repo_root = Path(__file__).resolve().parents[1]
