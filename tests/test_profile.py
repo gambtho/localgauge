@@ -52,6 +52,7 @@ class ProfileGenerationTests(unittest.TestCase):
             self.assertEqual(model["id"], "example/model")
             self.assertEqual(model["contextWindow"], 65536)
             self.assertTrue(settings["compaction"]["enabled"])
+            self.assertEqual(settings["httpIdleTimeoutMs"], 0)
             self.assertEqual({path.name for path in agent_dir.iterdir()}, {"models.json", "settings.json"})
 
     def test_preserves_known_files_created_by_pi_on_repeated_generation(self):
