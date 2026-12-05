@@ -1,0 +1,251 @@
+import json
+import threading
+import unittest
+from pathlib import Path
+
+from evals.bench_control import BenchRefusal, BenchRunController, load_presets
+
+
+class _FakeProcess:
+    def __init__(self):
+        self.finished = threading.Event()
+        self.returncode = None
+
+    def wait(self, timeout=None):
+        if not self.finished.wait(timeout):
+            raise TimeoutError
+        return self.returncode
+
+    def finish(self, returncode=0):
+        self.returncode = returncode
+        self.finished.set()
+
+
+class _FakeLauncher:
+    def __init__(self):
+        self.processes = []
+        self.started = threading.Event()
+        self.cancelled = []
+
+    def launch(self, spec):
+        process = _FakeProcess()
+        self.processes.append((spec, process))
+        self.started.set()
+        return process
+
+    def cancel(self, process):
+        self.cancelled.append(process)
+        process.finish(130)
+
+
+class BenchControlTests(unittest.TestCase):
+    def setUp(self):
+        self.launcher = _FakeLauncher()
+        self.endpoint_calls = 0
+        self.endpoint = {
+            "reachable": True,
+            "slots": 1,
+            "alias": "example/model:Q4_K_M",
+            "context": 65536,
+            "setup_id": "setup-1",
+            "setup_label": "Example model 64K",
+            "base_url": "http://127.0.0.1:9999/v1",
+            "reason": None,
+        }
+        self.controller = BenchRunController(
+            self.probe,
+            self.launcher,
+            repo_root=Path("."),
+            presets=load_presets(Path(".")),
+            output_root=Path("results/runs/bench-test"),
+        )
+
+    def probe(self):
+        self.endpoint_calls += 1
+        return dict(self.endpoint)
+
+    def wait_for_runs(self, predicate, timeout=2):
+        finished = threading.Event()
+        deadline = threading.get_ident(), timeout
+        del deadline
+        for _ in range(200):
+            if predicate():
+                finished.set()
+                break
+            threading.Event().wait(0.01)
+        self.assertTrue(finished.is_set(), self.controller.status()["runs"])
+
+    def test_repo_presets_are_fixed_suite_runs(self):
+        presets = load_presets(Path("."))
+
+        self.assertEqual(set(presets), {"polyglot-10", "real-repo-10", "both"})
+        for preset in presets.values():
+            self.assertEqual(preset["attempts"], 3)
+            self.assertEqual(preset["max_tokens"], 8192)
+            self.assertEqual(preset["timeout_seconds"], 900)
+            self.assertTrue(preset["fixtures"])
+            self.assertTrue(all("/" in fixture for fixture in preset["fixtures"]))
+
+        self.assertEqual(len(presets["polyglot-10"]["fixtures"]), 10)
+        self.assertEqual(len(presets["real-repo-10"]["fixtures"]), 10)
+        self.assertEqual(len(presets["both"]["fixtures"]), 20)
+
+    def test_queue_runs_in_order_and_reports_done(self):
+        first = self.controller.queue("polyglot-10")
+        second = self.controller.queue("real-repo-10")
+        self.wait_for_runs(lambda: len(self.launcher.processes) == 1)
+
+        states = self.controller.status()["runs"]
+        self.assertEqual(states[0]["id"], first["id"])
+        self.assertEqual(states[0]["state"], "running")
+        self.assertEqual(states[1]["id"], second["id"])
+        self.assertEqual(states[1]["state"], "queued")
+
+        self.launcher.processes[0][1].finish()
+        self.wait_for_runs(lambda: len(self.launcher.processes) == 2)
+        self.launcher.processes[1][1].finish()
+        self.wait_for_runs(lambda: all(row["state"] == "done" for row in self.controller.status()["runs"]))
+
+        self.assertEqual(len(self.launcher.processes), 2)
+        self.assertIn("--attempts", self.launcher.processes[0][0]["argv"])
+        self.assertNotIn("/arbitrary/path", self.launcher.processes[0][0]["argv"])
+
+    def test_stop_cancels_suite_without_another_model_server_call(self):
+        run = self.controller.queue("polyglot-10")
+        self.wait_for_runs(lambda: len(self.launcher.processes) == 1)
+        endpoint_calls_before_stop = self.endpoint_calls
+
+        stopped = self.controller.stop(run["id"])
+        self.wait_for_runs(lambda: self.controller.status()["runs"][0]["state"] == "stopped")
+
+        self.assertEqual(stopped["state"], "stopping")
+        self.assertEqual(self.endpoint_calls, endpoint_calls_before_stop)
+        self.assertEqual(self.launcher.cancelled, [self.launcher.processes[0][1]])
+
+    def test_remove_discards_queued_run_but_refuses_running_run(self):
+        first = self.controller.queue("polyglot-10")
+        second = self.controller.queue("real-repo-10")
+        self.wait_for_runs(lambda: len(self.launcher.processes) == 1)
+
+        with self.assertRaisesRegex(BenchRefusal, "running"):
+            self.controller.remove(first["id"])
+        removed = self.controller.remove(second["id"])
+
+        self.assertEqual(removed["removed"], True)
+        self.assertNotIn(second["id"], [row["id"] for row in self.controller.status()["runs"]])
+        self.launcher.processes[0][1].finish()
+
+    def test_unknown_setup_still_queues_against_its_reported_model(self):
+        self.endpoint = {
+            **self.endpoint,
+            "setup_id": None,
+            "setup_label": "Unknown model",
+            "alias": "new/model:Q4",
+        }
+
+        run = self.controller.queue("polyglot-10")
+        self.wait_for_runs(lambda: len(self.launcher.processes) == 1)
+
+        self.assertEqual(run["state"], "queued")
+        self.assertIn("new/model:Q4", self.launcher.processes[0][0]["argv"])
+        self.launcher.processes[0][1].finish()
+
+    def test_status_reads_partial_attempt_progress_from_runner_markers(self):
+        run = self.controller.queue("polyglot-10")
+        self.wait_for_runs(lambda: len(self.launcher.processes) == 1)
+        spec, process = self.launcher.processes[0]
+        Path(spec["output_dir"]).mkdir(parents=True, exist_ok=True)
+        (Path(spec["output_dir"]) / ".bench-progress-go-alphametics.status").write_text(json.dumps({
+            "fixture": "evals/tasks/polyglot/go-alphametics",
+            "attempts_done": 2,
+            "state": "running",
+        }))
+
+        status = self.controller.status()["runs"][0]
+
+        self.assertEqual(status["id"], run["id"])
+        self.assertEqual(status["attempts_done"], 2)
+        self.assertEqual(status["attempts_total"], 30)
+        process.finish()
+
+    def test_shutdown_cancels_a_running_suite_process_group(self):
+        self.controller.queue("polyglot-10")
+        self.wait_for_runs(lambda: len(self.launcher.processes) == 1)
+        process = self.launcher.processes[0][1]
+
+        self.controller.shutdown()
+
+        self.wait_for_runs(lambda: self.controller.status()["runs"][0]["state"] == "stopped")
+        self.assertEqual(self.launcher.cancelled, [process])
+
+    def test_log_is_read_only_from_the_controller_owned_run_directory(self):
+        run = self.controller.queue("polyglot-10")
+        self.wait_for_runs(lambda: len(self.launcher.processes) == 1)
+        spec, process = self.launcher.processes[0]
+        output_dir = Path(spec["output_dir"])
+        output_dir.mkdir(parents=True, exist_ok=True)
+        (output_dir / "bench-run.log").write_text("suite output\n")
+
+        self.assertEqual(self.controller.log_text(run["id"]), "suite output\n")
+        with self.assertRaisesRegex(BenchRefusal, "unknown run"):
+            self.controller.log_text("../../outside")
+        process.finish()
+
+    def test_elapsed_time_freezes_after_a_run_finishes(self):
+        run = self.controller.queue("polyglot-10")
+        self.wait_for_runs(lambda: len(self.launcher.processes) == 1)
+        self.launcher.processes[0][1].finish()
+        self.wait_for_runs(lambda: self.controller.status()["runs"][0]["state"] == "done")
+        first = self.controller.status()["runs"][0]["elapsed_seconds"]
+        threading.Event().wait(0.12)
+        second = self.controller.status()["runs"][0]["elapsed_seconds"]
+
+        self.assertEqual(first, second)
+        self.assertIsNotNone(first)
+        self.assertEqual(run["id"], self.controller.status()["runs"][0]["id"])
+
+    def test_failed_process_is_reported_without_blocking_next_run(self):
+        self.controller.queue("polyglot-10")
+        self.controller.queue("real-repo-10")
+        self.wait_for_runs(lambda: len(self.launcher.processes) == 1)
+        self.launcher.processes[0][1].finish(2)
+        self.wait_for_runs(lambda: len(self.launcher.processes) == 2)
+
+        self.assertEqual(self.controller.status()["runs"][0]["state"], "failed")
+        self.assertEqual(self.controller.status()["runs"][1]["state"], "running")
+        self.launcher.processes[1][1].finish()
+
+    def test_queue_refuses_unreachable_endpoint_unknown_preset_and_non_single_slot(self):
+        with self.assertRaisesRegex(BenchRefusal, "unknown preset"):
+            self.controller.queue("../anything")
+
+        self.endpoint = {**self.endpoint, "reachable": False, "reason": "endpoint unreachable"}
+        with self.assertRaisesRegex(BenchRefusal, "unreachable"):
+            self.controller.queue("polyglot-10")
+
+        self.endpoint = {**self.endpoint, "reachable": True, "slots": 2, "reason": "requires exactly 1 slot"}
+        with self.assertRaisesRegex(BenchRefusal, "exactly 1 slot"):
+            self.controller.queue("polyglot-10")
+
+        self.assertEqual(self.launcher.processes, [])
+
+    def test_queue_survives_status_reads_but_not_controller_restart(self):
+        run = self.controller.queue("polyglot-10")
+        self.controller.status()
+        self.controller.status()
+        self.assertEqual([row["id"] for row in self.controller.status()["runs"]], [run["id"]])
+
+        restarted = BenchRunController(
+            self.probe,
+            self.launcher,
+            repo_root=Path("."),
+            presets=load_presets(Path(".")),
+            output_root=Path("results/runs/bench-test"),
+        )
+        self.assertEqual(restarted.status()["runs"], [])
+
+        self.launcher.processes[0][1].finish()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -34,6 +34,15 @@ class SuiteMetadataTests(unittest.TestCase):
         self.assertEqual(metadata["benchmark_commit"], "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f")
         self.assertEqual(metadata["selection_seed"], 20261130)
 
+    def test_loads_fixed_real_repository_set(self):
+        fixtures = sorted(Path("evals/tasks/real").glob("*/task.json"))
+
+        metadata = load_suite_metadata(fixtures)
+
+        self.assertEqual(metadata["task_set_id"], "real-tasks")
+        self.assertEqual(metadata["benchmark_commit"], metadata["task_set_version"])
+        self.assertEqual(len(metadata["task_names"]), 10)
+
     def test_rejects_a_fixture_with_conflicting_source_commit(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -136,6 +145,28 @@ class SuiteRunnerTests(unittest.TestCase):
                 "id": "polyglot-10",
                 "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f",
             })
+
+    def test_real_repository_set_writes_a_real_tasks_summary(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output_dir = Path(temporary) / "run"
+            fixtures = sorted(Path("evals/tasks/real").glob("*/task.json"))[:2]
+            args = parser().parse_args([
+                *(str(path) for path in fixtures),
+                "--base-url", "http://127.0.0.1:9999/v1",
+                "--model", "owner/model:Q4",
+                "--attempts", "3",
+                "--max-tokens", "8192",
+                "--timeout-seconds", "900",
+                "--context-window", "32768",
+                "--output-dir", str(output_dir),
+            ])
+
+            self.assertEqual(run(args, evaluator=self._fake_task_result), 0)
+            summary = json.loads((output_dir / "summary.json").read_text())
+
+            self.assertEqual(summary["task_set"]["id"], "real-tasks")
+            self.assertTrue(summary["task_set"]["version"])
+            self.assertEqual(summary["task_count"], 2)
 
     def test_parallel_run_rejects_incomplete_completed_output(self):
         with tempfile.TemporaryDirectory() as temporary:

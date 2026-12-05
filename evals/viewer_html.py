@@ -35,11 +35,11 @@ def json_pretty(value: object) -> str:
 CSS = """
 :root{color-scheme:dark;--bg:oklch(17.5% .006 237);--surface:oklch(20.7% .010 248);--raise:oklch(23.6% .012 248);--line:oklch(29% .015 252);--ctl:oklch(51.4% .022 256);--ink:oklch(93.9% .005 248);--ink2:oklch(80.5% .014 252);--muted:oklch(66.6% .019 253);--local:oklch(75.9% .106 264);--frontier:oklch(78% .106 57);--pass:oklch(75.6% .107 161);--fail:oklch(73.7% .120 26);--caution:oklch(79.4% .110 84);--chip:oklch(25.7% .014 248);--sel:oklch(29.5% .053 264)}
 html.light{color-scheme:light;--bg:oklch(97% .003 265);--surface:oklch(98.8% .002 265);--raise:oklch(95.4% .005 258);--line:oklch(90.5% .008 254);--ctl:oklch(61.4% .022 257);--ink:oklch(20.4% .011 261);--ink2:oklch(37.3% .021 259);--muted:oklch(48.6% .024 258);--local:oklch(48.9% .189 263);--frontier:oklch(49.4% .133 46);--pass:oklch(46.8% .102 159);--fail:oklch(47.7% .172 29);--caution:oklch(47.8% .101 75);--chip:oklch(94.8% .005 258);--sel:oklch(92.1% .028 265)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--ink);text-decoration-color:var(--ctl);text-underline-offset:3px}button,select,input{font:inherit}.shell-header{background:var(--raise);border-bottom:1px solid var(--line)}.shell-header>div{max-width:1312px;margin:auto;padding:10px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}.brand{font-weight:750;text-decoration:none}.nav{display:flex;gap:2px;flex-wrap:wrap}.nav a{padding:8px 10px;border-radius:6px;text-decoration:none;color:var(--ink2)}.nav a[aria-current=page]{background:var(--chip);color:var(--ink);font-weight:650}.header-meta{margin-left:auto;display:flex;gap:8px;align-items:center}.theme{border:1px solid var(--ctl);border-radius:6px;background:transparent;color:var(--ink);height:34px;padding:0 10px;cursor:pointer}main{max-width:1312px;margin:auto;padding:28px 24px 64px;display:flex;flex-direction:column;gap:28px}h1,h2,h3,p{margin-top:0}.h1{font-size:30px;line-height:1.2}.h2{font-size:20px}.sub,.hint,.note{color:var(--muted)}.sub{max-width:75ch}.mono{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px}.pad{padding:18px 20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}.verdict{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px;padding:24px 0;border-block:1px solid var(--line)}.tag{display:inline-flex;border-radius:4px;background:var(--chip);color:var(--ink2);font:12px/22px ui-monospace,Menlo,monospace;padding:0 8px;gap:5px;white-space:nowrap}.resident{background:transparent;box-shadow:inset 0 0 0 1px var(--ink2)}.good{color:var(--pass)}.bad{color:var(--fail)}.caution{color:var(--caution)}.table-wrap{overflow-x:auto}.data{width:100%;border-collapse:collapse}.data th,.data td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}.data th{font-size:12px;color:var(--muted);white-space:nowrap}.data tbody tr:last-child td{border-bottom:0}.r{text-align:right!important}.controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;color:var(--ink2);font-weight:600}.field select{min-height:40px;background:var(--bg);color:var(--ink);border:1px solid var(--ctl);border-radius:6px;padding:0 10px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid var(--ctl);border-radius:6px;background:transparent;color:var(--ink);text-decoration:none;cursor:pointer}.pf{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:4px;font:700 12px ui-monospace,monospace}.pf.pass{color:var(--pass);box-shadow:inset 0 0 0 1px var(--pass)}.pf.fail{color:var(--fail);box-shadow:inset 0 0 0 1px var(--fail)}.interval{height:10px;background:var(--chip);border-radius:3px;position:relative;min-width:180px}.interval span{position:absolute;top:0;bottom:0;background:var(--local);border-radius:2px}.timing{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--chip)}.timing .prompt{background:var(--local)}.timing .predicted{background:var(--frontier)}.timing .other{background:var(--line)}pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}details{border-top:1px solid var(--line);padding-top:16px}a:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--local);outline-offset:2px}@media(max-width:760px){.verdict{grid-template-columns:1fr}.header-meta{margin-left:0}main{padding-inline:16px}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--ink);text-decoration-color:var(--ctl);text-underline-offset:3px}button,select,input{font:inherit}.shell-header{background:var(--raise);border-bottom:1px solid var(--line)}.shell-header>div{max-width:1312px;margin:auto;padding:10px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}.brand{font-weight:750;text-decoration:none}.nav{display:flex;gap:2px;flex-wrap:wrap}.nav a{padding:8px 10px;border-radius:6px;text-decoration:none;color:var(--ink2)}.nav a[aria-current=page]{background:var(--chip);color:var(--ink);font-weight:650}.header-meta{margin-left:auto;display:flex;gap:8px;align-items:center}.theme{border:1px solid var(--ctl);border-radius:6px;background:transparent;color:var(--ink);height:34px;padding:0 10px;cursor:pointer}main{max-width:1312px;margin:auto;padding:28px 24px 64px;display:flex;flex-direction:column;gap:28px}h1,h2,h3,p{margin-top:0}.h1{font-size:30px;line-height:1.2}.h2{font-size:20px}.sub,.hint,.note{color:var(--muted)}.sub{max-width:75ch}.mono{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px}.pad{padding:18px 20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}.verdict{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px;padding:24px 0;border-block:1px solid var(--line)}.tag{display:inline-flex;border-radius:4px;background:var(--chip);color:var(--ink2);font:12px/22px ui-monospace,Menlo,monospace;padding:0 8px;gap:5px;white-space:nowrap}.resident{background:transparent;box-shadow:inset 0 0 0 1px var(--ink2)}.good{color:var(--pass)}.bad{color:var(--fail)}.caution{color:var(--caution)}.table-wrap{overflow-x:auto}.data{width:100%;border-collapse:collapse}.data th,.data td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}.data th{font-size:12px;color:var(--muted);white-space:nowrap}.data tbody tr:last-child td{border-bottom:0}.r{text-align:right!important}.controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;color:var(--ink2);font-weight:600}.field select{min-height:40px;background:var(--bg);color:var(--ink);border:1px solid var(--ctl);border-radius:6px;padding:0 10px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid var(--ctl);border-radius:6px;background:transparent;color:var(--ink);text-decoration:none;cursor:pointer}.pf{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:4px;font:700 12px ui-monospace,monospace}.pf.pass{color:var(--pass);box-shadow:inset 0 0 0 1px var(--pass)}.pf.fail{color:var(--fail);box-shadow:inset 0 0 0 1px var(--fail)}.interval{height:10px;background:var(--chip);border-radius:3px;position:relative;min-width:180px}.interval span{position:absolute;top:0;bottom:0;background:var(--local);border-radius:2px}.timing{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--chip)}.timing .prompt{background:var(--local)}.timing .predicted{background:var(--frontier)}.timing .other{background:var(--line)}pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}details{border-top:1px solid var(--line);padding-top:16px}a:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--local);outline-offset:2px}.bench{display:flex;flex-direction:column;gap:28px}.bench-head,.spread{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}.resident-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,auto);gap:24px;padding:20px 22px;border:2px solid var(--ink2)}.danger{color:var(--fail);border-color:var(--fail)}.stop-confirm{position:relative;display:flex;flex-direction:column;gap:8px;margin-top:8px;padding:12px;text-align:left;background:var(--caution);color:var(--bg);border-radius:6px}.stop-confirm[hidden]{display:none}.stop-confirm p{margin:0}@media(max-width:900px){.resident-panel{grid-template-columns:1fr}}@media(max-width:760px){.verdict{grid-template-columns:1fr}.header-meta{margin-left:0}main{padding-inline:16px}}
 """
 
 
-def shell(index: ViewerIndex, page: str, title: str, body: str, *, json_url: str) -> str:
+def shell(index: ViewerIndex, page: str, title: str, body: str, *, json_url: str, run_summary: str | None = None) -> str:
     resident = index.resident_setup_id or "unrecognised setup"
     if resident and index.resident_setup_id:
         match = next((record.get("setup") for record in index.records if (record.get("setup") or {}).get("id") == resident), None)
@@ -50,15 +50,17 @@ def shell(index: ViewerIndex, page: str, title: str, body: str, *, json_url: str
         ("Overview", "/overview", "overview"),
         ("Suites", "/overview?set=polyglot-10", "suite"),
         ("Compare", "/compare?set=polyglot-10", "compare"),
+        ("Bench", "/bench", "bench"),
         ("Machines", "/machines/personal-4060ti", "machine"),
     ]
     nav = "".join(
         f'<a href="{esc(url)}"{(" aria-current=\"page\"" if key == page else "")}>{esc(label)}</a>'
         for label, url, key in navigation
     )
+    running = f'<a href="/bench" class="tag">{esc(run_summary)}</a>' if run_summary else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)}</title><style>{CSS}</style></head>
-<body><header class="shell-header"><div><a class="brand" href="/overview">Localgauge</a><nav class="nav" aria-label="Main">{nav}</nav><div class="header-meta"><span class="tag resident">Resident: {esc(resident)}</span><button class="theme" id="theme" type="button" aria-label="Toggle light and dark theme">Light / dark</button></div></div></header>
+<body><header class="shell-header"><div><a class="brand" href="/overview">Localgauge</a><nav class="nav" aria-label="Main">{nav}</nav><div class="header-meta">{running}<span class="tag resident">Resident: {esc(resident)}</span><button class="theme" id="theme" type="button" aria-label="Toggle light and dark theme">Light / dark</button></div></div></header>
 <main>{body}<p class="hint">As JSON: <a class="mono" href="{esc(json_url)}">{esc(json_url)}</a></p></main>
 <script>try{{document.documentElement.classList.toggle('light',localStorage.getItem('localgauge-theme')==='light')}}catch(e){{}}document.getElementById('theme').addEventListener('click',function(){{var on=!document.documentElement.classList.contains('light');document.documentElement.classList.toggle('light',on);try{{localStorage.setItem('localgauge-theme',on?'light':'dark')}}catch(e){{}}}})</script></body></html>"""
 
@@ -136,6 +138,110 @@ def _attempt_link(index: ViewerIndex, task: Mapping[str, Any], number: int) -> s
     attempt = next((a for a in match["attempts"] if a.get("attempt") == number), {})
     passed = attempt.get("pass") is True
     return f'<a class="pf {"pass" if passed else "fail"}" href="/runs/{esc(match["run_id"])}/attempts/{number}" aria-label="Attempt {number}: {"passed" if passed else "failed"}">{"P" if passed else "F"}</a>'
+
+
+def _duration(seconds: object) -> str:
+    if not isinstance(seconds, (int, float)) or isinstance(seconds, bool):
+        return "no estimate"
+    minutes = round(float(seconds) / 60)
+    hours, remainder = divmod(minutes, 60)
+    return f"~{hours} h {remainder:02d} m" if hours else f"~{remainder} m"
+
+
+def _bench_queue_rows(runs: Sequence[Mapping[str, Any]]) -> str:
+    if not runs:
+        return '<tr><td colspan="5">Nothing queued. Choose a preset above.</td></tr>'
+    rows = []
+    for run in runs:
+        state = str(run.get("state") or "queued")
+        elapsed = run.get("elapsed_seconds")
+        timing = _duration(elapsed) if isinstance(elapsed, (int, float)) and elapsed >= 60 else f"{elapsed:.1f} s" if isinstance(elapsed, (int, float)) else "waiting"
+        progress = ""
+        if run.get("attempts_total"):
+            progress = f" · {int(run.get('attempts_done') or 0)}/{int(run['attempts_total'])}"
+        action = ""
+        if state == "running":
+            action = f'<button class="btn stop" type="button" data-stop="{esc(run.get("id"))}">Stop…</button><div class="stop-confirm" hidden><p>Keep finished attempts; discard the running attempt?</p><button class="btn" type="button" data-keep>Keep running</button><button class="btn danger" type="button" data-confirm-stop="{esc(run.get("id"))}">Stop suite</button></div>'
+        elif state == "queued":
+            action = f'<button class="btn" type="button" data-remove="{esc(run.get("id"))}">Remove</button>'
+        elif state in {"failed", "stopped", "done"}:
+            action = f'<a class="btn" href="{esc(run.get("log_url"))}">Log</a>'
+        failure = f'<br><span class="hint bad">{esc(run.get("error"))}</span>' if run.get("error") else ""
+        rows.append(f'<tr data-run-id="{esc(run.get("id"))}"><td>{esc(run.get("label") or run.get("preset_id"))}</td><td>{esc(run.get("setup_label") or "resident")}</td><td><span class="tag">{esc(state)}{esc(progress)}</span>{failure}</td><td class="r mono">{esc(timing)}</td><td class="r">{action}</td></tr>')
+    return "".join(rows)
+
+
+def render_bench(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str:
+    endpoint = data.get("endpoint") or {}
+    resident = data.get("resident") or {}
+    settings = resident.get("settings") or {}
+    status = "reachable" if endpoint.get("reachable") else "unreachable"
+    endpoint_text = f"{esc(endpoint.get('display_url') or endpoint.get('base_url') or 'resident endpoint')} · {status}"
+    if endpoint.get("checked_seconds") is not None:
+        endpoint_text += f", checked {int(endpoint['checked_seconds'])} s ago"
+    if endpoint.get("slots") is not None:
+        endpoint_text += f" · {int(endpoint['slots'])} parallel slot{'s' if endpoint.get('slots') != 1 else ''}"
+    status_class = "good" if endpoint.get("reachable") else "bad"
+    retry = '' if endpoint.get("reachable") else '<button class="btn" type="button" data-retry>Retry now</button>'
+    chip_items = []
+    for label, value in (
+        ("context", resident.get("context")),
+        ("KV", settings.get("kv_type_k")),
+        ("CPU-MoE", settings.get("cpu_moe")),
+        ("build", settings.get("build")),
+    ):
+        if value is not None:
+            chip_items.append(f'<span class="tag">{esc(label)} {esc(value)}</span>')
+    result_text = []
+    for row in resident.get("results") or []:
+        task_set = row.get("task_set") or {}
+        interval = row.get("rate_interval") or {}
+        result_text.append(f'<span class="mono">{esc(task_set.get("id"))} <b>{pct(row.get("rate"))}</b> · {int(row.get("passes") or 0)}/{int(row.get("attempts") or 0)} · {pct(interval.get("low"))}–{pct(interval.get("high"))}</span>')
+    results_html = " &nbsp; ".join(result_text) or '<span class="hint">No results yet for this setup.</span>'
+    enabled = bool(data.get("controls_enabled")) and bool(endpoint.get("reachable")) and endpoint.get("slots") == 1
+    reason = data.get("control_reason") or endpoint.get("reason") or "queue requires a reachable endpoint with exactly one slot"
+    preset_buttons = []
+    for preset in data.get("presets") or []:
+        duration = _duration(preset.get("estimated_seconds"))
+        estimate = f'<span class="mono hint">{esc(duration)}</span> <span class="tag">inferred</span>' if preset.get("estimated_seconds") is not None else '<span class="hint">estimate unavailable</span>'
+        preset_buttons.append(f'<button class="btn" type="button" data-preset="{esc(preset.get("id"))}"{(" disabled" if not enabled else "")}>{esc(preset.get("label"))} {estimate}</button>')
+    control_note = "Localgauge never restarts or swaps the model server." if enabled else f'<span class="bad">Run control disabled:</span> {esc(reason)}.'
+    other_rows = []
+    for row in data.get("other_setups") or []:
+        interval = row.get("rate_interval") or {}
+        rate = f"{pct(row.get('rate'))} · {int(row.get('passes') or 0)}/{int(row.get('attempts') or 0)} · {pct(interval.get('low'))}–{pct(interval.get('high'))}" if row.get("attempts") else "not run"
+        command = row.get("server_command")
+        copy = f'<button class="btn" type="button" data-copy="{esc(command)}">Copy server command</button>' if command else '<span class="hint">command not recorded</span>'
+        other_rows.append(f'<tr><td><a href="/suites/{esc(row.get("run_id"))}">{esc(row.get("label"))}</a></td><td class="mono">{esc(row.get("context") or "not reported")}</td><td class="mono">{esc(row.get("kv_type") or "not reported")}</td><td class="r mono">{esc(row.get("cpu_moe") if row.get("cpu_moe") is not None else "not reported")}</td><td class="mono">{esc(rate)}</td><td>{copy}</td></tr>')
+    recent_rows = []
+    for task in sorted(data.get("recent_tasks") or [], key=lambda item: str(item.get("task") or "")):
+        attempts = int(task.get("attempts") or 0)
+        badges = []
+        task_record = index.task_runs.get(str(task.get("result_run_id")))
+        for number in range(1, attempts + 1):
+            badges.append(_attempt_link(index, task, number) if task_record else '<span class="pf">?</span>')
+        failures = ", ".join(f"{name} ×{count}" for name, count in (task.get("failure_categories") or {}).items()) or "none"
+        recent_rows.append(f'<tr><td class="mono"><a href="/runs/{esc(task.get("result_run_id") or "")}/attempts/1">{esc(task.get("task"))}</a></td><td>{"".join(badges)} <span class="mono">{int(task.get("passes") or 0)}/{attempts}</span></td><td class="r mono">{seconds(task.get("mean_seconds"))}</td><td>{esc(failures)}</td></tr>')
+    token = esc(data.get("control_token") or "")
+    body = f'''<div class="bench" data-control-token="{token}"><header class="bench-head"><div><h1 class="h1">Localgauge bench</h1><p class="sub">Pick a setup, press a preset. Runs use the allow-listed suite action and wait for the endpoint's one slot.</p></div><div class="controls"><p role="status" class="mono {status_class}">{endpoint_text}</p>{retry}</div></header>
+<section class="panel resident-panel" aria-labelledby="resident-title"><div><h2 class="h2" id="resident-title">Resident setup: {esc(resident.get("label") or "unrecognised")}</h2><p>{''.join(chip_items) or '<span class="hint">No setup settings reported.</span>'}</p><p>{results_html}</p><p class="hint">Intervals are by task. Unknown values stay unreported.</p></div><div><span class="hint">Queue a preset run · 3 attempts per task</span><div class="controls">{"".join(preset_buttons)}</div><p class="hint">{control_note}</p></div></section>
+<section><div class="controls spread"><h2 class="h2">Other setups</h2><p class="hint">Not loaded, so they cannot be queued. Copy the recorded command and start it yourself.</p></div><div class="panel table-wrap"><table class="data"><caption class="hint">Known local setups with their latest result and recorded launch command.</caption><thead><tr><th>Setup</th><th>Context</th><th>KV</th><th class="r">CPU-MoE</th><th>Latest result</th><th>Action</th></tr></thead><tbody>{''.join(other_rows) or '<tr><td colspan="6">No other local setups with results.</td></tr>'}</tbody></table></div></section>
+<section aria-live="polite"><div class="controls spread"><h2 class="h2">Queue</h2><span class="hint">updates live · <span class="mono">run_status</span></span></div><div class="panel table-wrap" id="queue-region"><table class="data"><thead><tr><th>Run</th><th>Setup</th><th>State</th><th class="r">Elapsed</th><th>Actions</th></tr></thead><tbody id="queue-rows">{_bench_queue_rows(data.get("runs") or [])}</tbody></table></div><p class="note">Stopping ends the agent and sandbox. It never restarts the model server.</p><p id="bench-message" role="status" class="hint"></p></section>
+<section><h2 class="h2">Recent results · {esc(resident.get("label") or "resident setup")}</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>Task</th><th>Attempts</th><th class="r">Mean time</th><th>Failures</th></tr></thead><tbody>{''.join(recent_rows) or '<tr><td colspan="4">No completed suite results for this setup.</td></tr>'}</tbody></table></div></section></div>
+<script>
+(function(){{
+ const root=document.querySelector('.bench');const token=root.dataset.controlToken;const message=document.getElementById('bench-message');
+ function post(path,payload){{message.textContent='Working…';return fetch(path,{{method:'POST',headers:{{'Content-Type':'application/json','X-Localgauge-Token':token}},body:JSON.stringify(payload)}}).then(async r=>{{const data=await r.json();if(!r.ok)throw new Error(data.error||r.statusText);message.textContent='Updated.';return data}}).catch(e=>{{message.textContent=e.message;throw e}})}}
+ document.addEventListener('click',function(event){{if(event.target.closest('[data-retry]')){{location.reload();return}}const preset=event.target.closest('[data-preset]');if(preset){{post('/queue_run',{{preset_id:preset.dataset.preset}}).then(refresh);return}}const stop=event.target.closest('[data-stop]');if(stop){{stop.nextElementSibling.hidden=false;return}}if(event.target.closest('[data-keep]')){{event.target.closest('.stop-confirm').hidden=true;return}}const confirmStop=event.target.closest('[data-confirm-stop]');if(confirmStop){{post('/stop_run',{{run_id:confirmStop.dataset.confirmStop}}).then(refresh);return}}const remove=event.target.closest('[data-remove]');if(remove){{post('/remove_run',{{run_id:remove.dataset.remove}}).then(refresh);return}}const copy=event.target.closest('[data-copy]');if(copy){{navigator.clipboard.writeText(copy.dataset.copy).then(function(){{const old=copy.textContent;copy.textContent='Copied';setTimeout(function(){{copy.textContent=old}},2000)}}).catch(function(){{message.textContent='Copy failed; select the recorded command in the page source.'}})}}}});
+ function textCell(text,className){{const td=document.createElement('td');td.textContent=text;if(className)td.className=className;return td}}
+ function renderRun(run){{const tr=document.createElement('tr');tr.append(textCell(run.label||run.preset_id),textCell(run.setup_label||'resident'));const progress=run.attempts_total?' · '+(run.attempts_done||0)+'/'+run.attempts_total:'';const state=textCell((run.state||'queued')+progress+(run.error?': '+run.error:''));tr.append(state);const seconds=run.elapsed_seconds;tr.append(textCell(seconds==null?'waiting':seconds+' s','r mono'));const actions=document.createElement('td');actions.className='r';if(run.state==='queued'){{const b=document.createElement('button');b.className='btn';b.type='button';b.dataset.remove=run.id;b.textContent='Remove';actions.append(b)}}else if(run.state==='running'){{const b=document.createElement('button');b.className='btn';b.type='button';b.dataset.stop=run.id;b.textContent='Stop…';const c=document.createElement('div');c.className='stop-confirm';c.hidden=true;c.textContent='Keep finished attempts; discard the running attempt?';const keep=document.createElement('button');keep.className='btn';keep.type='button';keep.dataset.keep='';keep.textContent='Keep running';const confirm=document.createElement('button');confirm.className='btn danger';confirm.type='button';confirm.dataset.confirmStop=run.id;confirm.textContent='Stop suite';c.append(keep,confirm);actions.append(b,c)}}else if(['failed','stopped','done'].includes(run.state)&&run.log_url){{const log=document.createElement('a');log.className='btn';log.href=run.log_url;log.textContent='Log';actions.append(log)}}tr.append(actions);return tr}}
+ function refresh(){{return fetch('/run_status').then(r=>r.json()).then(data=>{{const body=document.getElementById('queue-rows');body.replaceChildren();if(!data.runs||!data.runs.length){{const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=5;td.textContent='Nothing queued. Choose a preset above.';tr.append(td);body.append(tr)}}else data.runs.forEach(run=>body.append(renderRun(run)))}})}}
+ setInterval(refresh,2000);
+}})();
+</script>'''
+    running = next((run for run in data.get("runs") or [] if run.get("state") == "running"), None)
+    run_summary = f"Running {running.get('label') or 'suite'}" if running else None
+    return shell(index, "bench", "Localgauge bench", body, json_url="/bench.json", run_summary=run_summary)
 
 
 def render_suite(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str:
