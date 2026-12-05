@@ -105,6 +105,16 @@ def setup_label(setup: Mapping[str, Any]) -> str:
     return " ".join(name.split())
 
 
+def machine_label(machine_id: object) -> str:
+    if not isinstance(machine_id, str) or not machine_id:
+        return "machine not reported"
+    known = {
+        "apple-m6-mac-mini-24gb": "Apple M6 Mac mini",
+        "personal-4060ti": "RTX 4060 Ti",
+    }
+    return known.get(machine_id, machine_id)
+
+
 def _record_order(record: Mapping[str, Any]) -> tuple[str, str]:
     finished = record.get("finished_at")
     started = record.get("started_at")
@@ -419,6 +429,10 @@ class ViewerIndex:
                 "context": setup.get("context"),
                 "kv_type": launch.get("kv_type_k"),
                 "cpu_moe": launch.get("cpu_moe"),
+                "slots": launch.get("slots"),
+                "concurrency": launch.get("concurrency"),
+                "machine_id": row.get("machine_id"),
+                "machine_label": machine_label(row.get("machine_id")),
                 "run_id": row.get("run_id"),
                 "rate": row.get("rate"),
                 "passes": row.get("passes"),

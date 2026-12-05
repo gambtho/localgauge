@@ -184,14 +184,21 @@ def render_bench(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str
     status_class = "good" if endpoint.get("reachable") else "bad"
     retry = '' if endpoint.get("reachable") else '<button class="btn" type="button" data-retry>Retry now</button>'
     chip_items = []
-    for label, value in (
-        ("context", resident.get("context")),
-        ("KV", settings.get("kv_type_k")),
-        ("CPU-MoE", settings.get("cpu_moe")),
-        ("build", settings.get("build")),
-    ):
+    slots = endpoint.get("slots") or settings.get("slots")
+    context = resident.get("context")
+    context_label = f"{int(context) // 1024}K context" if isinstance(context, int) and context % 1024 == 0 else f"{context} context" if context else "context not reported"
+    if slots is not None:
+        chip_items.append(f'<span class="tag">{int(slots)} slot{"s" if slots != 1 else ""} × {esc(context_label)}</span>')
+    elif context:
+        chip_items.append(f'<span class="tag">{esc(context_label)}</span>')
+    for label, value in (("KV", settings.get("kv_type_k")), ("CPU-MoE", settings.get("cpu_moe"))):
         if value is not None:
             chip_items.append(f'<span class="tag">{esc(label)} {esc(value)}</span>')
+    if "draft" in settings:
+        draft = "no draft model" if settings.get("draft") is None or settings.get("draft") == 0 else f"draft {settings.get('draft')}"
+        chip_items.append(f'<span class="tag">{esc(draft)}</span>')
+    if settings.get("build"):
+        chip_items.append(f'<span class="tag">llama.cpp {esc(settings.get("build"))}</span>')
     result_text = []
     for row in resident.get("results") or []:
         task_set = row.get("task_set") or {}
@@ -204,7 +211,7 @@ def render_bench(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str
     for preset in data.get("presets") or []:
         duration = _duration(preset.get("estimated_seconds"))
         estimate = f'<span class="mono hint">{esc(duration)}</span> <span class="tag">inferred</span>' if preset.get("estimated_seconds") is not None else '<span class="hint">estimate unavailable</span>'
-        preset_buttons.append(f'<button class="btn" type="button" data-preset="{esc(preset.get("id"))}"{(" disabled" if not enabled else "")}>{esc(preset.get("label"))} {estimate}</button>')
+        preset_buttons.append(f'<button class="btn" type="button" data-preset="{esc(preset.get("id"))}"{(" disabled" if not enabled else "")}>{esc(preset.get("label"))} · {estimate}</button>')
     control_note = "Localgauge never restarts or swaps the model server." if enabled else f'<span class="bad">Run control disabled:</span> {esc(reason)}.'
     other_rows = []
     for row in data.get("other_setups") or []:
@@ -212,7 +219,15 @@ def render_bench(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str
         rate = f"{pct(row.get('rate'))} · {int(row.get('passes') or 0)}/{int(row.get('attempts') or 0)} · {pct(interval.get('low'))}–{pct(interval.get('high'))}" if row.get("attempts") else "not run"
         command = row.get("server_command")
         copy = f'<button class="btn" type="button" data-copy="{esc(command)}">Copy server command</button>' if command else '<span class="hint">command not recorded</span>'
-        other_rows.append(f'<tr><td><a href="/suites/{esc(row.get("run_id"))}">{esc(row.get("label"))}</a></td><td class="mono">{esc(row.get("context") or "not reported")}</td><td class="mono">{esc(row.get("kv_type") or "not reported")}</td><td class="r mono">{esc(row.get("cpu_moe") if row.get("cpu_moe") is not None else "not reported")}</td><td class="mono">{esc(rate)}</td><td>{copy}</td></tr>')
+        slots = row.get("slots")
+        concurrency = row.get("concurrency")
+        execution = "slot count not reported"
+        if isinstance(slots, int):
+            execution = f"{slots} slot{'s' if slots != 1 else ''}"
+        if isinstance(concurrency, int) and concurrency > 1:
+            execution += f" · concurrency {concurrency}"
+        setup_detail = f'<br><span class="hint mono">{esc(execution)} · {esc(row.get("machine_label"))}</span>'
+        other_rows.append(f'<tr><td><a href="/suites/{esc(row.get("run_id"))}">{esc(row.get("label"))}</a>{setup_detail}</td><td class="mono">{esc(row.get("context") or "not reported")}</td><td class="mono">{esc(row.get("kv_type") or "not reported")}</td><td class="r mono">{esc(row.get("cpu_moe") if row.get("cpu_moe") is not None else "not reported")}</td><td class="mono">{esc(rate)}</td><td>{copy}</td></tr>')
     recent_rows = []
     for task in sorted(data.get("recent_tasks") or [], key=lambda item: str(item.get("task") or "")):
         attempts = int(task.get("attempts") or 0)
@@ -224,7 +239,7 @@ def render_bench(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str
         recent_rows.append(f'<tr><td class="mono"><a href="/runs/{esc(task.get("result_run_id") or "")}/attempts/1">{esc(task.get("task"))}</a></td><td>{"".join(badges)} <span class="mono">{int(task.get("passes") or 0)}/{attempts}</span></td><td class="r mono">{seconds(task.get("mean_seconds"))}</td><td>{esc(failures)}</td></tr>')
     token = esc(data.get("control_token") or "")
     body = f'''<div class="bench" data-control-token="{token}"><header class="bench-head"><div><h1 class="h1">Localgauge bench</h1><p class="sub">Pick a setup, press a preset. Runs use the allow-listed suite action and wait for the endpoint's one slot.</p></div><div class="controls"><p role="status" class="mono {status_class}">{endpoint_text}</p>{retry}</div></header>
-<section class="panel resident-panel" aria-labelledby="resident-title"><div><h2 class="h2" id="resident-title">Resident setup: {esc(resident.get("label") or "unrecognised")}</h2><p>{''.join(chip_items) or '<span class="hint">No setup settings reported.</span>'}</p><p>{results_html}</p><p class="hint">Intervals are by task. Unknown values stay unreported.</p></div><div><span class="hint">Queue a preset run · 3 attempts per task</span><div class="controls">{"".join(preset_buttons)}</div><p class="hint">{control_note}</p></div></section>
+<section class="panel resident-panel" aria-labelledby="resident-title"><div><h2 class="h2" id="resident-title">Resident setup: {esc(resident.get("label") or "unrecognised")}</h2><p class="controls chip-row">{''.join(chip_items) or '<span class="hint">No setup settings reported.</span>'}</p><p>{results_html}</p><p class="hint">Intervals are by task. Unknown values stay unreported.</p></div><div><span class="hint">Queue a preset run · 3 attempts per task</span><div class="controls">{"".join(preset_buttons)}</div><p class="hint">{control_note}</p></div></section>
 <section><div class="controls spread"><h2 class="h2">Other setups</h2><p class="hint">Not loaded, so they cannot be queued. Copy the recorded command and start it yourself.</p></div><div class="panel table-wrap"><table class="data"><caption class="hint">Known local setups with their latest result and recorded launch command.</caption><thead><tr><th>Setup</th><th>Context</th><th>KV</th><th class="r">CPU-MoE</th><th>Latest result</th><th>Action</th></tr></thead><tbody>{''.join(other_rows) or '<tr><td colspan="6">No other local setups with results.</td></tr>'}</tbody></table></div></section>
 <section aria-live="polite"><div class="controls spread"><h2 class="h2">Queue</h2><span class="hint">updates live · <span class="mono">run_status</span></span></div><div class="panel table-wrap" id="queue-region"><table class="data"><thead><tr><th>Run</th><th>Setup</th><th>State</th><th class="r">Elapsed</th><th>Actions</th></tr></thead><tbody id="queue-rows">{_bench_queue_rows(data.get("runs") or [])}</tbody></table></div><p class="note">Stopping ends the agent and sandbox. It never restarts the model server.</p><p id="bench-message" role="status" class="hint"></p></section>
 <section><h2 class="h2">Recent results · {esc(resident.get("label") or "resident setup")}</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>Task</th><th>Attempts</th><th class="r">Mean time</th><th>Failures</th></tr></thead><tbody>{''.join(recent_rows) or '<tr><td colspan="4">No completed suite results for this setup.</td></tr>'}</tbody></table></div></section></div>
