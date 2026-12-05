@@ -267,12 +267,13 @@ def _props_url(base_url: str) -> str:
 
 
 def _resident_server_key(setup: Mapping[str, Any], launch: Mapping[str, Any], context: int) -> str | None:
-    # Routes, role placement and sampling describe a benchmark, not the running server.
+    # Route, role, sampling and client concurrency describe a benchmark, not the running server.
     # Older or partial inputs without a model have only their original identity.
     model = setup.get("model")
     if not isinstance(model, str) or model == "unknown":
         return setup.get("id")
-    return json.dumps([model, setup.get("quant"), context, launch], sort_keys=True)
+    server_launch = {key: value for key, value in launch.items() if key != "concurrency"}
+    return json.dumps([model, setup.get("quant"), context, server_launch], sort_keys=True)
 
 
 def detect_resident_setup(
@@ -290,6 +291,9 @@ def detect_resident_setup(
         context = generation.get("n_ctx")
     if not isinstance(context, int) or isinstance(context, bool):
         context = None
+    total_slots = props.get("total_slots")
+    if not isinstance(total_slots, int) or isinstance(total_slots, bool):
+        total_slots = None
     if not isinstance(alias, str) or not alias or context is None:
         return {
             "status": "unrecognised setup",
@@ -307,6 +311,8 @@ def detect_resident_setup(
         if executor.get("endpoint_class") == "hosted":
             continue
         if setup.get("context") != context and launch.get("n_ctx") != context:
+            continue
+        if total_slots is not None and launch.get("slots") != total_slots:
             continue
         key = _resident_server_key(setup, launch, context)
         if isinstance(setup.get("id"), str) and isinstance(key, str):

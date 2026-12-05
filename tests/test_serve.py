@@ -90,6 +90,7 @@ class ServeTests(unittest.TestCase):
             get_json=lambda _url: {
                 "model_alias": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
                 "n_ctx": 65536,
+                "total_slots": 1,
             },
         )
         self.index.resident_setup_id = resident["setup_id"]

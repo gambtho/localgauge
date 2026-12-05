@@ -53,6 +53,31 @@ class Schema2IdentityTests(unittest.TestCase):
         self.assertEqual(setup["slug"], "inkling-2-mini-ud-q4-k-m-65536-pi-local")
         self.assertEqual(build_setup(**dict(reversed(list(facts.items())))), setup)
 
+    def test_opt_in_concurrency_changes_setup_identity_only_when_requested(self):
+        source = {
+            "record_type": "task_run",
+            "task": "one",
+            "model": "owner/model:Q4",
+            "settings": {
+                "max_tokens": 64,
+                "temperature": 0,
+                "concurrency": 2,
+            },
+            "server": {
+                "n_ctx": 32768,
+                "total_slots": 2,
+            },
+            "attempts": [],
+        }
+
+        serial = adapt_result({**source, "settings": {"max_tokens": 64, "temperature": 0}}, "serial.json")
+        concurrent = adapt_result(source, "concurrent.json")
+
+        self.assertNotEqual(serial["setup"]["id"], concurrent["setup"]["id"])
+        self.assertNotIn("concurrency", serial["server"]["launch"])
+        self.assertEqual(concurrent["server"]["launch"]["concurrency"], 2)
+        self.assertEqual(concurrent["server"]["launch"]["slots"], 2)
+
     def test_route_id_changes_setup_id_even_with_the_same_digest(self):
         facts = {"model": "example/model", "quant": None, "context": None,
                  "profile": "pi-local", "sampling": {}, "launch": {}}
@@ -60,6 +85,36 @@ class Schema2IdentityTests(unittest.TestCase):
         first = build_setup(**facts, route=route)
         second = build_setup(**facts, route={**route, "id": "setup-b"})
         self.assertNotEqual(first["id"], second["id"])
+
+    def test_concurrent_route_identity_changes_for_each_independent_fact(self):
+        route = {"id": "plan-implement", "sha256": "a" * 64}
+        roles = {
+            "planner": {"model": "example/planner", "endpoint_class": "hosted"},
+            "executor": {"model": "example/executor", "endpoint_class": "local"},
+        }
+
+        def adapt(concurrency=2, slots=4, route=route, roles=roles):
+            return adapt_result({
+                "record_type": "hybrid_comparison", "model": "example/executor",
+                "settings": {"concurrency": concurrency},
+                "server": {"n_ctx": 8192, "total_slots": slots}, "tasks": [],
+            }, "hybrid.json", route=route, roles=roles, use_reference_launch=False)
+
+        baseline = adapt()
+        self.assertEqual(baseline["server"]["launch"]["concurrency"], 2)
+        self.assertEqual(baseline["server"]["launch"]["slots"], 4)
+        self.assertEqual(baseline["setup"]["route"], route)
+        self.assertEqual(baseline["setup"]["roles"], roles)
+        for fact, variant in (
+            ("concurrency", adapt(concurrency=3)),
+            ("slots", adapt(slots=3)),
+            ("route id", adapt(route={**route, "id": "implement-review-fix"})),
+            ("manifest hash", adapt(route={**route, "sha256": "b" * 64})),
+            ("planner endpoint class", adapt(roles={**roles, "planner": {**roles["planner"], "endpoint_class": "local"}})),
+            ("executor endpoint class", adapt(roles={**roles, "executor": {**roles["executor"], "endpoint_class": "hosted"}})),
+        ):
+            with self.subTest(fact=fact):
+                self.assertNotEqual(baseline["setup"]["id"], variant["setup"]["id"])
 
     def test_record_ids_come_from_stable_reference_filename(self):
         self.assertEqual(
@@ -389,7 +444,7 @@ class Schema2AdapterTests(unittest.TestCase):
             with self.subTest(run_id=record["run_id"], check="canonical setup id"):
                 self.assertEqual(setup["id"], expected["id"])
                 self.assertNotIn("route", setup)
-        self.assertEqual(report["clean"], 110)
+        self.assertEqual(report["clean"], 139)
         self.assertEqual(report["partial"], 45)
         self.assertEqual(report["failed"], 0)
 

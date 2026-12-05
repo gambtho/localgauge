@@ -8,7 +8,9 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
+import threading
 import tempfile
 import time
 import uuid
@@ -40,6 +42,40 @@ from evals.task import stop_process as _stop_process
 
 DEFAULT_FIXTURE = "evals/tasks/go-bugfix-01"
 LOOP_REPEAT_THRESHOLD = 8
+
+
+class RunControl:
+    """Coordinate cancellation of concurrent child process groups."""
+
+    def __init__(self) -> None:
+        self.cancelled = threading.Event()
+        self._lock = threading.Lock()
+        self._processes: dict[int, subprocess.Popen[str]] = {}
+
+    def register(self, process: subprocess.Popen[str]) -> None:
+        with self._lock:
+            self._processes[process.pid] = process
+            cancelled = self.cancelled.is_set()
+        if cancelled:
+            self._kill(process)
+
+    def unregister(self, process: subprocess.Popen[str]) -> None:
+        with self._lock:
+            self._processes.pop(process.pid, None)
+
+    @staticmethod
+    def _kill(process: subprocess.Popen[str]) -> None:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+    def cancel(self) -> None:
+        self.cancelled.set()
+        with self._lock:
+            processes = list(self._processes.values())
+        for process in processes:
+            self._kill(process)
 
 
 def parse_pi_events(events: Iterable[Any], *, returncode: int | None = None) -> dict[str, Any]:
@@ -334,6 +370,7 @@ def wait_for_slot_idle(
     model: str | None = None,
     timeout_seconds: float = 120,
     poll_interval: float = 0.5,
+    allowed_busy_slots: int = 0,
     get_slots: Any = get_json,
     monotonic: Any = time.monotonic,
     sleep: Any = time.sleep,
@@ -345,14 +382,16 @@ def wait_for_slot_idle(
         try:
             slots = get_slots(model_url(base_url, "/slots", model))
             last_error = None
-            busy = isinstance(slots, list) and any(
-                slot.get("is_processing") for slot in slots if isinstance(slot, dict)
-            )
+            busy_count = sum(
+                bool(slot.get("is_processing"))
+                for slot in slots
+                if isinstance(slot, dict)
+            ) if isinstance(slots, list) else allowed_busy_slots + 1
         except (HTTPError, URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError) as error:
             last_error = error
-            busy = True
+            busy_count = allowed_busy_slots + 1
         elapsed = monotonic() - started
-        if not busy:
+        if busy_count <= allowed_busy_slots:
             return elapsed
         if elapsed >= timeout_seconds:
             detail = f"; last /slots error: {last_error}" if last_error else ""
@@ -362,14 +401,41 @@ def wait_for_slot_idle(
         sleep(poll_interval)
 
 
-def ensure_slot_available(base_url: str, model: str | None = None) -> None:
-    """Stop rather than queue behind an invocation this runner did not start."""
+def ensure_slot_available(
+    base_url: str,
+    model: str | None = None,
+    *,
+    required_slots: int = 1,
+    allowed_busy_slots: int = 0,
+    fail_closed: bool = False,
+) -> None:
+    """Stop rather than queue behind capacity not owned by this runner."""
     try:
         slots = get_json(model_url(base_url, "/slots", model))
-    except (HTTPError, URLError, OSError, TimeoutError, json.JSONDecodeError):
+    except (HTTPError, URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError) as error:
+        if fail_closed:
+            raise RuntimeError(f"could not inspect server slots: {error}") from error
         return
-    if isinstance(slots, list) and any(slot.get("is_processing") for slot in slots if isinstance(slot, dict)):
-        raise RuntimeError("server slot is already processing; stop measuring and report the blocker")
+    if not isinstance(slots, list):
+        if fail_closed:
+            raise RuntimeError("could not inspect server slots: endpoint did not return a list")
+        return
+    if len(slots) < required_slots:
+        raise RuntimeError(
+            f"server needs at least {required_slots} slots, but only {len(slots)} are available"
+        )
+    busy_count = sum(
+        bool(slot.get("is_processing"))
+        for slot in slots
+        if isinstance(slot, dict)
+    )
+    if busy_count > allowed_busy_slots:
+        if allowed_busy_slots == 0:
+            raise RuntimeError("server slot is already processing; stop measuring and report the blocker")
+        raise RuntimeError(
+            f"foreign busy slot budget exceeded: {busy_count} busy slots, "
+            f"but this run owns only {allowed_busy_slots} in-flight slots"
+        )
 
 
 def _read_events(path: Path) -> list[Any]:
@@ -442,7 +508,11 @@ def run_attempt(
     timeout_seconds: int,
     cache_dir: Path | None = None,
     cache_only: bool = False,
+    slot_recovery_busy_limit: int = 0,
+    run_control: RunControl | None = None,
 ) -> dict[str, Any]:
+    if run_control is not None and run_control.cancelled.is_set():
+        raise KeyboardInterrupt
     spec = load_runner_task(fixture)
     prepared = None
     module_cache = None
@@ -450,6 +520,8 @@ def run_attempt(
         cache_root = cache_dir.resolve() if cache_dir else run_root
         source_cache = cache_root / "sources" if cache_dir else run_root / "real-source-cache"
         module_cache = cache_root / "go-mod" if cache_dir else run_root / "real-module-cache"
+        if run_control is not None and run_control.cancelled.is_set():
+            raise KeyboardInterrupt
         prepared = prepare_real_attempt(
             spec,
             source_cache,
@@ -458,8 +530,12 @@ def run_attempt(
         )
         attempt_root = prepared.root
         if not cache_only:
+            if run_control is not None and run_control.cancelled.is_set():
+                raise KeyboardInterrupt
             prefetch_go_modules(attempt_root, module_cache, timeout_seconds=120)
     else:
+        if run_control is not None and run_control.cancelled.is_set():
+            raise KeyboardInterrupt
         attempt_root = prepare_attempt(fixture, run_root / f"attempt-{number}")
     state_dir = run_root / f"state-{number}"
     state_dir.mkdir()
@@ -523,9 +599,14 @@ def run_attempt(
                 stderr=subprocess.PIPE,
                 start_new_session=True,
             )
+            if run_control is not None:
+                run_control.register(process)
             try:
                 stdout, stderr = process.communicate(timeout=timeout_seconds)
                 returncode = process.returncode
+                if run_control is not None and run_control.cancelled.is_set():
+                    _stop_process(process)
+                    raise KeyboardInterrupt
                 _stop_process(process)
             except subprocess.TimeoutExpired:
                 output = _stop_process(process)
@@ -537,6 +618,9 @@ def run_attempt(
                 events_path.write_text(stdout)
                 stderr_path.write_text(stderr)
                 raise
+            finally:
+                if run_control is not None:
+                    run_control.unregister(process)
     except subprocess.TimeoutExpired as error:
         timed_out = True
         stdout = error.stdout or ""
@@ -554,7 +638,11 @@ def run_attempt(
     if timed_out:
         wait_started = time.monotonic()
         try:
-            slot_wait_seconds = wait_for_slot_idle(base_url, model=model)
+            slot_wait_seconds = wait_for_slot_idle(
+                base_url,
+                model=model,
+                allowed_busy_slots=slot_recovery_busy_limit,
+            )
         except (HTTPError, URLError, OSError, RuntimeError, TimeoutError, ValueError, json.JSONDecodeError) as error:
             slot_wait_seconds = time.monotonic() - wait_started
             slot_recovery_error = str(error)
@@ -580,7 +668,11 @@ def run_attempt(
     verification_state = run_root / f"verification-state-{number}"
     verification_state.mkdir()
     if prepared is not None and module_cache is not None:
-        runner = make_offline_verification_runner(module_cache, verification_state)
+        runner = make_offline_verification_runner(
+            module_cache,
+            verification_state,
+            run_control=run_control,
+        )
         verification = evaluate_submission(
             prepared,
             attempt_root,
@@ -617,6 +709,7 @@ def run_attempt(
             test_command=verification_command,
             git_diff_command=git_diff_command,
             git_stat_command=git_stat_command,
+            run_control=run_control,
         )
     skip_go_test = isinstance(spec, RealTaskManifest) and (
         spec.acceptance.kind == "review" or spec.runtime.language != "go"
@@ -700,6 +793,7 @@ def evaluate(args: argparse.Namespace) -> int:
             "timeout_seconds": args.timeout_seconds,
             "cache_dir": str(getattr(args, "cache_dir", None)) if getattr(args, "cache_dir", None) else None,
             "cache_only": bool(getattr(args, "cache_only", False)),
+            **({"concurrency": int(args.concurrency)} if int(getattr(args, "concurrency", 1)) > 1 else {}),
             "GOTOOLCHAIN": "local",
             "GOFLAGS": "-mod=mod",
             "GOPROXY": "off",
@@ -714,7 +808,8 @@ def evaluate(args: argparse.Namespace) -> int:
     summary_path = output_dir / f"{run_name}-{slug}-summary.md"
     try:
         for number in range(1, args.attempts + 1):
-            ensure_slot_available(args.base_url, args.model)
+            if not bool(getattr(args, "_skip_slot_check", False)):
+                ensure_slot_available(args.base_url, args.model)
             attempt = run_attempt(
                 number=number,
                 fixture=fixture,
@@ -727,6 +822,8 @@ def evaluate(args: argparse.Namespace) -> int:
                 timeout_seconds=args.timeout_seconds,
                 cache_dir=getattr(args, "cache_dir", None),
                 cache_only=bool(getattr(args, "cache_only", False)),
+                slot_recovery_busy_limit=int(getattr(args, "_slot_recovery_busy_limit", 0)),
+                run_control=getattr(args, "_run_control", None),
             )
             attempt.setdefault("timeout_seconds", args.timeout_seconds)
             document["attempts"].append(attempt)

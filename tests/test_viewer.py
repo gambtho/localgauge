@@ -109,6 +109,7 @@ class ViewerIndexTests(unittest.TestCase):
             get_json=lambda _url: {
                 "model_alias": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
                 "n_ctx": 65536,
+                "total_slots": 1,
             },
         )
         index.resident_setup_id = resident["setup_id"]
@@ -122,15 +123,18 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertEqual(page["resident"]["setup_id"], resident_rows[0]["setup_id"])
         self.assertEqual(resident_rows[0]["run_id"], "20261202T010000Z-caveling-q4-k-m-64k-polyglot-suite")
 
-    def test_route_variants_and_legacy_hybrid_share_the_local_resident(self):
+    def test_route_variants_and_legacy_hybrid_share_the_concurrent_local_resident(self):
         local = {"endpoint_class": "local", "model": "example/local"}
         hosted = {"endpoint_class": "hosted", "model": "example/hosted"}
-        source = {"model": local["model"], "server": {"alias": "resident", "n_ctx": 8192},
+        source = {"model": local["model"], "server": {"alias": "resident", "n_ctx": 8192, "total_slots": 2},
                   "task_set": {"id": "example", "version": "1"}, "tasks": []}
         hybrid = {**source, "record_type": "hybrid_comparison"}
+        suite = {**source, "record_type": "suite_summary",
+                 "tasks": [{"task": "example-task", "passes": 1, "attempts": 1, "mean_wall_seconds": 1.0}]}
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            records = [adapt_result({**source, "record_type": "suite_summary"}, "suite.json"),
+            records = [adapt_result({**suite, "settings": {"concurrency": 2}}, "suite.json"),
+                       adapt_result({**suite, "server": {**source["server"], "total_slots": 1}}, "one-slot.json"),
                        {**hybrid, "run_id": "legacy", "settings": {"temperature": 0}}]
             for number, (name, executor) in enumerate([
                 ("plan-implement", local), ("implement-review-fix", local),
@@ -146,7 +150,7 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertEqual(len({r["setup"]["id"] for r in index.records if r["record_type"] == "hybrid_comparison"}), 5)
         resident = detect_resident_setup(
             "http://127.0.0.1:8080/v1", index.records,
-            get_json=lambda _: {"model_alias": "resident", "n_ctx": 8192},
+            get_json=lambda _: {"model_alias": "resident", "n_ctx": 8192, "total_slots": 2},
         )
         self.assertEqual(resident["status"], "recognised")
         index.resident_setup_id = resident["setup_id"]
