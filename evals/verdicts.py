@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import random
 from collections.abc import Callable, Mapping, Sequence
@@ -9,6 +10,7 @@ from typing import Any
 
 from bench.http import get_json
 from bench.run import model_url
+from evals.schema2 import normalize_launch
 
 Z_975 = 1.959963984540054
 Z_POWER_80 = 0.8416212335729143
@@ -259,6 +261,17 @@ def compare_setups(
     }
 
 
+def _resident_server_key(setup: Mapping[str, Any], launch: Mapping[str, Any], context: int) -> str | None:
+    # Route, role, sampling and client concurrency describe a benchmark, not the running server.
+    # Older or partial inputs without a model have only their original identity.
+    model = setup.get("model")
+    if not isinstance(model, str) or model == "unknown":
+        return setup.get("id")
+    server_launch = normalize_launch(launch)
+    server_launch.pop("concurrency", None)
+    return json.dumps([model, setup.get("quant"), context, server_launch], sort_keys=True)
+
+
 def detect_resident_setup(
     base_url: str,
     records: Sequence[Mapping[str, Any]],
@@ -266,7 +279,7 @@ def detect_resident_setup(
     model: str | None = None,
     get_json: Callable[[str], Mapping[str, Any]] = get_json,
 ) -> dict[str, Any]:
-    """Match an endpoint's /props alias to exactly one known setup record."""
+    """Match a model's /props to one server configuration, then choose its benchmark reference."""
     props = get_json(model_url(base_url, "/props", model))
     alias = props.get("model_alias")
     generation = props.get("default_generation_settings")
@@ -284,23 +297,31 @@ def detect_resident_setup(
             "alias": alias if isinstance(alias, str) else None,
             "setup_id": None,
         }
-    matches = set()
+    matches: dict[str, list[Mapping[str, Any]]] = {}
     for record in records:
         server = record.get("server") or {}
         launch = server.get("launch") or {}
         if launch.get("alias") != alias:
             continue
         setup = record.get("setup") or {}
-        if context is not None:
-            setup_context = setup.get("context")
-            launch_context = launch.get("n_ctx")
-            if setup_context != context and launch_context != context:
-                continue
+        executor = (setup.get("roles") or {}).get("executor") or {}
+        if executor.get("endpoint_class") == "hosted":
+            continue
+        if setup.get("context") != context and launch.get("n_ctx") != context:
+            continue
         if total_slots is not None and launch.get("slots") != total_slots:
             continue
-        setup_id = setup.get("id")
-        if isinstance(setup_id, str):
-            matches.add(setup_id)
+        key = _resident_server_key(setup, launch, context)
+        if isinstance(setup.get("id"), str) and isinstance(key, str):
+            matches.setdefault(key, []).append(record)
     if len(matches) != 1:
         return {"status": "unrecognised setup", "alias": alias, "setup_id": None}
-    return {"status": "recognised", "alias": alias, "setup_id": next(iter(matches))}
+    # Prefer a suite row over hybrid evidence so the overview can compare against it.
+    selected = max(next(iter(matches.values())), key=lambda record: (
+        record.get("record_type") == "suite_summary",
+        record.get("record_type") != "hybrid_comparison",
+        not record["setup"].get("route"),
+        str(record.get("run_id") or ""),
+        record["setup"]["id"],
+    ))
+    return {"status": "recognised", "alias": alias, "setup_id": selected["setup"]["id"]}

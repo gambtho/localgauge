@@ -52,6 +52,24 @@ class HybridContextTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "symlink"):
                 collect_host_context(root, ("src",))
 
+    def test_baseline_fallback_keeps_context_bounds_and_rejects_symlinks(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root, baseline = (Path(temporary) / name for name in ("current", "baseline"))
+            root.mkdir()
+            (baseline / "src").mkdir(parents=True)
+            (baseline / "src" / "main.py").write_text("old content\n")
+            paths = ("src/main.py",)
+            with self.assertRaisesRegex(ValueError, "size limit"):
+                collect_host_context(root, paths, baseline_root=baseline, max_file_bytes=4)
+            (root / "src").symlink_to(root / "missing")
+            with self.assertRaisesRegex(ValueError, "symlink"):
+                collect_host_context(root, paths, baseline_root=baseline)
+            (root / "src").unlink()
+            (baseline / "src" / "main.py").unlink()
+            (baseline / "src" / "main.py").symlink_to(baseline / "missing")
+            with self.assertRaisesRegex(ValueError, "symlink"):
+                collect_host_context(root, paths, baseline_root=baseline)
+
     def test_privacy_scan_normalizes_non_ascii_before_matching(self):
         with tempfile.TemporaryDirectory() as temporary:
             denylist = Path(temporary) / "denylist.txt"

@@ -90,6 +90,9 @@ class RouteLoaderTests(unittest.TestCase):
                 self.assertFalse(roles["additionalProperties"])
                 for name, role in manifest["roles"].items():
                     definition = schema["$defs"][roles["properties"][name]["$ref"].split("/")[-1]]
+                    if name == "executor":
+                        definition = next(schema["$defs"][option["$ref"].split("/")[-1]] for option in definition["oneOf"]
+                                          if schema["$defs"][option["$ref"].split("/")[-1]]["properties"]["profile"]["const"] == role["profile"])
                     self.assertEqual(set(role), set(definition["required"]))
                     self.assertFalse(definition["additionalProperties"])
                     for key in ("profile", "model", "tool_mode"):

@@ -4,6 +4,8 @@ const path = require("node:path");
 
 const statePath = process.env.LOCALGAUGE_FRONTIER_BUDGET_FILE;
 const limitText = process.env.LOCALGAUGE_FRONTIER_BUDGET_LIMIT;
+const role = process.env.LOCALGAUGE_HOSTED_BUDGET_ROLE;
+const roleLimitText = process.env.LOCALGAUGE_HOSTED_ROLE_LIMIT;
 let passthroughFetch = globalThis.fetch;
 
 function readLimit() {
@@ -16,6 +18,7 @@ function readLimit() {
 
 function readState() {
   if (!statePath || !fs.existsSync(statePath)) {
+    if (role) throw new Error("hosted budget state is missing");
     return { requests: 0, blocked_attempts: 0, connection_failures: 0, connection_failure: false };
   }
   const value = JSON.parse(fs.readFileSync(statePath, "utf8"));
@@ -29,6 +32,14 @@ function readState() {
   }
   if (typeof value.connection_failure !== "boolean") {
     throw new Error("frontier budget state has invalid connection_failure");
+  }
+  if (role) {
+    if (!value.roles || typeof value.roles !== "object" || Array.isArray(value.roles) ||
+        !Object.hasOwn(value.roles, role) ||
+        Object.values(value.roles).some((count) => !Number.isSafeInteger(count) || count < 0) ||
+        Object.values(value.roles).reduce((total, count) => total + count, 0) > value.requests) {
+      throw new Error("hosted budget state has invalid role counters");
+    }
   }
   return value;
 }
@@ -55,34 +66,37 @@ function acquireStateLock() {
   const lockPath = `${statePath}.lock`;
   const stalePath = `${statePath}.lock.stale`;
   const wait = new Int32Array(new SharedArrayBuffer(4));
-  const token = `${process.pid}:${require("node:crypto").randomUUID()}`;
-  for (;;) {
-    let fd;
-    try {
-      fd = fs.openSync(lockPath, "wx", 0o600);
-      fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, token }));
-      fs.closeSync(fd);
-      return { lockPath, stalePath, token };
-    } catch (error) {
-      if (fd !== undefined) {
-        try { fs.closeSync(fd); } catch {}
-      }
-      if (error.code !== "EEXIST") throw error;
-      let owner = null;
+  const id = require("node:crypto").randomUUID();
+  const token = `${process.pid}:${id}`;
+  const temporary = `${lockPath}.${process.pid}.${id}.tmp`;
+  try {
+    // Publish the complete owner record atomically and never overwrite another owner.
+    fs.writeFileSync(temporary, JSON.stringify({ pid: process.pid, token }), { mode: 0o600, flag: "wx" });
+    for (;;) {
       try {
-        owner = JSON.parse(fs.readFileSync(lockPath, "utf8"));
-      } catch {}
-      if (owner && Number.isSafeInteger(owner.pid) && !processExists(owner.pid)) {
+        fs.linkSync(temporary, lockPath);
+        return { lockPath, stalePath, token };
+      } catch (error) {
+        if (error.code !== "EEXIST") throw error;
+        let owner = null;
         try {
-          fs.renameSync(lockPath, stalePath);
-          fs.unlinkSync(stalePath);
-          continue;
-        } catch (renameError) {
-          if (renameError.code !== "EEXIST" && renameError.code !== "ENOENT") throw renameError;
+          owner = JSON.parse(fs.readFileSync(lockPath, "utf8"));
+        } catch {}
+        if (owner && Number.isSafeInteger(owner.pid) && !processExists(owner.pid)) {
+          try {
+            fs.renameSync(lockPath, stalePath);
+            fs.unlinkSync(stalePath);
+            continue;
+          } catch (renameError) {
+            if (renameError.code !== "EEXIST" && renameError.code !== "ENOENT") throw renameError;
+          }
         }
+        Atomics.wait(wait, 0, 0, 10);
       }
-      Atomics.wait(wait, 0, 0, 10);
     }
+  } finally {
+    // An orphaned candidate is harmless; only lockPath participates in acquisition.
+    try { fs.unlinkSync(temporary); } catch {}
   }
 }
 
@@ -117,39 +131,47 @@ function isCompletionRequest(request) {
   return pathname.endsWith("/chat/completions") || pathname.endsWith("/responses");
 }
 
-async function budgetedFetch(input, init) {
-  const request = new Request(input, init);
-  if (!isCompletionRequest(request)) return passthroughFetch(input, init);
-
+function reserveRequest() {
+  const roleLimit = Number(roleLimitText);
+  if (role && (!Number.isSafeInteger(roleLimit) || roleLimit < 1)) {
+    throw new Error("hosted role limit must be a positive integer");
+  }
   let reservationError = null;
   mutateState((state) => {
     if (state.connection_failure) {
       state.blocked_attempts += 1;
       reservationError = new Error("frontier connection failure latch stopped another request");
-    } else if (state.requests >= readLimit()) {
+    } else if (state.requests >= readLimit() || (role && state.roles[role] >= roleLimit)) {
       state.blocked_attempts += 1;
       reservationError = new Error("frontier request budget exhausted");
     } else {
       state.requests += 1;
+      if (role) state.roles[role] += 1;
     }
   });
   if (reservationError) throw reservationError;
+}
 
+function latchFailure() {
+  mutateState((state) => {
+    state.connection_failures += 1;
+    state.connection_failure = true;
+  });
+}
+
+async function budgetedFetch(input, init) {
+  const request = new Request(input, init);
+  if (!isCompletionRequest(request)) return passthroughFetch(input, init);
+  reserveRequest();
   let response;
   try {
     response = await passthroughFetch(request);
   } catch (error) {
-    mutateState((state) => {
-      state.connection_failures += 1;
-      state.connection_failure = true;
-    });
+    latchFailure();
     throw error;
   }
   if ([401, 408, 429, 500, 502, 503, 504].includes(response.status)) {
-    mutateState((state) => {
-      state.connection_failures += 1;
-      state.connection_failure = true;
-    });
+    latchFailure();
   }
   return response;
 }
@@ -169,4 +191,5 @@ function install() {
   installed = true;
 }
 
-if (statePath && limitText) install();
+if (statePath && limitText && !process.env.LOCALGAUGE_HOSTED_TRANSPORT) install();
+module.exports = { readState, reserveRequest, latchFailure };

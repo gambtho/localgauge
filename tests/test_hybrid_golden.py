@@ -158,6 +158,11 @@ class HybridGoldenTests(unittest.TestCase):
                 self.assertEqual(case["setup"].pop("route"), {
                     "id": route_id, "sha256": hashlib.sha256(manifest).hexdigest(),
                 })
+                role_name = "planner" if mode == "A" else "reviewer"
+                self.assertEqual(case["setup"].pop("roles"), {
+                    role_name: {"endpoint_class": "hosted", "model": case["record"]["frontier_model"]},
+                    "executor": {"endpoint_class": "local", "model": case["record"]["local_model"]},
+                })
                 old_id = legacy["cases"][fixture][mode]["setup"]["id"]
                 self.assertNotEqual(case["setup"]["id"], old_id)
                 # Exclude the intentional ID change for new records only.
