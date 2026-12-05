@@ -43,6 +43,27 @@ class SuiteMetadataTests(unittest.TestCase):
         self.assertEqual(metadata["benchmark_commit"], metadata["task_set_version"])
         self.assertEqual(len(metadata["task_names"]), 10)
 
+    def test_real_suite_version_changes_when_referenced_task_assets_change(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            task = root / "real-task"
+            task.mkdir()
+            (task / "TASK.md").write_text("First prompt\n")
+            (task / "hidden.patch").write_text("first patch\n")
+            (task / "reference.patch").write_text("reference\n")
+            (task / "task.json").write_text(json.dumps({
+                "schema_version": 1,
+                "name": "real-task",
+                "prompt_file": "TASK.md",
+                "patches": {"hidden": "hidden.patch", "reference": "reference.patch"},
+            }))
+            with mock.patch("evals.run_suite.REAL_TASKS_ROOT", root):
+                before = load_suite_metadata([task / "task.json"])["task_set_version"]
+                (task / "TASK.md").write_text("Second prompt\n")
+                after = load_suite_metadata([task / "task.json"])["task_set_version"]
+
+            self.assertNotEqual(before, after)
+
     def test_rejects_a_fixture_with_conflicting_source_commit(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -167,6 +188,8 @@ class SuiteRunnerTests(unittest.TestCase):
             self.assertEqual(summary["task_set"]["id"], "real-tasks")
             self.assertTrue(summary["task_set"]["version"])
             self.assertEqual(summary["task_count"], 2)
+            self.assertIn("started_at", summary)
+            self.assertIn("finished_at", summary)
 
     def test_parallel_run_rejects_incomplete_completed_output(self):
         with tempfile.TemporaryDirectory() as temporary:

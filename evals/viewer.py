@@ -105,6 +105,13 @@ def setup_label(setup: Mapping[str, Any]) -> str:
     return " ".join(name.split())
 
 
+def _record_order(record: Mapping[str, Any]) -> tuple[str, str]:
+    finished = record.get("finished_at")
+    started = record.get("started_at")
+    timestamp = finished if isinstance(finished, str) else started if isinstance(started, str) else ""
+    return timestamp, str(record.get("run_id") or "")
+
+
 def _kind(record: Mapping[str, Any]) -> str:
     if record.get("record_type") == "hybrid_comparison":
         return "hybrid"
@@ -295,7 +302,7 @@ class ViewerIndex:
             if (record.get("task_set") or {}).get("id") == task_set_id
         ]
         if version is None and matching:
-            version = (max(matching, key=lambda record: str(record.get("run_id") or "")).get("task_set") or {}).get("version")
+            version = (max(matching, key=_record_order).get("task_set") or {}).get("version")
         candidates = [
             self._suite_row(record)
             for record in matching
@@ -305,7 +312,7 @@ class ViewerIndex:
         for candidate in candidates:
             setup_id = str(candidate["setup_id"])
             previous = latest.get(setup_id)
-            if previous is None or str(candidate["run_id"]) > str(previous["run_id"]):
+            if previous is None or _record_order(candidate["record"]) > _record_order(previous["record"]):
                 latest[setup_id] = candidate
         return list(latest.values())
 
@@ -363,7 +370,7 @@ class ViewerIndex:
     ) -> dict[str, Any]:
         """Build the Bench page from the live endpoint and fixed run presets."""
         endpoint = dict(endpoint)
-        resident_id = endpoint.get("setup_id") or self.resident_setup_id
+        resident_id = endpoint.get("setup_id") if "setup_id" in endpoint else self.resident_setup_id
         latest_by_setup: dict[str, dict[str, Any]] = {}
         commands: dict[str, str] = {}
         for record in self.suites.values():
@@ -373,7 +380,7 @@ class ViewerIndex:
                 continue
             row = self._suite_row(record)
             previous = latest_by_setup.get(setup_id)
-            if previous is None or str(row.get("run_id")) > str(previous.get("run_id")):
+            if previous is None or _record_order(record) > _record_order(previous.get("record") or {}):
                 latest_by_setup[setup_id] = row
             server = record.get("server") or {}
             command = server.get("command") or server.get("best_attempted_command")
@@ -386,7 +393,8 @@ class ViewerIndex:
         resident_server = dict(resident_record.get("server") or {}) if resident_record else {}
         result_rows: dict[str, dict[str, Any]] = {}
         recent_tasks: list[dict[str, Any]] = []
-        for task_set_id in ("polyglot-10", "real-tasks"):
+        latest_recent_order: tuple[str, str] = ("", "")
+        for task_set_id in ("polyglot-10", "real-tasks", "polyglot-real"):
             if not resident_id:
                 continue
             rows = self._rows_for_set(task_set_id)
@@ -394,7 +402,9 @@ class ViewerIndex:
             if row is None:
                 continue
             result_rows[task_set_id] = row
-            if task_set_id == "polyglot-10":
+            row_order = _record_order(row.get("record") or {})
+            if row_order > latest_recent_order:
+                latest_recent_order = row_order
                 recent_tasks = list(row.get("tasks") or [])
 
         other_setups = []

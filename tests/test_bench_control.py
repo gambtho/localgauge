@@ -2,8 +2,14 @@ import json
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from evals.bench_control import BenchRefusal, BenchRunController, load_presets
+from evals.bench_control import (
+    BenchRefusal,
+    BenchRunController,
+    ProcessLauncher,
+    load_presets,
+)
 
 
 class _FakeProcess:
@@ -74,6 +80,22 @@ class BenchControlTests(unittest.TestCase):
                 break
             threading.Event().wait(0.01)
         self.assertTrue(finished.is_set(), self.controller.status()["runs"])
+
+    def test_real_launcher_keeps_fresh_suite_output_empty(self):
+        with self.subTest("log outside output"):
+            import tempfile
+
+            with tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                output = root / "runs" / "run-id"
+                launcher = ProcessLauncher(root)
+                process = mock.Mock()
+                with mock.patch("evals.bench_control.subprocess.Popen", return_value=process) as popen:
+                    self.assertIs(launcher.launch({"output_dir": output, "argv": ["python"]}), process)
+                self.assertTrue(output.is_dir())
+                self.assertEqual(list(output.iterdir()), [])
+                self.assertTrue((output.parent / "run-id.log").is_file())
+                self.assertEqual(popen.call_args.args[0], ["python"])
 
     def test_repo_presets_are_fixed_suite_runs(self):
         presets = load_presets(Path("."))
@@ -178,13 +200,43 @@ class BenchControlTests(unittest.TestCase):
         self.wait_for_runs(lambda: self.controller.status()["runs"][0]["state"] == "stopped")
         self.assertEqual(self.launcher.cancelled, [process])
 
+    def test_shutdown_cancels_process_launched_during_shutdown_race(self):
+        entered = threading.Event()
+        release = threading.Event()
+        process = _FakeProcess()
+        cancelled = []
+        class BlockingLauncher:
+            def launch(self, _spec):
+                entered.set()
+                release.wait(2)
+                return process
+            def cancel(self, launched):
+                cancelled.append(launched)
+                launched.finish(130)
+
+        controller = BenchRunController(
+            self.probe,
+            BlockingLauncher(),
+            repo_root=Path("."),
+            presets=load_presets(Path(".")),
+            output_root=Path("results/runs/bench-race-test"),
+        )
+        controller.queue("polyglot-10")
+        self.assertTrue(entered.wait(1))
+
+        controller.shutdown()
+        release.set()
+        self.wait_for_runs(lambda: controller.status()["runs"][0]["state"] == "stopped")
+
+        self.assertEqual(cancelled, [process])
+
     def test_log_is_read_only_from_the_controller_owned_run_directory(self):
         run = self.controller.queue("polyglot-10")
         self.wait_for_runs(lambda: len(self.launcher.processes) == 1)
         spec, process = self.launcher.processes[0]
         output_dir = Path(spec["output_dir"])
         output_dir.mkdir(parents=True, exist_ok=True)
-        (output_dir / "bench-run.log").write_text("suite output\n")
+        (output_dir.parent / f"{output_dir.name}.log").write_text("suite output\n")
 
         self.assertEqual(self.controller.log_text(run["id"]), "suite output\n")
         with self.assertRaisesRegex(BenchRefusal, "unknown run"):
@@ -231,6 +283,7 @@ class BenchControlTests(unittest.TestCase):
 
     def test_queue_survives_status_reads_but_not_controller_restart(self):
         run = self.controller.queue("polyglot-10")
+        self.wait_for_runs(lambda: len(self.launcher.processes) == 1)
         self.controller.status()
         self.controller.status()
         self.assertEqual([row["id"] for row in self.controller.status()["runs"]], [run["id"]])

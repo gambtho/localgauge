@@ -14,8 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from evals.run_task import ensure_slot_available
-from evals.run_task import RunControl
+from evals.run_task import RunControl, ensure_slot_available
 from evals.run_task import evaluate as evaluate_task
 from evals.run_task import parser as task_parser
 from evals.schema2 import adapt_result
@@ -46,6 +45,27 @@ def discover_fixtures(root: Path = POLYGLOT_ROOT) -> list[Path]:
     )
 
 
+def _real_task_digest(manifest_path: Path) -> dict[str, str]:
+    document = json.loads(manifest_path.read_text())
+    files = {"task.json": manifest_path}
+    prompt = document.get("prompt_file")
+    if isinstance(prompt, str):
+        files[prompt] = manifest_path.parent / prompt
+    patches = document.get("patches")
+    if isinstance(patches, dict):
+        for path in patches.values():
+            if isinstance(path, str):
+                files[path] = manifest_path.parent / path
+    for relative, path in files.items():
+        resolved = path.resolve()
+        if not resolved.is_relative_to(manifest_path.parent.resolve()) or not resolved.is_file():
+            raise ValueError(f"real task references invalid file: {relative}")
+    return {
+        relative: hashlib.sha256(path.read_bytes()).hexdigest()
+        for relative, path in sorted(files.items())
+    }
+
+
 def load_suite_metadata(
     fixtures: Sequence[Path],
     *,
@@ -65,7 +85,7 @@ def load_suite_metadata(
         identity = {
             "real_tasks": real_names,
             "manifests": {
-                fixture.name: hashlib.sha256((fixture / "task.json").read_bytes()).hexdigest()
+                fixture.name: _real_task_digest(fixture / "task.json")
                 for fixture in real
             },
             "polyglot": sorted(fixture.name for fixture in polyglot),
@@ -361,7 +381,11 @@ def _write_summary(
     )
     first = documents[0]
     settings = first.get("settings") or {}
+    starts = [str(document.get("started_at")) for document in documents if document.get("started_at")]
+    finishes = [str(document.get("finished_at")) for document in documents if document.get("finished_at")]
     summary.update({
+        "started_at": min(starts) if starts else None,
+        "finished_at": max(finishes) if finishes else None,
         "schema_version": 2,
         "record_type": "suite_summary",
         "setup": first.get("setup"),

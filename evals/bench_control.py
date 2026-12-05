@@ -61,7 +61,7 @@ class ProcessLauncher:
     def launch(self, spec: Mapping[str, Any]) -> subprocess.Popen[str]:
         output_dir = Path(spec["output_dir"])
         output_dir.mkdir(parents=True, exist_ok=False)
-        log = (output_dir / "bench-run.log").open("w", encoding="utf-8")
+        log = (output_dir.parent / f"{output_dir.name}.log").open("w", encoding="utf-8")
         try:
             return subprocess.Popen(
                 spec["argv"],
@@ -271,7 +271,8 @@ class BenchRunController:
             run = next((item for item in self._runs if item["id"] == run_id), None)
             if run is None:
                 raise BenchRefusal(f"unknown run: {run_id}")
-            path = Path(run["output_dir"]) / "bench-run.log"
+            output_dir = Path(run["output_dir"])
+            path = output_dir.parent / f"{output_dir.name}.log"
         try:
             data = path.read_bytes()
         except FileNotFoundError as error:
@@ -287,6 +288,7 @@ class BenchRunController:
                     run = next((item for item in self._runs if item["state"] == "queued"), None)
                 if self._closed:
                     return
+                assert run is not None
                 run["state"] = "running"
                 run["started_at"] = time.time()
                 run["started_monotonic"] = time.monotonic()
@@ -301,6 +303,9 @@ class BenchRunController:
                 process = self.launcher.launch(run)
                 with self._lock:
                     self._processes[run["id"]] = process
+                    shutdown_started = self._closed
+                if shutdown_started:
+                    self.launcher.cancel(process)
                 try:
                     returncode = process.wait()
                 except Exception:

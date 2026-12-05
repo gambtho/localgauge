@@ -11,7 +11,12 @@ from urllib.request import Request, urlopen
 
 from evals.bench_control import load_presets
 from evals.schema2 import adapt_reference_directory, adapt_result
-from evals.serve import make_server, parse_serve_args, resident_probe, resolve_result_paths
+from evals.serve import (
+    make_server,
+    parse_serve_args,
+    resident_probe,
+    resolve_result_paths,
+)
 from evals.verdicts import detect_resident_setup
 from evals.viewer import ViewerIndex
 
@@ -162,6 +167,24 @@ class ServeTests(unittest.TestCase):
         self.assertEqual(endpoint["slots"], 1)
         self.assertEqual(endpoint["setup_id"], self.index.resident_setup_id)
 
+    def test_reachable_unknown_resident_clears_previous_identity(self):
+        previous = self.index.resident_setup_id
+        self.index.resident_setup_id = "known-before-refresh"
+
+        endpoint = resident_probe(
+            self.index,
+            "http://127.0.0.1:9011/v1",
+            get_json_func=lambda _url, timeout: {
+                "model_alias": "new/unknown:model",
+                "n_ctx": 12345,
+                "total_slots": 1,
+            },
+        )
+
+        self.assertIsNone(endpoint["setup_id"])
+        self.assertIsNone(self.index.resident_setup_id)
+        self.index.resident_setup_id = previous
+
     def test_custom_results_are_additive_to_committed_reference(self):
         paths = resolve_result_paths([Path("scratch/my-results")])
         self.assertEqual(paths[0], Path("results/reference"))
@@ -205,6 +228,8 @@ class ServeTests(unittest.TestCase):
         self.assertIn("<table", text)
         self.assertIn("data-control-token", text)
         self.assertIn('href="/bench" aria-current="page"', text)
+        self.assertIn("queueSignature", text)
+        self.assertIn("document.activeElement", text)
 
         _, _, body = self.get("/bench.json")
         data = json.loads(body)
@@ -415,6 +440,41 @@ class BenchMutationTests(unittest.TestCase):
         self.assertIn("non-loopback", body)
         self.assert_http_error(base, "/queue_run", {"preset_id": "polyglot-10"}, origin=base)
         self.assertEqual(controller.queued, [])
+
+
+class BenchResultRefreshTests(unittest.TestCase):
+    def test_completed_bench_results_refresh_without_replacing_controller(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            result_dir = root / "runs"
+            result_dir.mkdir()
+            index = ViewerIndex([], {"failed": 0, "files": []}, machines={}, repo_root=root)
+            controller = _FakeBenchController()
+            server = make_server(
+                index,
+                host="127.0.0.1",
+                port=0,
+                result_paths=[result_dir],
+                bench_controller=controller,
+                no_resident_check=True,
+            )
+            self.addCleanup(server.server_close)
+            (result_dir / "new-summary.json").write_text(json.dumps({
+                "record_type": "suite_summary",
+                "run_id": "new-run",
+                "model": "new/model",
+                "started_at": "2026-01-01T00:00:00Z",
+                "finished_at": "2026-01-01T00:01:00Z",
+                "tasks": [{"task": "task-1", "passes": 1, "attempts": 1}],
+                "task_set": {"id": "real-tasks", "version": "v1"},
+            }))
+
+            server.refresh_result_index()
+
+            self.assertIs(server.bench_controller, controller)
+            self.assertIn("new-run", server.viewer_index.suites)
 
 
 class ServeEdgeStateTests(unittest.TestCase):

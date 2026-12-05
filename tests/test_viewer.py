@@ -152,6 +152,83 @@ class ViewerIndexTests(unittest.TestCase):
         overview = index.overview("polyglot-10")
         self.assertFalse(any(row["label"].startswith("unknown") for row in overview["rows"]))
 
+    def test_bench_does_not_mix_unknown_live_identity_with_previous_results(self):
+        index = ViewerIndex.from_paths(
+            [Path("results/reference")],
+            repo_root=Path("."),
+            resident_setup_id="68c06ed55849418308bd0809240101716a5259a37b2a86d875f46594b256cede",
+        )
+
+        page = index.bench(
+            {
+                "reachable": True,
+                "setup_id": None,
+                "setup_label": "new/unknown:model",
+                "status": "unrecognised setup",
+                "slots": 1,
+            },
+            {"runs": [], "queue_depth": 0},
+            {},
+            control_token="token",
+            control_reason=None,
+        )
+
+        self.assertIsNone(page["resident"]["setup_id"])
+        self.assertEqual(page["resident"]["results"], [])
+        self.assertEqual(page["recent_tasks"], [])
+
+    def test_bench_uses_latest_real_suite_for_recent_tasks(self):
+        record = adapt_result({
+            "record_type": "suite_summary",
+            "run_id": "real-suite",
+            "model": "real/model",
+            "server": {"alias": "real-model", "n_ctx": 4096, "total_slots": 1},
+            "settings": {},
+            "started_at": "2026-01-01T00:00:00Z",
+            "finished_at": "2026-01-01T00:01:00Z",
+            "tasks": [{
+                "task": "real-task",
+                "passes": 1,
+                "attempts": 1,
+                "result": "real-task.json",
+            }],
+            "task_set": {"id": "real-tasks", "version": "v1"},
+        }, "real-suite.json")
+        index = ViewerIndex([record], {"failed": 0, "files": []}, machines={}, repo_root=Path("."))
+        setup_id = record["setup"]["id"]
+
+        page = index.bench(
+            {"reachable": True, "setup_id": setup_id, "setup_label": "Real model", "slots": 1},
+            {"runs": [], "queue_depth": 0},
+            {},
+            control_token="token",
+            control_reason=None,
+        )
+
+        self.assertEqual([task["task"] for task in page["recent_tasks"]], ["real-task"])
+        self.assertEqual([row["task_set"]["id"] for row in page["resident"]["results"]], ["real-tasks"])
+
+    def test_latest_suite_uses_completion_time_instead_of_run_id_lexical_order(self):
+        records = []
+        for run_id, finished_at in (("ffff-newer-name", "2026-01-01T00:00:00Z"), ("aaaa-actually-newer", "2026-01-02T00:00:00Z")):
+            records.append(adapt_result({
+                "record_type": "suite_summary",
+                "run_id": run_id,
+                "model": "same/model",
+                "server": {"alias": "same"},
+                "settings": {},
+                "started_at": "2026-01-01T00:00:00Z",
+                "finished_at": finished_at,
+                "tasks": [{"task": f"task-{number}", "passes": 1, "attempts": 1} for number in range(5)],
+                "task_set": {"id": "ordered", "version": "v1"},
+            }, f"{run_id}.json"))
+        index = ViewerIndex(records, {"failed": 0, "files": []}, machines={}, repo_root=Path("."))
+
+        row = index.overview("ordered")["rows"][0]
+
+        self.assertEqual(row["run_id"], "aaaa-actually-newer")
+        self.assertEqual(row["record"]["finished_at"], "2026-01-02T00:00:00Z")
+
     def test_overview_without_resident_still_renders_results(self):
         index = ViewerIndex.from_paths([Path("results/reference")], repo_root=Path("."), resident_status="endpoint unreachable")
         page = index.overview("polyglot-10")

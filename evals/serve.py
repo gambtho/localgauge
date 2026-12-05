@@ -128,8 +128,7 @@ def resident_probe(
     alias = props.get("model_alias")
     model = props.get("model_path") if isinstance(props.get("model_path"), str) else alias
     setup_id = detection.get("setup_id") if isinstance(detection.get("setup_id"), str) else None
-    if setup_id:
-        index.resident_setup_id = setup_id
+    index.resident_setup_id = setup_id
     label = None
     if setup_id:
         from evals.viewer import setup_label
@@ -161,10 +160,22 @@ def _query_value(query: dict[str, list[str]], key: str, default: str = "") -> st
 
 class ViewerHTTPServer(ThreadingHTTPServer):
     viewer_index: ViewerIndex
+    result_paths: list[Path]
     bench_controller: Any
     control_allowed: bool
     control_token: str
     resident_probe: Any
+
+    def refresh_result_index(self) -> None:
+        if not self.result_paths:
+            return
+        previous = self.viewer_index
+        self.viewer_index = ViewerIndex.from_paths(
+            self.result_paths,
+            repo_root=previous.repo_root,
+            resident_setup_id=previous.resident_setup_id,
+            resident_status=previous.resident_status,
+        )
 
 
 class ViewerRequestHandler(BaseHTTPRequestHandler):
@@ -298,6 +309,7 @@ class ViewerRequestHandler(BaseHTTPRequestHandler):
             schema = json.loads(schema_path.read_text())
             return "schema", {"record_type": record_type, "schema": schema}, "", "application/json"
         if path == "/bench":
+            self.viewer_server.refresh_result_index()
             controller = self.viewer_server.bench_controller
             endpoint = dict(controller.probe())
             control_reason = None if self.viewer_server.control_allowed else "the viewer is bound to a non-loopback host"
@@ -433,6 +445,7 @@ def make_server(
     port: int = 8000,
     resident_url: str = "http://127.0.0.1:8080/v1",
     no_resident_check: bool = False,
+    result_paths: list[Path] | None = None,
     bench_controller: Any | None = None,
     control_token: str | None = None,
 ) -> ViewerHTTPServer:
@@ -447,7 +460,8 @@ def make_server(
         pass
     server = server_type((host, port), ViewerRequestHandler)
     server.viewer_index = index
-    probe = lambda: resident_probe(index, resident_url, checked=not no_resident_check)
+    server.result_paths = list(result_paths or [])
+    probe = lambda: resident_probe(server.viewer_index, resident_url, checked=not no_resident_check)
     server.bench_controller = bench_controller or BenchRunController(
         probe,
         repo_root=index.repo_root,
@@ -474,6 +488,7 @@ def main(arguments: list[str] | None = None) -> int:
         port=args.port,
         resident_url=args.resident_url,
         no_resident_check=args.no_resident_check,
+        result_paths=paths,
     )
     resident_status = server.resident_probe()["status"]
     index.resident_status = resident_status
