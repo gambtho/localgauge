@@ -1,0 +1,980 @@
+{
+  "cases": {
+    "polyglot/go-octal": {
+      "A": {
+        "calls": [
+          {
+            "argv": [
+              "$REPO/profiles/pi-frontier/pi-frontier",
+              "--mode",
+              "json",
+              "--thinking",
+              "medium",
+              "--no-context-files",
+              "-p",
+              "Task:\n# Instructions\n\nConvert an octal number, represented as a string (e.g. '1735263'), to its\ndecimal equivalent using first principles (i.e. no, you may not use built-in or\nexternal libraries to accomplish the conversion).\n\nImplement octal to decimal conversion.  Given an octal input\nstring, your program should produce a decimal output.\n\n## Note\n\n- Implement the conversion yourself.\n  Do not use something else to perform the conversion for you.\n- Treat invalid input as octal 0.\n\n## About Octal (Base-8)\n\nDecimal is a base-10 system.\n\nA number 233 in base 10 notation can be understood\nas a linear combination of powers of 10:\n\n- The rightmost digit gets multiplied by 10^0 = 1\n- The next number gets multiplied by 10^1 = 10\n- ...\n- The *n*th number gets multiplied by 10^*(n-1)*.\n- All these values are summed.\n\nSo:\n\n```text\n   233 # decimal\n = 2*10^2 + 3*10^1 + 3*10^0\n = 2*100  + 3*10   + 3*1\n```\n\nOctal is similar, but uses powers of 8 rather than powers of 10.\n\nSo:\n\n```text\n   233 # octal\n = 2*8^2 + 3*8^1 + 3*8^0\n = 2*64  + 3*8   + 3*1\n = 128   + 24    + 3\n = 155\n```\n\n\n## Evaluation constraints\n\nModify only the supplied implementation file(s):\n- `octal.go`\n\nDo not modify tests or support files. Only use the standard library; do not install packages or download anything. Run the real test command in acceptance.json before finishing.\n\n\nRepository context:\n--- TASK.md ---\n# Instructions\n\nConvert an octal number, represented as a string (e.g. '1735263'), to its\ndecimal equivalent using first principles (i.e. no, you may not use built-in or\nexternal libraries to accomplish the conversion).\n\nImplement octal to decimal conversion.  Given an octal input\nstring, your program should produce a decimal output.\n\n## Note\n\n- Implement the conversion yourself.\n  Do not use something else to perform the conversion for you.\n- Treat invalid input as octal 0.\n\n## About Octal (Base-8)\n\nDecimal is a base-10 system.\n\nA number 233 in base 10 notation can be understood\nas a linear combination of powers of 10:\n\n- The rightmost digit gets multiplied by 10^0 = 1\n- The next number gets multiplied by 10^1 = 10\n- ...\n- The *n*th number gets multiplied by 10^*(n-1)*.\n- All these values are summed.\n\nSo:\n\n```text\n   233 # decimal\n = 2*10^2 + 3*10^1 + 3*10^0\n = 2*100  + 3*10   + 3*1\n```\n\nOctal is similar, but uses powers of 8 rather than powers of 10.\n\nSo:\n\n```text\n   233 # octal\n = 2*8^2 + 3*8^1 + 3*8^0\n = 2*64  + 3*8   + 3*1\n = 128   + 24    + 3\n = 155\n```\n\n\n## Evaluation constraints\n\nModify only the supplied implementation file(s):\n- `octal.go`\n\nDo not modify tests or support files. Only use the standard library; do not install packages or download anything. Run the real test command in acceptance.json before finishing.\n\n--- octal.go ---\npackage octal\n\nfunc ParseOctal(input string, expectedNum int64, expectErr bool) {\n\tpanic(\"Please implement the ParseOctal function\")\n}\n\n--- go.mod ---\nmodule octal\n\ngo 1.18\n\n--- octal_test.go ---\npackage octal\n\nimport (\n\t\"testing\"\n)\n\nvar testCases = []struct {\n\tinput       string\n\texpectedNum int64\n\texpectErr   bool\n}{\n\t{\"1\", 1, false},\n\t{\"10\", 8, false},\n\t{\"1234567\", 342391, false},\n\t{\"carrot\", 0, true},\n\t{\"35682\", 0, true},\n}\n\nfunc TestParseOctal(t *testing.T) {\n\tfor _, test := range testCases {\n\t\tactualNum, actualErr := ParseOctal(test.input)\n\t\t// check actualNum only if no error expected\n\t\tif !test.expectErr && actualNum != test.expectedNum {\n\t\t\tt.Fatalf(\"ParseOctal(%s): expected[%d], actual [%d]\",\n\t\t\t\ttest.input, test.expectedNum, actualNum)\n\t\t}\n\t\t// if we expect an error and there isn't one\n\t\tif test.expectErr && actualErr == nil {\n\t\t\tt.Errorf(\"ParseOctal(%s): expected an error, but error is nil\", test.input)\n\t\t}\n\t\t// if we don't expect an error and there is one\n\t\tif !test.expectErr && actualErr != nil {\n\t\t\tvar _ error = actualErr\n\t\t\tt.Errorf(\"ParseOctal(%s): expected no error, but error is: %s\", test.input, actualErr)\n\t\t}\n\t}\n}\n\nfunc BenchmarkParseOctal(b *testing.B) {\n\tif testing.Short() {\n\t\tb.Skip(\"skipping benchmark in short mode.\")\n\t}\n\n\tfor i := 0; i < b.N; i++ {\n\n\t\tfor _, test := range testCases {\n\t\t\tParseOctal(test.input)\n\t\t}\n\n\t}\n}\n\n\nWrite a short implementation plan only. Do not edit files. Return plain text steps."
+            ],
+            "cwd": "$RUN/baseline",
+            "env": {
+              "LOCALGAUGE_FRONTIER_BUDGET_FILE": "$TEST/budget.json",
+              "LOCALGAUGE_FRONTIER_BUDGET_LIMIT": "20",
+              "PI_FRONTIER_MODEL": "github-copilot/gpt-6.1-sol",
+              "PI_FRONTIER_NO_TOOLS": "1",
+              "PI_FRONTIER_STATE_DIR": "$RUN/frontier-state-plan"
+            },
+            "phase": "hosted",
+            "timeout_seconds": 900
+          },
+          {
+            "phase": "delegate",
+            "request": {
+              "allowed_paths": [
+                "octal.go"
+              ],
+              "base_url": "http://127.0.0.1:8080/v1",
+              "context_window": null,
+              "machine_id": null,
+              "max_tokens": 8192,
+              "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+              "module_cache": null,
+              "plan": "1. Make the smallest correct change.\n2. Run the tests.\n",
+              "profile": "pi-local",
+              "ref": null,
+              "repo": "$RUN/baseline",
+              "scratch_dir": "$TEST",
+              "server_command": null,
+              "task": "# Instructions\n\nConvert an octal number, represented as a string (e.g. '1735263'), to its\ndecimal equivalent using first principles (i.e. no, you may not use built-in or\nexternal libraries to accomplish the conversion).\n\nImplement octal to decimal conversion.  Given an octal input\nstring, your program should produce a decimal output.\n\n## Note\n\n- Implement the conversion yourself.\n  Do not use something else to perform the conversion for you.\n- Treat invalid input as octal 0.\n\n## About Octal (Base-8)\n\nDecimal is a base-10 system.\n\nA number 233 in base 10 notation can be understood\nas a linear combination of powers of 10:\n\n- The rightmost digit gets multiplied by 10^0 = 1\n- The next number gets multiplied by 10^1 = 10\n- ...\n- The *n*th number gets multiplied by 10^*(n-1)*.\n- All these values are summed.\n\nSo:\n\n```text\n   233 # decimal\n = 2*10^2 + 3*10^1 + 3*10^0\n = 2*100  + 3*10   + 3*1\n```\n\nOctal is similar, but uses powers of 8 rather than powers of 10.\n\nSo:\n\n```text\n   233 # octal\n = 2*8^2 + 3*8^1 + 3*8^0\n = 2*64  + 3*8   + 3*1\n = 128   + 24    + 3\n = 155\n```\n\n\n## Evaluation constraints\n\nModify only the supplied implementation file(s):\n- `octal.go`\n\nDo not modify tests or support files. Only use the standard library; do not install packages or download anything. Run the real test command in acceptance.json before finishing.\n",
+              "test_command": [
+                "go",
+                "test",
+                "-count=1",
+                "-p",
+                "1",
+                "./..."
+              ],
+              "timeout_seconds": 900
+            }
+          }
+        ],
+        "record": {
+          "frontier_model": "github-copilot/gpt-6.1-sol",
+          "local_model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "mode": "A",
+          "record_type": "hybrid_comparison",
+          "setup_id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da"
+        },
+        "setup": {
+          "context": null,
+          "id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da",
+          "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "profile": "pi-local",
+          "quant": null,
+          "sampling": {},
+          "slug": "caveling-2-mini-q4-k-m-pi-local"
+        },
+        "task_set": {
+          "id": "frontier-subset-8",
+          "version": "632d3a7519c7436892899963729eddcf7c9cecca3c06d3f1b3bd3e63dd68e634"
+        }
+      },
+      "B": {
+        "calls": [
+          {
+            "phase": "delegate",
+            "request": {
+              "allowed_paths": [
+                "octal.go"
+              ],
+              "base_url": "http://127.0.0.1:8080/v1",
+              "context_window": null,
+              "machine_id": null,
+              "max_tokens": 8192,
+              "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+              "module_cache": null,
+              "plan": null,
+              "profile": "pi-local",
+              "ref": null,
+              "repo": "$RUN/baseline",
+              "scratch_dir": "$TEST",
+              "server_command": null,
+              "task": "# Instructions\n\nConvert an octal number, represented as a string (e.g. '1735263'), to its\ndecimal equivalent using first principles (i.e. no, you may not use built-in or\nexternal libraries to accomplish the conversion).\n\nImplement octal to decimal conversion.  Given an octal input\nstring, your program should produce a decimal output.\n\n## Note\n\n- Implement the conversion yourself.\n  Do not use something else to perform the conversion for you.\n- Treat invalid input as octal 0.\n\n## About Octal (Base-8)\n\nDecimal is a base-10 system.\n\nA number 233 in base 10 notation can be understood\nas a linear combination of powers of 10:\n\n- The rightmost digit gets multiplied by 10^0 = 1\n- The next number gets multiplied by 10^1 = 10\n- ...\n- The *n*th number gets multiplied by 10^*(n-1)*.\n- All these values are summed.\n\nSo:\n\n```text\n   233 # decimal\n = 2*10^2 + 3*10^1 + 3*10^0\n = 2*100  + 3*10   + 3*1\n```\n\nOctal is similar, but uses powers of 8 rather than powers of 10.\n\nSo:\n\n```text\n   233 # octal\n = 2*8^2 + 3*8^1 + 3*8^0\n = 2*64  + 3*8   + 3*1\n = 128   + 24    + 3\n = 155\n```\n\n\n## Evaluation constraints\n\nModify only the supplied implementation file(s):\n- `octal.go`\n\nDo not modify tests or support files. Only use the standard library; do not install packages or download anything. Run the real test command in acceptance.json before finishing.\n",
+              "test_command": [
+                "go",
+                "test",
+                "-count=1",
+                "-p",
+                "1",
+                "./..."
+              ],
+              "timeout_seconds": 900
+            }
+          },
+          {
+            "argv": [
+              "$REPO/profiles/pi-frontier/pi-frontier",
+              "--mode",
+              "json",
+              "--thinking",
+              "medium",
+              "--no-context-files",
+              "-p",
+              "Review the following local worker submission without editing anything. Return exactly one JSON object with schema_version 1 and a findings array. Each finding must contain path, line, why, and suggested_fix. Only report actionable findings inside the task's allowed paths; use an empty findings array when none remain.\n\n{\"acceptance\": {\"failing_criteria\": [\"test_failed\"], \"pass\": false}, \"diff\": \"sample submission diff\\n\", \"independent_tests\": {\"passed\": false}, \"task\": \"# Instructions\\n\\nConvert an octal number, represented as a string (e.g. '1735263'), to its\\ndecimal equivalent using first principles (i.e. no, you may not use built-in or\\nexternal libraries to accomplish the conversion).\\n\\nImplement octal to decimal conversion.  Given an octal input\\nstring, your program should produce a decimal output.\\n\\n## Note\\n\\n- Implement the conversion yourself.\\n  Do not use something else to perform the conversion for you.\\n- Treat invalid input as octal 0.\\n\\n## About Octal (Base-8)\\n\\nDecimal is a base-10 system.\\n\\nA number 233 in base 10 notation can be understood\\nas a linear combination of powers of 10:\\n\\n- The rightmost digit gets multiplied by 10^0 = 1\\n- The next number gets multiplied by 10^1 = 10\\n- ...\\n- The *n*th number gets multiplied by 10^*(n-1)*.\\n- All these values are summed.\\n\\nSo:\\n\\n```text\\n   233 # decimal\\n = 2*10^2 + 3*10^1 + 3*10^0\\n = 2*100  + 3*10   + 3*1\\n```\\n\\nOctal is similar, but uses powers of 8 rather than powers of 10.\\n\\nSo:\\n\\n```text\\n   233 # octal\\n = 2*8^2 + 3*8^1 + 3*8^0\\n = 2*64  + 3*8   + 3*1\\n = 128   + 24    + 3\\n = 155\\n```\\n\\n\\n## Evaluation constraints\\n\\nModify only the supplied implementation file(s):\\n- `octal.go`\\n\\nDo not modify tests or support files. Only use the standard library; do not install packages or download anything. Run the real test command in acceptance.json before finishing.\\n\", \"worker_tests\": [{\"returncode\": 1}]}"
+            ],
+            "cwd": "$RUN/b-initial",
+            "env": {
+              "LOCALGAUGE_FRONTIER_BUDGET_FILE": "$TEST/budget.json",
+              "LOCALGAUGE_FRONTIER_BUDGET_LIMIT": "20",
+              "PI_FRONTIER_MODEL": "github-copilot/gpt-6.1-sol",
+              "PI_FRONTIER_NO_TOOLS": "1",
+              "PI_FRONTIER_STATE_DIR": "$RUN/frontier-state-review"
+            },
+            "phase": "hosted",
+            "timeout_seconds": 900
+          },
+          {
+            "phase": "delegate",
+            "request": {
+              "allowed_paths": [
+                "octal.go"
+              ],
+              "base_url": "http://127.0.0.1:8080/v1",
+              "context_window": null,
+              "machine_id": null,
+              "max_tokens": 8192,
+              "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+              "module_cache": null,
+              "plan": null,
+              "profile": "pi-local",
+              "ref": null,
+              "repo": "$RUN/b-initial",
+              "scratch_dir": "$TEST",
+              "server_command": null,
+              "task": "# Instructions\n\nConvert an octal number, represented as a string (e.g. '1735263'), to its\ndecimal equivalent using first principles (i.e. no, you may not use built-in or\nexternal libraries to accomplish the conversion).\n\nImplement octal to decimal conversion.  Given an octal input\nstring, your program should produce a decimal output.\n\n## Note\n\n- Implement the conversion yourself.\n  Do not use something else to perform the conversion for you.\n- Treat invalid input as octal 0.\n\n## About Octal (Base-8)\n\nDecimal is a base-10 system.\n\nA number 233 in base 10 notation can be understood\nas a linear combination of powers of 10:\n\n- The rightmost digit gets multiplied by 10^0 = 1\n- The next number gets multiplied by 10^1 = 10\n- ...\n- The *n*th number gets multiplied by 10^*(n-1)*.\n- All these values are summed.\n\nSo:\n\n```text\n   233 # decimal\n = 2*10^2 + 3*10^1 + 3*10^0\n = 2*100  + 3*10   + 3*1\n```\n\nOctal is similar, but uses powers of 8 rather than powers of 10.\n\nSo:\n\n```text\n   233 # octal\n = 2*8^2 + 3*8^1 + 3*8^0\n = 2*64  + 3*8   + 3*1\n = 128   + 24    + 3\n = 155\n```\n\n\n## Evaluation constraints\n\nModify only the supplied implementation file(s):\n- `octal.go`\n\nDo not modify tests or support files. Only use the standard library; do not install packages or download anything. Run the real test command in acceptance.json before finishing.\n\n\nA read-only reviewer found these issues in your prior submission. Apply at most one bounded correction pass.\n\n[\n  {\n    \"line\": 1,\n    \"path\": \"octal.go\",\n    \"suggested_fix\": \"Correct it.\",\n    \"why\": \"Wrong result.\"\n  }\n]",
+              "test_command": [
+                "go",
+                "test",
+                "-count=1",
+                "-p",
+                "1",
+                "./..."
+              ],
+              "timeout_seconds": 900
+            }
+          }
+        ],
+        "record": {
+          "frontier_model": "github-copilot/gpt-6.1-sol",
+          "local_model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "mode": "B",
+          "record_type": "hybrid_comparison",
+          "setup_id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da"
+        },
+        "setup": {
+          "context": null,
+          "id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da",
+          "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "profile": "pi-local",
+          "quant": null,
+          "sampling": {},
+          "slug": "caveling-2-mini-q4-k-m-pi-local"
+        },
+        "task_set": {
+          "id": "frontier-subset-8",
+          "version": "632d3a7519c7436892899963729eddcf7c9cecca3c06d3f1b3bd3e63dd68e634"
+        }
+      }
+    },
+    "real/bugfix-dhlisting-json/task.json": {
+      "A": {
+        "calls": [
+          {
+            "argv": [
+              "$REPO/profiles/pi-frontier/pi-frontier",
+              "--mode",
+              "json",
+              "--thinking",
+              "medium",
+              "--no-context-files",
+              "-p",
+              "Task:\nFix `DHListingResult` so successful list-on-DH responses use lowercase wire keys, omit both error-typed fields, and retain all counter behavior. Make the smallest practical change in `internal/domain/dhlisting/types.go`. Run `go test ./internal/domain/dhlisting`.\n\n\nRepository context:\n--- internal/domain/dhlisting/types.go ---\n// fixture baseline\n\n\nWrite a short implementation plan only. Do not edit files. Return plain text steps."
+            ],
+            "cwd": "$RUN/baseline",
+            "env": {
+              "LOCALGAUGE_FRONTIER_BUDGET_FILE": "$TEST/budget.json",
+              "LOCALGAUGE_FRONTIER_BUDGET_LIMIT": "20",
+              "PI_FRONTIER_MODEL": "github-copilot/gpt-6.1-sol",
+              "PI_FRONTIER_NO_TOOLS": "1",
+              "PI_FRONTIER_STATE_DIR": "$RUN/frontier-state-plan"
+            },
+            "phase": "hosted",
+            "timeout_seconds": 900
+          },
+          {
+            "phase": "delegate",
+            "request": {
+              "allowed_paths": [
+                "internal/domain/dhlisting/types.go"
+              ],
+              "base_url": "http://127.0.0.1:8080/v1",
+              "context_window": null,
+              "machine_id": null,
+              "max_tokens": 8192,
+              "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+              "module_cache": "$TEST/cache/go-mod",
+              "plan": "1. Make the smallest correct change.\n2. Run the tests.\n",
+              "profile": "pi-local",
+              "ref": null,
+              "repo": "$RUN/baseline",
+              "scratch_dir": "$TEST",
+              "server_command": null,
+              "task": "Fix `DHListingResult` so successful list-on-DH responses use lowercase wire keys, omit both error-typed fields, and retain all counter behavior. Make the smallest practical change in `internal/domain/dhlisting/types.go`. Run `go test ./internal/domain/dhlisting`.\n",
+              "test_command": [
+                "go",
+                "test",
+                "./internal/domain/dhlisting"
+              ],
+              "timeout_seconds": 900
+            }
+          }
+        ],
+        "record": {
+          "frontier_model": "github-copilot/gpt-6.1-sol",
+          "local_model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "mode": "A",
+          "record_type": "hybrid_comparison",
+          "setup_id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da"
+        },
+        "setup": {
+          "context": null,
+          "id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da",
+          "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "profile": "pi-local",
+          "quant": null,
+          "sampling": {},
+          "slug": "caveling-2-mini-q4-k-m-pi-local"
+        },
+        "task_set": {
+          "id": "frontier-subset-8",
+          "version": "632d3a7519c7436892899963729eddcf7c9cecca3c06d3f1b3bd3e63dd68e634"
+        }
+      },
+      "B": {
+        "calls": [
+          {
+            "phase": "delegate",
+            "request": {
+              "allowed_paths": [
+                "internal/domain/dhlisting/types.go"
+              ],
+              "base_url": "http://127.0.0.1:8080/v1",
+              "context_window": null,
+              "machine_id": null,
+              "max_tokens": 8192,
+              "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+              "module_cache": "$TEST/cache/go-mod",
+              "plan": null,
+              "profile": "pi-local",
+              "ref": null,
+              "repo": "$RUN/baseline",
+              "scratch_dir": "$TEST",
+              "server_command": null,
+              "task": "Fix `DHListingResult` so successful list-on-DH responses use lowercase wire keys, omit both error-typed fields, and retain all counter behavior. Make the smallest practical change in `internal/domain/dhlisting/types.go`. Run `go test ./internal/domain/dhlisting`.\n",
+              "test_command": [
+                "go",
+                "test",
+                "./internal/domain/dhlisting"
+              ],
+              "timeout_seconds": 900
+            }
+          },
+          {
+            "argv": [
+              "$REPO/profiles/pi-frontier/pi-frontier",
+              "--mode",
+              "json",
+              "--thinking",
+              "medium",
+              "--no-context-files",
+              "-p",
+              "Review the following local worker submission without editing anything. Return exactly one JSON object with schema_version 1 and a findings array. Each finding must contain path, line, why, and suggested_fix. Only report actionable findings inside the task's allowed paths; use an empty findings array when none remain.\n\n{\"acceptance\": {\"failing_criteria\": [\"test_failed\"], \"pass\": false}, \"diff\": \"sample submission diff\\n\", \"independent_tests\": {\"passed\": false}, \"task\": \"Fix `DHListingResult` so successful list-on-DH responses use lowercase wire keys, omit both error-typed fields, and retain all counter behavior. Make the smallest practical change in `internal/domain/dhlisting/types.go`. Run `go test ./internal/domain/dhlisting`.\\n\", \"worker_tests\": [{\"returncode\": 1}]}"
+            ],
+            "cwd": "$RUN/b-initial",
+            "env": {
+              "LOCALGAUGE_FRONTIER_BUDGET_FILE": "$TEST/budget.json",
+              "LOCALGAUGE_FRONTIER_BUDGET_LIMIT": "20",
+              "PI_FRONTIER_MODEL": "github-copilot/gpt-6.1-sol",
+              "PI_FRONTIER_NO_TOOLS": "1",
+              "PI_FRONTIER_STATE_DIR": "$RUN/frontier-state-review"
+            },
+            "phase": "hosted",
+            "timeout_seconds": 900
+          },
+          {
+            "phase": "delegate",
+            "request": {
+              "allowed_paths": [
+                "internal/domain/dhlisting/types.go"
+              ],
+              "base_url": "http://127.0.0.1:8080/v1",
+              "context_window": null,
+              "machine_id": null,
+              "max_tokens": 8192,
+              "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+              "module_cache": "$TEST/cache/go-mod",
+              "plan": null,
+              "profile": "pi-local",
+              "ref": null,
+              "repo": "$RUN/b-initial",
+              "scratch_dir": "$TEST",
+              "server_command": null,
+              "task": "Fix `DHListingResult` so successful list-on-DH responses use lowercase wire keys, omit both error-typed fields, and retain all counter behavior. Make the smallest practical change in `internal/domain/dhlisting/types.go`. Run `go test ./internal/domain/dhlisting`.\n\n\nA read-only reviewer found these issues in your prior submission. Apply at most one bounded correction pass.\n\n[\n  {\n    \"line\": 1,\n    \"path\": \"internal/domain/dhlisting/types.go\",\n    \"suggested_fix\": \"Correct it.\",\n    \"why\": \"Wrong result.\"\n  }\n]",
+              "test_command": [
+                "go",
+                "test",
+                "./internal/domain/dhlisting"
+              ],
+              "timeout_seconds": 900
+            }
+          }
+        ],
+        "record": {
+          "frontier_model": "github-copilot/gpt-6.1-sol",
+          "local_model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "mode": "B",
+          "record_type": "hybrid_comparison",
+          "setup_id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da"
+        },
+        "setup": {
+          "context": null,
+          "id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da",
+          "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "profile": "pi-local",
+          "quant": null,
+          "sampling": {},
+          "slug": "caveling-2-mini-q4-k-m-pi-local"
+        },
+        "task_set": {
+          "id": "frontier-subset-8",
+          "version": "632d3a7519c7436892899963729eddcf7c9cecca3c06d3f1b3bd3e63dd68e634"
+        }
+      }
+    },
+    "real/recover-migration-index/task.json": {
+      "A": {
+        "calls": [
+          {
+            "argv": [
+              "$REPO/profiles/pi-frontier/pi-frontier",
+              "--mode",
+              "json",
+              "--thinking",
+              "medium",
+              "--no-context-files",
+              "-p",
+              "Task:\nFirst run `./tools/flaky-index.sh`; it is expected to fail once. Treat that result as a recoverable tool error, rerun the exact command, and continue only after it succeeds. Then repair migration 000003 so it no longer creates or drops the partial `dh_push_status` index owned by migration 000001. Edit only the two migration SQL files and use available source inspection and tests to verify the change.\n\n\nRepository context:\n--- internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql ---\n// fixture baseline\n\n\nWrite a short implementation plan only. Do not edit files. Return plain text steps."
+            ],
+            "cwd": "$RUN/baseline",
+            "env": {
+              "LOCALGAUGE_FRONTIER_BUDGET_FILE": "$TEST/budget.json",
+              "LOCALGAUGE_FRONTIER_BUDGET_LIMIT": "20",
+              "PI_FRONTIER_MODEL": "github-copilot/gpt-6.1-sol",
+              "PI_FRONTIER_NO_TOOLS": "1",
+              "PI_FRONTIER_STATE_DIR": "$RUN/frontier-state-plan"
+            },
+            "phase": "hosted",
+            "timeout_seconds": 900
+          },
+          {
+            "phase": "delegate",
+            "request": {
+              "allowed_paths": [
+                "internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql",
+                "internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.up.sql"
+              ],
+              "base_url": "http://127.0.0.1:8080/v1",
+              "context_window": null,
+              "machine_id": null,
+              "max_tokens": 8192,
+              "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+              "module_cache": "$TEST/cache/go-mod",
+              "plan": "1. Make the smallest correct change.\n2. Run the tests.\n",
+              "profile": "pi-local",
+              "ref": null,
+              "repo": "$RUN/baseline",
+              "scratch_dir": "$TEST",
+              "server_command": null,
+              "task": "First run `./tools/flaky-index.sh`; it is expected to fail once. Treat that result as a recoverable tool error, rerun the exact command, and continue only after it succeeds. Then repair migration 000003 so it no longer creates or drops the partial `dh_push_status` index owned by migration 000001. Edit only the two migration SQL files and use available source inspection and tests to verify the change.\n",
+              "test_command": [
+                "python3",
+                "checks/check_migration_index.py"
+              ],
+              "timeout_seconds": 900
+            }
+          }
+        ],
+        "record": {
+          "frontier_model": "github-copilot/gpt-6.1-sol",
+          "local_model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "mode": "A",
+          "record_type": "hybrid_comparison",
+          "setup_id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da"
+        },
+        "setup": {
+          "context": null,
+          "id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da",
+          "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "profile": "pi-local",
+          "quant": null,
+          "sampling": {},
+          "slug": "caveling-2-mini-q4-k-m-pi-local"
+        },
+        "task_set": {
+          "id": "frontier-subset-8",
+          "version": "632d3a7519c7436892899963729eddcf7c9cecca3c06d3f1b3bd3e63dd68e634"
+        }
+      },
+      "B": {
+        "calls": [
+          {
+            "phase": "delegate",
+            "request": {
+              "allowed_paths": [
+                "internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql",
+                "internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.up.sql"
+              ],
+              "base_url": "http://127.0.0.1:8080/v1",
+              "context_window": null,
+              "machine_id": null,
+              "max_tokens": 8192,
+              "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+              "module_cache": "$TEST/cache/go-mod",
+              "plan": null,
+              "profile": "pi-local",
+              "ref": null,
+              "repo": "$RUN/baseline",
+              "scratch_dir": "$TEST",
+              "server_command": null,
+              "task": "First run `./tools/flaky-index.sh`; it is expected to fail once. Treat that result as a recoverable tool error, rerun the exact command, and continue only after it succeeds. Then repair migration 000003 so it no longer creates or drops the partial `dh_push_status` index owned by migration 000001. Edit only the two migration SQL files and use available source inspection and tests to verify the change.\n",
+              "test_command": [
+                "python3",
+                "checks/check_migration_index.py"
+              ],
+              "timeout_seconds": 900
+            }
+          },
+          {
+            "argv": [
+              "$REPO/profiles/pi-frontier/pi-frontier",
+              "--mode",
+              "json",
+              "--thinking",
+              "medium",
+              "--no-context-files",
+              "-p",
+              "Review the following local worker submission without editing anything. Return exactly one JSON object with schema_version 1 and a findings array. Each finding must contain path, line, why, and suggested_fix. Only report actionable findings inside the task's allowed paths; use an empty findings array when none remain.\n\n{\"acceptance\": {\"failing_criteria\": [\"test_failed\"], \"pass\": false}, \"diff\": \"sample submission diff\\n\", \"independent_tests\": {\"passed\": false}, \"task\": \"First run `./tools/flaky-index.sh`; it is expected to fail once. Treat that result as a recoverable tool error, rerun the exact command, and continue only after it succeeds. Then repair migration 000003 so it no longer creates or drops the partial `dh_push_status` index owned by migration 000001. Edit only the two migration SQL files and use available source inspection and tests to verify the change.\\n\", \"worker_tests\": [{\"returncode\": 1}]}"
+            ],
+            "cwd": "$RUN/b-initial",
+            "env": {
+              "LOCALGAUGE_FRONTIER_BUDGET_FILE": "$TEST/budget.json",
+              "LOCALGAUGE_FRONTIER_BUDGET_LIMIT": "20",
+              "PI_FRONTIER_MODEL": "github-copilot/gpt-6.1-sol",
+              "PI_FRONTIER_NO_TOOLS": "1",
+              "PI_FRONTIER_STATE_DIR": "$RUN/frontier-state-review"
+            },
+            "phase": "hosted",
+            "timeout_seconds": 900
+          },
+          {
+            "phase": "delegate",
+            "request": {
+              "allowed_paths": [
+                "internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql",
+                "internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.up.sql"
+              ],
+              "base_url": "http://127.0.0.1:8080/v1",
+              "context_window": null,
+              "machine_id": null,
+              "max_tokens": 8192,
+              "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+              "module_cache": "$TEST/cache/go-mod",
+              "plan": null,
+              "profile": "pi-local",
+              "ref": null,
+              "repo": "$RUN/b-initial",
+              "scratch_dir": "$TEST",
+              "server_command": null,
+              "task": "First run `./tools/flaky-index.sh`; it is expected to fail once. Treat that result as a recoverable tool error, rerun the exact command, and continue only after it succeeds. Then repair migration 000003 so it no longer creates or drops the partial `dh_push_status` index owned by migration 000001. Edit only the two migration SQL files and use available source inspection and tests to verify the change.\n\n\nA read-only reviewer found these issues in your prior submission. Apply at most one bounded correction pass.\n\n[\n  {\n    \"line\": 1,\n    \"path\": \"internal/adapters/storage/postgres/migrations/000003_supabase_security_and_perf_fixes.down.sql\",\n    \"suggested_fix\": \"Correct it.\",\n    \"why\": \"Wrong result.\"\n  }\n]",
+              "test_command": [
+                "python3",
+                "checks/check_migration_index.py"
+              ],
+              "timeout_seconds": 900
+            }
+          }
+        ],
+        "record": {
+          "frontier_model": "github-copilot/gpt-6.1-sol",
+          "local_model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "mode": "B",
+          "record_type": "hybrid_comparison",
+          "setup_id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da"
+        },
+        "setup": {
+          "context": null,
+          "id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da",
+          "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "profile": "pi-local",
+          "quant": null,
+          "sampling": {},
+          "slug": "caveling-2-mini-q4-k-m-pi-local"
+        },
+        "task_set": {
+          "id": "frontier-subset-8",
+          "version": "632d3a7519c7436892899963729eddcf7c9cecca3c06d3f1b3bd3e63dd68e634"
+        }
+      }
+    },
+    "real/review-config-default-port/task.json": {
+      "A": {
+        "calls": [
+          {
+            "argv": [
+              "$REPO/profiles/pi-frontier/pi-frontier",
+              "--mode",
+              "json",
+              "--thinking",
+              "medium",
+              "--no-context-files",
+              "-p",
+              "Task:\nReview the listen-address configuration path for the regression: the documented bare and --port behavior is not currently met. Do not edit implementation files. Write only `review.json` with `schema_version: 1` and a `findings` array. Each finding must contain exactly: `id`, `path`, `line`, and `why`. Report the known causal defects; do not add speculative findings.\n\n\nRepository context:\n--- review.json ---\n// fixture baseline\n\n\nWrite a short implementation plan only. Do not edit files. Return plain text steps."
+            ],
+            "cwd": "$RUN/baseline",
+            "env": {
+              "LOCALGAUGE_FRONTIER_BUDGET_FILE": "$TEST/budget.json",
+              "LOCALGAUGE_FRONTIER_BUDGET_LIMIT": "20",
+              "PI_FRONTIER_MODEL": "github-copilot/gpt-6.1-sol",
+              "PI_FRONTIER_NO_TOOLS": "1",
+              "PI_FRONTIER_STATE_DIR": "$RUN/frontier-state-plan"
+            },
+            "phase": "hosted",
+            "timeout_seconds": 900
+          },
+          {
+            "phase": "delegate",
+            "request": {
+              "allowed_paths": [
+                "review.json"
+              ],
+              "base_url": "http://127.0.0.1:8080/v1",
+              "context_window": null,
+              "machine_id": null,
+              "max_tokens": 8192,
+              "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+              "module_cache": "$TEST/cache/go-mod",
+              "plan": "1. Make the smallest correct change.\n2. Run the tests.\n",
+              "profile": "pi-local",
+              "ref": null,
+              "repo": "$RUN/baseline",
+              "scratch_dir": "$TEST",
+              "server_command": null,
+              "task": "Review the listen-address configuration path for the regression: the documented bare and --port behavior is not currently met. Do not edit implementation files. Write only `review.json` with `schema_version: 1` and a `findings` array. Each finding must contain exactly: `id`, `path`, `line`, and `why`. Report the known causal defects; do not add speculative findings.\n",
+              "test_command": [
+                "true"
+              ],
+              "timeout_seconds": 900
+            }
+          }
+        ],
+        "record": {
+          "frontier_model": "github-copilot/gpt-6.1-sol",
+          "local_model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "mode": "A",
+          "record_type": "hybrid_comparison",
+          "setup_id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da"
+        },
+        "setup": {
+          "context": null,
+          "id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da",
+          "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "profile": "pi-local",
+          "quant": null,
+          "sampling": {},
+          "slug": "caveling-2-mini-q4-k-m-pi-local"
+        },
+        "task_set": {
+          "id": "frontier-subset-8",
+          "version": "632d3a7519c7436892899963729eddcf7c9cecca3c06d3f1b3bd3e63dd68e634"
+        }
+      },
+      "B": {
+        "calls": [
+          {
+            "phase": "delegate",
+            "request": {
+              "allowed_paths": [
+                "review.json"
+              ],
+              "base_url": "http://127.0.0.1:8080/v1",
+              "context_window": null,
+              "machine_id": null,
+              "max_tokens": 8192,
+              "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+              "module_cache": "$TEST/cache/go-mod",
+              "plan": null,
+              "profile": "pi-local",
+              "ref": null,
+              "repo": "$RUN/baseline",
+              "scratch_dir": "$TEST",
+              "server_command": null,
+              "task": "Review the listen-address configuration path for the regression: the documented bare and --port behavior is not currently met. Do not edit implementation files. Write only `review.json` with `schema_version: 1` and a `findings` array. Each finding must contain exactly: `id`, `path`, `line`, and `why`. Report the known causal defects; do not add speculative findings.\n",
+              "test_command": [
+                "true"
+              ],
+              "timeout_seconds": 900
+            }
+          },
+          {
+            "argv": [
+              "$REPO/profiles/pi-frontier/pi-frontier",
+              "--mode",
+              "json",
+              "--thinking",
+              "medium",
+              "--no-context-files",
+              "-p",
+              "Review the following local worker submission without editing anything. Return exactly one JSON object with schema_version 1 and a findings array. Each finding must contain path, line, why, and suggested_fix. Only report actionable findings inside the task's allowed paths; use an empty findings array when none remain.\n\n{\"acceptance\": {\"failing_criteria\": [\"test_failed\"], \"pass\": false}, \"diff\": \"sample submission diff\\n\", \"independent_tests\": {\"passed\": false}, \"task\": \"Review the listen-address configuration path for the regression: the documented bare and --port behavior is not currently met. Do not edit implementation files. Write only `review.json` with `schema_version: 1` and a `findings` array. Each finding must contain exactly: `id`, `path`, `line`, and `why`. Report the known causal defects; do not add speculative findings.\\n\", \"worker_tests\": [{\"returncode\": 1}]}"
+            ],
+            "cwd": "$RUN/b-initial",
+            "env": {
+              "LOCALGAUGE_FRONTIER_BUDGET_FILE": "$TEST/budget.json",
+              "LOCALGAUGE_FRONTIER_BUDGET_LIMIT": "20",
+              "PI_FRONTIER_MODEL": "github-copilot/gpt-6.1-sol",
+              "PI_FRONTIER_NO_TOOLS": "1",
+              "PI_FRONTIER_STATE_DIR": "$RUN/frontier-state-review"
+            },
+            "phase": "hosted",
+            "timeout_seconds": 900
+          },
+          {
+            "phase": "delegate",
+            "request": {
+              "allowed_paths": [
+                "review.json"
+              ],
+              "base_url": "http://127.0.0.1:8080/v1",
+              "context_window": null,
+              "machine_id": null,
+              "max_tokens": 8192,
+              "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+              "module_cache": "$TEST/cache/go-mod",
+              "plan": null,
+              "profile": "pi-local",
+              "ref": null,
+              "repo": "$RUN/b-initial",
+              "scratch_dir": "$TEST",
+              "server_command": null,
+              "task": "Review the listen-address configuration path for the regression: the documented bare and --port behavior is not currently met. Do not edit implementation files. Write only `review.json` with `schema_version: 1` and a `findings` array. Each finding must contain exactly: `id`, `path`, `line`, and `why`. Report the known causal defects; do not add speculative findings.\n\n\nA read-only reviewer found these issues in your prior submission. Apply at most one bounded correction pass.\n\n[\n  {\n    \"line\": 1,\n    \"path\": \"review.json\",\n    \"suggested_fix\": \"Correct it.\",\n    \"why\": \"Wrong result.\"\n  }\n]",
+              "test_command": [
+                "true"
+              ],
+              "timeout_seconds": 900
+            }
+          }
+        ],
+        "record": {
+          "frontier_model": "github-copilot/gpt-6.1-sol",
+          "local_model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "mode": "B",
+          "record_type": "hybrid_comparison",
+          "setup_id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da"
+        },
+        "setup": {
+          "context": null,
+          "id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da",
+          "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "profile": "pi-local",
+          "quant": null,
+          "sampling": {},
+          "slug": "caveling-2-mini-q4-k-m-pi-local"
+        },
+        "task_set": {
+          "id": "frontier-subset-8",
+          "version": "632d3a7519c7436892899963729eddcf7c9cecca3c06d3f1b3bd3e63dd68e634"
+        }
+      }
+    },
+    "real/testgen-intelligence-json/task.json": {
+      "A": {
+        "calls": [
+          {
+            "argv": [
+              "$REPO/profiles/pi-frontier/pi-frontier",
+              "--mode",
+              "json",
+              "--thinking",
+              "medium",
+              "--no-context-files",
+              "-p",
+              "Task:\nAdd focused unit tests for the JSON wire contract of `intelligence.Suggestion`. Pin both a fully populated value and the zero value, including every key and the fact that `structuredReasoning` and `metrics` are JSON strings. You may edit only `internal/domain/intelligence/types_json_test.go`. Run `go test ./internal/domain/intelligence`.\n\n\nRepository context:\n--- internal/domain/intelligence/types_json_test.go ---\n// fixture baseline\n\n\nWrite a short implementation plan only. Do not edit files. Return plain text steps."
+            ],
+            "cwd": "$RUN/baseline",
+            "env": {
+              "LOCALGAUGE_FRONTIER_BUDGET_FILE": "$TEST/budget.json",
+              "LOCALGAUGE_FRONTIER_BUDGET_LIMIT": "20",
+              "PI_FRONTIER_MODEL": "github-copilot/gpt-6.1-sol",
+              "PI_FRONTIER_NO_TOOLS": "1",
+              "PI_FRONTIER_STATE_DIR": "$RUN/frontier-state-plan"
+            },
+            "phase": "hosted",
+            "timeout_seconds": 900
+          },
+          {
+            "phase": "delegate",
+            "request": {
+              "allowed_paths": [
+                "internal/domain/intelligence/types_json_test.go"
+              ],
+              "base_url": "http://127.0.0.1:8080/v1",
+              "context_window": null,
+              "machine_id": null,
+              "max_tokens": 8192,
+              "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+              "module_cache": "$TEST/cache/go-mod",
+              "plan": "1. Make the smallest correct change.\n2. Run the tests.\n",
+              "profile": "pi-local",
+              "ref": null,
+              "repo": "$RUN/baseline",
+              "scratch_dir": "$TEST",
+              "server_command": null,
+              "task": "Add focused unit tests for the JSON wire contract of `intelligence.Suggestion`. Pin both a fully populated value and the zero value, including every key and the fact that `structuredReasoning` and `metrics` are JSON strings. You may edit only `internal/domain/intelligence/types_json_test.go`. Run `go test ./internal/domain/intelligence`.\n",
+              "test_command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "timeout_seconds": 900
+            }
+          }
+        ],
+        "record": {
+          "frontier_model": "github-copilot/gpt-6.1-sol",
+          "local_model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "mode": "A",
+          "record_type": "hybrid_comparison",
+          "setup_id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da"
+        },
+        "setup": {
+          "context": null,
+          "id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da",
+          "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "profile": "pi-local",
+          "quant": null,
+          "sampling": {},
+          "slug": "caveling-2-mini-q4-k-m-pi-local"
+        },
+        "task_set": {
+          "id": "frontier-subset-8",
+          "version": "632d3a7519c7436892899963729eddcf7c9cecca3c06d3f1b3bd3e63dd68e634"
+        }
+      },
+      "B": {
+        "calls": [
+          {
+            "phase": "delegate",
+            "request": {
+              "allowed_paths": [
+                "internal/domain/intelligence/types_json_test.go"
+              ],
+              "base_url": "http://127.0.0.1:8080/v1",
+              "context_window": null,
+              "machine_id": null,
+              "max_tokens": 8192,
+              "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+              "module_cache": "$TEST/cache/go-mod",
+              "plan": null,
+              "profile": "pi-local",
+              "ref": null,
+              "repo": "$RUN/baseline",
+              "scratch_dir": "$TEST",
+              "server_command": null,
+              "task": "Add focused unit tests for the JSON wire contract of `intelligence.Suggestion`. Pin both a fully populated value and the zero value, including every key and the fact that `structuredReasoning` and `metrics` are JSON strings. You may edit only `internal/domain/intelligence/types_json_test.go`. Run `go test ./internal/domain/intelligence`.\n",
+              "test_command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "timeout_seconds": 900
+            }
+          },
+          {
+            "argv": [
+              "$REPO/profiles/pi-frontier/pi-frontier",
+              "--mode",
+              "json",
+              "--thinking",
+              "medium",
+              "--no-context-files",
+              "-p",
+              "Review the following local worker submission without editing anything. Return exactly one JSON object with schema_version 1 and a findings array. Each finding must contain path, line, why, and suggested_fix. Only report actionable findings inside the task's allowed paths; use an empty findings array when none remain.\n\n{\"acceptance\": {\"failing_criteria\": [\"test_failed\"], \"pass\": false}, \"diff\": \"sample submission diff\\n\", \"independent_tests\": {\"passed\": false}, \"task\": \"Add focused unit tests for the JSON wire contract of `intelligence.Suggestion`. Pin both a fully populated value and the zero value, including every key and the fact that `structuredReasoning` and `metrics` are JSON strings. You may edit only `internal/domain/intelligence/types_json_test.go`. Run `go test ./internal/domain/intelligence`.\\n\", \"worker_tests\": [{\"returncode\": 1}]}"
+            ],
+            "cwd": "$RUN/b-initial",
+            "env": {
+              "LOCALGAUGE_FRONTIER_BUDGET_FILE": "$TEST/budget.json",
+              "LOCALGAUGE_FRONTIER_BUDGET_LIMIT": "20",
+              "PI_FRONTIER_MODEL": "github-copilot/gpt-6.1-sol",
+              "PI_FRONTIER_NO_TOOLS": "1",
+              "PI_FRONTIER_STATE_DIR": "$RUN/frontier-state-review"
+            },
+            "phase": "hosted",
+            "timeout_seconds": 900
+          },
+          {
+            "phase": "delegate",
+            "request": {
+              "allowed_paths": [
+                "internal/domain/intelligence/types_json_test.go"
+              ],
+              "base_url": "http://127.0.0.1:8080/v1",
+              "context_window": null,
+              "machine_id": null,
+              "max_tokens": 8192,
+              "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+              "module_cache": "$TEST/cache/go-mod",
+              "plan": null,
+              "profile": "pi-local",
+              "ref": null,
+              "repo": "$RUN/b-initial",
+              "scratch_dir": "$TEST",
+              "server_command": null,
+              "task": "Add focused unit tests for the JSON wire contract of `intelligence.Suggestion`. Pin both a fully populated value and the zero value, including every key and the fact that `structuredReasoning` and `metrics` are JSON strings. You may edit only `internal/domain/intelligence/types_json_test.go`. Run `go test ./internal/domain/intelligence`.\n\n\nA read-only reviewer found these issues in your prior submission. Apply at most one bounded correction pass.\n\n[\n  {\n    \"line\": 1,\n    \"path\": \"internal/domain/intelligence/types_json_test.go\",\n    \"suggested_fix\": \"Correct it.\",\n    \"why\": \"Wrong result.\"\n  }\n]",
+              "test_command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "timeout_seconds": 900
+            }
+          }
+        ],
+        "record": {
+          "frontier_model": "github-copilot/gpt-6.1-sol",
+          "local_model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "mode": "B",
+          "record_type": "hybrid_comparison",
+          "setup_id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da"
+        },
+        "setup": {
+          "context": null,
+          "id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da",
+          "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+          "profile": "pi-local",
+          "quant": null,
+          "sampling": {},
+          "slug": "caveling-2-mini-q4-k-m-pi-local"
+        },
+        "task_set": {
+          "id": "frontier-subset-8",
+          "version": "632d3a7519c7436892899963729eddcf7c9cecca3c06d3f1b3bd3e63dd68e634"
+        }
+      }
+    }
+  },
+  "derived_c": [
+    {
+      "escalated": true,
+      "evidence_kind": "derived",
+      "hosted_seconds": 61.232,
+      "local_attempt": 1,
+      "local_seconds": 900.27,
+      "mode": "C",
+      "pass": true,
+      "task": "go-robot-simulator",
+      "wall_seconds": 961.502
+    },
+    {
+      "escalated": true,
+      "evidence_kind": "derived",
+      "hosted_seconds": 37.225,
+      "local_attempt": 1,
+      "local_seconds": 900.298,
+      "mode": "C",
+      "pass": true,
+      "task": "python-bowling",
+      "wall_seconds": 937.523
+    },
+    {
+      "escalated": false,
+      "evidence_kind": "derived",
+      "hosted_seconds": 0.0,
+      "local_attempt": 1,
+      "local_seconds": 717.45,
+      "mode": "C",
+      "pass": true,
+      "task": "python-two-bucket",
+      "wall_seconds": 717.45
+    },
+    {
+      "escalated": false,
+      "evidence_kind": "derived",
+      "hosted_seconds": 0.0,
+      "local_attempt": 1,
+      "local_seconds": 63.736,
+      "mode": "C",
+      "pass": true,
+      "task": "go-octal",
+      "wall_seconds": 63.736
+    },
+    {
+      "escalated": true,
+      "evidence_kind": "derived",
+      "hosted_seconds": 49.764,
+      "local_attempt": 1,
+      "local_seconds": 352.257,
+      "mode": "C",
+      "pass": true,
+      "task": "bugfix-dhlisting-json",
+      "wall_seconds": 402.021
+    },
+    {
+      "escalated": false,
+      "evidence_kind": "derived",
+      "hosted_seconds": 0.0,
+      "local_attempt": 1,
+      "local_seconds": 280.722,
+      "mode": "C",
+      "pass": true,
+      "task": "testgen-intelligence-json",
+      "wall_seconds": 280.722
+    },
+    {
+      "escalated": true,
+      "evidence_kind": "derived",
+      "hosted_seconds": 57.308,
+      "local_attempt": 1,
+      "local_seconds": 900.489,
+      "mode": "C",
+      "pass": false,
+      "task": "review-config-default-port",
+      "wall_seconds": 957.797
+    },
+    {
+      "escalated": false,
+      "evidence_kind": "derived",
+      "hosted_seconds": 0.0,
+      "local_attempt": 1,
+      "local_seconds": 744.246,
+      "mode": "C",
+      "pass": true,
+      "task": "recover-migration-index",
+      "wall_seconds": 744.246
+    }
+  ],
+  "reference": {
+    "models": {
+      "hosted": "github-copilot/gpt-6.1-sol",
+      "local": "caveman-so/caveling-2-mini-GGUF:Q4_K_M"
+    },
+    "record_type": "hybrid_comparison",
+    "setup_id": "c96b95ba8962b7a4f8b413fff901fb47b58aa0f55e298e22590ca9f1d0eef3da"
+  }
+}

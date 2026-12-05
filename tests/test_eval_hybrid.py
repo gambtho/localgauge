@@ -9,6 +9,7 @@ from unittest import mock
 
 from evals.delegate import _git_environment
 from evals.real_tasks import RealTaskManifest
+from evals.routes import load_builtin_route
 from evals.run_hybrid import (
     HybridTask,
     _commit_submission,
@@ -245,7 +246,7 @@ class HybridHostedPhaseTests(unittest.TestCase):
                 _run_hosted_phase(
                     role="plan", prompt="plan", workspace=Path(temporary),
                     state_parent=Path(temporary), budget_file=state, budget_limit=1,
-                    timeout_seconds=10,
+                    timeout_seconds=10, target=load_builtin_route("A").roles["planner"],
                 )
 
         command = popen.call_args.args[0]
@@ -262,7 +263,7 @@ class HybridHostedPhaseTests(unittest.TestCase):
                 phase = _run_hosted_phase(
                     role="review", prompt="review", workspace=Path(temporary),
                     state_parent=Path(temporary), budget_file=state, budget_limit=2,
-                    timeout_seconds=10,
+                    timeout_seconds=10, target=load_builtin_route("B").roles["reviewer"],
                 )
 
         self.assertIn("budget", phase.aborted or "")
@@ -288,11 +289,9 @@ class HybridHostedPhaseTests(unittest.TestCase):
                  mock.patch("evals.run_hybrid.replay_submission"), \
                  mock.patch("evals.run_hybrid._run_hosted_phase") as hosted:
                 row = _run_mode_b(
-                    task, root / "run", cache_dir=root, scratch_dir=root,
+                    task, root / "run", route=load_builtin_route("B"), scratch_dir=root,
                     budget_file=root / "budget.json", budget_limit=20,
-                    denylist_path=None,
-                    local_model="caveman-so/caveling-2-mini-GGUF:Q4_K_M",
-                    timeout_seconds=30,
+                    denylist_path=None, timeout_seconds=30,
                 )
 
         self.assertIn("binary", row["aborted"])
@@ -317,11 +316,9 @@ class HybridHostedPhaseTests(unittest.TestCase):
                  mock.patch("evals.run_hybrid.replay_submission"), \
                  mock.patch("evals.run_hybrid._run_hosted_phase") as hosted:
                 row = _run_mode_b(
-                    task, root / "run", cache_dir=root, scratch_dir=root,
+                    task, root / "run", route=load_builtin_route("B"), scratch_dir=root,
                     budget_file=root / "budget.json", budget_limit=20,
-                    denylist_path=None,
-                    local_model="caveman-so/caveling-2-mini-GGUF:Q4_K_M",
-                    timeout_seconds=30,
+                    denylist_path=None, timeout_seconds=30,
                 )
 
         self.assertIn("scope failed", row["aborted"])

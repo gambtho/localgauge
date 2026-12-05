@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://localgauge.dev/schema/route.schema.json",
+  "title": "Localgauge hybrid route (schema 1)",
+  "type": "object",
+  "required": ["schema_version", "id", "order", "roles", "hosted_request_budget"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "id": {"type": "string", "enum": ["plan-implement", "implement-review-fix"]},
+    "order": {"type": "array", "items": {"type": "string"}},
+    "roles": {"type": "object"},
+    "hosted_request_budget": {"$ref": "#/$defs/positive_integer"}
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "id": {"const": "plan-implement"},
+        "order": {"const": ["planner", "executor"]},
+        "roles": {
+          "required": ["planner", "executor"],
+          "properties": {
+            "planner": {"$ref": "#/$defs/hosted_role"},
+            "executor": {"$ref": "#/$defs/local_role"}
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "id": {"const": "implement-review-fix"},
+        "order": {"const": ["executor", "reviewer", "executor"]},
+        "roles": {
+          "required": ["executor", "reviewer"],
+          "properties": {
+            "executor": {"$ref": "#/$defs/local_role"},
+            "reviewer": {"$ref": "#/$defs/hosted_role"}
+          },
+          "additionalProperties": false
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "positive_integer": {"type": "integer", "minimum": 1},
+    "hosted_role": {
+      "type": "object",
+      "required": ["profile", "model", "tool_mode", "timeout_seconds"],
+      "properties": {
+        "profile": {"const": "pi-frontier"},
+        "model": {"const": "github-copilot/gpt-6.1-sol"},
+        "tool_mode": {"const": "none"},
+        "timeout_seconds": {"$ref": "#/$defs/positive_integer"}
+      },
+      "additionalProperties": false
+    },
+    "local_role": {
+      "type": "object",
+      "required": ["profile", "model", "tool_mode", "timeout_seconds", "max_tokens"],
+      "properties": {
+        "profile": {"const": "pi-local"},
+        "model": {"const": "caveman-so/caveling-2-mini-GGUF:Q4_K_M"},
+        "tool_mode": {"const": "sandboxed"},
+        "timeout_seconds": {"$ref": "#/$defs/positive_integer"},
+        "max_tokens": {"$ref": "#/$defs/positive_integer"}
+      },
+      "additionalProperties": false
+    }
+  }
+}

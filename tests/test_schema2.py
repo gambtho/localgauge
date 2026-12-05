@@ -78,6 +78,14 @@ class Schema2IdentityTests(unittest.TestCase):
         self.assertEqual(concurrent["server"]["launch"]["concurrency"], 2)
         self.assertEqual(concurrent["server"]["launch"]["slots"], 2)
 
+    def test_route_id_changes_setup_id_even_with_the_same_digest(self):
+        facts = {"model": "example/model", "quant": None, "context": None,
+                 "profile": "pi-local", "sampling": {}, "launch": {}}
+        route = {"id": "setup-a", "sha256": "a" * 64}
+        first = build_setup(**facts, route=route)
+        second = build_setup(**facts, route={**route, "id": "setup-b"})
+        self.assertNotEqual(first["id"], second["id"])
+
     def test_record_ids_come_from_stable_reference_filename(self):
         self.assertEqual(
             run_id_from_path("results/reference/20261201T110432Z-98b7abbc-go-poker.json"),
@@ -405,6 +413,7 @@ class Schema2AdapterTests(unittest.TestCase):
             )
             with self.subTest(run_id=record["run_id"], check="canonical setup id"):
                 self.assertEqual(setup["id"], expected["id"])
+                self.assertNotIn("route", setup)
         self.assertGreater(report["clean"], 0)
         self.assertEqual(report["clean"] + report["partial"], report["total"])
         self.assertEqual(report["failed"], 0)
