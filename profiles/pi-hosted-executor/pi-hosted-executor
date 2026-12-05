@@ -10,7 +10,7 @@ profile_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 : "${LOCALGAUGE_HOSTED_ROLE_LIMIT:?executor request cap required}"
 
 export LOCALGAUGE_HOSTED_TRANSPORT=1
-export NODE_OPTIONS="--require=\"$profile_dir/../../bench/pi_hosted_responses.cjs\""
+export NODE_OPTIONS="--tls-min-v1.2 --require=\"$profile_dir/../../bench/pi_hosted_responses.cjs\""
 exec pi \
   --agent-dir "$PI_HOSTED_AGENT_DIR" \
   --offline \
