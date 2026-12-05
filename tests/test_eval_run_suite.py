@@ -17,6 +17,7 @@ from evals.run_suite import (
     parser,
     run,
 )
+from evals.schema2 import adapt_result
 
 
 class SuiteMetadataTests(unittest.TestCase):
@@ -82,7 +83,11 @@ class SuiteRunnerTests(unittest.TestCase):
             "fixture": str(fixture),
             "base_url": args.base_url,
             "model": args.model,
-            "server": {"n_ctx": args.context_window},
+            "server": {
+                "n_ctx": args.context_window,
+                "total_slots": getattr(args, "concurrency", 1),
+                "command": getattr(args, "server_command", None),
+            },
             "settings": {
                 "attempts": args.attempts,
                 "max_tokens": args.max_tokens,
@@ -175,6 +180,36 @@ class SuiteRunnerTests(unittest.TestCase):
             serial = json.loads((serial_dir / "summary.json").read_text())
             self.assertNotEqual(summary["setup"]["id"], serial["setup"]["id"])
             self.assertEqual(summary["server"]["launch"]["concurrency"], 2)
+
+    def test_summary_preserves_member_launch_facts_when_adapted_again(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output_dir = Path(temporary) / "run"
+            args = self._args(output_dir)
+            args.server_command = (
+                "llama serve -hf owner/model:Q4 --ctx-size 32768 --parallel 1 "
+                "--n-cpu-moe 5 --batch-size 2048 --ubatch-size 64 --flash-attn on"
+            )
+
+            def evaluator(task_args):
+                status = self._fake_task_result(task_args)
+                result_path = next(Path(task_args.output_dir).glob("*.json"))
+                document = json.loads(result_path.read_text())
+                adapted = adapt_result(
+                    document,
+                    result_path,
+                    server_command=task_args.server_command,
+                )
+                (adapted.get("server") or {}).pop("command", None)
+                result_path.write_text(json.dumps(adapted))
+                return status
+
+            self.assertEqual(run(args, evaluator=evaluator), 0)
+            summary = json.loads((output_dir / "summary.json").read_text())
+
+            self.assertEqual(summary["server"]["launch"]["cpu_moe"], 5)
+            self.assertEqual(summary["server"]["launch"]["batch"], 2048)
+            self.assertEqual(summary["server"]["launch"]["ubatch"], 64)
+            self.assertTrue(summary["server"]["launch"]["flash_attention"])
 
     def test_resume_rejects_concurrency_mismatch(self):
         with tempfile.TemporaryDirectory() as temporary:

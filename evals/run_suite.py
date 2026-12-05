@@ -311,7 +311,9 @@ def _write_summary(
     first = documents[0]
     settings = first.get("settings") or {}
     summary.update({
+        "schema_version": 2,
         "record_type": "suite_summary",
+        "setup": first.get("setup"),
         "model": first.get("model"),
         "profile": (first.get("setup") or {}).get("profile") or first.get("profile", "pi-local"),
         "server": first.get("server") or {},
