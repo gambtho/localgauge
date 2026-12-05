@@ -334,6 +334,7 @@ def wait_for_slot_idle(
     model: str | None = None,
     timeout_seconds: float = 120,
     poll_interval: float = 0.5,
+    allowed_busy_slots: int = 0,
     get_slots: Any = get_json,
     monotonic: Any = time.monotonic,
     sleep: Any = time.sleep,
@@ -345,14 +346,16 @@ def wait_for_slot_idle(
         try:
             slots = get_slots(model_url(base_url, "/slots", model))
             last_error = None
-            busy = isinstance(slots, list) and any(
-                slot.get("is_processing") for slot in slots if isinstance(slot, dict)
-            )
+            busy_count = sum(
+                bool(slot.get("is_processing"))
+                for slot in slots
+                if isinstance(slot, dict)
+            ) if isinstance(slots, list) else allowed_busy_slots + 1
         except (HTTPError, URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError) as error:
             last_error = error
-            busy = True
+            busy_count = allowed_busy_slots + 1
         elapsed = monotonic() - started
-        if not busy:
+        if busy_count <= allowed_busy_slots:
             return elapsed
         if elapsed >= timeout_seconds:
             detail = f"; last /slots error: {last_error}" if last_error else ""
@@ -362,14 +365,41 @@ def wait_for_slot_idle(
         sleep(poll_interval)
 
 
-def ensure_slot_available(base_url: str, model: str | None = None) -> None:
-    """Stop rather than queue behind an invocation this runner did not start."""
+def ensure_slot_available(
+    base_url: str,
+    model: str | None = None,
+    *,
+    required_slots: int = 1,
+    allowed_busy_slots: int = 0,
+    fail_closed: bool = False,
+) -> None:
+    """Stop rather than queue behind capacity not owned by this runner."""
     try:
         slots = get_json(model_url(base_url, "/slots", model))
-    except (HTTPError, URLError, OSError, TimeoutError, json.JSONDecodeError):
+    except (HTTPError, URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError) as error:
+        if fail_closed:
+            raise RuntimeError(f"could not inspect server slots: {error}") from error
         return
-    if isinstance(slots, list) and any(slot.get("is_processing") for slot in slots if isinstance(slot, dict)):
-        raise RuntimeError("server slot is already processing; stop measuring and report the blocker")
+    if not isinstance(slots, list):
+        if fail_closed:
+            raise RuntimeError("could not inspect server slots: endpoint did not return a list")
+        return
+    if len(slots) < required_slots:
+        raise RuntimeError(
+            f"server needs at least {required_slots} slots, but only {len(slots)} are available"
+        )
+    busy_count = sum(
+        bool(slot.get("is_processing"))
+        for slot in slots
+        if isinstance(slot, dict)
+    )
+    if busy_count > allowed_busy_slots:
+        if allowed_busy_slots == 0:
+            raise RuntimeError("server slot is already processing; stop measuring and report the blocker")
+        raise RuntimeError(
+            f"foreign busy slot budget exceeded: {busy_count} busy slots, "
+            f"but this run owns only {allowed_busy_slots} in-flight slots"
+        )
 
 
 def _read_events(path: Path) -> list[Any]:
@@ -442,6 +472,7 @@ def run_attempt(
     timeout_seconds: int,
     cache_dir: Path | None = None,
     cache_only: bool = False,
+    slot_recovery_busy_limit: int = 0,
 ) -> dict[str, Any]:
     spec = load_runner_task(fixture)
     prepared = None
@@ -554,7 +585,11 @@ def run_attempt(
     if timed_out:
         wait_started = time.monotonic()
         try:
-            slot_wait_seconds = wait_for_slot_idle(base_url, model=model)
+            slot_wait_seconds = wait_for_slot_idle(
+                base_url,
+                model=model,
+                allowed_busy_slots=slot_recovery_busy_limit,
+            )
         except (HTTPError, URLError, OSError, RuntimeError, TimeoutError, ValueError, json.JSONDecodeError) as error:
             slot_wait_seconds = time.monotonic() - wait_started
             slot_recovery_error = str(error)
@@ -700,6 +735,7 @@ def evaluate(args: argparse.Namespace) -> int:
             "timeout_seconds": args.timeout_seconds,
             "cache_dir": str(getattr(args, "cache_dir", None)) if getattr(args, "cache_dir", None) else None,
             "cache_only": bool(getattr(args, "cache_only", False)),
+            **({"concurrency": int(args.concurrency)} if int(getattr(args, "concurrency", 1)) > 1 else {}),
             "GOTOOLCHAIN": "local",
             "GOFLAGS": "-mod=mod",
             "GOPROXY": "off",
@@ -714,7 +750,8 @@ def evaluate(args: argparse.Namespace) -> int:
     summary_path = output_dir / f"{run_name}-{slug}-summary.md"
     try:
         for number in range(1, args.attempts + 1):
-            ensure_slot_available(args.base_url, args.model)
+            if not bool(getattr(args, "_skip_slot_check", False)):
+                ensure_slot_available(args.base_url, args.model)
             attempt = run_attempt(
                 number=number,
                 fixture=fixture,
@@ -727,6 +764,7 @@ def evaluate(args: argparse.Namespace) -> int:
                 timeout_seconds=args.timeout_seconds,
                 cache_dir=getattr(args, "cache_dir", None),
                 cache_only=bool(getattr(args, "cache_only", False)),
+                slot_recovery_busy_limit=int(getattr(args, "_slot_recovery_busy_limit", 0)),
             )
             attempt.setdefault("timeout_seconds", args.timeout_seconds)
             document["attempts"].append(attempt)

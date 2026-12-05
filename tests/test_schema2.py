@@ -53,6 +53,31 @@ class Schema2IdentityTests(unittest.TestCase):
         self.assertEqual(setup["slug"], "inkling-2-mini-ud-q4-k-m-65536-pi-local")
         self.assertEqual(build_setup(**dict(reversed(list(facts.items())))), setup)
 
+    def test_opt_in_concurrency_changes_setup_identity_only_when_requested(self):
+        source = {
+            "record_type": "task_run",
+            "task": "one",
+            "model": "owner/model:Q4",
+            "settings": {
+                "max_tokens": 64,
+                "temperature": 0,
+                "concurrency": 2,
+            },
+            "server": {
+                "n_ctx": 32768,
+                "total_slots": 2,
+            },
+            "attempts": [],
+        }
+
+        serial = adapt_result({**source, "settings": {"max_tokens": 64, "temperature": 0}}, "serial.json")
+        concurrent = adapt_result(source, "concurrent.json")
+
+        self.assertNotEqual(serial["setup"]["id"], concurrent["setup"]["id"])
+        self.assertNotIn("concurrency", serial["server"]["launch"])
+        self.assertEqual(concurrent["server"]["launch"]["concurrency"], 2)
+        self.assertEqual(concurrent["server"]["launch"]["slots"], 2)
+
     def test_record_ids_come_from_stable_reference_filename(self):
         self.assertEqual(
             run_id_from_path("results/reference/20261201T110432Z-98b7abbc-go-poker.json"),

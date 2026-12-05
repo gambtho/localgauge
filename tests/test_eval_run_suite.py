@@ -2,6 +2,8 @@ import argparse
 import io
 import json
 import tempfile
+import threading
+import time
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -85,6 +87,7 @@ class SuiteRunnerTests(unittest.TestCase):
                 "attempts": args.attempts,
                 "max_tokens": args.max_tokens,
                 "timeout_seconds": args.timeout_seconds,
+                **({"concurrency": args.concurrency} if getattr(args, "concurrency", 1) > 1 else {}),
             },
             "attempts": [
                 {"attempt": number, "pass": True, "elapsed_wall_seconds": 1.0}
@@ -128,6 +131,91 @@ class SuiteRunnerTests(unittest.TestCase):
                 "id": "polyglot-10",
                 "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f",
             })
+
+    def test_parallel_run_is_bounded_and_forwards_owned_slot_budget(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output_dir = Path(temporary) / "run"
+            args = self._args(output_dir)
+            args.concurrency = 2
+            active = 0
+            peak = 0
+            lock = threading.Lock()
+            seen = []
+
+            def evaluator(task_args):
+                nonlocal active, peak
+                with lock:
+                    active += 1
+                    peak = max(peak, active)
+                    seen.append((Path(task_args.fixture).name, task_args.concurrency, task_args._skip_slot_check))
+                time.sleep(0.03)
+                result = self._fake_task_result(task_args)
+                with lock:
+                    active -= 1
+                return result
+
+            with mock.patch("evals.run_suite.ensure_slot_available", create=True) as preflight:
+                exit_code = run(args, evaluator=evaluator)
+
+            self.assertEqual(exit_code, 0)
+            self.assertEqual(peak, 2)
+            self.assertEqual(seen, [
+                ("go-alphametics", 2, True),
+                ("python-zipper", 2, True),
+            ])
+            self.assertGreaterEqual(preflight.call_count, 1)
+            for call in preflight.call_args_list:
+                self.assertEqual(call.kwargs["required_slots"], 2)
+                self.assertTrue(call.kwargs["fail_closed"])
+            manifest = json.loads((output_dir / "suite-run.json").read_text())
+            self.assertEqual(manifest["settings"]["concurrency"], 2)
+            summary = json.loads((output_dir / "summary.json").read_text())
+            serial_dir = Path(temporary) / "serial"
+            self.assertEqual(run(self._args(serial_dir), evaluator=self._fake_task_result), 0)
+            serial = json.loads((serial_dir / "summary.json").read_text())
+            self.assertNotEqual(summary["setup"]["id"], serial["setup"]["id"])
+            self.assertEqual(summary["server"]["launch"]["concurrency"], 2)
+
+    def test_resume_rejects_concurrency_mismatch(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output_dir = Path(temporary) / "run"
+            concurrent = self._args(output_dir)
+            concurrent.concurrency = 2
+            with mock.patch("evals.run_suite.ensure_slot_available", create=True):
+                self.assertEqual(run(concurrent, evaluator=self._fake_task_result), 0)
+
+            serial = self._args(output_dir, resume=True)
+            with self.assertRaisesRegex(ValueError, "resume settings"):
+                run(serial, evaluator=lambda args: self.fail("changed concurrency reran"))
+
+    def test_frozen_eight_task_subset_has_distinct_identity_at_concurrency_one(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output_dir = Path(temporary) / "run"
+            fixtures = [
+                "evals/tasks/polyglot/go-alphametics",
+                "evals/tasks/polyglot/go-octal",
+                "evals/tasks/polyglot/go-paasio",
+                "evals/tasks/polyglot/go-poker",
+                "evals/tasks/polyglot/python-list-ops",
+                "evals/tasks/polyglot/python-pig-latin",
+                "evals/tasks/polyglot/python-two-bucket",
+                "evals/tasks/polyglot/python-zipper",
+            ]
+            args = parser().parse_args([
+                *fixtures,
+                "--attempts", "1",
+                "--max-tokens", "8192",
+                "--timeout-seconds", "900",
+                "--context-window", "32768",
+                "--output-dir", str(output_dir),
+            ])
+            self.assertEqual(run(args, evaluator=self._fake_task_result), 0)
+            summary = json.loads((output_dir / "summary.json").read_text())
+            self.assertEqual(summary["task_set"]["id"], "polyglot-8-concurrency")
+            self.assertNotEqual(
+                summary["task_set"]["version"],
+                "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f",
+            )
 
     def test_resume_skips_finished_tasks_and_rejects_changed_settings(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -232,7 +320,7 @@ class SuiteCliTests(unittest.TestCase):
     def test_help_exposes_required_options(self):
         help_text = parser().format_help()
 
-        for option in ("--base-url", "--model", "--attempts", "--max-tokens", "--timeout-seconds", "--context-window", "--output-dir", "--resume"):
+        for option in ("--base-url", "--model", "--attempts", "--max-tokens", "--timeout-seconds", "--context-window", "--concurrency", "--output-dir", "--resume"):
             with self.subTest(option=option):
                 self.assertIn(option, help_text)
 
