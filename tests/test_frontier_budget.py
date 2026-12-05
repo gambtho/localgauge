@@ -90,6 +90,33 @@ class FrontierBudgetTests(unittest.TestCase):
             self.assertEqual(completed.returncode, 0, completed.stderr)
             self.assertFalse(lock.exists())
 
+    @unittest.skipUnless(shutil.which("node") and os.name == "posix", "Node and POSIX signals are required")
+    def test_killed_owner_write_never_publishes_empty_or_garbage_lock(self):
+        script = Path(__file__).resolve().parents[1] / "bench" / "pi_frontier_budget.cjs"
+        for partial in ("", "{bad json"):
+            with self.subTest(partial=partial), tempfile.TemporaryDirectory() as temporary:
+                state = Path(temporary) / "budget.json"
+                lock = Path(f"{state}.lock")
+                environment = {**os.environ, "LOCALGAUGE_FRONTIER_BUDGET_FILE": str(state),
+                               "LOCALGAUGE_FRONTIER_BUDGET_LIMIT": "1"}
+                reserve = "require(process.argv[1]).reserveRequest();"
+                interrupted = subprocess.run(
+                    ["node", "-e", """
+const fs = require('node:fs');
+const write = fs.writeFileSync;
+fs.writeFileSync = (file, data, options) => {
+    if (JSON.parse(data).pid !== process.pid) throw new Error('expected lock owner write');
+    write(file, process.argv[2], options);
+    process.kill(process.pid, 'SIGKILL');
+};
+""" + reserve, script, partial], env=environment, capture_output=True, timeout=5,
+                )
+                self.assertEqual(interrupted.returncode, -9, interrupted.stderr)
+                self.assertFalse(lock.exists())
+                subprocess.run(["node", "-e", reserve, script], env=environment, check=True, timeout=5)
+                self.assertEqual(json.loads(state.read_text())["requests"], 1)
+                self.assertFalse(lock.exists())
+
     @unittest.skipUnless(shutil.which("node"), "Node is required")
     def test_concurrent_processes_cannot_exceed_shared_limit(self):
         requests = []

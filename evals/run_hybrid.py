@@ -814,8 +814,8 @@ def run(args: argparse.Namespace) -> int:
             except PrivacyRefusal:
                 if hosted_executor is None:
                     raise
-                # The phase may have failed before a row existed, or the adapted record may have failed the scan.
-                row = {"task": task.spec.name, "mode": route.mode, "pass": False,
+                # The task name may itself have failed the scan; use its run-local ordinal instead.
+                row = {"task": f"task-{row_index + 1}", "mode": route.mode, "pass": False,
                        "aborted": "hosted evidence refused by privacy check"}
                 document["tasks"][row_index:] = [row]
                 save()

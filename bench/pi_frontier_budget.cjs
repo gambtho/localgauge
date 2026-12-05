@@ -66,34 +66,37 @@ function acquireStateLock() {
   const lockPath = `${statePath}.lock`;
   const stalePath = `${statePath}.lock.stale`;
   const wait = new Int32Array(new SharedArrayBuffer(4));
-  const token = `${process.pid}:${require("node:crypto").randomUUID()}`;
-  for (;;) {
-    let fd;
-    try {
-      fd = fs.openSync(lockPath, "wx", 0o600);
-      fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, token }));
-      fs.closeSync(fd);
-      return { lockPath, stalePath, token };
-    } catch (error) {
-      if (fd !== undefined) {
-        try { fs.closeSync(fd); } catch {}
-      }
-      if (error.code !== "EEXIST") throw error;
-      let owner = null;
+  const id = require("node:crypto").randomUUID();
+  const token = `${process.pid}:${id}`;
+  const temporary = `${lockPath}.${process.pid}.${id}.tmp`;
+  try {
+    // Publish the complete owner record atomically and never overwrite another owner.
+    fs.writeFileSync(temporary, JSON.stringify({ pid: process.pid, token }), { mode: 0o600, flag: "wx" });
+    for (;;) {
       try {
-        owner = JSON.parse(fs.readFileSync(lockPath, "utf8"));
-      } catch {}
-      if (owner && Number.isSafeInteger(owner.pid) && !processExists(owner.pid)) {
+        fs.linkSync(temporary, lockPath);
+        return { lockPath, stalePath, token };
+      } catch (error) {
+        if (error.code !== "EEXIST") throw error;
+        let owner = null;
         try {
-          fs.renameSync(lockPath, stalePath);
-          fs.unlinkSync(stalePath);
-          continue;
-        } catch (renameError) {
-          if (renameError.code !== "EEXIST" && renameError.code !== "ENOENT") throw renameError;
+          owner = JSON.parse(fs.readFileSync(lockPath, "utf8"));
+        } catch {}
+        if (owner && Number.isSafeInteger(owner.pid) && !processExists(owner.pid)) {
+          try {
+            fs.renameSync(lockPath, stalePath);
+            fs.unlinkSync(stalePath);
+            continue;
+          } catch (renameError) {
+            if (renameError.code !== "EEXIST" && renameError.code !== "ENOENT") throw renameError;
+          }
         }
+        Atomics.wait(wait, 0, 0, 10);
       }
-      Atomics.wait(wait, 0, 0, 10);
     }
+  } finally {
+    // An orphaned candidate is harmless; only lockPath participates in acquisition.
+    try { fs.unlinkSync(temporary); } catch {}
   }
 }
 

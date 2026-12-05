@@ -311,7 +311,7 @@ const request = () => fetch("https://provider.invalid/responses", { method: "POS
         delegate_mock.assert_not_called()
         record = self.read_record()
         self.assertNotIn(phrase, json.dumps(record))
-        self.assertEqual(record["tasks"], [{"mode": "B", "task": "go-octal", "pass": False, "aborted": record["aborted"]}])
+        self.assertEqual(record["tasks"], [{"mode": "B", "task": "task-1", "pass": False, "aborted": record["aborted"]}])
         self.assertEqual(record["aborted"], "hosted evidence refused by privacy check")
         self.assertEqual(record["hosted_requests_used"], 2)
         self.assertFalse(record["connection_failure_latched"])
@@ -353,6 +353,27 @@ const request = () => fetch("https://provider.invalid/responses", { method: "POS
         record = self.read_record()
         self.assertFalse(record["tasks"][0]["pass"])
         self.assertNotIn("verification", record["tasks"][0])
+
+    def test_denied_task_name_saves_sanitized_failure_and_final_request_count(self):
+        denylist = self.root / "denylist"
+        denylist.write_text("go-octal\n")
+
+        def mode(*args, **kwargs):
+            self.budget.write_text(json.dumps({
+                **ZERO_BUDGET, "requests": 1, "roles": {**ZERO_BUDGET["roles"], "planner": 1},
+            }))
+            return {"mode": "A", "pass": True}
+
+        with mock.patch.object(run_hybrid, "prepare_hosted_executor", return_value=self.hosted_fixture(denylist)), \
+             mock.patch.object(run_hybrid, "_run_mode_a", side_effect=mode), mock.patch("builtins.print"):
+            self.assertEqual(run_hybrid.run(self.run_args(denylist=denylist)), 2)
+        record = self.read_record()
+        self.assertNotIn("go-octal", json.dumps(record))
+        self.assertEqual(record["aborted"], "hosted evidence refused by privacy check")
+        self.assertEqual(record["tasks"], [{"task": "task-1", "mode": "A", "pass": False, "aborted": record["aborted"]}])
+        self.assertIsNotNone(record["finished_at"])
+        self.assertEqual((record["hosted_requests_before"], record["hosted_requests_after"], record["hosted_requests_used"]),
+                         (0, 1, 1))
 
     def test_adapted_record_refusal_replaces_unsaved_row(self):
         original_adapt = run_hybrid.adapt_result
@@ -422,7 +443,7 @@ const request = () => fetch("https://provider.invalid/responses", { method: "POS
         self.assertNotIn(phrase, text)
         record = json.loads(text)
         row, = record["tasks"]
-        self.assertEqual(row["task"], "go-octal")
+        self.assertEqual(row["task"], "task-1")
         self.assertFalse(row["pass"])
         self.assertEqual(row["aborted"], "hosted evidence refused by privacy check")
         self.assertEqual(record["aborted"], row["aborted"])
