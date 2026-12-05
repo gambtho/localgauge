@@ -604,6 +604,9 @@ def run_attempt(
             try:
                 stdout, stderr = process.communicate(timeout=timeout_seconds)
                 returncode = process.returncode
+                if run_control is not None and run_control.cancelled.is_set():
+                    _stop_process(process)
+                    raise KeyboardInterrupt
                 _stop_process(process)
             except subprocess.TimeoutExpired:
                 output = _stop_process(process)
@@ -665,7 +668,11 @@ def run_attempt(
     verification_state = run_root / f"verification-state-{number}"
     verification_state.mkdir()
     if prepared is not None and module_cache is not None:
-        runner = make_offline_verification_runner(module_cache, verification_state)
+        runner = make_offline_verification_runner(
+            module_cache,
+            verification_state,
+            run_control=run_control,
+        )
         verification = evaluate_submission(
             prepared,
             attempt_root,
@@ -702,6 +709,7 @@ def run_attempt(
             test_command=verification_command,
             git_diff_command=git_diff_command,
             git_stat_command=git_stat_command,
+            run_control=run_control,
         )
     skip_go_test = isinstance(spec, RealTaskManifest) and (
         spec.acceptance.kind == "review" or spec.runtime.language != "go"

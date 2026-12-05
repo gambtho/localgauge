@@ -203,7 +203,7 @@ class SuiteRunnerTests(unittest.TestCase):
 
             def evaluator(task_args):
                 status = self._fake_task_result(task_args)
-                result_path = next(Path(task_args.output_dir).glob("*.json"))
+                result_path = Path(task_args.output_dir) / f"{Path(task_args.fixture).name}.json"
                 document = json.loads(result_path.read_text())
                 adapted = adapt_result(
                     document,
@@ -223,29 +223,44 @@ class SuiteRunnerTests(unittest.TestCase):
             self.assertTrue(summary["server"]["launch"]["flash_attention"])
 
     def test_parallel_interrupt_cancels_worker_control_and_waits_for_cleanup(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            output_dir = Path(temporary) / "run"
-            args = self._args(output_dir)
-            args.concurrency = 2
-            started = threading.Event()
-            finished = threading.Event()
+        with self.subTest("during admission"):
+            with tempfile.TemporaryDirectory() as temporary:
+                output_dir = Path(temporary) / "run"
+                args = self._args(output_dir)
+                args.concurrency = 2
 
-            def evaluator(task_args):
-                started.set()
-                task_args._run_control.cancelled.wait(0.25)
-                finished.set()
-                return 0
+                with mock.patch(
+                    "evals.run_suite.ensure_slot_available",
+                    side_effect=[None, KeyboardInterrupt],
+                ):
+                    exit_code = run(args, evaluator=lambda _args: 0)
 
-            with mock.patch("evals.run_suite.ensure_slot_available"), \
-                 mock.patch(
-                     "evals.run_suite.wait",
-                     side_effect=[KeyboardInterrupt, (set(), set())],
-                 ):
-                exit_code = run(args, evaluator=evaluator)
+                self.assertEqual(exit_code, 130)
 
-            self.assertEqual(exit_code, 130)
-            self.assertTrue(started.is_set())
-            self.assertTrue(finished.is_set())
+        with self.subTest("during worker wait"):
+            with tempfile.TemporaryDirectory() as temporary:
+                output_dir = Path(temporary) / "run"
+                args = self._args(output_dir)
+                args.concurrency = 2
+                started = threading.Event()
+                finished = threading.Event()
+
+                def evaluator(task_args):
+                    started.set()
+                    task_args._run_control.cancelled.wait(0.25)
+                    finished.set()
+                    return 0
+
+                with mock.patch("evals.run_suite.ensure_slot_available"), \
+                     mock.patch(
+                         "evals.run_suite.wait",
+                         side_effect=[KeyboardInterrupt, (set(), set())],
+                     ):
+                    exit_code = run(args, evaluator=evaluator)
+
+                self.assertEqual(exit_code, 130)
+                self.assertTrue(started.is_set())
+                self.assertTrue(finished.is_set())
 
     def test_resume_rejects_concurrency_mismatch(self):
         with tempfile.TemporaryDirectory() as temporary:

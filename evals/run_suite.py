@@ -489,78 +489,110 @@ def run(
     failure_code = 0
     run_control = RunControl()
     with ThreadPoolExecutor(max_workers=concurrency) as executor:
-        while remaining or pending:
-            while remaining and len(pending) < concurrency and not failure_code:
-                ensure_slot_available(
-                    args.base_url,
-                    args.model,
-                    required_slots=concurrency,
-                    allowed_busy_slots=len(pending),
-                    fail_closed=True,
-                )
-                fixture = remaining.pop(0)
-                pending[executor.submit(
-                    evaluator,
-                    _runner_args(args, fixture, output_dir, run_control=run_control),
-                )] = _fixture_name(fixture)
-            if not pending:
-                break
-            try:
+        try:
+            while remaining or pending:
+                while remaining and len(pending) < concurrency and not failure_code:
+                    ensure_slot_available(
+                        args.base_url,
+                        args.model,
+                        required_slots=concurrency,
+                        allowed_busy_slots=len(pending),
+                        fail_closed=True,
+                    )
+                    fixture = remaining.pop(0)
+                    pending[executor.submit(
+                        evaluator,
+                        _runner_args(args, fixture, output_dir, run_control=run_control),
+                    )] = _fixture_name(fixture)
+                if not pending:
+                    break
                 finished, _still_running = wait(tuple(pending), return_when=FIRST_COMPLETED)
-            except KeyboardInterrupt:
-                interrupted = True
-                run_control.cancel()
-                for future in pending:
-                    future.cancel()
-                wait(tuple(pending))
-                finished = set(pending)
-            for future in sorted(finished, key=lambda item: pending[item]):
-                fixture_name = pending.pop(future)
-                if future.cancelled():
-                    continue
-                try:
-                    exit_code = future.result()
-                except KeyboardInterrupt:
-                    interrupted = True
-                    exit_code = 130
-                if exit_code != 0 and not failure_code:
-                    failure_code = exit_code or 1
+                for future in sorted(finished, key=lambda item: pending[item]):
+                    fixture_name = pending.pop(future)
+                    if future.cancelled():
+                        continue
+                    try:
+                        exit_code = future.result()
+                    except KeyboardInterrupt:
+                        interrupted = True
+                        exit_code = 130
+                    if exit_code != 0 and not failure_code:
+                        failure_code = exit_code or 1
+                completed = _completed_documents(
+                    output_dir,
+                    settings,
+                    resolved_context_window=resolved_context_window,
+                )
+                resolved_context_window = _write_checkpoint(
+                    manifest_path,
+                    metadata,
+                    fixtures,
+                    settings,
+                    completed,
+                )
+                _write_summary(output_dir, completed, metadata, fixtures)
+                if interrupted or failure_code:
+                    for future in pending:
+                        future.cancel()
+                    if pending:
+                        done, _ = wait(tuple(pending))
+                        for future in done:
+                            if not future.cancelled():
+                                future.result()
+                        pending.clear()
+                        completed = _completed_documents(
+                            output_dir,
+                            settings,
+                            resolved_context_window=resolved_context_window,
+                        )
+                        resolved_context_window = _write_checkpoint(
+                            manifest_path,
+                            metadata,
+                            fixtures,
+                            settings,
+                            completed,
+                        )
+                        _write_summary(output_dir, completed, metadata, fixtures)
+                    break
+        except KeyboardInterrupt:
+            interrupted = True
+            run_control.cancel()
+            for future in pending:
+                future.cancel()
+            if pending:
+                done, _ = wait(tuple(pending))
+                for future in done:
+                    if not future.cancelled():
+                        try:
+                            future.result()
+                        except KeyboardInterrupt:
+                            pass
+                pending.clear()
             completed = _completed_documents(
                 output_dir,
                 settings,
                 resolved_context_window=resolved_context_window,
             )
-            resolved_context_window = _write_checkpoint(
+            _write_checkpoint(
                 manifest_path,
                 metadata,
                 fixtures,
                 settings,
                 completed,
+                interrupted_fixtures=[
+                    _fixture_name(fixture)
+                    for fixture in fixtures
+                    if _fixture_name(fixture) not in completed
+                ],
             )
             _write_summary(output_dir, completed, metadata, fixtures)
-            if interrupted or failure_code:
-                for future in pending:
-                    future.cancel()
-                if pending:
-                    done, _ = wait(tuple(pending))
-                    for future in done:
-                        if not future.cancelled():
-                            future.result()
-                    pending.clear()
-                    completed = _completed_documents(
-                        output_dir,
-                        settings,
-                        resolved_context_window=resolved_context_window,
-                    )
-                    resolved_context_window = _write_checkpoint(
-                        manifest_path,
-                        metadata,
-                        fixtures,
-                        settings,
-                        completed,
-                    )
-                    _write_summary(output_dir, completed, metadata, fixtures)
-                break
+        except BaseException:
+            run_control.cancel()
+            for future in pending:
+                future.cancel()
+            if pending:
+                wait(tuple(pending))
+            raise
 
     if interrupted:
         unfinished = [_fixture_name(fixture) for fixture in fixtures if _fixture_name(fixture) not in completed]

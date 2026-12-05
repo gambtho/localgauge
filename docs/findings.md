@@ -45,7 +45,7 @@ Each row is one attempt. `F tokens` are the provider's reported new-input/cached
 
 All pass rates and totals above were re-derived from committed JSON records, not copied from prose. The Wilson intervals are attempt-based and optimistic because attempts on one task are correlated; `1×` rows contain one attempt per task. Caveling's three-attempt rows give it more opportunities than one-attempt hosted and hybrid rows, so their rates are not directly equivalent.
 
-The comparison is additionally confounded by historical versus corrected review acceptance, the old frontier sandbox's missing module cache and read-path issue, later sandbox hardening, and the absence of replicated hosted/hybrid reruns. The Mac and CUDA runs differ in runtime, build, offload, timeout history and memory measurement, and every coding run used one server slot. No cost or purchase conclusion follows.
+The comparison is additionally confounded by historical versus corrected review acceptance, the old frontier sandbox's missing module cache and read-path issue, later sandbox hardening, and the absence of replicated hosted/hybrid reruns. The Mac and CUDA runs differ in runtime, build, offload, timeout history and memory measurement. Earlier coding comparisons used one server slot; the separate concurrency page reports the newer 2/4-slot experiment. No cost or purchase conclusion follows.
 
 Detailed setup, speed and failure evidence remains in the [quantization comparison](quantization-comparison.md), [frontier comparison](frontier-comparison.md), [hybrid workflows](hybrid-workflows.md), [Mac mini page](mac-mini.md), [history](history.md) and [evidence files](../results/README.md).
 
