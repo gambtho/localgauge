@@ -15,16 +15,23 @@ python3 "$profile_dir/install.py" \
   --base-url "$base_url" \
   --model "$model" \
   --agent-dir "$agent_dir" \
+  --max-tokens "${PI_BENCH_MAX_TOKENS:-8192}" \
   "${context_args[@]}"
 
 export PI_LOCAL_API_KEY=${PI_BENCH_API_KEY:-local}
+
+mcp_args=()
+pi_help=$(NODE_OPTIONS= PI_BENCH_TOKEN_FD= pi --help 2>&1 || true)
+if [[ $pi_help == *--no-mcp* ]]; then
+  mcp_args=(--no-mcp)
+fi
 
 PI_CODING_AGENT_DIR=$agent_dir exec pi \
   --provider local-llama \
   --model "$model" \
   --no-extensions \
   --no-skills \
-  --no-mcp \
+  "${mcp_args[@]}" \
   --no-prompt-templates \
   --tools read,edit,write,bash \
   --offline \

@@ -1,4 +1,6 @@
 import json
+import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -15,6 +17,103 @@ class PropsParsingTests(unittest.TestCase):
         for props in ({}, {"default_generation_settings": {"n_ctx": 0}}, {"n_ctx": "large"}):
             with self.subTest(props=props), self.assertRaises(ValueError):
                 extract_n_ctx(props)
+
+
+class PiLocalWrapperTests(unittest.TestCase):
+    def run_with_pi_help(self, help_text: str, max_tokens: int | None = None) -> tuple[list[str], list[str]]:
+        repo_root = Path(__file__).resolve().parents[1]
+        wrapper = repo_root / "profiles" / "pi-local" / "pi-local"
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            root = Path(temporary_dir)
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            (bin_dir / "python3").write_text(
+                "#!/usr/bin/env bash\nprintf '%s\\n' \"$@\" > \"$FAKE_PYTHON_ARGS\"\n"
+            )
+            (bin_dir / "pi").write_text(
+                "#!/usr/bin/env bash\n"
+                "if [[ ${1:-} == --help ]]; then\n"
+                "  printf '%s\\n' \"${FAKE_PI_HELP:-}\"\n"
+                "  exit 0\n"
+                "fi\n"
+                "printf '%s\\n' \"$@\" > \"$FAKE_PI_ARGS\"\n"
+            )
+            for executable in (bin_dir / "python3", bin_dir / "pi"):
+                executable.chmod(0o755)
+            args_path = root / "args"
+            installer_args_path = root / "installer-args"
+            env = os.environ.copy()
+            env.update({
+                "FAKE_PI_HELP": help_text,
+                "FAKE_PI_ARGS": str(args_path),
+                "FAKE_PYTHON_ARGS": str(installer_args_path),
+                "PATH": f"{bin_dir}{os.pathsep}{os.defpath}",
+                "PI_LOCAL_AGENT_DIR": str(root / "agent"),
+            })
+            if max_tokens is not None:
+                env["PI_BENCH_MAX_TOKENS"] = str(max_tokens)
+            completed = subprocess.run(
+                [str(wrapper), "--mode", "json", "-p", "hello"],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=10,
+                check=False,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            return args_path.read_text().splitlines(), installer_args_path.read_text().splitlines()
+
+    def test_passes_no_mcp_when_pi_supports_it(self):
+        pi_args, _installer_args = self.run_with_pi_help("  --no-mcp  disable MCP servers")
+
+        self.assertIn("--no-mcp", pi_args)
+
+    def test_omits_no_mcp_when_pi_rejects_it(self):
+        pi_args, _installer_args = self.run_with_pi_help("  --offline  disable network access")
+
+        self.assertNotIn("--no-mcp", pi_args)
+
+    def test_forwards_runtime_max_tokens_to_profile_installer(self):
+        _pi_args, installer_args = self.run_with_pi_help("--offline", max_tokens=32768)
+
+        self.assertIn("--max-tokens", installer_args)
+        self.assertEqual(installer_args[installer_args.index("--max-tokens") + 1], "32768")
+
+    def test_help_probe_does_not_expose_capture_credential_handoff(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        wrapper = repo_root / "profiles" / "pi-local" / "pi-local"
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            root = Path(temporary_dir)
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            (bin_dir / "python3").write_text("#!/usr/bin/env bash\nexit 0\n")
+            (bin_dir / "pi").write_text(
+                "#!/usr/bin/env bash\n"
+                "if [[ ${1:-} == --help ]]; then\n"
+                "  if [[ -n ${PI_BENCH_TOKEN_FD:-} || -n ${NODE_OPTIONS:-} ]]; then exit 91; fi\n"
+                "  printf '%s\\n' '  --no-mcp  disable MCP servers'\n"
+                "  exit 0\n"
+                "fi\n"
+                "printf '%s\\n' \"$@\" > \"$FAKE_PI_ARGS\"\n"
+            )
+            for executable in (bin_dir / "python3", bin_dir / "pi"):
+                executable.chmod(0o755)
+            args_path = root / "args"
+            env = os.environ.copy()
+            env.update({
+                "FAKE_PI_ARGS": str(args_path),
+                "PATH": f"{bin_dir}{os.pathsep}{os.defpath}",
+                "PI_LOCAL_AGENT_DIR": str(root / "agent"),
+                "PI_BENCH_TOKEN_FD": "99",
+                "NODE_OPTIONS": "--require=/fake-preload.cjs",
+            })
+            completed = subprocess.run(
+                [str(wrapper)], env=env, text=True, capture_output=True, timeout=10, check=False,
+            )
+            actual_args = args_path.read_text().splitlines()
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("--no-mcp", actual_args)
 
 
 class ProfileLimitTests(unittest.TestCase):
@@ -54,6 +153,24 @@ class ProfileGenerationTests(unittest.TestCase):
             self.assertTrue(settings["compaction"]["enabled"])
             self.assertEqual(settings["httpIdleTimeoutMs"], 0)
             self.assertEqual({path.name for path in agent_dir.iterdir()}, {"models.json", "settings.json"})
+            self.assertEqual(extract_max_tokens(models), 8192)
+
+    def test_generates_the_requested_profile_max_tokens(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            agent_dir = Path(temporary_dir) / "agent"
+            generate_agent_dir(
+                repo_root / "profiles" / "pi-local" / "templates",
+                agent_dir,
+                base_url="http://127.0.0.1:8080/v1",
+                model="example/model",
+                context_window=65536,
+                max_tokens=32768,
+            )
+
+            models = json.loads((agent_dir / "models.json").read_text())
+
+        self.assertEqual(extract_max_tokens(models), 32768)
 
     def test_preserves_known_files_created_by_pi_on_repeated_generation(self):
         repo_root = Path(__file__).resolve().parents[1]

@@ -218,6 +218,12 @@ class SuiteRunnerTests(unittest.TestCase):
 
 
 class SuiteCliTests(unittest.TestCase):
+    def test_defaults_match_published_budgets(self):
+        args = parser().parse_args([])
+
+        self.assertEqual(args.max_tokens, 8192)
+        self.assertEqual(args.timeout_seconds, 900)
+
     def test_output_directory_defaults_to_timestamped_model_run(self):
         output = default_output_dir("owner/model:Q4", now="2026-12-02T03:04:05+00:00")
 

@@ -37,10 +37,13 @@ def generate_agent_dir(
     base_url: str,
     model: str,
     context_window: int,
+    max_tokens: int = 8192,
 ) -> None:
     """Render the profile templates into a dedicated Pi agent directory."""
     if context_window <= 0:
         raise ValueError("context_window must be positive")
+    if max_tokens <= 0:
+        raise ValueError("max_tokens must be positive")
 
     substitutions = {
         "__BASE_URL__": base_url,
@@ -52,7 +55,10 @@ def generate_agent_dir(
         text = (template_dir / f"{name}.template").read_text()
         for old, new in substitutions.items():
             text = text.replace(old, new)
-        rendered[name] = json.dumps(json.loads(text), indent=2, sort_keys=True) + "\n"
+        document = json.loads(text)
+        if name == "models.json":
+            document["providers"]["local-llama"]["models"][0]["maxTokens"] = max_tokens
+        rendered[name] = json.dumps(document, indent=2, sort_keys=True) + "\n"
 
     protected_dirs = {Path.home() / ".pi" / "agent"}
     if active_dir := os.environ.get("PI_CODING_AGENT_DIR"):

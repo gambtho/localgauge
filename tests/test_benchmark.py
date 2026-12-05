@@ -14,6 +14,7 @@ from unittest import mock
 from urllib.error import URLError
 
 from bench.capture import parse_capture
+from bench.profile import extract_max_tokens, generate_agent_dir
 from bench.portable import normalize_home_paths
 from bench.metrics import (
     extract_metrics,
@@ -548,6 +549,60 @@ class PiFetchCaptureTests(unittest.TestCase):
         self.assertEqual(records[0]["response_status"], None)
         self.assertIn("fetch failed", records[0]["error"])
         self.assertIsInstance(records[0]["wall_milliseconds"], int)
+
+    @unittest.skipUnless(shutil.which("node"), "Node is required")
+    def test_cancelled_request_aborts_passthrough_fetch(self):
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            capture = Path(temporary_dir) / "capture.jsonl"
+            env = os.environ.copy()
+            env.update({
+                "NODE_OPTIONS": f'--require="{Path(__file__).resolve().parents[1] / "bench" / "pi_fetch_capture.cjs"}"',
+                "PI_BENCH_CAPTURE": str(capture),
+                "PI_BENCH_SERVER_URL": "http://example.test/v1",
+            })
+            completed = subprocess.run(
+                [
+                    "node",
+                    "-e",
+                    """
+                    globalThis.fetch = (url, init) => new Promise((resolve, reject) => {
+                      if (!init.signal) {
+                        reject(new Error("missing request signal"));
+                        return;
+                      }
+                      init.signal.addEventListener("abort", () => reject(new Error("request aborted")), { once: true });
+                    });
+                    process.exitCode = 1;
+                    const controller = new AbortController();
+                    const pending = fetch(process.argv[1], {
+                      method: "POST",
+                      body: "{}",
+                      signal: controller.signal,
+                    });
+                    setTimeout(() => controller.abort(), 10);
+                    pending.then(
+                      () => { console.error("request unexpectedly completed"); process.exit(2); },
+                      error => {
+                        if (error.message === "request aborted") {
+                          process.exitCode = 0;
+                          return;
+                        }
+                        console.error(error.message);
+                        process.exit(3);
+                      },
+                    );
+                    """,
+                    "http://example.test/v1/chat/completions",
+                ],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=10,
+                check=False,
+            )
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+
     @unittest.skipUnless(shutil.which("pi") and shutil.which("node"), "Pi and Node are required")
     def test_survives_real_pi_http_dispatcher_initialization(self):
         from bench.profile import generate_agent_dir
@@ -679,7 +734,18 @@ class PiFetchCaptureTests(unittest.TestCase):
         thread.start()
         try:
             with tempfile.TemporaryDirectory() as temporary_dir:
-                capture = Path(temporary_dir) / "capture.jsonl"
+                root = Path(temporary_dir)
+                capture = root / "capture.jsonl"
+                agent_dir = root / "agent"
+                generate_agent_dir(
+                    Path(__file__).resolve().parents[1] / "profiles" / "pi-local" / "templates",
+                    agent_dir,
+                    base_url="http://127.0.0.1:8080/v1",
+                    model="x",
+                    context_window=65536,
+                    max_tokens=3,
+                )
+                generated_profile = json.loads((agent_dir / "models.json").read_text())
                 env = os.environ.copy()
                 env.update(
                     {
@@ -711,6 +777,7 @@ class PiFetchCaptureTests(unittest.TestCase):
                 capture_mode = capture.stat().st_mode & 0o777
 
             self.assertEqual(request_paths[0], "/v1/chat/completions")
+            self.assertEqual(extract_max_tokens(generated_profile), 3)
             self.assertEqual(requests[0]["max_completion_tokens"], 3)
             self.assertNotIn("max_tokens", requests[0])
             self.assertEqual(requests[0]["temperature"], 0)

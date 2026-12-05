@@ -27,6 +27,7 @@ def main() -> int:
     parser.add_argument("--model", required=True)
     parser.add_argument("--agent-dir", type=Path, required=True)
     parser.add_argument("--context-window", type=int, help="Override /props for endpoints without it")
+    parser.add_argument("--max-tokens", type=int, default=8192, help="Override the Pi model output cap")
     args = parser.parse_args()
     validate_endpoint_transport(args.base_url, os.environ.get("PI_BENCH_API_KEY"))
 
@@ -49,6 +50,7 @@ def main() -> int:
         base_url=args.base_url,
         model=args.model,
         context_window=context_window,
+        max_tokens=args.max_tokens,
     )
     return 0
 
