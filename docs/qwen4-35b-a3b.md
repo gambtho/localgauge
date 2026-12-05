@@ -34,6 +34,22 @@ Caveling Q4_K_M's same five tasks passed **12/15** with its three-attempt sample
 
 `evals.run_suite` completed task one but did not recognize the normalized absolute model path in its resume manifest. The other four tasks ran once through the same `evals.run_task` implementation. No task was retried.
 
+## Full Polyglot suite: model versus response and timeout limits
+
+**Measured:** Qwen4-35B-A3B Q4_K_M passed **24/30** at both tested settings. At the standard 8,192-token / 900-second limits it matched Caveling-2-Mini Q4_K_M's pass count without needing the longer opt-in limits, and its accepted-task throughput was higher in these samples. Raising the limits to 32,768 / 1,800 changed the failure category, not any pass outcome, so the looser setting bought no observed accepted tasks and reduced throughput.
+
+| Run | Limits | Pass rate · 95% Wilson | Accepted tasks/hour | Mean / max wall per attempt | Generated tokens | Failure categories |
+|---|---:|---:|---:|---:|---:|---|
+| Caveling-2-Mini Q4_K_M | 8,192 / 900 | 24/30 · 62.7–90.5% | 6.57 | 438.503 / 900.433 s | 72,673 | timeout 6 |
+| Qwen4-35B-A3B Q4_K_M | 8,192 / 900 | 24/30 · 62.7–90.5% | **22.60** | 127.451 / 309.593 s | 104,323 | out of tokens 6 |
+| Qwen4-35B-A3B Q4_K_M | 32,768 / 1,800 | 24/30 · 62.7–90.5% | 8.57 | 336.250 / 1,583.121 s | unavailable (incomplete capture) | no edit 6 |
+
+Both Qwen runs failed all three repetitions of `go-robot-simulator` and `python-bowling`, with the same passing and failing tasks. At the standard limits, all six failures were out of tokens. With the longer limits, those attempts instead ended with no implementation diff; none became a pass. Nine long-budget requests lacked usage and timing payloads, so the long-run token total is unavailable rather than a lower-bound estimate. Accepted tasks/hour is accepted attempts × 3,600 / the sum of attempt wall times. The generated Pi profile carried the 32,768-token limit; the live server request also showed `max_tokens: 32768`. Reasoning effort stayed at the template default, `high`; MTP and a reasoning budget were off.
+
+This is **one full run per Qwen setting**, so it cannot separate run-to-run variation from the setting effect or establish a causal model ranking. Caveling was not rerun at the long limits. The Wilson intervals are attempt-based and optimistic because repeated attempts share tasks. The measured answer to the split question is therefore: the Qwen4 sample matched Caveling at the **standard limits already**; the looser limits were not required, and did not improve the observed pass count.
+
+Raw evidence: [standard suite](../results/reference/20261205T171731Z-qwen4-35b-a3b-q4-k-m-standard-polyglot-suite.json), [long suite](../results/reference/20261205T183713Z-qwen4-35b-a3b-q4-k-m-long-polyglot-suite.json), and [Caveling baseline](../results/reference/20261202T010000Z-caveling-q4-k-m-64k-polyglot-suite.json).
+
 ## Projection to 24–128 GB
 
 **Projected.** These are capacity estimates, not speed extrapolations. The lazy PLE remains mapped off GPU.
@@ -63,6 +79,6 @@ The 24 GB Q2 note concerns its measured allocator footprint, not its 25.95 GiB f
 
 ## Restoration and evidence
 
-The standard server was restored with the exact supplied Caveling command. `/health` returned `ok`; `/props` reported 65,536 context, the Caveling Q4_K_M path and build `b12652-212c547fe`; `/slots` showed one idle slot.
+The standard server was restored with the exact supplied Caveling command after the two full suite runs. `/health` returned `ok`; `/props` reported 65,536 context, the Caveling Q4_K_M model and build `b12652-212c547fe`; `/slots` showed one idle slot.
 
 Raw evidence: [Q4 fit](../results/reference/20261204T185005Z-qwen4-35b-a3b-q4-k-m-fit.json), [Q4 speed](../results/reference/20261204T185005Z-qwen4-35b-a3b-q4-k-m-speed.json), [Q2 fit](../results/reference/20261204T190942Z-qwen4-35b-a3b-q2-k-fit.json), [Q2 speed](../results/reference/20261204T190942Z-qwen4-35b-a3b-q2-k-speed.json), and [five-task suite](../results/reference/20261204T195734Z-qwen4-35b-a3b-q2-k-first-five-suite.json).
