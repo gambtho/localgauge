@@ -80,18 +80,22 @@ def _relative_path(value: str) -> Path:
     return path
 
 
-def _safe_file(root: Path, relative: str) -> Path:
-    root = root.resolve()
-    candidate = root / _relative_path(relative)
+def _context_mode(root: Path, relative: str) -> int:
+    path = _relative_path(relative)
     cursor = root
-    for part in Path(relative).parts:
+    for index, part in enumerate(path.parts):
         cursor = cursor / part
         mode = cursor.lstat().st_mode
         if stat.S_ISLNK(mode):
             raise ValueError(f"context path contains symlink: {relative}")
-        if cursor != candidate and not stat.S_ISDIR(mode):
+        if index < len(path.parts) - 1 and not stat.S_ISDIR(mode):
             raise ValueError(f"context path is not a directory: {relative}")
-    if not stat.S_ISREG(candidate.lstat().st_mode):
+    return mode
+
+
+def _safe_file(root: Path, relative: str) -> Path:
+    candidate = root / _relative_path(relative)
+    if not stat.S_ISREG(_context_mode(root, relative)):
         raise ValueError(f"context path is not a regular file: {relative}")
     if not candidate.resolve(strict=True).is_relative_to(root):
         raise ValueError(f"context path escapes repository: {relative}")
@@ -103,23 +107,32 @@ def collect_host_context(
     relative_paths: Sequence[str],
     *,
     denylist_path: Path | None = None,
+    baseline_root: Path | None = None,
     max_file_bytes: int = MAX_CONTEXT_FILE_BYTES,
     max_total_bytes: int = MAX_CONTEXT_TOTAL_BYTES,
 ) -> str:
-    """Collect bounded regular text files for a tool-free hosted phase."""
+    """Collect bounded text, using the trusted baseline for missing correction context."""
+    root = root.resolve()
     sections: list[str] = []
     total = 0
     seen: set[str] = set()
     for relative in relative_paths:
-        path = root / _relative_path(relative)
-        mode = path.lstat().st_mode
-        if stat.S_ISLNK(mode):
-            raise ValueError(f"context path contains symlink: {relative}")
+        context_root = root
+        label = ""
+        try:
+            mode = _context_mode(root, relative)
+        except FileNotFoundError:
+            if baseline_root is None:
+                raise
+            context_root = baseline_root.resolve()
+            mode = _context_mode(context_root, relative)
+            label = " (baseline; missing from current submission)"
+        path = context_root / relative
         if stat.S_ISDIR(mode):
             candidates = []
             for child in sorted(path.rglob("*")):
                 child_mode = child.lstat().st_mode
-                child_relative = child.relative_to(root).as_posix()
+                child_relative = child.relative_to(context_root).as_posix()
                 if stat.S_ISLNK(child_mode):
                     raise ValueError(f"context path contains symlink: {child_relative}")
                 if stat.S_ISREG(child_mode):
@@ -132,7 +145,7 @@ def collect_host_context(
             if candidate in seen or ".git" in Path(candidate).parts:
                 continue
             seen.add(candidate)
-            source = _safe_file(root, candidate)
+            source = _safe_file(context_root, candidate)
             with source.open("rb") as stream:
                 data = stream.read(max_file_bytes + 1)
             if len(data) > max_file_bytes:
@@ -141,7 +154,7 @@ def collect_host_context(
                 text = data.decode("utf-8")
             except UnicodeDecodeError as error:
                 raise ValueError(f"context file is not UTF-8 text: {candidate}") from error
-            rendered = f"--- {candidate} ---\n{text}"
+            rendered = f"--- {candidate}{label} ---\n{text}"
             encoded = rendered.encode()
             total += len(encoded)
             if total > max_total_bytes:
@@ -436,7 +449,10 @@ def _local_delegate(
 ) -> dict[str, Any]:
     allowed, _, command = _task_paths(task)
     if hosted_executor is not None:
-        context = collect_host_context(source_root, _context_paths(task), denylist_path=hosted_executor.denylist)
+        context = collect_host_context(
+            source_root, _context_paths(task), denylist_path=hosted_executor.denylist,
+            baseline_root=task.root if source_root != task.root else None,
+        )
         task_text = f"{task_text}\n\nRepository context:\n{context}"
     assert target.max_tokens is not None  # Required for the executor by the route loader.
     request = DelegationRequest(
@@ -776,6 +792,12 @@ def run(args: argparse.Namespace) -> int:
                 "hosted_executor": hosted_executor,
             }
             row = (_run_mode_a if route.mode == "A" else _run_mode_b)(task, run_root, **common)
+            if hosted_executor is not None:
+                try:
+                    hosted_executor.check_output(row)
+                except ValueError:
+                    # Drop the rejected evidence; the final record still goes through the privacy check.
+                    row = {"mode": route.mode, "pass": False, "aborted": "hosted evidence refused by privacy check"}
             row["task"] = task.spec.name
             document["tasks"].append(row)
             save()

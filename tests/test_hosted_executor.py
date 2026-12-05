@@ -2,6 +2,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import ssl
 import subprocess
 import sys
@@ -16,7 +17,7 @@ from unittest import mock
 from evals import run_hybrid
 from evals.delegate import DelegationRequest, delegate
 from evals.hosted_executor import (
-    PRELOAD, _host_environment, budget_environment, prepare_hosted_executor, run_hosted_worker, strict_budget,
+    PRELOAD, HostedExecutor, _host_environment, budget_environment, prepare_hosted_executor, run_hosted_worker, strict_budget,
 )
 from evals.routes import HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE, ROUTES_DIR, load_route
 from evals.schema2 import build_setup
@@ -102,15 +103,16 @@ class HostedRouteTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "ledger is missing or invalid"):
                 run_hybrid.run(args)
             self.budget.write_text(json.dumps(ZERO_BUDGET))
-            for output in ('{"endpoint":"http://private.invalid/responses","token":"private-token","expires_at":9}',
-                           '{"endpoint":"https://private.invalid/responses","token":"private-token","expires_at":9}',
-                           'x' * 4200, 'not json'):
+            future = int(time.time()) + 300
+            http = {"endpoint": "http://private.invalid/responses", "token": TOKENS[0], "expires_at": future}
+            expired = {**http, "endpoint": "https://private.invalid/responses", "expires_at": 9}
+            for output in (json.dumps(http), json.dumps(expired), 'x' * 4200, 'not json'):
                 resolver.write_text(f"#!{sys.executable}\nimport sys\nprint({output!r})\nprint('private-stderr', file=sys.stderr)\n")
                 resolver.chmod(0o700)
                 os.environ["LOCALGAUGE_HOSTED_RESOLVER"] = str(resolver)
                 with self.assertRaisesRegex(ValueError, "no valid binding") as error:
                     run_hybrid.run(args)
-                for private in (str(resolver), "private.", "private-token", "private-stderr", "ref:benchmark"):
+                for private in (str(resolver), "private.", TOKENS[0], "private-stderr", "ref:benchmark"):
                     self.assertNotIn(private, str(error.exception))
             prepare.assert_not_called()
         self.assertFalse((self.root / "out").exists())
@@ -147,6 +149,106 @@ class HostedRouteTests(unittest.TestCase):
             paths.append(Path(argv[argv.index("--extension") + 1]))
         self.assertTrue(paths[0].samefile(paths[1]))
         self.assertTrue(paths[0].samefile(ROOT / "profiles/pi-frontier/sandbox-tools.ts"))
+
+    @unittest.skipUnless(shutil.which("node"), "Node is required")
+    def test_frontier_reserves_requests_even_with_inherited_hosted_flag(self):
+        launcher = self.root / "pi"
+        launcher.write_text('''#!/bin/sh
+exec node -e '
+let sent = 0;
+globalThis.fetch = async () => { sent++; return new Response(); };
+const request = () => fetch("https://provider.invalid/responses", { method: "POST" });
+(async () => {
+  await request();
+  await request().then(() => { throw new Error("budget bypassed"); }, (error) => {
+    if (!error.message.includes("budget exhausted")) throw error;
+  });
+  if (sent !== 1) throw new Error("unexpected egress count");
+})();'
+''')
+        launcher.chmod(0o700)
+        for flag in ("0", "1"):
+            with self.subTest(flag=flag):
+                self.budget.write_text(json.dumps(ZERO_BUDGET))
+                subprocess.run([ROOT / "profiles/pi-frontier/pi-frontier", "task"], check=True, timeout=10, env={
+                    **os.environ, **budget_environment(self.budget, 1, "planner", 4),
+                    "LOCALGAUGE_HOSTED_TRANSPORT": flag, "NODE_OPTIONS": "",
+                    "PATH": str(self.root) + os.pathsep + os.environ["PATH"],
+                    "PI_FRONTIER_STATE_DIR": str(self.root / "sandbox"),
+                })
+                state = strict_budget(self.budget, "planner")
+                self.assertEqual((state["requests"], state["blocked_attempts"]), (1, 1))
+
+    def hosted_fixture(self, denylist=None):
+        return HostedExecutor(self.budget, 10, 4, denylist, {
+            "binding": {"token": TOKENS[0], "endpoint": "https://fixture.invalid/responses"},
+            "credential_ref": "ref:benchmark", "resolver": str(self.root / "resolver"),
+        }, {})
+
+    def test_worker_rejects_settled_run_after_reservation_failure(self):
+        self.assert_settled_worker_cleanup(reservation_failure=True)
+
+    def test_worker_kills_group_even_after_pi_exits(self):
+        self.assert_settled_worker_cleanup(reservation_failure=False)
+
+    def assert_settled_worker_cleanup(self, *, reservation_failure):
+        attempt = self.root / "attempt"
+        attempt.mkdir()
+        process = mock.Mock(pid=123456, returncode=0)
+        process.poll.return_value = 0
+
+        def communicate(*, timeout):
+            self.budget.write_text(json.dumps({
+                **ZERO_BUDGET, "requests": 1, "roles": {**ZERO_BUDGET["roles"], "executor": 1},
+            }))
+            return '{"type":"agent_settled","aborted":false}\n', "hosted budget reservation failed\n" if reservation_failure else ""
+
+        process.communicate.side_effect = communicate
+        with mock.patch("evals.hosted_executor._popen_with_proxy_token", return_value=process), \
+             mock.patch("evals.hosted_executor.os.killpg") as kill:
+            def run_worker():
+                return run_hosted_worker(attempt, "Task", hosted=self.hosted_fixture(), timeout_seconds=10, max_tokens=256)
+
+            if reservation_failure:
+                with self.assertRaisesRegex(RuntimeError, "hosted budget reservation failed"):
+                    run_worker()
+            else:
+                self.assertTrue(run_worker()["agent_settled"])
+                kill.assert_called_once_with(process.pid, signal.SIGKILL)
+        process.communicate.assert_called_once()
+
+    def test_privacy_rejection_saves_failure_and_accounts_for_planner_request(self):
+        denylist = self.root / "denylist"
+        phrase = "blocked fixture evidence"
+        denylist.write_text(phrase + "\n")
+        args = run_hybrid.parser().parse_args([
+            "--route", str(self.route), "--task", "go-octal", "--cache-dir", str(self.root),
+            "--scratch-dir", str(self.root), "--budget-file", str(self.budget),
+            "--output-dir", str(self.root / "out"), "--denylist", str(denylist),
+        ])
+
+        def plan(**kwargs):
+            self.budget.write_text(json.dumps({
+                **ZERO_BUDGET, "requests": 1, "roles": {**ZERO_BUDGET["roles"], "planner": 1},
+            }))
+            return run_hybrid.HostedPhase("plan", phrase, {}, 0.0, 1, None)
+
+        with mock.patch.object(run_hybrid, "prepare_hosted_executor", return_value=self.hosted_fixture(denylist)), \
+             mock.patch.object(run_hybrid, "_run_hosted_phase", side_effect=plan), \
+             mock.patch("evals.hosted_executor._popen_with_proxy_token") as spawn, mock.patch("builtins.print"):
+            self.assertEqual(run_hybrid.run(args), 2)
+        spawn.assert_not_called()
+        record_path, = (self.root / "out").glob("*.json")
+        text = record_path.read_text()
+        self.assertNotIn(phrase, text)
+        record = json.loads(text)
+        row, = record["tasks"]
+        self.assertEqual(row["task"], "go-octal")
+        self.assertFalse(row["pass"])
+        self.assertEqual(row["aborted"], "hosted evidence refused by privacy check")
+        self.assertEqual(record["aborted"], row["aborted"])
+        self.assertIsNotNone(record["finished_at"])
+        self.assertEqual(record["hosted_requests_used"], 1)
 
 
 def response_events(item):
@@ -249,7 +351,7 @@ print(json.dumps({{'endpoint': endpoint, 'token': a if count == 1 else b,
         self.resolver.chmod(0o700)
 
     def transport(self, steps, *, role_cap=5, total_cap=10, refresh="ok", deadline_ms=9000, denylist=None,
-                  fail_latch_write=False):
+                  fail_latch_write=False, reserve_delay=None):
         self.write_resolver(initial_expiry=1500, refresh_expiry=1900, refresh=refresh)
         script = """
 const fs = require('node:fs');
@@ -274,7 +376,16 @@ let clock = 1000;
 const now = () => clock;
 config.binding = resolveBinding(config, now);
 config.deadline_ms = Date.now() + config.deadline_ms;
-const transport = createTransport(config, { now, budget });
+const reserve = budget.reserveRequest;
+budget.reserveRequest = () => {
+  reserve();
+  if (config.reserve_delay === 'deadline') config.deadline_ms = Date.now();
+  if (config.reserve_delay === 'expiry') clock = 1900;
+};
+const transport = createTransport(config, { now, budget, fetch: (...args) => {
+  if (config.reserve_delay) console.log('fetch invoked');
+  return fetch(...args);
+} });
 (async () => {
   for (const step of config.steps) {
     clock = step.clock;
@@ -295,6 +406,7 @@ const transport = createTransport(config, { now, budget });
             "resolver": str(self.resolver), "model": HOSTED_EXECUTOR_MODEL, "credential_ref": "ref:benchmark",
             "max_tokens": 256, "steps": steps, "python": sys.executable, "denylist": str(denylist) if denylist else None,
             "fail_latch_write": fail_latch_write, "privacy_script": str(ROOT / "evals/hosted_privacy.py"), "deadline_ms": deadline_ms,
+            "reserve_delay": reserve_delay,
         }))
         for value in [*TOKENS, self.endpoint, "ref:benchmark"]:
             self.assertNotIn(value, result.stdout + result.stderr)
@@ -304,7 +416,7 @@ const transport = createTransport(config, { now, budget });
     def test_refresh_at_two_minutes_and_shared_role_budget(self):
         log = self.transport([{"clock": t} for t in (1379, 1380, 1400)], role_cap=2)
         self.assertEqual(log[:2], ["ok", "ok"])
-        self.assertIn("budget exhausted", log[2])
+        self.assertEqual(log[2], "hosted budget reservation failed")
         self.assertEqual([auth for _, _, auth in self.received], [f"Bearer {token}" for token in TOKENS])
         self.assertEqual(self.calls.read_text(), "2")
         state = strict_budget(self.budget, "executor")
@@ -314,7 +426,7 @@ const transport = createTransport(config, { now, budget });
         self.budget.write_text(json.dumps({**ZERO_BUDGET, "requests": 1}))
         log = self.transport([{"clock": t} for t in (1100, 1150)], total_cap=2)
         self.assertEqual(len(self.received), 1)
-        self.assertIn("budget exhausted", log[-1])
+        self.assertEqual(log[-1], "hosted budget reservation failed")
         state = strict_budget(self.budget, "executor")
         self.assertEqual((state["requests"], state["roles"]["executor"]), (2, 1))
 
@@ -345,6 +457,28 @@ const transport = createTransport(config, { now, budget });
                 self.assertEqual(strict_budget(self.budget, "executor"), {
                     **ZERO_BUDGET, "requests": 1, "roles": {**ZERO_BUDGET["roles"], "executor": 1},
                 })
+
+    def test_failed_second_reservation_stops_even_if_storage_recovers(self):
+        log = self.transport([{"clock": 1100}] * 3, fail_latch_write=True)
+        self.assertEqual(log, ["ok", "hosted budget reservation failed", "hosted budget reservation failed"])
+        self.assertEqual(len(self.received), 1)
+        self.assertEqual(strict_budget(self.budget, "executor"), {
+            **ZERO_BUDGET, "requests": 1, "roles": {**ZERO_BUDGET["roles"], "executor": 1},
+        })
+
+    def test_deadline_elapsed_during_reservation_never_sends(self):
+        self.assert_stops_after_reservation("deadline", clock=1100, resolver_calls=1)
+
+    def test_refreshed_token_expired_during_reservation_never_sends(self):
+        self.assert_stops_after_reservation("expiry", clock=1380, resolver_calls=2)
+
+    def assert_stops_after_reservation(self, delay, *, clock, resolver_calls):
+        self.assertEqual(self.transport([{"clock": clock}], reserve_delay=delay), ["hosted Responses transport stopped"])
+        self.assertFalse(self.received)
+        self.assertEqual(int(self.calls.read_text()), resolver_calls)
+        state = strict_budget(self.budget, "executor")
+        self.assertEqual((state["requests"], state["roles"]["executor"]), (1, 1))
+        self.assertTrue(state["connection_failure"])
 
     def test_refresh_failure_or_endpoint_change_stops_without_another_request(self):
         for refresh in ("changed", "error"):
@@ -414,6 +548,13 @@ const transport = createTransport(config, { now, budget });
 
     @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies are required")
     def test_hybrid_review_fix_replays_and_verifies_hosted_edits(self):
+        self.assert_hybrid_review_fix(initial_deletion=False)
+
+    @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies are required")
+    def test_hybrid_review_fix_restores_deleted_allowed_file_from_baseline_context(self):
+        self.assert_hybrid_review_fix(initial_deletion=True)
+
+    def assert_hybrid_review_fix(self, *, initial_deletion):
         def write_tool(content, suffix):
             return sse({"id": f"fc_{suffix}", "type": "function_call", "name": "write", "call_id": f"call_{suffix}",
                         "arguments": json.dumps({"path": "octal.go", "content": content}), "status": "completed"})
@@ -430,8 +571,10 @@ func ParseOctal(input string) (int64, error) {
     return n, nil
 }
 '''
-        self.replies = [(200, write_tool(proposal, "initial")), (200, sse()),
-                        (200, write_tool(correction, "fix")), (200, sse())]
+        first = sse({"id": "fc_delete", "type": "function_call", "name": "bash", "call_id": "call_delete",
+                     "arguments": json.dumps({"command": "rm -- octal.go"}), "status": "completed"}) \
+            if initial_deletion else write_tool(proposal, "initial")
+        self.replies = [(200, first), (200, sse()), (200, write_tool(correction, "fix")), (200, sse())]
         self.write_resolver(initial_expiry=int(time.time()) + 500, refresh_expiry=int(time.time()) + 1000)
         route = self.root / "implement-review-fix.json"
         route.write_text(json.dumps(manifest("implement-review-fix")))
@@ -443,8 +586,13 @@ func ParseOctal(input string) (int64, error) {
         def review(**kwargs):
             self.assertEqual(kwargs["target"].tool_mode, "none")
             self.assertIn("Review the following hosted executor submission", kwargs["prompt"])
-            self.assertIn("return 0, nil", kwargs["prompt"])
-            self.assertEqual((kwargs["workspace"] / "octal.go").read_text(), proposal)
+            workspace_file = kwargs["workspace"] / "octal.go"
+            if initial_deletion:
+                self.assertIn("deleted file mode", kwargs["prompt"])
+                self.assertFalse(workspace_file.exists())
+            else:
+                self.assertIn("return 0, nil", kwargs["prompt"])
+                self.assertEqual(workspace_file.read_text(), proposal)
             state = strict_budget(self.budget, "executor", "reviewer")
             state["requests"] += 1
             state["roles"]["reviewer"] += 1
@@ -471,6 +619,10 @@ func ParseOctal(input string) (int64, error) {
         self.assertEqual(record["hosted_requests_used"], 5)
         self.assertEqual(strict_budget(self.budget, "executor")["roles"]["executor"], 4)
         self.assertEqual(len(self.received), 4)
+        if initial_deletion:
+            fix_body = self.received[2][1]
+            self.assertIn(b"octal.go (baseline; missing from current submission)", fix_body)
+            self.assertIn(b"Please implement the ParseOctal function", fix_body)
         for private in [*TOKENS, self.endpoint, "ref:benchmark"]:
             self.assertNotIn(private, record_path.read_text())
 

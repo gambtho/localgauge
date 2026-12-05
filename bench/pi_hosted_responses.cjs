@@ -163,12 +163,17 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
     }
     try {
       budget.reserveRequest();
-    } catch (error) {
+    } catch {
       finish();
-      throw error;
+      stopped = new Error("hosted budget reservation failed");
+      reportStop(stopped.message);
+      throw stopped;
     }
     try {
-      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(Math.max(1, Math.floor(remaining())))]);
+      const timeLeft = Math.floor(remaining());
+      if (timeLeft < 1) throw new Error("hosted deadline elapsed");
+      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(timeLeft)]);
+      if (binding.expires_at <= now()) throw invalidBinding();
       const response = await fetch(binding.endpoint, {
         method: "POST", body, redirect: "error", signal,
         headers: { authorization: `Bearer ${binding.token}`, "content-type": "application/json", accept: "text/event-stream" },

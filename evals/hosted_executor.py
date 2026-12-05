@@ -170,15 +170,16 @@ def run_hosted_worker(
     except subprocess.TimeoutExpired:
         raise RuntimeError("hosted executor deadline elapsed") from None
     finally:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
         if process.poll() is None:
-            try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
             process.communicate(timeout=5)
     # Read only fixed stop reasons from the host hook, never surface raw stderr.
     diagnostics = stderr.splitlines()
     for reason in ("hosted budget ledger could not record connection failure",
+                   "hosted budget reservation failed",
                    "hosted executor request refused by privacy check"):
         if reason in diagnostics:
             raise RuntimeError(reason)
