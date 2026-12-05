@@ -572,6 +572,7 @@ class PiFetchCaptureTests(unittest.TestCase):
                       }
                       init.signal.addEventListener("abort", () => reject(new Error("request aborted")), { once: true });
                     });
+                    process.exitCode = 1;
                     const controller = new AbortController();
                     const pending = fetch(process.argv[1], {
                       method: "POST",
@@ -582,7 +583,10 @@ class PiFetchCaptureTests(unittest.TestCase):
                     pending.then(
                       () => { console.error("request unexpectedly completed"); process.exit(2); },
                       error => {
-                        if (error.message === "request aborted") return;
+                        if (error.message === "request aborted") {
+                          process.exitCode = 0;
+                          return;
+                        }
                         console.error(error.message);
                         process.exit(3);
                       },

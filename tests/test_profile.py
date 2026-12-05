@@ -79,6 +79,42 @@ class PiLocalWrapperTests(unittest.TestCase):
         self.assertIn("--max-tokens", installer_args)
         self.assertEqual(installer_args[installer_args.index("--max-tokens") + 1], "32768")
 
+    def test_help_probe_does_not_expose_capture_credential_handoff(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        wrapper = repo_root / "profiles" / "pi-local" / "pi-local"
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            root = Path(temporary_dir)
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            (bin_dir / "python3").write_text("#!/usr/bin/env bash\nexit 0\n")
+            (bin_dir / "pi").write_text(
+                "#!/usr/bin/env bash\n"
+                "if [[ ${1:-} == --help ]]; then\n"
+                "  if [[ -n ${PI_BENCH_TOKEN_FD:-} || -n ${NODE_OPTIONS:-} ]]; then exit 91; fi\n"
+                "  printf '%s\\n' '  --no-mcp  disable MCP servers'\n"
+                "  exit 0\n"
+                "fi\n"
+                "printf '%s\\n' \"$@\" > \"$FAKE_PI_ARGS\"\n"
+            )
+            for executable in (bin_dir / "python3", bin_dir / "pi"):
+                executable.chmod(0o755)
+            args_path = root / "args"
+            env = os.environ.copy()
+            env.update({
+                "FAKE_PI_ARGS": str(args_path),
+                "PATH": f"{bin_dir}{os.pathsep}{os.defpath}",
+                "PI_LOCAL_AGENT_DIR": str(root / "agent"),
+                "PI_BENCH_TOKEN_FD": "99",
+                "NODE_OPTIONS": "--require=/fake-preload.cjs",
+            })
+            completed = subprocess.run(
+                [str(wrapper)], env=env, text=True, capture_output=True, timeout=10, check=False,
+            )
+            actual_args = args_path.read_text().splitlines()
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("--no-mcp", actual_args)
+
 
 class ProfileLimitTests(unittest.TestCase):
     def test_reads_model_max_tokens_from_profile_template(self):
