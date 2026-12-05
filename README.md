@@ -40,7 +40,7 @@ On a harder ten-task real-repository corpus, the same Caveling setup passed 14/3
 ./localgauge serve
 ```
 
-Open `http://127.0.0.1:8000`. The viewer is read-only, has no run controls, and gives every page a `.json` twin for agents. [Viewer guide](docs/viewer.md)
+Open `http://127.0.0.1:8000`. The viewer gives every page a `.json` twin for agents; loopback binds also expose the allow-listed Bench queue without letting Localgauge restart or swap the model server. [Viewer guide](docs/viewer.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png">
@@ -48,6 +48,13 @@ Open `http://127.0.0.1:8000`. The viewer is read-only, has no run controls, and 
 </picture>
 
 *Overview: each setup's pass rate with passes/attempts and its 95% interval, tasks × attempts, and failure causes.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/bench-dark.png">
+  <img alt="Bench page: resident setup and settings, fixed presets, distinguishable setup and machine rows, live queue, and recent results." src="docs/screenshots/bench-light.png">
+</picture>
+
+*Bench: queue fixed suite presets against the resident setup, watch progress, and stop a run without touching the model server.*
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/attempt-dark.png">

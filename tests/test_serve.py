@@ -1,4 +1,3 @@
-import contextlib
 import errno
 import json
 import socket
@@ -6,14 +5,19 @@ import subprocess
 import threading
 import unittest
 from html.parser import HTMLParser
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from evals.bench_control import load_presets
 from evals.schema2 import adapt_reference_directory, adapt_result
+from evals.serve import (
+    make_server,
+    parse_serve_args,
+    resident_probe,
+    resolve_result_paths,
+)
 from evals.verdicts import detect_resident_setup
-from evals.serve import make_server, parse_serve_args, resolve_result_paths
 from evals.viewer import ViewerIndex
 
 
@@ -26,6 +30,47 @@ class _ExternalAttributeParser(HTMLParser):
         for name, value in attrs:
             if name in {"href", "src"} and value and value.startswith(("http://", "https://", "//")):
                 self.external.append((tag, name, value))
+
+
+class _FakeBenchController:
+    def __init__(self):
+        self.presets = load_presets(Path("."))
+        self.token = "bench-test-token"
+        self.queued = []
+
+    def probe(self):
+        return {
+            "reachable": True,
+            "base_url": "http://127.0.0.1:9999/v1",
+            "slots": 1,
+            "alias": "example/model:Q4",
+            "setup_id": None,
+            "setup_label": "Unknown model",
+            "reason": None,
+        }
+
+    def status(self):
+        return {"runs": list(self.queued), "queue_depth": len(self.queued)}
+
+    def queue(self, preset_id):
+        if preset_id not in self.presets:
+            from evals.bench_control import BenchRefusal
+            raise BenchRefusal(f"unknown preset: {preset_id}")
+        row = {"id": f"run-{len(self.queued) + 1}", "preset_id": preset_id, "state": "queued"}
+        self.queued.append(row)
+        return row
+
+    def stop(self, run_id):
+        return {"id": run_id, "state": "stopping"}
+
+    def remove(self, run_id):
+        return {"id": run_id, "removed": True}
+
+    def log_text(self, run_id):
+        if not any(row["id"] == run_id for row in self.queued):
+            from evals.bench_control import BenchRefusal
+            raise BenchRefusal(f"unknown run: {run_id}")
+        return "fake suite log\n"
 
 
 class ServeTests(unittest.TestCase):
@@ -42,7 +87,7 @@ class ServeTests(unittest.TestCase):
             resident_setup_id=resident,
             resident_status="recognised",
         )
-        cls.server = make_server(cls.index, host="127.0.0.1", port=0)
+        cls.server = make_server(cls.index, host="127.0.0.1", port=0, no_resident_check=True)
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
         cls.base = f"http://127.0.0.1:{cls.server.server_port}"
@@ -101,6 +146,45 @@ class ServeTests(unittest.TestCase):
         self.assertEqual(data["a"]["setup_id"], resident["setup_id"])
         self.assertEqual(data["a"]["label"], "caveling-2-mini-GGUF Q4_K_M 64K")
 
+    def test_resident_probe_matches_the_stub_without_contacting_another_endpoint(self):
+        requested = []
+        def stub(url, *, timeout):
+            requested.append((url, timeout))
+            return {
+                "model_alias": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+                "n_ctx": 65536,
+                "total_slots": 1,
+            }
+
+        endpoint = resident_probe(
+            self.index,
+            "http://127.0.0.1:9011/v1",
+            get_json_func=stub,
+        )
+
+        self.assertEqual(requested, [("http://127.0.0.1:9011/props", 2)])
+        self.assertTrue(endpoint["reachable"])
+        self.assertEqual(endpoint["slots"], 1)
+        self.assertEqual(endpoint["setup_id"], self.index.resident_setup_id)
+
+    def test_reachable_unknown_resident_clears_previous_identity(self):
+        previous = self.index.resident_setup_id
+        self.index.resident_setup_id = "known-before-refresh"
+
+        endpoint = resident_probe(
+            self.index,
+            "http://127.0.0.1:9011/v1",
+            get_json_func=lambda _url, timeout: {
+                "model_alias": "new/unknown:model",
+                "n_ctx": 12345,
+                "total_slots": 1,
+            },
+        )
+
+        self.assertIsNone(endpoint["setup_id"])
+        self.assertIsNone(self.index.resident_setup_id)
+        self.index.resident_setup_id = previous
+
     def test_custom_results_are_additive_to_committed_reference(self):
         paths = resolve_result_paths([Path("scratch/my-results")])
         self.assertEqual(paths[0], Path("results/reference"))
@@ -115,6 +199,7 @@ class ServeTests(unittest.TestCase):
         compare = f"/compare?a={self.setup_a}&b={self.setup_b}&set=polyglot-10"
         pages = [
             ("/overview?set=polyglot-10", b"Localgauge overview"),
+            ("/bench", b"Localgauge bench"),
             (f"/suites/{self.suite_id}", b"Localgauge suite"),
             (f"/runs/{self.run_record['run_id']}/attempts/1", b"Localgauge attempt"),
             (compare, b"Localgauge compare"),
@@ -133,6 +218,25 @@ class ServeTests(unittest.TestCase):
                 self.assertEqual(status, 200)
                 self.assertIn("application/json", headers["Content-Type"])
                 self.assertIn("status", json.loads(body))
+
+    def test_bench_page_has_semantic_control_sections_and_json_twin(self):
+        _, headers, body = self.get("/bench")
+        self.assertIn("connect-src 'self'", headers["Content-Security-Policy"])
+        text = body.decode()
+        for label in ("Resident setup", "Queue a preset run", "Queue", "Recent results", "Run control disabled"):
+            self.assertIn(label, text)
+        self.assertIn("<table", text)
+        self.assertIn("data-control-token", text)
+        self.assertIn('href="/bench" aria-current="page"', text)
+        self.assertIn("queueSignature", text)
+        self.assertIn("document.activeElement", text)
+
+        _, _, body = self.get("/bench.json")
+        data = json.loads(body)
+        self.assertIn("endpoint", data)
+        self.assertIn("presets", data)
+        self.assertIn("runs", data)
+        self.assertIn("control_token", data)
 
     def test_machine_page_labels_measured_hardware_facts(self):
         _, _, body = self.get("/machines/personal-4060ti")
@@ -215,6 +319,162 @@ class ServeTests(unittest.TestCase):
         _, headers, body = self.get("/llms.txt")
         self.assertIn("text/plain", headers["Content-Type"])
         self.assertIn(b"/overview.json", body)
+        self.assertIn(b"/bench.json", body)
+        self.assertIn(b"queue_run", body)
+
+
+class BenchMutationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.index = ViewerIndex.from_paths([Path("results/reference")], repo_root=Path("."))
+
+    def serve(self, *, host="127.0.0.1"):
+        controller = _FakeBenchController()
+        server = make_server(
+            self.index,
+            host=host,
+            port=0,
+            bench_controller=controller,
+            control_token=controller.token,
+        )
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_port}"
+        def stop():
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+        self.addCleanup(stop)
+        return base, controller
+
+    def post(self, base, path, payload, *, origin=None, token="bench-test-token"):
+        headers = {"Content-Type": "application/json"}
+        if origin is not None:
+            headers["Origin"] = origin
+        if token is not None:
+            headers["X-Localgauge-Token"] = token
+        request = Request(base + path, method="POST", data=json.dumps(payload).encode(), headers=headers)
+        with urlopen(request) as response:
+            return response.status, json.load(response)
+
+    def assert_http_error(self, base, path, payload, *, origin=None, token="bench-test-token", status=403):
+        with self.assertRaises(HTTPError) as raised:
+            self.post(base, path, payload, origin=origin, token=token)
+        self.assertEqual(raised.exception.code, status)
+        raised.exception.close()
+
+    def test_loopback_mutation_requires_matching_origin_and_token(self):
+        base, controller = self.serve()
+
+        self.assert_http_error(base, "/queue_run", {"preset_id": "polyglot-10"}, origin="http://evil.invalid")
+        self.assert_http_error(base, "/queue_run", {"preset_id": "polyglot-10"}, origin=base, token=None)
+        self.assertEqual(controller.queued, [])
+
+        status, data = self.post(base, "/queue_run", {"preset_id": "polyglot-10"}, origin=base)
+        self.assertEqual(status, 200)
+        self.assertEqual(data["state"], "queued")
+        self.assertEqual(len(controller.queued), 1)
+
+    def test_control_actions_accept_post_only(self):
+        base, controller = self.serve()
+        for method in ("PUT", "PATCH", "DELETE"):
+            with self.subTest(method=method):
+                with self.assertRaises(HTTPError) as raised:
+                    request = Request(
+                        base + "/queue_run",
+                        method=method,
+                        data=json.dumps({"preset_id": "polyglot-10"}).encode(),
+                        headers={
+                            "Content-Type": "application/json",
+                            "Origin": base,
+                            "X-Localgauge-Token": "bench-test-token",
+                        },
+                    )
+                    urlopen(request)
+                self.assertEqual(raised.exception.code, 405)
+                raised.exception.close()
+        self.assertEqual(controller.queued, [])
+
+    def test_mutations_refuse_unknown_presets_and_extra_caller_arguments(self):
+        base, controller = self.serve()
+
+        self.assert_http_error(base, "/queue_run", {"preset_id": "unknown"}, origin=base, status=400)
+        self.assert_http_error(
+            base,
+            "/queue_run",
+            {"preset_id": "polyglot-10", "argv": ["touch", "no"]},
+            origin=base,
+            status=400,
+        )
+        self.assertEqual(controller.queued, [])
+
+    def test_run_log_is_available_only_for_a_controller_owned_run(self):
+        base, controller = self.serve()
+        controller.queue("polyglot-10")
+
+        with urlopen(base + "/run_logs/run-1") as response:
+            self.assertIn("text/plain", response.headers["Content-Type"])
+            self.assertEqual(response.read(), b"fake suite log\n")
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(base + "/run_logs/not-a-run")
+        self.assertEqual(raised.exception.code, 404)
+        raised.exception.close()
+
+    def test_run_status_exposes_queue_without_mutation(self):
+        base, controller = self.serve()
+        controller.queue("polyglot-10")
+
+        with urlopen(base + "/run_status") as response:
+            data = json.load(response)
+
+        self.assertEqual(len(data["runs"]), 1)
+        self.assertEqual(data["runs"][0]["state"], "queued")
+        self.assertNotIn("control_token", data)
+
+    def test_non_loopback_bind_disables_and_refuses_control_routes(self):
+        base, controller = self.serve(host="0.0.0.0")
+
+        with urlopen(base + "/bench") as response:
+            body = response.read().decode()
+        self.assertIn("Run control disabled", body)
+        self.assertIn("non-loopback", body)
+        self.assert_http_error(base, "/queue_run", {"preset_id": "polyglot-10"}, origin=base)
+        self.assertEqual(controller.queued, [])
+
+
+class BenchResultRefreshTests(unittest.TestCase):
+    def test_completed_bench_results_refresh_without_replacing_controller(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            result_dir = root / "runs"
+            result_dir.mkdir()
+            index = ViewerIndex([], {"failed": 0, "files": []}, machines={}, repo_root=root)
+            controller = _FakeBenchController()
+            server = make_server(
+                index,
+                host="127.0.0.1",
+                port=0,
+                result_paths=[result_dir],
+                bench_controller=controller,
+                no_resident_check=True,
+            )
+            self.addCleanup(server.server_close)
+            (result_dir / "new-summary.json").write_text(json.dumps({
+                "record_type": "suite_summary",
+                "run_id": "new-run",
+                "model": "new/model",
+                "started_at": "2026-01-01T00:00:00Z",
+                "finished_at": "2026-01-01T00:01:00Z",
+                "tasks": [{"task": "task-1", "passes": 1, "attempts": 1}],
+                "task_set": {"id": "real-tasks", "version": "v1"},
+            }))
+
+            server.refresh_result_index()
+
+            self.assertIs(server.bench_controller, controller)
+            self.assertIn("new-run", server.viewer_index.suites)
 
 
 class ServeEdgeStateTests(unittest.TestCase):

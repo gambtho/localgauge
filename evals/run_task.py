@@ -35,8 +35,7 @@ from evals.real_tasks import (
     prepare_real_attempt,
 )
 from evals.sandbox import SandboxPaths, build_bwrap_command
-from evals.schema2 import adapt_result
-from evals.schema2 import failure_category as schema2_failure_category
+from evals.schema2 import adapt_result, failure_category as schema2_failure_category
 from evals.task import FixtureSpec, load_fixture_spec, prepare_attempt, verify_attempt
 from evals.task import stop_process as _stop_process
 
@@ -756,6 +755,24 @@ def run_attempt(
     }
 
 
+def _write_bench_progress(
+    output_dir: Path,
+    task_name: str,
+    fixture: str,
+    attempts_done: int,
+    state: str,
+) -> None:
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "-", task_name).strip("-._") or "task"
+    path = output_dir / f".bench-progress-{slug}.status"
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps({
+        "fixture": fixture,
+        "attempts_done": attempts_done,
+        "state": state,
+    }, sort_keys=True) + "\n")
+    temporary.replace(path)
+
+
 def evaluate(args: argparse.Namespace) -> int:
     repo_root = Path(__file__).resolve().parents[1]
     fixture = Path(args.fixture)
@@ -804,6 +821,7 @@ def evaluate(args: argparse.Namespace) -> int:
         "aborted": None,
     }
     slug = task_spec.name
+    _write_bench_progress(output_dir, slug, str(args.fixture), 0, "running")
     json_path = output_dir / f"{run_name}-{slug}.json"
     summary_path = output_dir / f"{run_name}-{slug}-summary.md"
     try:
@@ -827,6 +845,13 @@ def evaluate(args: argparse.Namespace) -> int:
             )
             attempt.setdefault("timeout_seconds", args.timeout_seconds)
             document["attempts"].append(attempt)
+            _write_bench_progress(
+                output_dir,
+                slug,
+                str(args.fixture),
+                len(document["attempts"]),
+                "running",
+            )
             if attempt.get("slot_recovery_error"):
                 raise RuntimeError(attempt["slot_recovery_error"])
     except (
@@ -843,6 +868,13 @@ def evaluate(args: argparse.Namespace) -> int:
         if isinstance(error, KeyboardInterrupt):
             raise
     finally:
+        _write_bench_progress(
+            output_dir,
+            slug,
+            str(args.fixture),
+            len(document["attempts"]),
+            "aborted" if document.get("aborted") else "complete",
+        )
         document["finished_at"] = datetime.now(timezone.utc).isoformat()
         document["summary"] = summarize_attempts(document["attempts"])
         portable = make_result_portable(document, repo_root=repo_root, scratch_root=run_root)

@@ -1,6 +1,6 @@
 # Local result viewer
 
-Browse every result, suite and attempt in a read-only page on your own machine. From the repository root:
+Browse results, suites and attempts, and queue fixed benchmark presets on your own machine. From the repository root:
 
 ```bash
 ./localgauge serve
@@ -8,7 +8,7 @@ Browse every result, suite and attempt in a read-only page on your own machine. 
 
 Then open `http://127.0.0.1:8000`. The viewer binds to `127.0.0.1:8000` by default. Add `--results PATH` more than once to include additional JSON result files or directories; committed `results/reference/` and, when present, ignored `results/runs/` are used by default. An explicit non-loopback `--host` is allowed, but the command prints a warning. Do not expose result files containing data you consider private.
 
-The server uses only the standard library and opens no outbound model requests. At startup it may read the local inference server's `/props` route once to identify the resident setup; if that route is unavailable, results remain readable and the resident is reported as unavailable.
+The server uses only the standard library. Reading the pages may query the configured inference endpoint's `/props` route to identify the resident setup; if that route is unavailable, results remain readable and the resident is reported as unavailable. A queued benchmark uses that endpoint for the fixed suite, but Localgauge never restarts, stops, or swaps the model server.
 
 ## Pages
 
@@ -17,8 +17,15 @@ The server uses only the standard library and opens no outbound model requests. 
 - `/runs/{run_id}/attempts/{n}` shows verdict, verification, diff, tests, tool calls, model requests, and local timing breakdown.
 - `/compare?a=&b=&set=&version=` compares two setups on the tasks both ran within one task-set version.
 - `/machines/{id}` shows the measured hardware facts attached to local runs.
+- `/bench` identifies the resident setup, offers allow-listed Polyglot 10, real-repository 10, and combined presets, and shows the live queue and recent resident results. `run_status` reports queue state. The page's fixed actions are `queue_run`, `stop_run`, and `remove_run`.
 
-The HTML is semantic and self-contained: real tables, labelled controls, no external fonts or scripts, no mutation routes, and dark mode by default with a light-mode toggle. Phase B run control and delegation controls are not served.
+The HTML is semantic and self-contained: real tables, labelled controls, no external fonts or scripts, and dark mode by default with a light-mode toggle. Bench controls use JavaScript only for live queue refresh, copying a recorded server command, and posting allow-listed actions; the page remains readable without it.
+
+## Bench safety
+
+Bench run control is available only when `localgauge serve` is bound to loopback. A non-loopback `--host` keeps result pages readable but returns 403 for control routes. Mutation requests must have the exact same-origin `Origin` and `Host` plus the random per-process `X-Localgauge-Token` embedded in the Bench page. The page never accepts caller-supplied commands, paths, models, token limits, timeout values, or task arguments.
+
+Queueing is refused unless `/props` is reachable and reports exactly one slot. The queue runs one preset at a time in order and reports completed-attempt progress from run-owned status markers. Stopping sends a cancellation to the suite process group and its existing child-process cleanup; it does not touch the inference server. Completed task attempts stay in the run output, while the attempt being executed when cancellation arrives is discarded. Finished rows link to a controller-owned log route; arbitrary paths cannot be requested. Queue state survives page reloads because it is held by the `serve` process; restarting `serve` clears the in-memory queue.
 
 ## JSON and schemas
 
@@ -32,6 +39,8 @@ Examples:
 /runs/{run_id}/attempts/1.json
 /compare.json?a={setup_id}&b={setup_id}&set=polyglot-10&version={task_set_version}
 /machines/personal-4060ti.json
+/bench.json
+/run_status
 /schema/task_run.json
 ```
 

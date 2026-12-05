@@ -14,8 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from evals.run_task import ensure_slot_available
-from evals.run_task import RunControl
+from evals.run_task import RunControl, ensure_slot_available
 from evals.run_task import evaluate as evaluate_task
 from evals.run_task import parser as task_parser
 from evals.schema2 import adapt_result
@@ -24,6 +23,7 @@ from evals.verdicts import wilson_interval
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 POLYGLOT_ROOT = REPO_ROOT / "evals" / "tasks" / "polyglot"
+REAL_TASKS_ROOT = REPO_ROOT / "evals" / "tasks" / "real"
 METADATA_PATH = POLYGLOT_ROOT / "metadata.json"
 FROZEN_CONCURRENCY_FIXTURES = (
     "evals/tasks/polyglot/go-alphametics",
@@ -45,12 +45,62 @@ def discover_fixtures(root: Path = POLYGLOT_ROOT) -> list[Path]:
     )
 
 
+def _real_task_digest(manifest_path: Path) -> dict[str, str]:
+    document = json.loads(manifest_path.read_text())
+    files = {"task.json": manifest_path}
+    prompt = document.get("prompt_file")
+    if isinstance(prompt, str):
+        files[prompt] = manifest_path.parent / prompt
+    patches = document.get("patches")
+    if isinstance(patches, dict):
+        for path in patches.values():
+            if isinstance(path, str):
+                files[path] = manifest_path.parent / path
+    for relative, path in files.items():
+        resolved = path.resolve()
+        if not resolved.is_relative_to(manifest_path.parent.resolve()) or not resolved.is_file():
+            raise ValueError(f"real task references invalid file: {relative}")
+    return {
+        relative: hashlib.sha256(path.read_bytes()).hexdigest()
+        for relative, path in sorted(files.items())
+    }
+
+
 def load_suite_metadata(
     fixtures: Sequence[Path],
     *,
     metadata_path: Path = METADATA_PATH,
 ) -> dict[str, Any]:
-    """Load suite provenance and verify every selected fixture matches it."""
+    """Validate selected fixtures and return stable suite provenance."""
+    canonical = [fixture.parent if fixture.name == "task.json" else fixture for fixture in fixtures]
+    real = [fixture for fixture in canonical if fixture.resolve().is_relative_to(REAL_TASKS_ROOT.resolve())]
+    polyglot = [fixture for fixture in canonical if fixture not in real]
+    if real:
+        polyglot_identity = (
+            load_suite_metadata(polyglot, metadata_path=metadata_path)
+            if polyglot
+            else None
+        )
+        real_names = sorted(fixture.name for fixture in real)
+        identity = {
+            "real_tasks": real_names,
+            "manifests": {
+                fixture.name: _real_task_digest(fixture / "task.json")
+                for fixture in real
+            },
+            "polyglot": sorted(fixture.name for fixture in polyglot),
+            "polyglot_version": polyglot_identity["task_set_version"] if polyglot_identity else None,
+        }
+        version = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+        task_set_id = "polyglot-real" if polyglot else "real-tasks"
+        return {
+            "benchmark_commit": version,
+            "selection_seed": 0,
+            "task_set_id": task_set_id,
+            "task_set_version": version,
+            "task_names": [fixture.name for fixture in canonical],
+        }
+
     metadata = json.loads(metadata_path.read_text())
     if metadata.get("schema_version") != 1:
         raise ValueError("suite metadata schema_version must be 1")
@@ -67,14 +117,20 @@ def load_suite_metadata(
         raise TypeError("suite metadata tasks must be a string list")
     if allowed_tasks is not None and not all(isinstance(task, str) for task in allowed_tasks):
         raise TypeError("suite metadata tasks must be a string list")
-    for fixture in fixtures:
+    for fixture in canonical:
         acceptance = json.loads((fixture / "acceptance.json").read_text())
         source_commit = (acceptance.get("source") or {}).get("commit")
         if source_commit != commit:
             raise ValueError(f"fixture source commit does not match suite metadata: {fixture}")
         if allowed_tasks is not None and fixture.name not in allowed_tasks:
             raise ValueError(f"fixture is not in suite metadata: {fixture}")
-    return {"benchmark_commit": commit, "selection_seed": seed}
+    return {
+        "benchmark_commit": commit,
+        "selection_seed": seed,
+        "task_set_id": "polyglot-10",
+        "task_set_version": commit,
+        "task_names": [fixture.name for fixture in canonical],
+    }
 
 
 def _model_slug(model: str) -> str:
@@ -97,10 +153,12 @@ def default_output_dir(model: str, *, now: str | datetime | None = None) -> Path
 def _resolve_fixture(value: Path) -> Path:
     fixture = value if value.is_absolute() else REPO_ROOT / value
     fixture = fixture.resolve()
-    if not fixture.is_relative_to(POLYGLOT_ROOT.resolve()):
-        raise ValueError(f"fixture is outside the Polyglot suite: {value}")
-    if not (fixture / "acceptance.json").is_file():
-        raise ValueError(f"fixture has no acceptance.json: {value}")
+    if fixture.name == "task.json":
+        fixture = fixture.parent
+    valid_polyglot = fixture.is_relative_to(POLYGLOT_ROOT.resolve()) and (fixture / "acceptance.json").is_file()
+    valid_real = fixture.is_relative_to(REAL_TASKS_ROOT.resolve()) and (fixture / "task.json").is_file()
+    if not (valid_polyglot or valid_real):
+        raise ValueError(f"fixture is outside an allow-listed suite: {value}")
     return fixture
 
 
@@ -284,6 +342,11 @@ def _write_checkpoint(
 
 def _task_set(metadata: dict[str, Any], fixtures: Sequence[Path]) -> dict[str, str]:
     fixture_names = [_fixture_name(fixture) for fixture in fixtures]
+    if metadata.get("task_set_id") != "polyglot-10":
+        return {
+            "id": str(metadata["task_set_id"]),
+            "version": str(metadata["task_set_version"]),
+        }
     if tuple(fixture_names) != FROZEN_CONCURRENCY_FIXTURES:
         return {"id": "polyglot-10", "version": metadata["benchmark_commit"]}
     identity = {
@@ -318,7 +381,11 @@ def _write_summary(
     )
     first = documents[0]
     settings = first.get("settings") or {}
+    starts = [str(document.get("started_at")) for document in documents if document.get("started_at")]
+    finishes = [str(document.get("finished_at")) for document in documents if document.get("finished_at")]
     summary.update({
+        "started_at": min(starts) if starts else None,
+        "finished_at": max(finishes) if finishes else None,
         "schema_version": 2,
         "record_type": "suite_summary",
         "setup": first.get("setup"),

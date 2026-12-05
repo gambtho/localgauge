@@ -105,6 +105,23 @@ def setup_label(setup: Mapping[str, Any]) -> str:
     return " ".join(name.split())
 
 
+def machine_label(machine_id: object) -> str:
+    if not isinstance(machine_id, str) or not machine_id:
+        return "machine not reported"
+    known = {
+        "apple-m6-mac-mini-24gb": "Apple M6 Mac mini",
+        "personal-4060ti": "RTX 4060 Ti",
+    }
+    return known.get(machine_id, machine_id)
+
+
+def _record_order(record: Mapping[str, Any]) -> tuple[str, str]:
+    finished = record.get("finished_at")
+    started = record.get("started_at")
+    timestamp = finished if isinstance(finished, str) else started if isinstance(started, str) else ""
+    return timestamp, str(record.get("run_id") or "")
+
+
 def _kind(record: Mapping[str, Any]) -> str:
     if record.get("record_type") == "hybrid_comparison":
         return "hybrid"
@@ -295,7 +312,7 @@ class ViewerIndex:
             if (record.get("task_set") or {}).get("id") == task_set_id
         ]
         if version is None and matching:
-            version = (max(matching, key=lambda record: str(record.get("run_id") or "")).get("task_set") or {}).get("version")
+            version = (max(matching, key=_record_order).get("task_set") or {}).get("version")
         candidates = [
             self._suite_row(record)
             for record in matching
@@ -305,7 +322,7 @@ class ViewerIndex:
         for candidate in candidates:
             setup_id = str(candidate["setup_id"])
             previous = latest.get(setup_id)
-            if previous is None or str(candidate["run_id"]) > str(previous["run_id"]):
+            if previous is None or _record_order(candidate["record"]) > _record_order(previous["record"]):
                 latest[setup_id] = candidate
         return list(latest.values())
 
@@ -350,6 +367,122 @@ class ViewerIndex:
             "resident_status": self.resident_status,
             "rows": rows,
             "coverage": self.coverage,
+        }
+
+    def bench(
+        self,
+        endpoint: Mapping[str, Any],
+        queue: Mapping[str, Any],
+        presets: Mapping[str, Mapping[str, Any]],
+        *,
+        control_token: str,
+        control_reason: str | None,
+    ) -> dict[str, Any]:
+        """Build the Bench page from the live endpoint and fixed run presets."""
+        endpoint = dict(endpoint)
+        resident_id = endpoint.get("setup_id") if "setup_id" in endpoint else self.resident_setup_id
+        latest_by_setup: dict[str, dict[str, Any]] = {}
+        commands: dict[str, str] = {}
+        for record in self.suites.values():
+            setup = record.get("setup") or {}
+            setup_id = setup.get("id")
+            if not isinstance(setup_id, str) or _kind(record) != "local":
+                continue
+            row = self._suite_row(record)
+            previous = latest_by_setup.get(setup_id)
+            if previous is None or _record_order(record) > _record_order(previous.get("record") or {}):
+                latest_by_setup[setup_id] = row
+            server = record.get("server") or {}
+            command = server.get("command") or server.get("best_attempted_command")
+            if isinstance(command, str) and command:
+                commands.setdefault(setup_id, command)
+
+        resident_row = latest_by_setup.get(str(resident_id)) if resident_id else None
+        resident_record = resident_row.get("record") if resident_row else None
+        resident_setup = dict(resident_record.get("setup") or {}) if resident_record else {}
+        resident_server = dict(resident_record.get("server") or {}) if resident_record else {}
+        result_rows: dict[str, dict[str, Any]] = {}
+        recent_tasks: list[dict[str, Any]] = []
+        latest_recent_order: tuple[str, str] = ("", "")
+        for task_set_id in ("polyglot-10", "real-tasks", "polyglot-real"):
+            if not resident_id:
+                continue
+            rows = self._rows_for_set(task_set_id)
+            row = next((item for item in rows if item.get("setup_id") == resident_id), None)
+            if row is None:
+                continue
+            result_rows[task_set_id] = row
+            row_order = _record_order(row.get("record") or {})
+            if row_order > latest_recent_order:
+                latest_recent_order = row_order
+                recent_tasks = list(row.get("tasks") or [])
+
+        other_setups = []
+        for setup_id, row in sorted(latest_by_setup.items(), key=lambda item: item[1]["label"]):
+            if setup_id == resident_id:
+                continue
+            setup = row.get("setup") or {}
+            launch = (row.get("record") or {}).get("server", {}).get("launch") or {}
+            other_setups.append({
+                "setup_id": setup_id,
+                "label": row["label"],
+                "context": setup.get("context"),
+                "kv_type": launch.get("kv_type_k"),
+                "cpu_moe": launch.get("cpu_moe"),
+                "slots": launch.get("slots"),
+                "concurrency": launch.get("concurrency"),
+                "machine_id": row.get("machine_id"),
+                "machine_label": machine_label(row.get("machine_id")),
+                "run_id": row.get("run_id"),
+                "rate": row.get("rate"),
+                "passes": row.get("passes"),
+                "attempts": row.get("attempts"),
+                "rate_interval": row.get("rate_interval"),
+                "last_run": str(row.get("run_id") or "")[:8],
+                "server_command": commands.get(setup_id),
+            })
+
+        preset_rows = []
+        for preset in presets.values():
+            fixture_sets = {str(path).split("/")[2] for path in preset.get("fixtures", [])}
+            estimate_seconds = 0.0
+            estimated_parts = 0
+            for set_name, suite_id in (("polyglot", "polyglot-10"), ("real", "real-tasks")):
+                if set_name not in fixture_sets or suite_id not in result_rows:
+                    continue
+                tasks = result_rows[suite_id].get("tasks") or []
+                means = [float(task["mean_seconds"]) for task in tasks if isinstance(task.get("mean_seconds"), (int, float))]
+                if means and len(means) == len(tasks):
+                    estimate_seconds += sum(means) * int(preset.get("attempts") or 1)
+                    estimated_parts += 1
+            preset_rows.append({
+                **{key: preset[key] for key in ("id", "label", "attempts", "max_tokens", "timeout_seconds")},
+                "estimated_seconds": round(estimate_seconds) if estimated_parts == len(fixture_sets) else None,
+                "fixtures_total": len(preset.get("fixtures") or []),
+            })
+
+        resident = {
+            "status": endpoint.get("status", "unrecognised setup"),
+            "setup_id": resident_id,
+            "label": endpoint.get("setup_label") or (resident_row.get("label") if resident_row else None) or endpoint.get("alias") or "Unrecognised setup",
+            "alias": endpoint.get("alias"),
+            "context": endpoint.get("context") or resident_setup.get("context"),
+            "settings": (resident_server.get("launch") or {}),
+            "results": list(result_rows.values()),
+            "server_command": commands.get(str(resident_id)) if resident_id else None,
+        }
+        return {
+            "status": "ok" if endpoint.get("reachable") else "endpoint_unreachable",
+            "endpoint": endpoint,
+            "resident": resident,
+            "presets": preset_rows,
+            "other_setups": other_setups,
+            "runs": list(queue.get("runs") or []),
+            "queue_depth": int(queue.get("queue_depth") or 0),
+            "recent_tasks": recent_tasks,
+            "control_token": control_token,
+            "control_reason": control_reason,
+            "controls_enabled": control_reason is None,
         }
 
     def suite(self, run_id: str) -> dict[str, Any]:
