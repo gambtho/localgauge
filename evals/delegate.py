@@ -28,6 +28,9 @@ from urllib.parse import urlparse
 from bench.capture import parse_capture
 from bench.profile import extract_max_tokens
 from evals.capture_proxy import RecordingProxy
+from evals.hosted_executor import HostedExecutor, run_hosted_worker
+from evals.hosted_privacy import PrivacyRefusal
+from evals.routes import HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE
 from evals.run_task import (
     _cleanup_proxy_socket,
     _popen_with_proxy_token,
@@ -360,6 +363,10 @@ def _executable_changes(baseline: Path, submission: Path) -> dict[str, bool]:
         if before_exec != after_exec:
             changes[path] = after_exec
     return changes
+
+
+def _opaque_diff(diff: str) -> bool:
+    return diff.startswith("localgauge-diff-base64-v1:") or "\nGIT binary patch\n" in diff
 
 
 def _safe_diff(baseline: Path, submission: Path, destination: Path) -> str:
@@ -701,13 +708,18 @@ def _delegation_result(request: DelegationRequest, document: dict[str, Any], run
         task_set={"id": "delegation", "version": hashlib.sha256(encoded).hexdigest()},
         server_command=request.server_command,
         machine_id=request.machine_id,
+        roles={"executor": {"endpoint_class": "hosted", "model": HOSTED_EXECUTOR_MODEL}}
+        if request.profile == HOSTED_EXECUTOR_PROFILE and request.model == HOSTED_EXECUTOR_MODEL else None,
     )
 
 
-def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None = None) -> dict[str, Any]:
+def delegate(
+    request: DelegationRequest, *, worker_runner: WorkerRunner | None = None,
+    hosted_executor: HostedExecutor | None = None,
+) -> dict[str, Any]:
     """Run one bounded task and return only structured, caller-verifiable evidence."""
     run_id = f"delegate-{uuid.uuid4().hex}"
-    if request.profile != "pi-local":
+    if request.profile not in {"pi-local", HOSTED_EXECUTOR_PROFILE}:
         return _delegation_result(request, {
             "status": "error",
             "error": "unsupported_profile",
@@ -724,6 +736,11 @@ def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None =
         }, run_id)
     try:
         request = _validate_request(request)
+        if request.profile == HOSTED_EXECUTOR_PROFILE:
+            if request.model != HOSTED_EXECUTOR_MODEL or hosted_executor is None or worker_runner is not None:
+                raise ValueError("hosted executor requires the approved model and a prepared hosted binding")
+        elif hosted_executor is not None:
+            raise ValueError("hosted binding is only supported by pi-hosted-executor")
     except ValueError as error:
         return _delegation_result(request, {
             "status": "error", "error": str(error), "profile": request.profile,
@@ -746,10 +763,18 @@ def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None =
         verification_root = run_root / "verification-tree"
         prepared = prepare_repository(request.repo, request.ref, attempt_root)
         shutil.copytree(attempt_root, baseline_root, symlinks=True)
-        worker = (worker_runner or _run_local_worker)(attempt_root, _worker_prompt(request), request)
+        if hosted_executor is not None:
+            worker = run_hosted_worker(
+                attempt_root, _worker_prompt(request), hosted=hosted_executor,
+                timeout_seconds=request.timeout_seconds, max_tokens=request.max_tokens, module_cache=request.module_cache,
+            )
+        else:
+            worker = (worker_runner or _run_local_worker)(attempt_root, _worker_prompt(request), request)
         changed = _changed_paths(prepared.snapshot, attempt_root)
         out_of_scope = sorted(path for path in changed if not _path_allowed(path, request.allowed_paths))
         diff = _safe_diff(baseline_root, attempt_root, diff_root)
+        if hosted_executor is not None and _opaque_diff(diff):
+            raise PrivacyRefusal("binary diff refused for hosted privacy review")
 
         shutil.copytree(baseline_root, verification_root, symlinks=True)
         try:
@@ -766,7 +791,7 @@ def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None =
             }
         scope_ok = not out_of_scope
         passed = bool(independent["passed"]) and scope_ok and not bool(worker.get("timed_out"))
-        return _delegation_result(request, {
+        result = _delegation_result(request, {
             "schema_version": 2,
             "status": "passed" if passed else "failed",
             "repo": str(request.repo),
@@ -793,6 +818,9 @@ def delegate(request: DelegationRequest, *, worker_runner: WorkerRunner | None =
                 "out_of_scope_paths": out_of_scope,
             },
         }, run_id)
+        if hosted_executor is not None:
+            hosted_executor.check_output(result)
+        return result
     except (
         FileNotFoundError,
         OSError,

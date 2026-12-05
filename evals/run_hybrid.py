@@ -14,7 +14,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import unicodedata
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -25,16 +24,19 @@ from typing import Any
 from evals.delegate import (
     DelegationRequest,
     _git_environment,
+    _opaque_diff,
     _safe_diff,
     delegate,
 )
+from evals.hosted_executor import HostedExecutor, budget_environment, positive_limit, prepare_hosted_executor, strict_budget
+from evals.hosted_privacy import PrivacyRefusal, _denylist_terms, _privacy_check, scan_document
 from evals.real_tasks import (
     RealTaskManifest,
     evaluate_submission,
     make_offline_verification_runner,
     prepare_real_attempt,
 )
-from evals.routes import ROUTE_SELECTORS, Route, RouteRole, load_builtin_route
+from evals.routes import HOSTED_EXECUTOR_PROFILE, ROUTE_SELECTORS, Route, RouteRole, load_builtin_route, load_route
 from evals.run_frontier_task import (
     _has_connection_error,
     extract_pi_metrics,
@@ -79,39 +81,26 @@ def _relative_path(value: str) -> Path:
     return path
 
 
-def _safe_file(root: Path, relative: str) -> Path:
-    root = root.resolve()
-    candidate = root / _relative_path(relative)
+def _context_mode(root: Path, relative: str) -> int:
+    path = _relative_path(relative)
     cursor = root
-    for part in Path(relative).parts:
+    for index, part in enumerate(path.parts):
         cursor = cursor / part
         mode = cursor.lstat().st_mode
         if stat.S_ISLNK(mode):
             raise ValueError(f"context path contains symlink: {relative}")
-        if cursor != candidate and not stat.S_ISDIR(mode):
+        if index < len(path.parts) - 1 and not stat.S_ISDIR(mode):
             raise ValueError(f"context path is not a directory: {relative}")
-    if not stat.S_ISREG(candidate.lstat().st_mode):
+    return mode
+
+
+def _safe_file(root: Path, relative: str) -> Path:
+    candidate = root / _relative_path(relative)
+    if not stat.S_ISREG(_context_mode(root, relative)):
         raise ValueError(f"context path is not a regular file: {relative}")
     if not candidate.resolve(strict=True).is_relative_to(root):
         raise ValueError(f"context path escapes repository: {relative}")
     return candidate
-
-
-def _denylist_terms(path: Path | None) -> tuple[str, ...]:
-    if path is None:
-        return ()
-    terms = []
-    for line in path.read_text().splitlines():
-        value = line.strip()
-        if value and not value.startswith("#"):
-            terms.append(value.lower())
-    return tuple(terms)
-
-
-def _privacy_check(text: str, denylist_path: Path | None) -> None:
-    normalized = unicodedata.normalize("NFKC", text).casefold()
-    if any(unicodedata.normalize("NFKC", term).casefold() in normalized for term in _denylist_terms(denylist_path)):
-        raise ValueError("outbound context failed privacy scan")
 
 
 def collect_host_context(
@@ -119,23 +108,32 @@ def collect_host_context(
     relative_paths: Sequence[str],
     *,
     denylist_path: Path | None = None,
+    baseline_root: Path | None = None,
     max_file_bytes: int = MAX_CONTEXT_FILE_BYTES,
     max_total_bytes: int = MAX_CONTEXT_TOTAL_BYTES,
 ) -> str:
-    """Collect bounded regular text files for a tool-free hosted phase."""
+    """Collect bounded text, using the trusted baseline for missing correction context."""
+    root = root.resolve()
     sections: list[str] = []
     total = 0
     seen: set[str] = set()
     for relative in relative_paths:
-        path = root / _relative_path(relative)
-        mode = path.lstat().st_mode
-        if stat.S_ISLNK(mode):
-            raise ValueError(f"context path contains symlink: {relative}")
+        context_root = root
+        label = ""
+        try:
+            mode = _context_mode(root, relative)
+        except FileNotFoundError:
+            if baseline_root is None:
+                raise
+            context_root = baseline_root.resolve()
+            mode = _context_mode(context_root, relative)
+            label = " (baseline; missing from current submission)"
+        path = context_root / relative
         if stat.S_ISDIR(mode):
             candidates = []
             for child in sorted(path.rglob("*")):
                 child_mode = child.lstat().st_mode
-                child_relative = child.relative_to(root).as_posix()
+                child_relative = child.relative_to(context_root).as_posix()
                 if stat.S_ISLNK(child_mode):
                     raise ValueError(f"context path contains symlink: {child_relative}")
                 if stat.S_ISREG(child_mode):
@@ -148,7 +146,7 @@ def collect_host_context(
             if candidate in seen or ".git" in Path(candidate).parts:
                 continue
             seen.add(candidate)
-            source = _safe_file(root, candidate)
+            source = _safe_file(context_root, candidate)
             with source.open("rb") as stream:
                 data = stream.read(max_file_bytes + 1)
             if len(data) > max_file_bytes:
@@ -157,7 +155,7 @@ def collect_host_context(
                 text = data.decode("utf-8")
             except UnicodeDecodeError as error:
                 raise ValueError(f"context file is not UTF-8 text: {candidate}") from error
-            rendered = f"--- {candidate} ---\n{text}"
+            rendered = f"--- {candidate}{label} ---\n{text}"
             encoded = rendered.encode()
             total += len(encoded)
             if total > max_total_bytes:
@@ -194,11 +192,15 @@ def replay_submission(baseline: Path, patch: str, destination: Path) -> bool:
     return True
 
 
-def parse_review_findings(text: str, allowed_paths: Sequence[str]) -> list[dict[str, Any]]:
+def parse_review_findings(
+    text: str, allowed_paths: Sequence[str], *, hosted_executor: HostedExecutor | None = None,
+) -> list[dict[str, Any]]:
     try:
         document = json.loads(text)
     except json.JSONDecodeError as error:
         raise ValueError("hosted review returned invalid JSON") from error
+    if hosted_executor is not None:
+        hosted_executor.check_output(document)
     if not isinstance(document, dict) or document.get("schema_version") != 1 or not isinstance(document.get("findings"), list):
         raise ValueError("hosted review returned an invalid schema")
     allowed = set(allowed_paths)
@@ -304,11 +306,12 @@ def _run_hosted_phase(
         raise ValueError("hybrid hosted phases must be tool-free")
     timeout = target.timeout_seconds if timeout_seconds is None else timeout_seconds
     _privacy_check(prompt, denylist_path)
-    before_state = _budget_state(budget_file)
+    budget_role = {"plan": "planner", "review": "reviewer"}.get(role, role)
+    before_state = strict_budget(budget_file, budget_role) if target.max_requests is not None else _budget_state(budget_file)
     before = before_state["requests"]
     if before_state["connection_failure"]:
         return HostedPhase(role, "", {}, 0.0, 0, "Copilot connection failure was already latched")
-    if before >= budget_limit:
+    if before >= budget_limit or (target.max_requests is not None and before_state["roles"][budget_role] >= target.max_requests):
         return HostedPhase(role, "", {}, 0.0, 0, "frontier request budget exhausted")
     state_dir = state_parent / f"frontier-state-{role}"
     state_dir.mkdir(parents=True)
@@ -320,6 +323,8 @@ def _run_hosted_phase(
         "LOCALGAUGE_FRONTIER_BUDGET_FILE": str(budget_file),
         "LOCALGAUGE_FRONTIER_BUDGET_LIMIT": str(budget_limit),
     })
+    if target.max_requests is not None:
+        environment.update(budget_environment(budget_file, budget_limit, budget_role, target.max_requests))
     command = [
         str(REPO_ROOT / "profiles" / target.profile / target.profile),
         "--mode", "json", "--thinking", "medium", "--no-context-files", "-p", prompt,
@@ -352,7 +357,7 @@ def _run_hosted_phase(
     if process is not None and process.returncode not in (0, None):
         metrics["errors"].append(f"pi_exit_{process.returncode}")
         metrics["needed_intervention"] = True
-    after_state = _budget_state(budget_file)
+    after_state = strict_budget(budget_file, budget_role) if target.max_requests is not None else _budget_state(budget_file)
     after = after_state["requests"]
     connection_latched = after_state["connection_failure"]
     requests_used = after - before
@@ -445,8 +450,15 @@ def _local_delegate(
     scratch_dir: Path,
     timeout_seconds: int | None,
     target: RouteRole,
+    hosted_executor: HostedExecutor | None = None,
 ) -> dict[str, Any]:
     allowed, _, command = _task_paths(task)
+    if hosted_executor is not None:
+        context = collect_host_context(
+            source_root, _context_paths(task), denylist_path=hosted_executor.denylist,
+            baseline_root=task.root if source_root != task.root else None,
+        )
+        task_text = f"{task_text}\n\nRepository context:\n{context}"
     assert target.max_tokens is not None  # Required for the executor by the route loader.
     request = DelegationRequest(
         repo=source_root,
@@ -461,6 +473,8 @@ def _local_delegate(
         module_cache=task.module_cache,
         scratch_dir=scratch_dir,
     )
+    if hosted_executor is not None:
+        return delegate(request, hosted_executor=hosted_executor)
     return delegate(request)
 
 
@@ -491,6 +505,7 @@ def _run_mode_a(
     budget_limit: int,
     denylist_path: Path | None,
     timeout_seconds: int | None,
+    hosted_executor: HostedExecutor | None = None,
 ) -> dict[str, Any]:
     planner, executor = route.steps
     context = collect_host_context(task.root, _context_paths(task), denylist_path=denylist_path)
@@ -498,6 +513,8 @@ def _run_mode_a(
         f"Task:\n{_task_prompt(task)}\n\nRepository context:\n{context}\n\n"
         "Write a short implementation plan only. Do not edit files. Return plain text steps."
     )
+    if hosted_executor is not None:
+        hosted_executor.check_output(plan_prompt)
     plan = _run_hosted_phase(
         role="plan",
         prompt=plan_prompt,
@@ -519,7 +536,11 @@ def _run_mode_a(
         scratch_dir=scratch_dir,
         timeout_seconds=timeout_seconds,
         target=executor,
+        hosted_executor=hosted_executor,
     )
+    executor_key = "executor" if hosted_executor is not None else "local"
+    if hosted_executor is not None and local.get("status") == "error":
+        return {"mode": "A", "pass": False, executor_key: local, "hosted": _phase_result(plan), "aborted": local["error"]}
     replay = run_root / "a-replay"
     try:
         replay_submission(task.root, str(local.get("diff") or ""), replay)
@@ -529,7 +550,7 @@ def _run_mode_a(
     return {
         "mode": "A",
         "pass": bool(verification.get("pass")),
-        "local": local,
+        executor_key: local,
         "hosted": _phase_result(plan),
         "verification": verification,
         "aborted": None,
@@ -546,8 +567,10 @@ def _run_mode_b(
     budget_limit: int,
     denylist_path: Path | None,
     timeout_seconds: int | None,
+    hosted_executor: HostedExecutor | None = None,
 ) -> dict[str, Any]:
     executor, reviewer, fix_target = route.steps
+    executor_key = "executor" if hosted_executor is not None else "local"
     initial = _local_delegate(
         task,
         source_root=task.root,
@@ -556,7 +579,10 @@ def _run_mode_b(
         scratch_dir=scratch_dir,
         timeout_seconds=timeout_seconds,
         target=executor,
+        hosted_executor=hosted_executor,
     )
+    if hosted_executor is not None and initial.get("status") == "error":
+        return {"mode": "B", "pass": False, executor_key: initial, "hosted": None, "aborted": initial["error"]}
     initial_root = run_root / "b-initial"
     replay_submission(task.root, str(initial.get("diff") or ""), initial_root)
     initial_verification = _verify(
@@ -566,13 +592,13 @@ def _run_mode_b(
         run_root / "b-initial-verify",
     )
     if not bool((initial.get("scope") or {}).get("within_allowed_paths")):
-        return {"mode": "B", "pass": False, "local": initial, "hosted": None,
+        return {"mode": "B", "pass": False, executor_key: initial, "hosted": None,
                 "verification": initial_verification,
                 "aborted": "initial delegation scope failed; hosted review refused"}
     submission_diff = str(initial.get("diff") or "")
     if submission_diff.startswith("localgauge-diff-base64-v1:") or "GIT binary patch" in submission_diff:
         return {
-            "mode": "B", "pass": False, "local": initial, "hosted": None,
+            "mode": "B", "pass": False, executor_key: initial, "hosted": None,
             "verification": initial_verification,
             "aborted": "binary diff refused for hosted privacy review", "fix": None,
         }
@@ -583,22 +609,21 @@ def _run_mode_b(
         "independent_tests": initial.get("independent_tests") or {},
         "acceptance": _review_acceptance_evidence(initial_verification),
     }
-    def scan(value):
-        if isinstance(value, str):
-            _privacy_check(value, denylist_path)
-        elif isinstance(value, Mapping):
-            for child in value.values(): scan(child)
-        elif isinstance(value, (list, tuple)):
-            for child in value: scan(child)
-    scan(review_evidence)
+    if hosted_executor is not None:
+        hosted_executor.check_output(review_evidence)
+    else:
+        scan_document(review_evidence, denylist_path)
     review_input = json.dumps(review_evidence, sort_keys=True)
+    worker_label = "hosted executor" if hosted_executor is not None else "local worker"
     review_prompt = (
-        "Review the following local worker submission without editing anything. "
+        f"Review the following {worker_label} submission without editing anything. "
         "Return exactly one JSON object with schema_version 1 and a findings array. "
         "Each finding must contain path, line, why, and suggested_fix. Only report actionable "
         "findings inside the task's allowed paths; use an empty findings array when none remain.\n\n"
         + review_input
     )
+    if hosted_executor is not None:
+        hosted_executor.check_output(review_prompt)
     review = _run_hosted_phase(
         role="review",
         prompt=review_prompt,
@@ -614,19 +639,21 @@ def _run_mode_b(
         return {
             "mode": "B",
             "pass": bool(initial_verification.get("pass")),
-            "local": initial,
+            executor_key: initial,
             "hosted": _phase_result(review),
             "verification": initial_verification,
             "aborted": review.aborted,
         }
     allowed, _, _ = _task_paths(task)
     try:
-        findings = parse_review_findings(review.final_text, allowed)
+        findings = parse_review_findings(review.final_text, allowed, hosted_executor=hosted_executor)
+    except PrivacyRefusal:
+        raise
     except ValueError as error:
         return {
             "mode": "B",
             "pass": bool(initial_verification.get("pass")),
-            "local": initial,
+            executor_key: initial,
             "hosted": _phase_result(review),
             "verification": initial_verification,
             "aborted": f"hosted review output rejected: {error}",
@@ -636,7 +663,7 @@ def _run_mode_b(
         return {
             "mode": "B",
             "pass": bool(initial_verification.get("pass")),
-            "local": initial,
+            executor_key: initial,
             "hosted": _phase_result(review),
             "verification": initial_verification,
             "aborted": None,
@@ -656,7 +683,11 @@ def _run_mode_b(
         scratch_dir=scratch_dir,
         timeout_seconds=timeout_seconds,
         target=fix_target,
+        hosted_executor=hosted_executor,
     )
+    if hosted_executor is not None and fix.get("status") == "error":
+        return {"mode": "B", "pass": False, executor_key: initial, "hosted": _phase_result(review),
+                "fix": fix, "aborted": fix["error"]}
     final_root = run_root / "b-final"
     replay_submission(initial_root, str(fix.get("diff") or ""), final_root)
     combined_events = [*(initial.get("worker_tool_executions") or ()), *(fix.get("worker_tool_executions") or ())]
@@ -664,7 +695,7 @@ def _run_mode_b(
     return {
         "mode": "B",
         "pass": bool(final_verification.get("pass")),
-        "local": initial,
+        executor_key: initial,
         "hosted": _phase_result(review),
         "fix": fix,
         "verification": final_verification,
@@ -693,14 +724,18 @@ def _durable_write_json(path: Path, document: Mapping[str, Any]) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
-    route = load_builtin_route(args.mode)
+    manifest = getattr(args, "route", None)
+    route = load_route(manifest) if manifest is not None else load_builtin_route(args.mode)
     route_identity = {"id": route.id, "sha256": route.sha256}
+    roles = {name: {"endpoint_class": target.endpoint_class, "model": target.model} for name, target in route.roles.items()}
     frontier_model = route.roles["planner" if route.mode == "A" else "reviewer"].model
-    local_model = route.roles["executor"].model
+    executor = route.roles["executor"]
+    local_model = executor.model if executor.endpoint_class == "local" else None
     if args.frontier_model is not None and args.frontier_model != frontier_model:
         raise ValueError(f"frontier model must be {frontier_model}")
     if args.local_model is not None and args.local_model != local_model:
-        raise ValueError(f"local model must be {local_model}")
+        raise ValueError("--local-model is not applicable to the hosted executor" if local_model is None
+                         else f"local model must be {local_model}")
     budget_limit = args.budget_limit if args.budget_limit is not None else route.hosted_request_budget
     fixtures = [Path(path) for path in load_frontier_subset(SUBSET_PATH)]
     if args.task:
@@ -714,7 +749,19 @@ def run(args: argparse.Namespace) -> int:
     budget_file = args.budget_file.resolve()
     if not budget_file.exists():
         raise ValueError(f"hosted budget state is missing: {budget_file}")
-    initial_requests, _ = _budget_requests(budget_file)
+    capped = {name: role.max_requests for name, role in route.roles.items() if role.max_requests is not None}
+    if capped:
+        if not positive_limit(budget_limit) or not all(positive_limit(limit) for limit in capped.values()):
+            raise ValueError("hosted route requires positive request caps")
+        initial_requests = strict_budget(budget_file, *capped)["requests"]
+    else:
+        initial_requests, _ = _budget_requests(budget_file)
+    hosted_executor = None
+    if executor.profile == HOSTED_EXECUTOR_PROFILE:
+        hosted_executor = prepare_hosted_executor(
+            model=executor.model, credential_ref=executor.credential_ref, max_requests=executor.max_requests,
+            budget_file=budget_file, budget_limit=budget_limit, denylist=args.denylist,
+        )
     document: dict[str, Any] = {
         "schema_version": 2,
         "record_type": "hybrid_comparison",
@@ -722,16 +769,26 @@ def run(args: argparse.Namespace) -> int:
         "started_at": datetime.now(timezone.utc).isoformat(),
         "finished_at": None,
         "frontier_model": frontier_model,
-        "local_model": local_model,
+        **({"local_model": local_model} if local_model is not None else {"model": executor.model, "profile": executor.profile}),
         "hosted_requests_before": initial_requests,
         "tasks": [],
         "aborted": None,
     }
     name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + f"-{uuid.uuid4().hex[:8]}-hybrid-{route.mode.lower()}"
     output_path = output_dir / f"{name}.json"
+
+    def save() -> None:
+        record = adapt_result(
+            document, output_path, evidence="measured", route=route_identity, roles=roles,
+            server_command=getattr(args, "server_command", None) if hosted_executor is None else None,
+            machine_id=getattr(args, "machine_id", None), use_reference_launch=hosted_executor is None,
+        )
+        if hosted_executor is not None:
+            hosted_executor.check_output(record)
+        _durable_write_json(output_path, record)
+
     for fixture in fixtures:
         run_root = Path(tempfile.mkdtemp(prefix=f"hybrid-{fixture.name}-", dir=scratch_dir))
-        row: dict[str, Any]
         try:
             task = _prepare_task(fixture if fixture.is_absolute() else REPO_ROOT / fixture, cache_dir, run_root)
             common = {
@@ -741,49 +798,53 @@ def run(args: argparse.Namespace) -> int:
                 "budget_limit": budget_limit,
                 "denylist_path": args.denylist,
                 "timeout_seconds": args.timeout_seconds,
+                "hosted_executor": hosted_executor,
             }
-            row = (_run_mode_a if route.mode == "A" else _run_mode_b)(task, run_root, **common)
-            row["task"] = task.spec.name
-            document["tasks"].append(row)
-            _durable_write_json(
-                output_path,
-                adapt_result(
-                    document,
-                    output_path,
-                    evidence="measured",
-                    route=route_identity,
-                    server_command=getattr(args, "server_command", None),
-                    machine_id=getattr(args, "machine_id", None),
-                ),
-            )
+            row_index = len(document["tasks"])
+            try:
+                row = (_run_mode_a if route.mode == "A" else _run_mode_b)(task, run_root, **common)
+                if hosted_executor is not None:
+                    patch = (row.get("verification") or {}).get("portable_diff") or ""
+                    if _opaque_diff(patch):
+                        raise PrivacyRefusal("binary diff refused for hosted privacy review")
+                    hosted_executor.check_output(row)
+                row["task"] = task.spec.name
+                document["tasks"].append(row)
+                save()
+            except PrivacyRefusal:
+                if hosted_executor is None:
+                    raise
+                # The task name may itself have failed the scan; use its run-local ordinal instead.
+                row = {"task": f"task-{row_index + 1}", "mode": route.mode, "pass": False,
+                       "aborted": "hosted evidence refused by privacy check"}
+                document["tasks"][row_index:] = [row]
+                save()
             if row.get("aborted"):
                 document["aborted"] = row["aborted"]
                 break
         finally:
             shutil.rmtree(run_root, ignore_errors=True)
-    requests_after, latched = _budget_requests(budget_file)
+    if capped:
+        final_budget = strict_budget(budget_file, *capped)
+        requests_after, latched = final_budget["requests"], final_budget["connection_failure"]
+        if requests_after < initial_requests:
+            raise ValueError("hosted budget ledger request count went backwards")
+    else:
+        requests_after, latched = _budget_requests(budget_file)
     document["finished_at"] = datetime.now(timezone.utc).isoformat()
     document["hosted_requests_after"] = requests_after
     document["hosted_requests_used"] = requests_after - initial_requests
     document["connection_failure_latched"] = latched
-    _durable_write_json(
-        output_path,
-        adapt_result(
-            document,
-            output_path,
-            evidence="measured",
-            route=route_identity,
-            server_command=getattr(args, "server_command", None),
-            machine_id=getattr(args, "machine_id", None),
-        ),
-    )
+    save()
     print(output_path)
     return 2 if document.get("aborted") else 0
 
 
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
-    result.add_argument("--mode", choices=ROUTE_SELECTORS, required=True)
+    route = result.add_mutually_exclusive_group(required=True)
+    route.add_argument("--mode", choices=ROUTE_SELECTORS)
+    route.add_argument("--route", type=Path, help="Path to a version 1 route manifest")
     result.add_argument("--task", help="One approved subset task name for a bounded probe")
     result.add_argument("--cache-dir", type=Path, required=True)
     result.add_argument("--scratch-dir", type=Path, required=True)

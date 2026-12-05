@@ -86,6 +86,36 @@ class Schema2IdentityTests(unittest.TestCase):
         second = build_setup(**facts, route={**route, "id": "setup-b"})
         self.assertNotEqual(first["id"], second["id"])
 
+    def test_concurrent_route_identity_changes_for_each_independent_fact(self):
+        route = {"id": "plan-implement", "sha256": "a" * 64}
+        roles = {
+            "planner": {"model": "example/planner", "endpoint_class": "hosted"},
+            "executor": {"model": "example/executor", "endpoint_class": "local"},
+        }
+
+        def adapt(concurrency=2, slots=4, route=route, roles=roles):
+            return adapt_result({
+                "record_type": "hybrid_comparison", "model": "example/executor",
+                "settings": {"concurrency": concurrency},
+                "server": {"n_ctx": 8192, "total_slots": slots}, "tasks": [],
+            }, "hybrid.json", route=route, roles=roles, use_reference_launch=False)
+
+        baseline = adapt()
+        self.assertEqual(baseline["server"]["launch"]["concurrency"], 2)
+        self.assertEqual(baseline["server"]["launch"]["slots"], 4)
+        self.assertEqual(baseline["setup"]["route"], route)
+        self.assertEqual(baseline["setup"]["roles"], roles)
+        for fact, variant in (
+            ("concurrency", adapt(concurrency=3)),
+            ("slots", adapt(slots=3)),
+            ("route id", adapt(route={**route, "id": "implement-review-fix"})),
+            ("manifest hash", adapt(route={**route, "sha256": "b" * 64})),
+            ("planner endpoint class", adapt(roles={**roles, "planner": {**roles["planner"], "endpoint_class": "local"}})),
+            ("executor endpoint class", adapt(roles={**roles, "executor": {**roles["executor"], "endpoint_class": "hosted"}})),
+        ):
+            with self.subTest(fact=fact):
+                self.assertNotEqual(baseline["setup"]["id"], variant["setup"]["id"])
+
     def test_record_ids_come_from_stable_reference_filename(self):
         self.assertEqual(
             run_id_from_path("results/reference/20261201T110432Z-98b7abbc-go-poker.json"),
@@ -138,6 +168,20 @@ class Schema2ServerLaunchTests(unittest.TestCase):
 
 
 class Schema2AdapterTests(unittest.TestCase):
+    def test_hosted_profile_in_setup_alone_classifies_record_and_attempt_tokens(self):
+        for profile in ("pi-frontier", "pi-hosted-executor"):
+            with self.subTest(profile=profile):
+                record = adapt_result({
+                    "record_type": "delegation_result", "model": "example/executor", "profile": profile,
+                    "attempts": [{"attempt": 1, "pass": True, "metrics": {"input_tokens": 4}}],
+                }, "hosted.json")
+                record.pop("profile")
+                self.assertNotIn("provider", record)
+                canonical = adapt_result(record, "hosted.json")
+                self.assertEqual(canonical["setup"]["id"], record["setup"]["id"])
+                self.assertEqual(canonical["token_source"], "provider")
+                self.assertEqual(canonical["attempts"][0]["token_source"], "provider")
+
     def test_frontier_single_attempt_becomes_one_attempts_array(self):
         source = {
             "schema_version": 1,
