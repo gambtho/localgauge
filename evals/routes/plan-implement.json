@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "plan-implement",
+  "order": ["planner", "executor"],
+  "hosted_request_budget": 20,
+  "roles": {
+    "planner": {
+      "profile": "pi-frontier",
+      "model": "github-copilot/gpt-6.1-sol",
+      "tool_mode": "none",
+      "timeout_seconds": 900
+    },
+    "executor": {
+      "profile": "pi-local",
+      "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+      "tool_mode": "sandboxed",
+      "timeout_seconds": 900,
+      "max_tokens": 8192
+    }
+  }
+}

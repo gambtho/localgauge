@@ -23,7 +23,6 @@ from pathlib import Path
 from typing import Any
 
 from evals.delegate import (
-    DEFAULT_LOCAL_MODEL,
     DelegationRequest,
     _git_environment,
     _safe_diff,
@@ -35,6 +34,7 @@ from evals.real_tasks import (
     make_offline_verification_runner,
     prepare_real_attempt,
 )
+from evals.routes import ROUTE_SELECTORS, Route, RouteRole, load_builtin_route
 from evals.run_frontier_task import (
     _has_connection_error,
     extract_pi_metrics,
@@ -49,7 +49,6 @@ from evals.task import FixtureSpec, prepare_attempt
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SUBSET_PATH = REPO_ROOT / "evals" / "tasks" / "frontier-subset.json"
-FRONTIER_MODEL = "github-copilot/gpt-6.1-sol"
 MAX_CONTEXT_FILE_BYTES = 128 * 1024
 MAX_CONTEXT_TOTAL_BYTES = 512 * 1024
 
@@ -297,12 +296,13 @@ def _run_hosted_phase(
     state_parent: Path,
     budget_file: Path,
     budget_limit: int,
-    timeout_seconds: int,
-    model: str = FRONTIER_MODEL,
+    timeout_seconds: int | None,
+    target: RouteRole,
     denylist_path: Path | None = None,
 ) -> HostedPhase:
-    if model != FRONTIER_MODEL:
-        raise ValueError(f"unsupported hosted model: {model}")
+    if target.tool_mode != "none":
+        raise ValueError("hybrid hosted phases must be tool-free")
+    timeout = target.timeout_seconds if timeout_seconds is None else timeout_seconds
     _privacy_check(prompt, denylist_path)
     before_state = _budget_state(budget_file)
     before = before_state["requests"]
@@ -315,13 +315,13 @@ def _run_hosted_phase(
     environment = os.environ.copy()
     environment.update({
         "PI_FRONTIER_STATE_DIR": str(state_dir),
-        "PI_FRONTIER_MODEL": model,
+        "PI_FRONTIER_MODEL": target.model,
         "PI_FRONTIER_NO_TOOLS": "1",
         "LOCALGAUGE_FRONTIER_BUDGET_FILE": str(budget_file),
         "LOCALGAUGE_FRONTIER_BUDGET_LIMIT": str(budget_limit),
     })
     command = [
-        str(REPO_ROOT / "profiles" / "pi-frontier" / "pi-frontier"),
+        str(REPO_ROOT / "profiles" / target.profile / target.profile),
         "--mode", "json", "--thinking", "medium", "--no-context-files", "-p", prompt,
     ]
     started = time.monotonic()
@@ -338,7 +338,7 @@ def _run_hosted_phase(
             start_new_session=True,
         )
         try:
-            stdout, stderr = process.communicate(timeout=timeout_seconds)
+            stdout, stderr = process.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
             timed_out = True
             stdout, stderr = _stop_process(process)
@@ -443,19 +443,21 @@ def _local_delegate(
     task_text: str,
     plan: str | None,
     scratch_dir: Path,
-    timeout_seconds: int,
-    model: str,
+    timeout_seconds: int | None,
+    target: RouteRole,
 ) -> dict[str, Any]:
     allowed, _, command = _task_paths(task)
+    assert target.max_tokens is not None  # Required for the executor by the route loader.
     request = DelegationRequest(
         repo=source_root,
         task=task_text,
         plan=plan,
         allowed_paths=allowed,
         test_command=command,
-        timeout_seconds=timeout_seconds,
-        profile="pi-local",
-        model=model,
+        timeout_seconds=target.timeout_seconds if timeout_seconds is None else timeout_seconds,
+        profile=target.profile,
+        model=target.model,
+        max_tokens=target.max_tokens,
         module_cache=task.module_cache,
         scratch_dir=scratch_dir,
     )
@@ -483,15 +485,14 @@ def _run_mode_a(
     task: HybridTask,
     run_root: Path,
     *,
-    cache_dir: Path,
+    route: Route,
     scratch_dir: Path,
     budget_file: Path,
     budget_limit: int,
     denylist_path: Path | None,
-    local_model: str,
-    timeout_seconds: int,
+    timeout_seconds: int | None,
 ) -> dict[str, Any]:
-    del cache_dir
+    planner, executor = route.steps
     context = collect_host_context(task.root, _context_paths(task), denylist_path=denylist_path)
     plan_prompt = (
         f"Task:\n{_task_prompt(task)}\n\nRepository context:\n{context}\n\n"
@@ -505,6 +506,7 @@ def _run_mode_a(
         budget_file=budget_file,
         budget_limit=budget_limit,
         timeout_seconds=timeout_seconds,
+        target=planner,
         denylist_path=denylist_path,
     )
     if plan.aborted:
@@ -516,7 +518,7 @@ def _run_mode_a(
         plan=plan.final_text,
         scratch_dir=scratch_dir,
         timeout_seconds=timeout_seconds,
-        model=local_model,
+        target=executor,
     )
     replay = run_root / "a-replay"
     try:
@@ -538,15 +540,14 @@ def _run_mode_b(
     task: HybridTask,
     run_root: Path,
     *,
-    cache_dir: Path,
+    route: Route,
     scratch_dir: Path,
     budget_file: Path,
     budget_limit: int,
     denylist_path: Path | None,
-    local_model: str,
-    timeout_seconds: int,
+    timeout_seconds: int | None,
 ) -> dict[str, Any]:
-    del cache_dir
+    executor, reviewer, fix_target = route.steps
     initial = _local_delegate(
         task,
         source_root=task.root,
@@ -554,7 +555,7 @@ def _run_mode_b(
         plan=None,
         scratch_dir=scratch_dir,
         timeout_seconds=timeout_seconds,
-        model=local_model,
+        target=executor,
     )
     initial_root = run_root / "b-initial"
     replay_submission(task.root, str(initial.get("diff") or ""), initial_root)
@@ -606,6 +607,7 @@ def _run_mode_b(
         budget_file=budget_file,
         budget_limit=budget_limit,
         timeout_seconds=timeout_seconds,
+        target=reviewer,
         denylist_path=denylist_path,
     )
     if review.aborted:
@@ -653,7 +655,7 @@ def _run_mode_b(
         plan=None,
         scratch_dir=scratch_dir,
         timeout_seconds=timeout_seconds,
-        model=local_model,
+        target=fix_target,
     )
     final_root = run_root / "b-final"
     replay_submission(initial_root, str(fix.get("diff") or ""), final_root)
@@ -691,10 +693,14 @@ def _durable_write_json(path: Path, document: Mapping[str, Any]) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
-    if args.frontier_model != FRONTIER_MODEL:
-        raise ValueError(f"frontier model must be {FRONTIER_MODEL}")
-    if args.local_model != DEFAULT_LOCAL_MODEL:
-        raise ValueError(f"local model must be {DEFAULT_LOCAL_MODEL}")
+    route = load_builtin_route(args.mode)
+    frontier_model = route.roles["planner" if route.mode == "A" else "reviewer"].model
+    local_model = route.roles["executor"].model
+    if args.frontier_model is not None and args.frontier_model != frontier_model:
+        raise ValueError(f"frontier model must be {frontier_model}")
+    if args.local_model is not None and args.local_model != local_model:
+        raise ValueError(f"local model must be {local_model}")
+    budget_limit = args.budget_limit if args.budget_limit is not None else route.hosted_request_budget
     fixtures = [Path(path) for path in load_frontier_subset(SUBSET_PATH)]
     if args.task:
         fixtures = [fixture for fixture in fixtures if fixture.name == args.task or fixture.parent.name == args.task]
@@ -711,16 +717,16 @@ def run(args: argparse.Namespace) -> int:
     document: dict[str, Any] = {
         "schema_version": 2,
         "record_type": "hybrid_comparison",
-        "mode": args.mode,
+        "mode": route.mode,
         "started_at": datetime.now(timezone.utc).isoformat(),
         "finished_at": None,
-        "frontier_model": args.frontier_model,
-        "local_model": args.local_model,
+        "frontier_model": frontier_model,
+        "local_model": local_model,
         "hosted_requests_before": initial_requests,
         "tasks": [],
         "aborted": None,
     }
-    name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + f"-{uuid.uuid4().hex[:8]}-hybrid-{args.mode.lower()}"
+    name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + f"-{uuid.uuid4().hex[:8]}-hybrid-{route.mode.lower()}"
     output_path = output_dir / f"{name}.json"
     for fixture in fixtures:
         run_root = Path(tempfile.mkdtemp(prefix=f"hybrid-{fixture.name}-", dir=scratch_dir))
@@ -728,15 +734,14 @@ def run(args: argparse.Namespace) -> int:
         try:
             task = _prepare_task(fixture if fixture.is_absolute() else REPO_ROOT / fixture, cache_dir, run_root)
             common = {
-                "cache_dir": cache_dir,
+                "route": route,
                 "scratch_dir": scratch_dir,
                 "budget_file": budget_file,
-                "budget_limit": args.budget_limit,
+                "budget_limit": budget_limit,
                 "denylist_path": args.denylist,
-                "local_model": args.local_model,
                 "timeout_seconds": args.timeout_seconds,
             }
-            row = (_run_mode_a if args.mode == "A" else _run_mode_b)(task, run_root, **common)
+            row = (_run_mode_a if route.mode == "A" else _run_mode_b)(task, run_root, **common)
             row["task"] = task.spec.name
             document["tasks"].append(row)
             _durable_write_json(
@@ -775,17 +780,17 @@ def run(args: argparse.Namespace) -> int:
 
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
-    result.add_argument("--mode", choices=("A", "B"), required=True)
+    result.add_argument("--mode", choices=ROUTE_SELECTORS, required=True)
     result.add_argument("--task", help="One approved subset task name for a bounded probe")
     result.add_argument("--cache-dir", type=Path, required=True)
     result.add_argument("--scratch-dir", type=Path, required=True)
     result.add_argument("--output-dir", type=Path, default=REPO_ROOT / "results")
     result.add_argument("--budget-file", type=Path, required=True)
-    result.add_argument("--budget-limit", type=int, default=20)
+    result.add_argument("--budget-limit", type=int, help="Override the route's total hosted request budget")
     result.add_argument("--denylist", type=Path)
-    result.add_argument("--frontier-model", default=FRONTIER_MODEL)
-    result.add_argument("--local-model", default=DEFAULT_LOCAL_MODEL)
-    result.add_argument("--timeout-seconds", type=int, default=900)
+    result.add_argument("--frontier-model", help="If supplied, must match the route's hosted model")
+    result.add_argument("--local-model", help="If supplied, must match the route's executor model")
+    result.add_argument("--timeout-seconds", type=int, help="Override the timeout for every role")
     result.add_argument("--server-command", help="Optional exact local inference-server launch command")
     result.add_argument("--machine-id", help="Machine id from scripts/probe_machine.py")
     return result
@@ -793,9 +798,9 @@ def parser() -> argparse.ArgumentParser:
 
 def main() -> int:
     args = parser().parse_args()
-    if args.budget_limit < 1:
+    if args.budget_limit is not None and args.budget_limit < 1:
         parser().error("--budget-limit must be positive")
-    if args.timeout_seconds < 1:
+    if args.timeout_seconds is not None and args.timeout_seconds < 1:
         parser().error("--timeout-seconds must be positive")
     try:
         return run(args)
