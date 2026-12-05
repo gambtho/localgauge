@@ -116,7 +116,16 @@ def stop_process(process: subprocess.Popen[str] | None) -> tuple[str, str] | Non
         return None
 
 
-def _run_bounded(command: list[str], *, cwd: Path, env: dict[str, str], timeout: float):
+def _run_bounded(
+    command: list[str],
+    *,
+    cwd: Path,
+    env: dict[str, str],
+    timeout: float,
+    run_control=None,
+):
+    if run_control is not None and run_control.cancelled.is_set():
+        raise KeyboardInterrupt
     process = subprocess.Popen(
         command,
         cwd=cwd,
@@ -126,8 +135,12 @@ def _run_bounded(command: list[str], *, cwd: Path, env: dict[str, str], timeout:
         stderr=subprocess.PIPE,
         start_new_session=True,
     )
+    if run_control is not None:
+        run_control.register(process)
     try:
         stdout, stderr = process.communicate(timeout=timeout)
+        if run_control is not None and run_control.cancelled.is_set():
+            raise KeyboardInterrupt
         return process.returncode, stdout, stderr, False
     except subprocess.TimeoutExpired:
         output = stop_process(process)
@@ -136,6 +149,9 @@ def _run_bounded(command: list[str], *, cwd: Path, env: dict[str, str], timeout:
     except KeyboardInterrupt:
         stop_process(process)
         raise
+    finally:
+        if run_control is not None:
+            run_control.unregister(process)
 
 
 def verify_attempt(
@@ -146,6 +162,7 @@ def verify_attempt(
     test_timeout_seconds: float = 120,
     git_diff_command: list[str] | None = None,
     git_stat_command: list[str] | None = None,
+    run_control=None,
 ) -> dict[str, Any]:
     """Run the real acceptance test and verify integrity and scope on the host."""
     root = root.resolve()
@@ -157,6 +174,7 @@ def verify_attempt(
         cwd=root,
         env=env,
         timeout=test_timeout_seconds,
+        run_control=run_control,
     )
     current_snapshot = snapshot_tree(root)
     changed_paths = sorted(
@@ -177,6 +195,8 @@ def verify_attempt(
     safe_diff = git_diff_command or ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "diff", "--no-ext-diff", "--no-textconv", "--binary", "HEAD", "--"]
     safe_stat = git_stat_command or ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "diff", "--no-ext-diff", "--no-textconv", "--stat", "HEAD", "--"]
     try:
+        if run_control is not None and run_control.cancelled.is_set():
+            raise KeyboardInterrupt
         diff = subprocess.run(
             safe_diff,
             cwd=root,
@@ -186,6 +206,8 @@ def verify_attempt(
             check=True,
             timeout=30,
         ).stdout
+        if run_control is not None and run_control.cancelled.is_set():
+            raise KeyboardInterrupt
         diff_stat = subprocess.run(
             safe_stat,
             cwd=root,

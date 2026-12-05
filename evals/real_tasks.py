@@ -361,7 +361,12 @@ def prefetch_go_modules(root: Path | str, module_cache: Path | str, *, timeout_s
         )
 
 
-def make_offline_verification_runner(module_cache: Path | str, state_parent: Path | str):
+def make_offline_verification_runner(
+    module_cache: Path | str,
+    state_parent: Path | str,
+    *,
+    run_control=None,
+):
     """Return an evaluator callback backed by the Pi/Node-free bwrap sandbox."""
     module_cache = Path(module_cache).resolve()
     state_parent = Path(state_parent).resolve()
@@ -372,6 +377,8 @@ def make_offline_verification_runner(module_cache: Path | str, state_parent: Pat
 
     def run(root: Path, command: Sequence[str], env: Mapping[str, str], timeout: int, network_isolated: bool):
         del env  # Current real tasks use the fixed, reproducible Go environment.
+        if run_control is not None and run_control.cancelled.is_set():
+            raise KeyboardInterrupt
         sandbox_command = build_offline_bwrap_command(
             paths,
             task_dir=Path(root),
@@ -387,15 +394,26 @@ def make_offline_verification_runner(module_cache: Path | str, state_parent: Pat
             stderr=subprocess.PIPE,
             start_new_session=True,
         )
+        if run_control is not None:
+            run_control.register(process)
         timed_out = False
         try:
             stdout, stderr = process.communicate(timeout=timeout)
+            if run_control is not None and run_control.cancelled.is_set():
+                raise KeyboardInterrupt
             returncode = process.returncode
         except subprocess.TimeoutExpired:
             os.killpg(process.pid, signal.SIGKILL)
             stdout, stderr = process.communicate()
             returncode = None
             timed_out = True
+        except KeyboardInterrupt:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.communicate()
+            raise
+        finally:
+            if run_control is not None:
+                run_control.unregister(process)
         return {
             "command": list(command),
             "returncode": returncode,

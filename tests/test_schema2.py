@@ -53,6 +53,31 @@ class Schema2IdentityTests(unittest.TestCase):
         self.assertEqual(setup["slug"], "inkling-2-mini-ud-q4-k-m-65536-pi-local")
         self.assertEqual(build_setup(**dict(reversed(list(facts.items())))), setup)
 
+    def test_opt_in_concurrency_changes_setup_identity_only_when_requested(self):
+        source = {
+            "record_type": "task_run",
+            "task": "one",
+            "model": "owner/model:Q4",
+            "settings": {
+                "max_tokens": 64,
+                "temperature": 0,
+                "concurrency": 2,
+            },
+            "server": {
+                "n_ctx": 32768,
+                "total_slots": 2,
+            },
+            "attempts": [],
+        }
+
+        serial = adapt_result({**source, "settings": {"max_tokens": 64, "temperature": 0}}, "serial.json")
+        concurrent = adapt_result(source, "concurrent.json")
+
+        self.assertNotEqual(serial["setup"]["id"], concurrent["setup"]["id"])
+        self.assertNotIn("concurrency", serial["server"]["launch"])
+        self.assertEqual(concurrent["server"]["launch"]["concurrency"], 2)
+        self.assertEqual(concurrent["server"]["launch"]["slots"], 2)
+
     def test_route_id_changes_setup_id_even_with_the_same_digest(self):
         facts = {"model": "example/model", "quant": None, "context": None,
                  "profile": "pi-local", "sampling": {}, "launch": {}}
@@ -389,7 +414,7 @@ class Schema2AdapterTests(unittest.TestCase):
             with self.subTest(run_id=record["run_id"], check="canonical setup id"):
                 self.assertEqual(setup["id"], expected["id"])
                 self.assertNotIn("route", setup)
-        self.assertEqual(report["clean"], 110)
+        self.assertEqual(report["clean"], 139)
         self.assertEqual(report["partial"], 45)
         self.assertEqual(report["failed"], 0)
 

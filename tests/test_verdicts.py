@@ -212,6 +212,28 @@ class ResidentSetupTests(unittest.TestCase):
         self.assertEqual(result["status"], "recognised")
         self.assertEqual(result["setup_id"], "known")
 
+    def test_props_slot_count_disambiguates_same_alias_and_context(self):
+        result = detect_resident_setup(
+            "http://127.0.0.1:8080/v1",
+            [
+                {
+                    "setup": {"id": "one-slot", "context": 65536},
+                    "server": {"launch": {"alias": "same", "n_ctx": 65536, "slots": 1}},
+                },
+                {
+                    "setup": {"id": "two-slots", "context": 65536},
+                    "server": {"launch": {"alias": "same", "n_ctx": 65536, "slots": 2}},
+                },
+            ],
+            get_json=lambda _url: {
+                "model_alias": "same",
+                "default_generation_settings": {"n_ctx": 65536},
+                "total_slots": 2,
+            },
+        )
+
+        self.assertEqual(result["setup_id"], "two-slots")
+
     def test_missing_props_context_is_unrecognised(self):
         result = detect_resident_setup(
             "http://127.0.0.1:8080/v1",

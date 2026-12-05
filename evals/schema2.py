@@ -551,12 +551,15 @@ def adapt_result(
             if local_command is None:
                 local_command = server.get("command") or server.get("best_attempted_command")
             launch = parse_server_launch(server, local_command if isinstance(local_command, str) else None)
+    settings_value = document.get("settings")
+    settings = dict(settings_value) if isinstance(settings_value, Mapping) else {}
+    concurrency = settings.get("concurrency")
+    if isinstance(concurrency, int) and not isinstance(concurrency, bool) and concurrency > 1:
+        launch["concurrency"] = concurrency
     if context is None:
         context = launch.get("n_ctx")
     if setup is None:
         profile = document.get("profile") or ("pi-frontier" if document.get("provider") else "pi-local")
-        settings_value = document.get("settings")
-        settings = dict(settings_value) if isinstance(settings_value, Mapping) else {}
         sampling = {
             key: settings[key]
             for key in ("temperature", "max_tokens", "top_p", "top_k", "min_p", "cache_prompt")

@@ -24,6 +24,7 @@ from evals.run_task import (
     _proxy_socket_path,
     _stop_process,
     attempt_artifact_paths,
+    ensure_slot_available,
     evaluate,
     main,
     make_result_portable,
@@ -203,6 +204,41 @@ class SuiteSummaryTests(unittest.TestCase):
 
 
 class SlotRecoveryTests(unittest.TestCase):
+    def test_concurrent_preflight_rejects_insufficient_and_foreign_busy_slots(self):
+        with mock.patch("evals.run_task.get_json", return_value=[{"is_processing": False}]):
+            with self.assertRaisesRegex(RuntimeError, "at least 2 slots"):
+                ensure_slot_available(
+                    "http://127.0.0.1:8080/v1",
+                    required_slots=2,
+                    allowed_busy_slots=0,
+                    fail_closed=True,
+                )
+
+        with mock.patch("evals.run_task.get_json", return_value=[
+            {"is_processing": True},
+            {"is_processing": True},
+            {"is_processing": True},
+            {"is_processing": False},
+        ]):
+            with self.assertRaisesRegex(RuntimeError, "foreign busy slot"):
+                ensure_slot_available(
+                    "http://127.0.0.1:8080/v1",
+                    required_slots=4,
+                    allowed_busy_slots=2,
+                    fail_closed=True,
+                )
+
+    def test_concurrent_preflight_fails_closed_but_legacy_check_does_not(self):
+        with mock.patch("evals.run_task.get_json", side_effect=OSError("missing")):
+            ensure_slot_available("http://127.0.0.1:8080/v1")
+            with self.assertRaisesRegex(RuntimeError, "could not inspect server slots"):
+                ensure_slot_available(
+                    "http://127.0.0.1:8080/v1",
+                    required_slots=2,
+                    allowed_busy_slots=0,
+                    fail_closed=True,
+                )
+
     def test_scopes_slot_polls_to_the_target_model(self):
         seen = []
 
@@ -222,6 +258,25 @@ class SlotRecoveryTests(unittest.TestCase):
 
         self.assertEqual(waited, 0.1)
         self.assertEqual(seen, ["http://127.0.0.1:8080/slots?model=example-model"])
+
+    def test_concurrent_recovery_waits_only_for_own_slot_budget(self):
+        states = iter((
+            [{"is_processing": True}, {"is_processing": True}, {"is_processing": False}],
+            [{"is_processing": True}, {"is_processing": False}, {"is_processing": False}],
+        ))
+        now = iter((10.0, 10.5, 11.0))
+
+        waited = wait_for_slot_idle(
+            "http://127.0.0.1:8080/v1",
+            timeout_seconds=120,
+            poll_interval=0.25,
+            allowed_busy_slots=1,
+            get_slots=lambda url: next(states),
+            monotonic=lambda: next(now),
+            sleep=lambda seconds: None,
+        )
+
+        self.assertAlmostEqual(waited, 1.0)
 
     def test_waits_for_timed_out_attempt_slot_to_become_idle(self):
         states = iter(([{"is_processing": True}], [{"is_processing": False}]))
@@ -1060,17 +1115,22 @@ class RealTaskDispatchTests(unittest.TestCase):
                 cache_dir=root / "caller-cache-layout",
                 cache_only=True,
                 server_command="llama serve -hf example/model --ctx-size 4096 --parallel 1",
+                concurrency=2,
+                _skip_slot_check=True,
+                _slot_recovery_busy_limit=1,
             )
             attempt = {"attempt": 1, "pass": True, "failing_criteria": [], "needed_intervention": False,
                        "metrics": None, "elapsed_wall_seconds": 0.1, "tool_calls": 0, "tool_errors": 0}
             with mock.patch("evals.run_task.server_metadata", return_value={"n_ctx": 4096}), \
-                 mock.patch("evals.run_task.ensure_slot_available"), \
+                 mock.patch("evals.run_task.ensure_slot_available") as slot_check, \
                  mock.patch("evals.run_task.SandboxPaths.from_repo", return_value=mock.Mock()), \
                  mock.patch("evals.run_task.run_attempt", return_value=attempt) as run_attempt:
                 status = evaluate(args)
 
             self.assertEqual(run_attempt.call_args.kwargs["cache_dir"], root / "caller-cache-layout")
             self.assertTrue(run_attempt.call_args.kwargs["cache_only"])
+            self.assertEqual(run_attempt.call_args.kwargs["slot_recovery_busy_limit"], 1)
+            slot_check.assert_not_called()
 
             document = json.loads(next((root / "results").glob("*.json")).read_text())
 

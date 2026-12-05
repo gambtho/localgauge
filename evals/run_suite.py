@@ -4,21 +4,37 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
+import statistics
 from collections.abc import Callable, Sequence
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from evals.run_task import ensure_slot_available
+from evals.run_task import RunControl
 from evals.run_task import evaluate as evaluate_task
 from evals.run_task import parser as task_parser
 from evals.schema2 import adapt_result
 from evals.summarize_suite import markdown, summarize_suite
+from evals.verdicts import wilson_interval
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 POLYGLOT_ROOT = REPO_ROOT / "evals" / "tasks" / "polyglot"
 METADATA_PATH = POLYGLOT_ROOT / "metadata.json"
+FROZEN_CONCURRENCY_FIXTURES = (
+    "evals/tasks/polyglot/go-alphametics",
+    "evals/tasks/polyglot/go-octal",
+    "evals/tasks/polyglot/go-paasio",
+    "evals/tasks/polyglot/go-poker",
+    "evals/tasks/polyglot/python-list-ops",
+    "evals/tasks/polyglot/python-pig-latin",
+    "evals/tasks/polyglot/python-two-bucket",
+    "evals/tasks/polyglot/python-zipper",
+)
 
 
 def discover_fixtures(root: Path = POLYGLOT_ROOT) -> list[Path]:
@@ -103,10 +119,17 @@ def _settings(args: argparse.Namespace) -> dict[str, Any]:
         "context_window": args.context_window,
         "server_command": getattr(args, "server_command", None),
         "machine_id": getattr(args, "machine_id", None),
+        **({"concurrency": int(args.concurrency)} if int(getattr(args, "concurrency", 1)) > 1 else {}),
     }
 
 
-def _runner_args(args: argparse.Namespace, fixture: Path, output_dir: Path) -> argparse.Namespace:
+def _runner_args(
+    args: argparse.Namespace,
+    fixture: Path,
+    output_dir: Path,
+    *,
+    run_control: RunControl | None = None,
+) -> argparse.Namespace:
     return argparse.Namespace(
         base_url=args.base_url,
         model=args.model,
@@ -121,6 +144,10 @@ def _runner_args(args: argparse.Namespace, fixture: Path, output_dir: Path) -> a
         output_dir=str(output_dir),
         server_command=getattr(args, "server_command", None),
         machine_id=getattr(args, "machine_id", None),
+        concurrency=int(getattr(args, "concurrency", 1)),
+        _skip_slot_check=int(getattr(args, "concurrency", 1)) > 1,
+        _slot_recovery_busy_limit=max(int(getattr(args, "concurrency", 1)) - 1, 0),
+        _run_control=run_control,
     )
 
 
@@ -153,6 +180,7 @@ def _matches_settings(
         and saved.get("attempts") == settings["attempts"]
         and saved.get("max_tokens") == settings["max_tokens"]
         and saved.get("timeout_seconds") == settings["timeout_seconds"]
+        and saved.get("concurrency") == settings.get("concurrency")
     )
 
 
@@ -232,9 +260,10 @@ def _write_checkpoint(
     completed: dict[str, tuple[Path, dict[str, Any]]],
     *,
     interrupted_fixture: str | None = None,
+    interrupted_fixtures: Sequence[str] | None = None,
 ) -> int | None:
     resolved_context_window = _resolved_context_window(completed, settings)
-    _atomic_write_json(path, {
+    document: dict[str, Any] = {
         "schema_version": 1,
         "benchmark_commit": metadata["benchmark_commit"],
         "selection_seed": metadata["selection_seed"],
@@ -246,14 +275,34 @@ def _write_checkpoint(
             for name, (result_path, _document) in sorted(completed.items())
         },
         "interrupted_fixture": interrupted_fixture,
-    })
+    }
+    if interrupted_fixtures is not None:
+        document["interrupted_fixtures"] = list(interrupted_fixtures)
+    _atomic_write_json(path, document)
     return resolved_context_window
+
+
+def _task_set(metadata: dict[str, Any], fixtures: Sequence[Path]) -> dict[str, str]:
+    fixture_names = [_fixture_name(fixture) for fixture in fixtures]
+    if tuple(fixture_names) != FROZEN_CONCURRENCY_FIXTURES:
+        return {"id": "polyglot-10", "version": metadata["benchmark_commit"]}
+    identity = {
+        "benchmark_commit": metadata["benchmark_commit"],
+        "selection_seed": metadata["selection_seed"],
+        "fixtures": fixture_names,
+    }
+    encoded = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()
+    return {
+        "id": "polyglot-8-concurrency",
+        "version": hashlib.sha256(encoded).hexdigest(),
+    }
 
 
 def _write_summary(
     output_dir: Path,
     completed: dict[str, tuple[Path, dict[str, Any]]],
     metadata: dict[str, Any],
+    fixtures: Sequence[Path],
 ) -> None:
     if not completed:
         return
@@ -268,19 +317,51 @@ def _write_summary(
         selection_seed=metadata["selection_seed"],
     )
     first = documents[0]
+    settings = first.get("settings") or {}
     summary.update({
+        "schema_version": 2,
         "record_type": "suite_summary",
+        "setup": first.get("setup"),
         "model": first.get("model"),
         "profile": (first.get("setup") or {}).get("profile") or first.get("profile", "pi-local"),
         "server": first.get("server") or {},
-        "settings": first.get("settings") or {},
+        "settings": settings,
     })
+    concurrency = settings.get("concurrency")
+    if isinstance(concurrency, int) and concurrency > 1 and documents:
+        starts = [str(document.get("started_at")) for document in documents if document.get("started_at")]
+        finishes = [str(document.get("finished_at")) for document in documents if document.get("finished_at")]
+        if starts and finishes:
+            started_at = min(starts)
+            finished_at = max(finishes)
+            wall_seconds = (
+                datetime.fromisoformat(finished_at.replace("Z", "+00:00"))
+                - datetime.fromisoformat(started_at.replace("Z", "+00:00"))
+            ).total_seconds()
+            task_walls = [
+                float(attempt.get("elapsed_wall_seconds") or 0)
+                for document in documents
+                for attempt in (document.get("attempts") or [])
+            ]
+            passes = int((summary.get("overall") or {}).get("passes") or 0)
+            attempts = int((summary.get("overall") or {}).get("attempts") or 0)
+            low, high = wilson_interval(passes, attempts)
+            summary["concurrency"] = {
+                "configured": concurrency,
+                "started_at": started_at,
+                "finished_at": finished_at,
+                "wall_seconds": round(wall_seconds, 3),
+                "accepted_tasks_per_hour": round(passes * 3600 / wall_seconds, 6) if wall_seconds > 0 else None,
+                "pass_rate_interval_95": [low, high],
+                "median_task_wall_seconds": round(statistics.median(task_walls), 3) if task_walls else None,
+                "max_task_wall_seconds": round(max(task_walls), 3) if task_walls else None,
+            }
     summary = adapt_result(
         summary,
         output_dir / "summary.json",
         evidence="measured",
         run_id=output_dir.name,
-        task_set={"id": "polyglot-10", "version": metadata["benchmark_commit"]},
+        task_set=_task_set(metadata, fixtures),
         machine_id=first.get("machine_id"),
     )
     _atomic_write_json(output_dir / "summary.json", summary)
@@ -323,6 +404,7 @@ def run(
     if not fixtures:
         raise ValueError("suite contains no fixtures")
     metadata = load_suite_metadata(fixtures)
+    concurrency = int(getattr(args, "concurrency", 1))
     settings = _settings(args)
     output_dir = Path(args.output_dir) if args.output_dir is not None else default_output_dir(args.model)
     if not output_dir.is_absolute():
@@ -355,40 +437,179 @@ def run(
         settings,
         completed,
     )
-    _write_summary(output_dir, completed, metadata)
-    for fixture in fixtures:
-        fixture_name = _fixture_name(fixture)
-        if fixture_name in completed:
-            continue
+    _write_summary(output_dir, completed, metadata, fixtures)
+
+    if concurrency == 1:
+        for fixture in fixtures:
+            fixture_name = _fixture_name(fixture)
+            if fixture_name in completed:
+                continue
+            try:
+                exit_code = evaluator(_runner_args(args, fixture, output_dir))
+            except KeyboardInterrupt:
+                _write_checkpoint(
+                    manifest_path,
+                    metadata,
+                    fixtures,
+                    settings,
+                    completed,
+                    interrupted_fixture=fixture_name,
+                )
+                _write_summary(output_dir, completed, metadata, fixtures)
+                return 130
+            completed = _completed_documents(
+                output_dir,
+                settings,
+                resolved_context_window=resolved_context_window,
+            )
+            resolved_context_window = _write_checkpoint(
+                manifest_path,
+                metadata,
+                fixtures,
+                settings,
+                completed,
+            )
+            _write_summary(output_dir, completed, metadata, fixtures)
+            if exit_code != 0 or fixture_name not in completed:
+                return exit_code or 1
+        return 0
+
+    remaining = [fixture for fixture in fixtures if _fixture_name(fixture) not in completed]
+    if not remaining:
+        return 0
+    ensure_slot_available(
+        args.base_url,
+        args.model,
+        required_slots=concurrency,
+        allowed_busy_slots=0,
+        fail_closed=True,
+    )
+    pending: dict[Future[int], str] = {}
+    interrupted = False
+    failure_code = 0
+    run_control = RunControl()
+    with ThreadPoolExecutor(max_workers=concurrency) as executor:
         try:
-            exit_code = evaluator(_runner_args(args, fixture, output_dir))
+            while remaining or pending:
+                while remaining and len(pending) < concurrency and not failure_code:
+                    ensure_slot_available(
+                        args.base_url,
+                        args.model,
+                        required_slots=concurrency,
+                        allowed_busy_slots=len(pending),
+                        fail_closed=True,
+                    )
+                    fixture = remaining.pop(0)
+                    pending[executor.submit(
+                        evaluator,
+                        _runner_args(args, fixture, output_dir, run_control=run_control),
+                    )] = _fixture_name(fixture)
+                if not pending:
+                    break
+                finished, _still_running = wait(tuple(pending), return_when=FIRST_COMPLETED)
+                for future in sorted(finished, key=lambda item: pending[item]):
+                    fixture_name = pending.pop(future)
+                    if future.cancelled():
+                        continue
+                    try:
+                        exit_code = future.result()
+                    except KeyboardInterrupt:
+                        interrupted = True
+                        exit_code = 130
+                    if exit_code != 0 and not failure_code:
+                        failure_code = exit_code or 1
+                completed = _completed_documents(
+                    output_dir,
+                    settings,
+                    resolved_context_window=resolved_context_window,
+                )
+                resolved_context_window = _write_checkpoint(
+                    manifest_path,
+                    metadata,
+                    fixtures,
+                    settings,
+                    completed,
+                )
+                _write_summary(output_dir, completed, metadata, fixtures)
+                if interrupted or failure_code:
+                    for future in pending:
+                        future.cancel()
+                    if pending:
+                        done, _ = wait(tuple(pending))
+                        for future in done:
+                            if not future.cancelled():
+                                future.result()
+                        pending.clear()
+                        completed = _completed_documents(
+                            output_dir,
+                            settings,
+                            resolved_context_window=resolved_context_window,
+                        )
+                        resolved_context_window = _write_checkpoint(
+                            manifest_path,
+                            metadata,
+                            fixtures,
+                            settings,
+                            completed,
+                        )
+                        _write_summary(output_dir, completed, metadata, fixtures)
+                    break
         except KeyboardInterrupt:
+            interrupted = True
+            run_control.cancel()
+            for future in pending:
+                future.cancel()
+            if pending:
+                done, _ = wait(tuple(pending))
+                for future in done:
+                    if not future.cancelled():
+                        try:
+                            future.result()
+                        except KeyboardInterrupt:
+                            pass
+                pending.clear()
+            completed = _completed_documents(
+                output_dir,
+                settings,
+                resolved_context_window=resolved_context_window,
+            )
             _write_checkpoint(
                 manifest_path,
                 metadata,
                 fixtures,
                 settings,
                 completed,
-                interrupted_fixture=fixture_name,
+                interrupted_fixtures=[
+                    _fixture_name(fixture)
+                    for fixture in fixtures
+                    if _fixture_name(fixture) not in completed
+                ],
             )
-            _write_summary(output_dir, completed, metadata)
-            return 130
-        completed = _completed_documents(
-            output_dir,
-            settings,
-            resolved_context_window=resolved_context_window,
-        )
-        resolved_context_window = _write_checkpoint(
+            _write_summary(output_dir, completed, metadata, fixtures)
+        except BaseException:
+            run_control.cancel()
+            for future in pending:
+                future.cancel()
+            if pending:
+                wait(tuple(pending))
+            raise
+
+    if interrupted:
+        unfinished = [_fixture_name(fixture) for fixture in fixtures if _fixture_name(fixture) not in completed]
+        _write_checkpoint(
             manifest_path,
             metadata,
             fixtures,
             settings,
             completed,
+            interrupted_fixtures=unfinished,
         )
-        _write_summary(output_dir, completed, metadata)
-        if exit_code != 0 or fixture_name not in completed:
-            return exit_code or 1
-    return 0
+        _write_summary(output_dir, completed, metadata, fixtures)
+        return 130
+    missing = [name for fixture in fixtures if (name := _fixture_name(fixture)) not in completed]
+    if missing:
+        return failure_code or 1
+    return failure_code
 
 
 def parser() -> argparse.ArgumentParser:
@@ -401,6 +622,12 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--max-tokens", type=int, default=defaults.max_tokens)
     result.add_argument("--timeout-seconds", type=int, default=defaults.timeout_seconds)
     result.add_argument("--context-window", type=int)
+    result.add_argument(
+        "--concurrency",
+        type=int,
+        default=1,
+        help="Run up to N Polyglot tasks at once against an N-slot server",
+    )
     result.add_argument("--server-command", help="Optional exact inference-server launch command")
     result.add_argument("--machine-id", help="Machine id from scripts/probe_machine.py")
     result.add_argument("--output-dir", type=Path)
@@ -418,6 +645,8 @@ def main() -> int:
         parser().error("--timeout-seconds must be positive")
     if args.context_window is not None and args.context_window < 1:
         parser().error("--context-window must be positive")
+    if args.concurrency < 1:
+        parser().error("--concurrency must be positive")
     try:
         return run(args)
     except (OSError, RuntimeError, ValueError, TypeError, json.JSONDecodeError) as error:
