@@ -1,6 +1,11 @@
 import unittest
 
-from evals.verdicts import compare_setups, detect_resident_setup, rate_interval, wilson_interval
+from evals.verdicts import (
+    compare_setups,
+    detect_resident_setup,
+    rate_interval,
+    wilson_interval,
+)
 
 
 class WilsonIntervalTests(unittest.TestCase):
@@ -198,6 +203,27 @@ class ResidentSetupTests(unittest.TestCase):
 
         self.assertEqual(requested, ["http://127.0.0.1:8080/props"])
         self.assertEqual(result, {"status": "recognised", "alias": "Inkling-64K", "setup_id": "known"})
+
+    def test_selects_the_requested_model_when_detecting_a_resident_setup(self):
+        requested = []
+
+        def fake_get(url):
+            requested.append(url)
+            return {"model_alias": "Inkling-64K", "n_ctx": 65536}
+
+        detect_resident_setup(
+            "http://127.0.0.1:8080/v1",
+            [
+                {"setup": {"id": "known", "context": 65536}, "server": {"launch": {"alias": "Inkling-64K", "n_ctx": 65536}}},
+            ],
+            model="org/example:model",
+            get_json=fake_get,
+        )
+
+        self.assertEqual(
+            requested,
+            ["http://127.0.0.1:8080/props?model=org%2Fexample%3Amodel"],
+        )
 
     def test_multiple_records_for_one_setup_still_match_one_setup_id(self):
         result = detect_resident_setup(

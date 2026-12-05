@@ -6,9 +6,9 @@ import math
 import random
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
-from urllib.parse import urlsplit, urlunsplit
 
 from bench.http import get_json
+from bench.run import model_url
 
 Z_975 = 1.959963984540054
 Z_POWER_80 = 0.8416212335729143
@@ -259,20 +259,15 @@ def compare_setups(
     }
 
 
-def _props_url(base_url: str) -> str:
-    parsed = urlsplit(base_url.rstrip("/"))
-    root_path = parsed.path.removesuffix("/v1")
-    return urlunsplit((parsed.scheme, parsed.netloc, root_path.rstrip("/") + "/props", "", ""))
-
-
 def detect_resident_setup(
     base_url: str,
     records: Sequence[Mapping[str, Any]],
     *,
+    model: str | None = None,
     get_json: Callable[[str], Mapping[str, Any]] = get_json,
 ) -> dict[str, Any]:
     """Match an endpoint's /props alias to exactly one known setup record."""
-    props = get_json(_props_url(base_url))
+    props = get_json(model_url(base_url, "/props", model))
     alias = props.get("model_alias")
     generation = props.get("default_generation_settings")
     context = props.get("n_ctx")
