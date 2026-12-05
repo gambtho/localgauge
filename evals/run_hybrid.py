@@ -694,6 +694,7 @@ def _durable_write_json(path: Path, document: Mapping[str, Any]) -> None:
 
 def run(args: argparse.Namespace) -> int:
     route = load_builtin_route(args.mode)
+    route_identity = {"id": route.id, "sha256": route.sha256}
     frontier_model = route.roles["planner" if route.mode == "A" else "reviewer"].model
     local_model = route.roles["executor"].model
     if args.frontier_model is not None and args.frontier_model != frontier_model:
@@ -750,6 +751,7 @@ def run(args: argparse.Namespace) -> int:
                     document,
                     output_path,
                     evidence="measured",
+                    route=route_identity,
                     server_command=getattr(args, "server_command", None),
                     machine_id=getattr(args, "machine_id", None),
                 ),
@@ -770,6 +772,7 @@ def run(args: argparse.Namespace) -> int:
             document,
             output_path,
             evidence="measured",
+            route=route_identity,
             server_command=getattr(args, "server_command", None),
             machine_id=getattr(args, "machine_id", None),
         ),

@@ -1,5 +1,6 @@
 """Compare hybrid execution with traces captured from the pre-manifest runner."""
 
+import hashlib
 import json
 import os
 import shutil
@@ -117,6 +118,9 @@ def _capture_task(runner, root, fixture, mode):
     if result != 0:
         raise AssertionError(f"unexpected hybrid exit code: {result}")
     _, record = write.call_args.args
+    for snapshot in write.call_args_list:
+        if snapshot.args[1]["setup"] != record["setup"]:
+            raise AssertionError("interim and final writes must share setup identity")
     return {"calls": calls, "record": _identity(record), "setup": record["setup"], "task_set": record["task_set"]}
 
 
@@ -141,11 +145,24 @@ def golden_bytes(record):
 
 
 class HybridGoldenTests(unittest.TestCase):
-    def test_execution_and_result_identity_match_the_pre_manifest_runner(self):
+    def test_execution_and_legacy_read_match_the_pre_manifest_runner(self):
         # Captured via git show ffd6936:evals/run_hybrid.py, using capture() above.
-        # Normalize only machine-generated paths. Prompts and their whitespace are untouched.
+        # Prompts and their whitespace are untouched.
         expected = GOLDEN.read_bytes()
-        actual = golden_bytes(capture(run_hybrid))
+        legacy = json.loads(expected)
+        observed = capture(run_hybrid)
+        for fixture, modes in observed["cases"].items():
+            for mode, case in modes.items():
+                route_id = {"A": "plan-implement", "B": "implement-review-fix"}[mode]
+                manifest = (REPO_ROOT / "evals/routes" / f"{route_id}.json").read_bytes()
+                self.assertEqual(case["setup"].pop("route"), {
+                    "id": route_id, "sha256": hashlib.sha256(manifest).hexdigest(),
+                })
+                old_id = legacy["cases"][fixture][mode]["setup"]["id"]
+                self.assertNotEqual(case["setup"]["id"], old_id)
+                # Exclude the intentional ID change for new records only.
+                case["setup"]["id"] = case["record"]["setup_id"] = old_id
+        actual = golden_bytes(observed)
         self.maxDiff = None
         if actual != expected:
             self.assertEqual(actual.decode("utf-8"), expected.decode("utf-8"))

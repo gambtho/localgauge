@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import unittest
@@ -6,6 +7,7 @@ from unittest import mock
 
 from evals import run_hybrid
 from evals.routes import ROUTES_DIR, RouteRole, load_builtin_route, load_route
+from evals.schema2 import adapt_result
 from evals.task import FixtureSpec
 
 
@@ -30,6 +32,44 @@ class RouteLoaderTests(unittest.TestCase):
                 self.assertEqual(route.order, order)
                 self.assertEqual(route.steps, steps)
                 self.assertEqual(route.hosted_request_budget, 20)
+
+    def test_setup_id_uses_exact_manifest_bytes_including_model_and_role_order(self):
+        filename = "plan-implement.json"
+        original = (ROUTES_DIR / filename).read_bytes()
+        alternate_model = "example/alternate-planner"
+        reversed_order = ("executor", "planner")
+        manifests = {
+            "original": original,
+            "model": original.replace(FRONTIER_MODEL.encode(), alternate_model.encode()),
+            "order": original.replace(b'["planner", "executor"]', b'["executor", "planner"]'),
+            "line_endings": original.replace(b"\n", b"\r\n"),
+        }
+        # Only exercise identity here. The real loader still refuses unapproved models and orders.
+        with tempfile.TemporaryDirectory() as directory, \
+             mock.patch.dict("evals.routes._TARGETS") as targets, \
+             mock.patch.dict("evals.routes._CONTRACTS") as contracts:
+            path = Path(directory) / filename
+            setups = {}
+            for case, manifest in (*manifests.items(), ("repeat", original)):
+                with self.subTest(case=case):
+                    model = alternate_model if case == "model" else FRONTIER_MODEL
+                    order = reversed_order if case == "order" else ("planner", "executor")
+                    targets["planner"] = ("pi-frontier", model, "none")
+                    contracts[path.stem] = ("A", order)
+                    path.write_bytes(manifest)
+                    route = load_route(path)
+                    source = {
+                        "schema_version": 2, "record_type": "hybrid_comparison", "local_model": LOCAL_MODEL,
+                    }
+                    record = adapt_result(source, "new.json", route={"id": route.id, "sha256": route.sha256})
+                    setups[case] = record["setup"]
+                    self.assertEqual(record["setup"]["route"], {
+                        "id": "plan-implement", "sha256": hashlib.sha256(manifest).hexdigest(),
+                    })
+                    self.assertEqual(adapt_result(record, "new.json")["setup"], record["setup"])
+
+        self.assertEqual(setups["repeat"], setups["original"])
+        self.assertEqual(len({setups[case]["id"] for case in manifests}), len(manifests))
 
     def test_published_json_schema_matches_the_bundled_routes(self):
         path = ROUTES_DIR.parent.parent / "schemas/route.schema.json"

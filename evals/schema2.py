@@ -51,6 +51,7 @@ def build_setup(
     profile: str | None,
     sampling: Mapping[str, Any],
     launch: Mapping[str, Any],
+    route: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Return a deterministic setup identity from all setup-changing facts."""
     normalized_launch = {key: launch.get(key) for key in LAUNCH_KEYS}
@@ -63,6 +64,8 @@ def build_setup(
         "profile": profile,
         "sampling": dict(sampling),
     }
+    route_identity = {"route": dict(route)} if route is not None else {}
+    identity.update(route_identity)
     encoded = json.dumps(
         identity,
         sort_keys=True,
@@ -90,6 +93,7 @@ def build_setup(
         "context": context,
         "profile": profile,
         "sampling": dict(sampling),
+        **route_identity,
     }
 
 
@@ -504,8 +508,9 @@ def adapt_result(
     server_command: str | None = None,
     machine_id: str | None = "personal-4060ti",
     use_reference_launch: bool = True,
+    route: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Adapt one schema-1 (or already schema-2) object without mutating it."""
+    """Normalize a record; only the writer supplies a route for a new setup."""
     root = Path(repo_root)
     document = dict(source)
     document["_source_filename"] = Path(source_path).name
@@ -564,6 +569,7 @@ def adapt_result(
             profile=str(profile),
             sampling={key: value for key, value in sampling.items() if value is not None},
             launch=launch,
+            route=route,
         )
     token_source = _token_source(document)
     unknown_reasons: dict[str, str] = dict(document.get("unknown_reasons") or {}) if is_schema2 else {}
