@@ -10,6 +10,10 @@ from pathlib import Path
 from typing import Any
 
 
+class PrivacyRefusal(ValueError):
+    """A fixed, non-sensitive reason for refusing evidence or context."""
+
+
 def _denylist_terms(path: Path | None) -> tuple[str, ...]:
     if path is None:
         return ()
@@ -28,18 +32,22 @@ def _normalized_terms(path: Path | None) -> tuple[str, ...]:
 def _scan_text(text: str, terms: tuple[str, ...]) -> None:
     normalized = unicodedata.normalize("NFKC", text).casefold()
     if any(term in normalized for term in terms):
-        raise ValueError("outbound context failed privacy scan")
+        raise PrivacyRefusal("outbound context failed privacy scan")
 
 
-def scan_document(value: Any, denylist_path: Path | None, *, text_only: bool = False) -> None:
+def scan_document(
+    value: Any, denylist_path: Path | None, *, text_only: bool = False, private_markers: tuple[str, ...] = (),
+) -> None:
     terms = _normalized_terms(denylist_path)
 
     def walk(item: Any) -> None:
         if isinstance(item, str):
             _scan_text(item, terms)
+            if any(marker in item for marker in private_markers):
+                raise PrivacyRefusal("private binding data refused")
         elif isinstance(item, Mapping):
             if text_only and item.get("type") in ("input_image", "input_file"):
-                raise ValueError("non-text hosted context refused")
+                raise PrivacyRefusal("non-text hosted context refused")
             for key, child in item.items():
                 walk(key)
                 walk(child)

@@ -29,6 +29,7 @@ from bench.capture import parse_capture
 from bench.profile import extract_max_tokens
 from evals.capture_proxy import RecordingProxy
 from evals.hosted_executor import HostedExecutor, run_hosted_worker
+from evals.hosted_privacy import PrivacyRefusal
 from evals.routes import HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE
 from evals.run_task import (
     _cleanup_proxy_socket,
@@ -362,6 +363,10 @@ def _executable_changes(baseline: Path, submission: Path) -> dict[str, bool]:
         if before_exec != after_exec:
             changes[path] = after_exec
     return changes
+
+
+def _opaque_diff(diff: str) -> bool:
+    return diff.startswith("localgauge-diff-base64-v1:") or "\nGIT binary patch\n" in diff
 
 
 def _safe_diff(baseline: Path, submission: Path, destination: Path) -> str:
@@ -768,6 +773,8 @@ def delegate(
         changed = _changed_paths(prepared.snapshot, attempt_root)
         out_of_scope = sorted(path for path in changed if not _path_allowed(path, request.allowed_paths))
         diff = _safe_diff(baseline_root, attempt_root, diff_root)
+        if hosted_executor is not None and _opaque_diff(diff):
+            raise PrivacyRefusal("binary diff refused for hosted privacy review")
 
         shutil.copytree(baseline_root, verification_root, symlinks=True)
         try:

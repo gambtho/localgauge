@@ -10,6 +10,7 @@ from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 from bench.http import get_json
+from evals.schema2 import normalize_launch
 
 Z_975 = 1.959963984540054
 Z_POWER_80 = 0.8416212335729143
@@ -272,7 +273,8 @@ def _resident_server_key(setup: Mapping[str, Any], launch: Mapping[str, Any], co
     model = setup.get("model")
     if not isinstance(model, str) or model == "unknown":
         return setup.get("id")
-    server_launch = {key: value for key, value in launch.items() if key != "concurrency"}
+    server_launch = normalize_launch(launch)
+    server_launch.pop("concurrency", None)
     return json.dumps([model, setup.get("quant"), context, server_launch], sort_keys=True)
 
 

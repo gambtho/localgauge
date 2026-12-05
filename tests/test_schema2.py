@@ -168,6 +168,20 @@ class Schema2ServerLaunchTests(unittest.TestCase):
 
 
 class Schema2AdapterTests(unittest.TestCase):
+    def test_hosted_profile_in_setup_alone_classifies_record_and_attempt_tokens(self):
+        for profile in ("pi-frontier", "pi-hosted-executor"):
+            with self.subTest(profile=profile):
+                record = adapt_result({
+                    "record_type": "delegation_result", "model": "example/executor", "profile": profile,
+                    "attempts": [{"attempt": 1, "pass": True, "metrics": {"input_tokens": 4}}],
+                }, "hosted.json")
+                record.pop("profile")
+                self.assertNotIn("provider", record)
+                canonical = adapt_result(record, "hosted.json")
+                self.assertEqual(canonical["setup"]["id"], record["setup"]["id"])
+                self.assertEqual(canonical["token_source"], "provider")
+                self.assertEqual(canonical["attempts"][0]["token_source"], "provider")
+
     def test_frontier_single_attempt_becomes_one_attempts_array(self):
         source = {
             "schema_version": 1,

@@ -43,6 +43,13 @@ def _slug(value: object) -> str:
     return re.sub(r"[^a-z0-9]+", "-", str(value).lower()).strip("-")
 
 
+def normalize_launch(launch: Mapping[str, Any]) -> dict[str, Any]:
+    """Fill missing standard launch keys with null; preserve extra launch facts."""
+    normalized = {key: launch.get(key) for key in LAUNCH_KEYS}
+    normalized.update({key: value for key, value in launch.items() if key not in normalized})
+    return normalized
+
+
 def build_setup(
     *,
     model: str,
@@ -55,13 +62,11 @@ def build_setup(
     roles: Mapping[str, Mapping[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Return a deterministic setup identity from all setup-changing facts."""
-    normalized_launch = {key: launch.get(key) for key in LAUNCH_KEYS}
-    normalized_launch.update({key: value for key, value in launch.items() if key not in normalized_launch})
     identity = {
         "model": model,
         "quant": quant,
         "context": context,
-        "launch": normalized_launch,
+        "launch": normalize_launch(launch),
         "profile": profile,
         "sampling": dict(sampling),
     }
@@ -420,7 +425,9 @@ def _task_set(source: Mapping[str, Any], record_type: str, repo_root: Path) -> d
 
 
 def _token_source(source: Mapping[str, Any]) -> str | None:
-    if source.get("provider") or source.get("profile") in {"pi-frontier", "pi-hosted-executor"}:
+    setup = source.get("setup")
+    profile = source.get("profile") or (setup.get("profile") if isinstance(setup, Mapping) else None)
+    if source.get("provider") or profile in ("pi-frontier", "pi-hosted-executor"):
         return "provider"
     if source.get("frontier_model") and source.get("local_model"):
         return None

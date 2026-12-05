@@ -24,11 +24,12 @@ from typing import Any
 from evals.delegate import (
     DelegationRequest,
     _git_environment,
+    _opaque_diff,
     _safe_diff,
     delegate,
 )
 from evals.hosted_executor import HostedExecutor, budget_environment, positive_limit, prepare_hosted_executor, strict_budget
-from evals.hosted_privacy import _denylist_terms, _privacy_check, scan_document
+from evals.hosted_privacy import PrivacyRefusal, _denylist_terms, _privacy_check, scan_document
 from evals.real_tasks import (
     RealTaskManifest,
     evaluate_submission,
@@ -191,11 +192,15 @@ def replay_submission(baseline: Path, patch: str, destination: Path) -> bool:
     return True
 
 
-def parse_review_findings(text: str, allowed_paths: Sequence[str]) -> list[dict[str, Any]]:
+def parse_review_findings(
+    text: str, allowed_paths: Sequence[str], *, hosted_executor: HostedExecutor | None = None,
+) -> list[dict[str, Any]]:
     try:
         document = json.loads(text)
     except json.JSONDecodeError as error:
         raise ValueError("hosted review returned invalid JSON") from error
+    if hosted_executor is not None:
+        hosted_executor.check_output(document)
     if not isinstance(document, dict) or document.get("schema_version") != 1 or not isinstance(document.get("findings"), list):
         raise ValueError("hosted review returned an invalid schema")
     allowed = set(allowed_paths)
@@ -604,7 +609,10 @@ def _run_mode_b(
         "independent_tests": initial.get("independent_tests") or {},
         "acceptance": _review_acceptance_evidence(initial_verification),
     }
-    scan_document(review_evidence, denylist_path)
+    if hosted_executor is not None:
+        hosted_executor.check_output(review_evidence)
+    else:
+        scan_document(review_evidence, denylist_path)
     review_input = json.dumps(review_evidence, sort_keys=True)
     worker_label = "hosted executor" if hosted_executor is not None else "local worker"
     review_prompt = (
@@ -638,7 +646,9 @@ def _run_mode_b(
         }
     allowed, _, _ = _task_paths(task)
     try:
-        findings = parse_review_findings(review.final_text, allowed)
+        findings = parse_review_findings(review.final_text, allowed, hosted_executor=hosted_executor)
+    except PrivacyRefusal:
+        raise
     except ValueError as error:
         return {
             "mode": "B",
@@ -779,7 +789,6 @@ def run(args: argparse.Namespace) -> int:
 
     for fixture in fixtures:
         run_root = Path(tempfile.mkdtemp(prefix=f"hybrid-{fixture.name}-", dir=scratch_dir))
-        row: dict[str, Any]
         try:
             task = _prepare_task(fixture if fixture.is_absolute() else REPO_ROOT / fixture, cache_dir, run_root)
             common = {
@@ -791,22 +800,37 @@ def run(args: argparse.Namespace) -> int:
                 "timeout_seconds": args.timeout_seconds,
                 "hosted_executor": hosted_executor,
             }
-            row = (_run_mode_a if route.mode == "A" else _run_mode_b)(task, run_root, **common)
-            if hosted_executor is not None:
-                try:
+            row_index = len(document["tasks"])
+            try:
+                row = (_run_mode_a if route.mode == "A" else _run_mode_b)(task, run_root, **common)
+                if hosted_executor is not None:
+                    patch = (row.get("verification") or {}).get("portable_diff") or ""
+                    if _opaque_diff(patch):
+                        raise PrivacyRefusal("binary diff refused for hosted privacy review")
                     hosted_executor.check_output(row)
-                except ValueError:
-                    # Drop the rejected evidence; the final record still goes through the privacy check.
-                    row = {"mode": route.mode, "pass": False, "aborted": "hosted evidence refused by privacy check"}
-            row["task"] = task.spec.name
-            document["tasks"].append(row)
-            save()
+                row["task"] = task.spec.name
+                document["tasks"].append(row)
+                save()
+            except PrivacyRefusal:
+                if hosted_executor is None:
+                    raise
+                # The phase may have failed before a row existed, or the adapted record may have failed the scan.
+                row = {"task": task.spec.name, "mode": route.mode, "pass": False,
+                       "aborted": "hosted evidence refused by privacy check"}
+                document["tasks"][row_index:] = [row]
+                save()
             if row.get("aborted"):
                 document["aborted"] = row["aborted"]
                 break
         finally:
             shutil.rmtree(run_root, ignore_errors=True)
-    requests_after, latched = _budget_requests(budget_file)
+    if capped:
+        final_budget = strict_budget(budget_file, *capped)
+        requests_after, latched = final_budget["requests"], final_budget["connection_failure"]
+        if requests_after < initial_requests:
+            raise ValueError("hosted budget ledger request count went backwards")
+    else:
+        requests_after, latched = _budget_requests(budget_file)
     document["finished_at"] = datetime.now(timezone.utc).isoformat()
     document["hosted_requests_after"] = requests_after
     document["hosted_requests_used"] = requests_after - initial_requests

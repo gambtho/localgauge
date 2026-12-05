@@ -15,10 +15,11 @@ from pathlib import Path
 from unittest import mock
 
 from evals import run_hybrid
-from evals.delegate import DelegationRequest, delegate
+from evals.delegate import DelegationRequest, _safe_diff, delegate
 from evals.hosted_executor import (
     PRELOAD, HostedExecutor, _host_environment, budget_environment, prepare_hosted_executor, run_hosted_worker, strict_budget,
 )
+from evals.hosted_privacy import PrivacyRefusal
 from evals.routes import HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE, ROUTES_DIR, load_route
 from evals.schema2 import build_setup
 from tests.test_eval_sandbox import SANDBOX_INTEGRATION_MISSING
@@ -216,6 +217,184 @@ const request = () => fetch("https://provider.invalid/responses", { method: "POS
                 self.assertTrue(run_worker()["agent_settled"])
                 kill.assert_called_once_with(process.pid, signal.SIGKILL)
         process.communicate.assert_called_once()
+
+    def run_args(self, *, denylist=None):
+        args = run_hybrid.parser().parse_args([
+            "--route", str(self.route), "--task", "go-octal", "--cache-dir", str(self.root),
+            "--scratch-dir", str(self.root), "--budget-file", str(self.budget),
+            "--output-dir", str(self.root / "out"),
+        ])
+        args.denylist = denylist
+        return args
+
+    def read_record(self):
+        path, = (self.root / "out").glob("*.json")
+        return json.loads(path.read_text())
+
+    def test_markers_match_decoded_keys_and_values(self):
+        hosted = self.hosted_fixture()
+        marker = 'resolver"with\\escape\tand\ncontrols'
+        hosted.config["resolver"] = marker
+        for document in ({"key": [marker]}, {marker: "value"}):
+            with self.subTest(document=document):
+                decoded = json.loads(json.dumps(document))
+                with self.assertRaisesRegex(PrivacyRefusal, "private binding data refused"):
+                    hosted.check_output(decoded)
+
+    def test_delegate_refuses_both_binary_patch_encodings_before_verifying(self):
+        repo = self.root / "repo"
+        repo.mkdir()
+        subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+        (repo / "README").write_text("fixture\n")
+        subprocess.run(["git", "add", "README"], cwd=repo, check=True)
+        subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                        "commit", "--no-gpg-sign", "-qm", "baseline"], cwd=repo, check=True)
+        request = DelegationRequest(repo=repo, task="task", allowed_paths=("sample",), test_command=("true",),
+                                    profile=HOSTED_EXECUTOR_PROFILE, model=HOSTED_EXECUTOR_MODEL,
+                                    timeout_seconds=2, scratch_dir=self.root)
+        for content, expected in ((b"\x00binary\n", "GIT binary patch"),
+                                  (b"\xfftext\n", "localgauge-diff-base64-v1:")):
+            with self.subTest(encoding=expected):
+                def worker(attempt, *args, **kwargs):
+                    (attempt / "sample").write_bytes(content)
+                    return {}
+
+                def render(*args):
+                    patch = _safe_diff(*args)
+                    self.assertIn(expected, patch)
+                    return patch
+
+                with mock.patch("evals.delegate.run_hosted_worker", side_effect=worker), \
+                     mock.patch("evals.delegate._safe_diff", side_effect=render), \
+                     mock.patch("evals.delegate._independent_tests") as verify:
+                    result = delegate(request, hosted_executor=self.hosted_fixture())
+                verify.assert_not_called()
+                self.assertEqual(result["status"], "error")
+                self.assertEqual(result["diff"], "")
+                self.assertIn("binary diff refused", result["error"])
+
+    def test_correction_privacy_refusal_in_baseline_context_keeps_request_accounting(self):
+        self.route = self.root / "implement-review-fix.json"
+        self.route.write_text(json.dumps(manifest("implement-review-fix")))
+        denylist = self.root / "denylist"
+        phrase = "func ParseOctal"
+        denylist.write_text(phrase + "\n")
+        original_delegate = run_hybrid._local_delegate
+
+        def local(task, **kwargs):
+            if kwargs["source_root"] != task.root:
+                return original_delegate(task, **kwargs)
+            return {"scope": {"within_allowed_paths": True}, "diff": "fixture deletion"}
+
+        def replay(baseline, _patch, destination):
+            shutil.copytree(baseline, destination)
+            (destination / "octal.go").unlink()
+
+        def review(**kwargs):
+            self.budget.write_text(json.dumps({
+                **ZERO_BUDGET, "requests": 2, "roles": {**ZERO_BUDGET["roles"], "executor": 1, "reviewer": 1},
+            }))
+            findings = {"schema_version": 1, "findings": [{
+                "path": "octal.go", "line": 1, "why": "missing", "suggested_fix": "restore the source",
+            }]}
+            return run_hybrid.HostedPhase("review", json.dumps(findings), {}, 0.0, 1, None)
+
+        with mock.patch.object(run_hybrid, "prepare_hosted_executor", return_value=self.hosted_fixture(denylist)), \
+             mock.patch.object(run_hybrid, "_local_delegate", side_effect=local) as phases, \
+             mock.patch.object(run_hybrid, "replay_submission", side_effect=replay), \
+             mock.patch.object(run_hybrid, "_verify", return_value={"pass": False}), \
+             mock.patch.object(run_hybrid, "_commit_submission"), \
+             mock.patch.object(run_hybrid, "_run_hosted_phase", side_effect=review), \
+             mock.patch.object(run_hybrid, "delegate") as delegate_mock, mock.patch("builtins.print"):
+            self.assertEqual(run_hybrid.run(self.run_args(denylist=denylist)), 2)
+        self.assertEqual(phases.call_count, 2)
+        delegate_mock.assert_not_called()
+        record = self.read_record()
+        self.assertNotIn(phrase, json.dumps(record))
+        self.assertEqual(record["tasks"], [{"mode": "B", "task": "go-octal", "pass": False, "aborted": record["aborted"]}])
+        self.assertEqual(record["aborted"], "hosted evidence refused by privacy check")
+        self.assertEqual(record["hosted_requests_used"], 2)
+        self.assertFalse(record["connection_failure_latched"])
+
+    def test_reviewer_evidence_and_output_are_scanned_before_json_escapes_hide_markers(self):
+        self.route = self.root / "implement-review-fix.json"
+        self.route.write_text(json.dumps(manifest("implement-review-fix")))
+        hosted = self.hosted_fixture()
+        marker = 'private"resolver\\example'
+        hosted.config["resolver"] = marker
+        for stage in ("evidence", "findings"):
+            with self.subTest(stage=stage):
+                findings = json.dumps({"schema_version": 1, "findings": [{
+                    "path": "octal.go", "why": marker, "line": 1, "suggested_fix": "fixture change",
+                }]})
+                verification = {"pass": False, "test": {"stdout": marker if stage == "evidence" else "clean"}}
+                initial = {"scope": {"within_allowed_paths": True}, "diff": ""}
+                with mock.patch.object(run_hybrid, "prepare_hosted_executor", return_value=hosted), \
+                     mock.patch.object(run_hybrid, "_local_delegate", return_value=initial) as local, \
+                     mock.patch.object(run_hybrid, "replay_submission"), \
+                     mock.patch.object(run_hybrid, "_verify", return_value=verification), \
+                     mock.patch.object(run_hybrid, "_run_hosted_phase", return_value=run_hybrid.HostedPhase(
+                         "review", findings, {}, 0.0, 1, None,
+                     )) as review, mock.patch("builtins.print"):
+                    self.assertEqual(run_hybrid.run(self.run_args()), 2)
+                local.assert_called_once()
+                self.assertEqual(review.call_count, int(stage == "findings"))
+                record = self.read_record()
+                self.assertEqual(record["aborted"], "hosted evidence refused by privacy check")
+                self.assertNotIn("verification", record["tasks"][0])
+                (path,) = (self.root / "out").glob("*.json")
+                path.unlink()
+
+    def test_opaque_verification_diff_is_not_saved(self):
+        row = {"mode": "A", "pass": True, "verification": {"portable_diff": "localgauge-diff-base64-v1:YWJj"}}
+        with mock.patch.object(run_hybrid, "prepare_hosted_executor", return_value=self.hosted_fixture()), \
+             mock.patch.object(run_hybrid, "_run_mode_a", return_value=row), mock.patch("builtins.print"):
+            self.assertEqual(run_hybrid.run(self.run_args()), 2)
+        record = self.read_record()
+        self.assertFalse(record["tasks"][0]["pass"])
+        self.assertNotIn("verification", record["tasks"][0])
+
+    def test_adapted_record_refusal_replaces_unsaved_row(self):
+        original_adapt = run_hybrid.adapt_result
+
+        def adapt(*args, **kwargs):
+            record = original_adapt(*args, **kwargs)
+            if record["tasks"][-1]["pass"]:
+                record["derived_evidence"] = TOKENS[0]
+            return record
+
+        with mock.patch.object(run_hybrid, "prepare_hosted_executor", return_value=self.hosted_fixture()), \
+             mock.patch.object(run_hybrid, "_run_mode_a", return_value={"mode": "A", "pass": True}), \
+             mock.patch.object(run_hybrid, "adapt_result", side_effect=adapt), mock.patch("builtins.print"):
+            self.assertEqual(run_hybrid.run(self.run_args()), 2)
+        record = self.read_record()
+        self.assertNotIn(TOKENS[0], json.dumps(record))
+        row, = record["tasks"]
+        self.assertFalse(row["pass"])
+        self.assertEqual(record["aborted"], "hosted evidence refused by privacy check")
+        self.assertEqual(record["hosted_requests_used"], 0)
+
+    def test_capped_final_accounting_does_not_publish_missing_or_reset_ledger(self):
+        for kind, reason in (("missing", "ledger is missing or invalid"), ("reset", "count went backwards")):
+            with self.subTest(kind=kind):
+                self.budget.write_text(json.dumps({**ZERO_BUDGET, "requests": 1}))
+
+                def mode(*args, **kwargs):
+                    if kind == "missing":
+                        self.budget.unlink()
+                    else:
+                        self.budget.write_text(json.dumps(ZERO_BUDGET))
+                    return {"mode": "A", "pass": True}
+
+                with mock.patch.object(run_hybrid, "prepare_hosted_executor", return_value=self.hosted_fixture()), \
+                     mock.patch.object(run_hybrid, "_run_mode_a", side_effect=mode):
+                    with self.assertRaisesRegex(ValueError, reason):
+                        run_hybrid.run(self.run_args())
+                record = self.read_record()
+                self.assertNotIn("hosted_requests_after", record)
+                self.assertNotIn("hosted_requests_used", record)
+                (path,) = (self.root / "out").glob("*.json")
+                path.unlink()
 
     def test_privacy_rejection_saves_failure_and_accounts_for_planner_request(self):
         denylist = self.root / "denylist"
@@ -504,8 +683,13 @@ const transport = createTransport(config, { now, budget, fetch: (...args) => {
         self.replies = [(200, reflected)]
         log = self.transport([{"clock": 1100}, {"clock": 1101}])
         self.assertEqual(len(self.received), 1)
-        self.assertEqual(log, ["hosted Responses transport stopped"] * 2)
-        self.assertTrue(strict_budget(self.budget, "executor")["connection_failure"])
+        self.assertEqual(log, ["hosted executor response refused by privacy check"] * 2)
+        state = strict_budget(self.budget, "executor")
+        self.assertEqual((state["requests"], state["roles"]["executor"]), (1, 1))
+        self.assertFalse(state["connection_failure"])
+        self.replies = [(200, sse())]
+        self.assertEqual(self.transport([{"clock": 1100}]), ["ok"])
+        self.assertEqual(strict_budget(self.budget, "executor")["requests"], 2)
 
     def test_privacy_refusal_stops_executor_without_latching_shared_budget(self):
         denylist = self.root / "denylist"
@@ -514,6 +698,7 @@ const transport = createTransport(config, { now, budget, fetch: (...args) => {
             ("denylisted tool output", [{"type": "function_call_output", "output": "ＢＬＯＣＫＥＤ-value"}]),
             ("non-text input", [{"type": "input_image"}]),
             ("binding data", TOKENS[0]),
+            ("resolver path", str(self.resolver)),
         ):
             with self.subTest(kind=kind):
                 self.calls.unlink(missing_ok=True)
@@ -633,9 +818,10 @@ func ParseOctal(input string) (int64, error) {
         self.write_resolver(initial_expiry=now + 90, refresh_expiry=now + 500)
         attempt = self.root / "attempt"
         attempt.mkdir()
-        # The command proves that the opened descriptor and host network are both absent in the tool guest.
+        # Check inherited anonymous pipes independently of the environment; stdio is allowed.
         command = ("python3 -c \"import os,socket; "
                    "assert 'PI_BENCH_TOKEN_FD' not in os.environ; "
+                   "assert not any(os.readlink(fd.path).startswith('pipe:') for fd in os.scandir('/proc/self/fd') if int(fd.name) > 2); "
                    f"assert socket.socket().connect_ex(('127.0.0.1',{self.endpoint.split(':')[-1].split('/')[0]})) != 0; "
                    "assert not os.path.exists('../hosted-agent'); print('sandbox-ok')\"")
         self.replies = [(200, sse({"id": "fc_fixture", "type": "function_call", "name": "bash", "call_id": "call_fixture",

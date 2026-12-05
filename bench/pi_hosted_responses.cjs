@@ -54,7 +54,7 @@ function checkedJson(text, markers) {
   });
 }
 
-function guardedStream(body, markers, finish, fail) {
+function guardedStream(body, markers, finish, fail, refuse) {
   const reader = body.getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
   const encoder = new TextEncoder();
@@ -89,10 +89,10 @@ function guardedStream(body, markers, finish, fail) {
           if (done) { finish(); controller.close(); }
           if (lines || done) return;
         }
-      } catch {
+      } catch (error) {
         finish();
         void reader.cancel().catch(() => {});
-        controller.error(fail());
+        controller.error(error instanceof PrivacyRefusal ? refuse("response") : fail());
       }
     },
     cancel() { finish(); return reader.cancel(); },
@@ -104,9 +104,16 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
 } = {}) {
   // A binding reused by a later fix phase may already need refreshing.
   let binding = validateBinding(config.binding, 0);
-  const markers = [binding.endpoint, binding.token, config.credential_ref];
+  const markers = [binding.endpoint, binding.token, config.credential_ref, config.resolver];
   let busy = false;
   let stopped;
+  function refuse(direction) {
+    if (!stopped) {
+      stopped = new Error(`hosted executor ${direction} refused by privacy check`);
+      reportStop(stopped.message);
+    }
+    return stopped;
+  }
   function fail() {
     if (stopped) return stopped;
     stopped = new Error("hosted Responses transport stopped");
@@ -154,12 +161,7 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
       if (remaining() < 1) throw new Error("hosted deadline elapsed");
     } catch (error) {
       finish();
-      if (!stopped && error instanceof PrivacyRefusal) {
-        stopped = new Error("hosted executor request refused by privacy check");
-        reportStop(stopped.message);
-        throw stopped;
-      }
-      throw fail();
+      throw error instanceof PrivacyRefusal ? refuse("request") : fail();
     }
     try {
       budget.reserveRequest();
@@ -183,7 +185,7 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
         void response.body?.cancel().catch(() => {});
         throw new Error("hosted response refused");
       }
-      return new Response(guardedStream(response.body, [...markers], finish, fail), {
+      return new Response(guardedStream(response.body, [...markers], finish, fail, refuse), {
         status: response.status, headers: { "content-type": "text/event-stream" },
       });
     } catch {

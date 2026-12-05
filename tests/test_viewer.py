@@ -123,6 +123,24 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertEqual(page["resident"]["setup_id"], resident_rows[0]["setup_id"])
         self.assertEqual(resident_rows[0]["run_id"], "20261202T010000Z-caveling-q4-k-m-64k-polyglot-suite")
 
+    def test_resident_groups_omitted_and_null_standard_launch_keys(self):
+        source = {"record_type": "suite_summary", "model": "example/local", "tasks": [],
+                  "server": {"alias": "resident", "n_ctx": 8192}}
+        full = adapt_result(source, "full.json", use_reference_launch=False)
+        launch = full["server"]["launch"]
+        self.assertIsNone(launch["draft"])
+        sparse = {**full, "server": {**full["server"], "launch": {k: v for k, v in launch.items() if k != "draft"}}}
+
+        def resident(*records):
+            return detect_resident_setup("http://127.0.0.1:8080/v1", records,
+                                         get_json=lambda _: {"model_alias": "resident", "n_ctx": 8192})
+
+        self.assertEqual(resident(full, sparse)["setup_id"], full["setup"]["id"])
+        other = adapt_result(source, "other.json", server_command="llama-server --draft-max 3",
+                             use_reference_launch=False)
+        self.assertEqual(other["server"]["launch"]["draft"], 3)
+        self.assertEqual(resident(full, other)["status"], "unrecognised setup")
+
     def test_route_variants_and_legacy_hybrid_share_the_concurrent_local_resident(self):
         local = {"endpoint_class": "local", "model": "example/local"}
         hosted = {"endpoint_class": "hosted", "model": "example/hosted"}

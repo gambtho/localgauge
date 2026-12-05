@@ -69,12 +69,9 @@ class HostedExecutor:
     environment: dict[str, str] = field(repr=False)
 
     def check_output(self, value: Any) -> None:
-        scan_document(value, self.denylist)
-        encoded = json.dumps(value, ensure_ascii=False)
         binding = self.config["binding"]
         private = (binding["token"], binding["endpoint"], self.config["credential_ref"], self.config["resolver"])
-        if any(marker in encoded for marker in private):
-            raise ValueError("private binding data refused")
+        scan_document(value, self.denylist, private_markers=private)
 
 
 def prepare_hosted_executor(
@@ -180,7 +177,8 @@ def run_hosted_worker(
     diagnostics = stderr.splitlines()
     for reason in ("hosted budget ledger could not record connection failure",
                    "hosted budget reservation failed",
-                   "hosted executor request refused by privacy check"):
+                   "hosted executor request refused by privacy check",
+                   "hosted executor response refused by privacy check"):
         if reason in diagnostics:
             raise RuntimeError(reason)
     after = strict_budget(hosted.budget_file, "executor")
