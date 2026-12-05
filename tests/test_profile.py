@@ -79,6 +79,37 @@ class PiLocalWrapperTests(unittest.TestCase):
         self.assertIn("--max-tokens", installer_args)
         self.assertEqual(installer_args[installer_args.index("--max-tokens") + 1], "32768")
 
+    def test_failed_help_probe_stops_before_starting_pi(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        wrapper = repo_root / "profiles" / "pi-local" / "pi-local"
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            root = Path(temporary_dir)
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            (bin_dir / "python3").write_text("#!/usr/bin/env bash\nexit 0\n")
+            (bin_dir / "pi").write_text(
+                "#!/usr/bin/env bash\n"
+                "if [[ ${1:-} == --help ]]; then exit 92; fi\n"
+                "printf '%s\\n' \"$@\" > \"$FAKE_PI_ARGS\"\n"
+            )
+            for executable in (bin_dir / "python3", bin_dir / "pi"):
+                executable.chmod(0o755)
+            args_path = root / "args"
+            env = os.environ.copy()
+            env.update({
+                "FAKE_PI_ARGS": str(args_path),
+                "PATH": f"{bin_dir}{os.pathsep}{os.defpath}",
+                "PI_LOCAL_AGENT_DIR": str(root / "agent"),
+            })
+            completed = subprocess.run(
+                [str(wrapper)], env=env, text=True, capture_output=True, timeout=10, check=False,
+            )
+            launched_pi = args_path.exists()
+
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("pi --help failed", completed.stderr)
+        self.assertFalse(launched_pi)
+
     def test_help_probe_does_not_expose_capture_credential_handoff(self):
         repo_root = Path(__file__).resolve().parents[1]
         wrapper = repo_root / "profiles" / "pi-local" / "pi-local"
