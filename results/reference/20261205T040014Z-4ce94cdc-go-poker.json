@@ -1,0 +1,402 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261205T040014Z-4ce94cdc-go-poker/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 263.622,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 68.766,
+        "cached_prompt_tokens": 14216,
+        "failed_requests": 0,
+        "generated_tokens": 3994,
+        "initial_prompt_tokens": 1725,
+        "new_prompt_tokens": 6457,
+        "requests": 4,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 3719.685,
+                "predicted_n": 73,
+                "predicted_per_second": 19.356477766262465,
+                "predicted_per_token_ms": 51.66229166666667,
+                "prompt_ms": 14301.439,
+                "prompt_n": 1725,
+                "prompt_per_second": 120.61723299312747,
+                "prompt_per_token_ms": 8.290689275362318
+              },
+              "usage": {
+                "completion_tokens": 73,
+                "prompt_tokens": 1725,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1798
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 18.628
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1797,
+                "predicted_ms": 2779.978,
+                "predicted_n": 56,
+                "predicted_per_second": 19.784329228504685,
+                "predicted_per_token_ms": 50.54505454545455,
+                "prompt_ms": 5254.447,
+                "prompt_n": 584,
+                "prompt_per_second": 111.14395101901303,
+                "prompt_per_token_ms": 8.997340753424657
+              },
+              "usage": {
+                "completion_tokens": 56,
+                "prompt_tokens": 2381,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1797
+                },
+                "total_tokens": 2437
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 8.053
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2436,
+                "predicted_ms": 167536.542,
+                "predicted_n": 3415,
+                "predicted_per_second": 20.377643941105102,
+                "predicted_per_token_ms": 49.07338664323374,
+                "prompt_ms": 35581.308,
+                "prompt_n": 4133,
+                "prompt_per_second": 116.15649430313243,
+                "prompt_per_token_ms": 8.60907524800387
+              },
+              "usage": {
+                "completion_tokens": 3415,
+                "prompt_tokens": 6569,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2436
+                },
+                "total_tokens": 9984
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 203.143
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9983,
+                "predicted_ms": 22101.976,
+                "predicted_n": 450,
+                "predicted_per_second": 20.314925688092323,
+                "predicted_per_token_ms": 49.22489086859688,
+                "prompt_ms": 549.531,
+                "prompt_n": 15,
+                "prompt_per_second": 27.296003319194007,
+                "prompt_per_token_ms": 36.6354
+              },
+              "usage": {
+                "completion_tokens": 450,
+                "prompt_tokens": 9998,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9983
+                },
+                "total_tokens": 10448
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 22.68
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 20673,
+        "wall_seconds": 263.622
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 3,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 3
+      },
+      "verification": {
+        "changed_paths": [
+          "poker.go"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/poker.go b/poker.go\nindex 2d9807d..9e25165 100644\n--- a/poker.go\n+++ b/poker.go\n@@ -1,5 +1,220 @@\n package poker\n \n+import (\n+\t\"fmt\"\n+\t\"sort\"\n+\t\"strconv\"\n+\t\"strings\"\n+)\n+\n+type card struct {\n+\trank int\n+\tsuit byte\n+}\n+\n+func parseCard(s string) (card, error) {\n+\tif len(s) < 2 {\n+\t\treturn card{}, fmt.Errorf(\"invalid card %q\", s)\n+\t}\n+\t// suit is the last byte (all suits are 3 bytes in UTF-8, but they are single runes)\n+\t// Better: split off last rune.\n+\tr := []rune(s)\n+\tsuit := r[len(r)-1]\n+\trankStr := string(r[:len(r)-1])\n+\tif suit != '\u2664' && suit != '\u2661' && suit != '\u2662' && suit != '\u2667' {\n+\t\treturn card{}, fmt.Errorf(\"invalid suit in card %q\", s)\n+\t}\n+\tvar rank int\n+\tswitch rankStr {\n+\tcase \"J\":\n+\t\trank = 11\n+\tcase \"Q\":\n+\t\trank = 12\n+\tcase \"K\":\n+\t\trank = 13\n+\tcase \"A\":\n+\t\trank = 14\n+\tdefault:\n+\t\tn, err := strconv.Atoi(rankStr)\n+\t\tif err != nil || n < 2 || n > 10 {\n+\t\t\treturn card{}, fmt.Errorf(\"invalid rank in card %q\", s)\n+\t\t}\n+\t\trank = n\n+\t}\n+\treturn card{rank, byte(suit)}, nil\n+}\n+\n+func parseHand(s string) ([]card, error) {\n+\ttokens := strings.Split(s, \" \")\n+\tif len(tokens) != 5 {\n+\t\treturn nil, fmt.Errorf(\"hand must have 5 cards\")\n+\t}\n+\tcards := make([]card, 5)\n+\tfor i, tok := range tokens {\n+\t\tc, err := parseCard(tok)\n+\t\tif err != nil {\n+\t\t\treturn nil, err\n+\t\t}\n+\t\tcards[i] = c\n+\t}\n+\treturn cards, nil\n+}\n+\n+type score struct {\n+\tcat  int\n+\tvals []int\n+}\n+\n+func evaluate(cards []card) score {\n+\tranks := make([]int, 5)\n+\tfor i, c := range cards {\n+\t\tranks[i] = c.rank\n+\t}\n+\tcounts := map[int]int{}\n+\tfor _, r := range ranks {\n+\t\tcounts[r]++\n+\t}\n+\tflush := true\n+\tfor i := 1; i < 5; i++ {\n+\t\tif cards[i].suit != cards[0].suit {\n+\t\t\tflush = false\n+\t\t\tbreak\n+\t\t}\n+\t}\n+\t// straight detection\n+\tuniq := map[int]bool{}\n+\tfor _, r := range ranks {\n+\t\tuniq[r] = true\n+\t}\n+\tstraightHigh := 0\n+\tif len(uniq) == 5 {\n+\t\tmin, max := 15, 0\n+\t\tfor r := range uniq {\n+\t\t\tif r < min {\n+\t\t\t\tmin = r\n+\t\t\t}\n+\t\t\tif r > max {\n+\t\t\t\tmax = r\n+\t\t\t}\n+\t\t}\n+\t\tif max-min == 4 {\n+\t\t\tstraightHigh = max\n+\t\t} else if min == 2 && max == 14 && uniq[14] && uniq[2] && uniq[3] && uniq[4] && uniq[5] {\n+\t\t\t// wheel A 2 3 4 5\n+\t\t\tstraightHigh = 5\n+\t\t}\n+\t}\n+\n+\t// count ranks by frequency\n+\ttype rc struct{ rank, count int }\n+\tvar groups []rc\n+\tfor r, c := range counts {\n+\t\tgroups = append(groups, rc{r, c})\n+\t}\n+\tsort.Slice(groups, func(i, j int) bool {\n+\t\tif groups[i].count != groups[j].count {\n+\t\t\treturn groups[i].count > groups[j].count\n+\t\t}\n+\t\treturn groups[i].rank > groups[j].rank\n+\t})\n+\n+\tswitch {\n+\tcase straightHigh > 0 && flush:\n+\t\treturn score{8, []int{straightHigh}}\n+\tcase groups[0].count == 4:\n+\t\tkicker := 0\n+\t\tfor _, c := range cards {\n+\t\t\tif c.rank != groups[0].rank {\n+\t\t\t\tkicker = c.rank\n+\t\t\t}\n+\t\t}\n+\t\treturn score{7, []int{groups[0].rank, kicker}}\n+\tcase groups[0].count == 3 && groups[1].count == 2:\n+\t\treturn score{6, []int{groups[0].rank, groups[1].rank}}\n+\tcase flush:\n+\t\tsorted := make([]int, 5)\n+\t\tcopy(sorted, ranks)\n+\t\tsort.Sort(sort.Reverse(sort.IntSlice(sorted)))\n+\t\treturn score{5, sorted}\n+\tcase straightHigh > 0:\n+\t\treturn score{4, []int{straightHigh}}\n+\tcase groups[0].count == 3:\n+\t\tkickers := []int{}\n+\t\tfor _, c := range cards {\n+\t\t\tif c.rank != groups[0].rank {\n+\t\t\t\tkickers = append(kickers, c.rank)\n+\t\t\t}\n+\t\t}\n+\t\tsort.Sort(sort.Reverse(sort.IntSlice(kickers)))\n+\t\treturn score{3, append([]int{groups[0].rank}, kickers...)}\n+\tcase groups[0].count == 2 && groups[1].count == 2:\n+\t\t// groups sorted by count desc then rank desc; both count 2\n+\t\t// groups[0] is higher pair\n+\t\tkicker := 0\n+\t\tfor _, c := range cards {\n+\t\t\tif c.rank != groups[0].rank && c.rank != groups[1].rank {\n+\t\t\t\tkicker = c.rank\n+\t\t\t}\n+\t\t}\n+\t\treturn score{2, []int{groups[0].rank, groups[1].rank, kicker}}\n+\tcase groups[0].count == 2:\n+\t\tkickers := []int{}\n+\t\tfor _, c := range cards {\n+\t\t\tif c.rank != groups[0].rank {\n+\t\t\t\tkickers = append(kickers, c.rank)\n+\t\t\t}\n+\t\t}\n+\t\tsort.Sort(sort.Reverse(sort.IntSlice(kickers)))\n+\t\treturn score{1, append([]int{groups[0].rank}, kickers...)}\n+\tdefault:\n+\t\tsorted := make([]int, 5)\n+\t\tcopy(sorted, ranks)\n+\t\tsort.Sort(sort.Reverse(sort.IntSlice(sorted)))\n+\t\treturn score{0, sorted}\n+\t}\n+}\n+\n+func compare(a, b score) int {\n+\tif a.cat != b.cat {\n+\t\tif a.cat > b.cat {\n+\t\t\treturn 1\n+\t\t}\n+\t\treturn -1\n+\t}\n+\tfor i := 0; i < len(a.vals) && i < len(b.vals); i++ {\n+\t\tif a.vals[i] != b.vals[i] {\n+\t\t\tif a.vals[i] > b.vals[i] {\n+\t\t\t\treturn 1\n+\t\t\t}\n+\t\t\treturn -1\n+\t\t}\n+\t}\n+\treturn 0\n+}\n+\n func BestHand(hands []string) ([]string, error) {\n-\tpanic(\"Please implement the BestHand function\")\n+\tif len(hands) == 0 {\n+\t\treturn []string{}, nil\n+\t}\n+\tscores := make([]score, len(hands))\n+\tfor i, h := range hands {\n+\t\tcards, err := parseHand(h)\n+\t\tif err != nil {\n+\t\t\treturn nil, err\n+\t\t}\n+\t\tscores[i] = evaluate(cards)\n+\t}\n+\tbest := 0\n+\tfor i := 1; i < len(scores); i++ {\n+\t\tif compare(scores[i], scores[best]) > 0 {\n+\t\t\tbest = i\n+\t\t}\n+\t}\n+\tvar result []string\n+\tfor i, s := range scores {\n+\t\tif compare(s, scores[best]) == 0 {\n+\t\t\tresult = append(result, hands[i])\n+\t\t}\n+\t}\n+\treturn result, nil\n }\n",
+        "git_diff_error": null,
+        "git_diff_stat": "poker.go | 217 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 216 insertions(+), 1 deletion(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-1",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-1",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "ok  \tpoker\t0.004s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8080/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-05T04:04:46.993528+00:00",
+  "fixture": "evals/tasks/polyglot/go-poker",
+  "language": "go",
+  "machine_id": "personal-4060ti",
+  "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+  "record_type": "task_run",
+  "run_id": "20261205T040014Z-4ce94cdc-go-poker",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b12652-212c547fe",
+    "evidence": "measured",
+    "launch": {
+      "alias": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+      "batch": null,
+      "build": "b12652-212c547fe",
+      "cpu_moe": null,
+      "draft": null,
+      "flash_attention": null,
+      "gpu_layers": null,
+      "kv_type_k": null,
+      "kv_type_v": null,
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": null
+    },
+    "measured_launch": {
+      "alias": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+      "batch": 2048,
+      "build": "b12652-212c547fe",
+      "cpu_moe": 5,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 64
+    },
+    "model_alias": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "68c06ed55849418308bd0809240101716a5259a37b2a86d875f46594b256cede",
+    "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "caveling-2-mini-q4-k-m-65536-pi-local"
+  },
+  "started_at": "2026-12-05T04:00:14.125176+00:00",
+  "summary": {
+    "attempt_count": 1,
+    "fail_count": 0,
+    "intervention_count": 0,
+    "pass_count": 1
+  },
+  "task": "go-poker",
+  "task_set": {
+    "id": "polyglot-8-concurrency",
+    "version": "03af653be714a81b2237dd7ebcca754a0d5b30f3802410f32ec8dd019afe21e6"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {
+    "machine_id": "writer did not receive a machine id from a completed probe"
+  }
+}

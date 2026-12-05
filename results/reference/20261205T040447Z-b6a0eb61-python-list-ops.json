@@ -1,0 +1,381 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261205T040447Z-b6a0eb61-python-list-ops/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 444.318,
+      "failing_criteria": [
+        "test_failed",
+        "no_implementation_diff"
+      ],
+      "failure_category": "out_of_tokens",
+      "failure_modes": [
+        "never_ran_tests"
+      ],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 52.869,
+        "cached_prompt_tokens": 4515,
+        "failed_requests": 0,
+        "generated_tokens": 8322,
+        "initial_prompt_tokens": 1933,
+        "new_prompt_tokens": 4025,
+        "requests": 3,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 2976.382,
+                "predicted_n": 59,
+                "predicted_per_second": 19.48674598892212,
+                "predicted_per_token_ms": 51.31693103448276,
+                "prompt_ms": 16160.108,
+                "prompt_n": 1933,
+                "prompt_per_second": 119.61553722289479,
+                "prompt_per_token_ms": 8.360117951370926
+              },
+              "usage": {
+                "completion_tokens": 59,
+                "prompt_tokens": 1933,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1992
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 19.411
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1991,
+                "predicted_ms": 3393.271,
+                "predicted_n": 71,
+                "predicted_per_second": 20.62906263602288,
+                "predicted_per_token_ms": 48.475300000000004,
+                "prompt_ms": 4156.051,
+                "prompt_n": 463,
+                "prompt_per_second": 111.40383022248764,
+                "prompt_per_token_ms": 8.976352051835853
+              },
+              "usage": {
+                "completion_tokens": 71,
+                "prompt_tokens": 2454,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1991
+                },
+                "total_tokens": 2525
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 7.577
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2524,
+                "predicted_ms": 401997.53,
+                "predicted_n": 8192,
+                "predicted_per_second": 20.375747084814176,
+                "predicted_per_token_ms": 49.077955072640705,
+                "prompt_ms": 13677.648,
+                "prompt_n": 1629,
+                "prompt_per_second": 119.09942411151391,
+                "prompt_per_token_ms": 8.396346224677716
+              },
+              "usage": {
+                "completion_tokens": 8192,
+                "prompt_tokens": 4153,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2524
+                },
+                "total_tokens": 12345
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 415.706
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 8540,
+        "wall_seconds": 444.318
+      },
+      "needed_intervention": false,
+      "pass": false,
+      "pi_returncode": 0,
+      "ran_tests": false,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 3,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 1,
+        "read": 2
+      },
+      "verification": {
+        "changed_paths": [],
+        "failing_criteria": [
+          "test_failed",
+          "no_implementation_diff"
+        ],
+        "git_diff": "",
+        "git_diff_error": null,
+        "git_diff_stat": "",
+        "out_of_scope_paths": [],
+        "pass": false,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-1",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-1",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 1,
+          "stderr": "",
+          "stdout": "FFFFFFFFFFFFFFFFFFFFFFFF                                                 [100%]\n=================================== FAILURES ===================================\n__________________ ListOpsTest.test_append_empty_list_to_list __________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_append_empty_list_to_list>\n\n    def test_append_empty_list_to_list(self):\n>       self.assertEqual(append([1, 2, 3, 4], []), [1, 2, 3, 4])\nE       AssertionError: None != [1, 2, 3, 4]\n\nlist_ops_test.py:27: AssertionError\n_____________________ ListOpsTest.test_append_empty_lists ______________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_append_empty_lists>\n\n    def test_append_empty_lists(self):\n>       self.assertEqual(append([], []), [])\nE       AssertionError: None != []\n\nlist_ops_test.py:21: AssertionError\n__________________ ListOpsTest.test_append_list_to_empty_list __________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_append_list_to_empty_list>\n\n    def test_append_list_to_empty_list(self):\n>       self.assertEqual(append([], [1, 2, 3, 4]), [1, 2, 3, 4])\nE       AssertionError: None != [1, 2, 3, 4]\n\nlist_ops_test.py:24: AssertionError\n___________________ ListOpsTest.test_append_non_empty_lists ____________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_append_non_empty_lists>\n\n    def test_append_non_empty_lists(self):\n>       self.assertEqual(append([1, 2], [2, 3, 4, 5]), [1, 2, 2, 3, 4, 5])\nE       AssertionError: None != [1, 2, 2, 3, 4, 5]\n\nlist_ops_test.py:30: AssertionError\n______________________ ListOpsTest.test_concat_empty_list ______________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_concat_empty_list>\n\n    def test_concat_empty_list(self):\n>       self.assertEqual(concat([]), [])\nE       AssertionError: None != []\n\nlist_ops_test.py:33: AssertionError\n____________________ ListOpsTest.test_concat_list_of_lists _____________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_concat_list_of_lists>\n\n    def test_concat_list_of_lists(self):\n>       self.assertEqual(concat([[1, 2], [3], [], [4, 5, 6]]), [1, 2, 3, 4, 5, 6])\nE       AssertionError: None != [1, 2, 3, 4, 5, 6]\n\nlist_ops_test.py:36: AssertionError\n_________________ ListOpsTest.test_concat_list_of_nested_lists _________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_concat_list_of_nested_lists>\n\n    def test_concat_list_of_nested_lists(self):\n>       self.assertEqual(\n            concat([[[1], [2]], [[3]], [[]], [[4, 5, 6]]]),\n            [[1], [2], [3], [], [4, 5, 6]],\n        )\nE       AssertionError: None != [[1], [2], [3], [], [4, 5, 6]]\n\nlist_ops_test.py:39: AssertionError\n______________________ ListOpsTest.test_filter_empty_list ______________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_filter_empty_list>\n\n    def test_filter_empty_list(self):\n>       self.assertEqual(list_ops_filter(lambda x: x % 2 == 1, []), [])\nE       AssertionError: None != []\n\nlist_ops_test.py:45: AssertionError\n____________________ ListOpsTest.test_filter_non_empty_list ____________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_filter_non_empty_list>\n\n    def test_filter_non_empty_list(self):\n>       self.assertEqual(list_ops_filter(lambda x: x % 2 == 1, [1, 2, 3, 5]), [1, 3, 5])\nE       AssertionError: None != [1, 3, 5]\n\nlist_ops_test.py:48: AssertionError\n_ ListOpsTest.test_foldl_direction_dependent_function_applied_to_non_empty_list _\n\nself = <list_ops_test.ListOpsTest testMethod=test_foldl_direction_dependent_function_applied_to_non_empty_list>\n\n    def test_foldl_direction_dependent_function_applied_to_non_empty_list(self):\n>       self.assertEqual(foldl(lambda acc, el: el / acc, [1, 2, 3, 4], 24), 64)\nE       AssertionError: None != 64\n\nlist_ops_test.py:69: AssertionError\n_ ListOpsTest.test_foldl_direction_independent_function_applied_to_non_empty_list _\n\nself = <list_ops_test.ListOpsTest testMethod=test_foldl_direction_independent_function_applied_to_non_empty_list>\n\n    def test_foldl_direction_independent_function_applied_to_non_empty_list(self):\n>       self.assertEqual(foldl(lambda acc, el: el + acc, [1, 2, 3, 4], 5), 15)\nE       AssertionError: None != 15\n\nlist_ops_test.py:66: AssertionError\n______________________ ListOpsTest.test_foldl_empty_list _______________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_foldl_empty_list>\n\n    def test_foldl_empty_list(self):\n>       self.assertEqual(foldl(lambda acc, el: el * acc, [], 2), 2)\nE       AssertionError: None != 2\n\nlist_ops_test.py:63: AssertionError\n_ ListOpsTest.test_foldr_direction_dependent_function_applied_to_non_empty_list _\n\nself = <list_ops_test.ListOpsTest testMethod=test_foldr_direction_dependent_function_applied_to_non_empty_list>\n\n    def test_foldr_direction_dependent_function_applied_to_non_empty_list(self):\n>       self.assertEqual(foldr(lambda acc, el: el / acc, [1, 2, 3, 4], 24), 9)\nE       AssertionError: None != 9\n\nlist_ops_test.py:78: AssertionError\n_ ListOpsTest.test_foldr_direction_independent_function_applied_to_non_empty_list _\n\nself = <list_ops_test.ListOpsTest testMethod=test_foldr_direction_independent_function_applied_to_non_empty_list>\n\n    def test_foldr_direction_independent_function_applied_to_non_empty_list(self):\n>       self.assertEqual(foldr(lambda acc, el: el + acc, [1, 2, 3, 4], 5), 15)\nE       AssertionError: None != 15\n\nlist_ops_test.py:75: AssertionError\n______________________ ListOpsTest.test_foldr_empty_list _______________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_foldr_empty_list>\n\n    def test_foldr_empty_list(self):\n>       self.assertEqual(foldr(lambda acc, el: el * acc, [], 2), 2)\nE       AssertionError: None != 2\n\nlist_ops_test.py:72: AssertionError\n___________________ ListOpsTest.test_foldr_foldr_add_string ____________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_foldr_foldr_add_string>\n\n    def test_foldr_foldr_add_string(self):\n>       self.assertEqual(\n            foldr(\n                lambda acc, el: el + acc, [\"e\", \"x\", \"e\", \"r\", \"c\", \"i\", \"s\", \"m\"], \"!\"\n            ),\n            \"exercism!\",\n        )\nE       AssertionError: None != 'exercism!'\n\nlist_ops_test.py:94: AssertionError\n______________________ ListOpsTest.test_length_empty_list ______________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_length_empty_list>\n\n    def test_length_empty_list(self):\n>       self.assertEqual(length([]), 0)\nE       AssertionError: None != 0\n\nlist_ops_test.py:51: AssertionError\n____________________ ListOpsTest.test_length_non_empty_list ____________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_length_non_empty_list>\n\n    def test_length_non_empty_list(self):\n>       self.assertEqual(length([1, 2, 3, 4]), 4)\nE       AssertionError: None != 4\n\nlist_ops_test.py:54: AssertionError\n_______________________ ListOpsTest.test_map_empty_list ________________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_map_empty_list>\n\n    def test_map_empty_list(self):\n>       self.assertEqual(list_ops_map(lambda x: x + 1, []), [])\nE       AssertionError: None != []\n\nlist_ops_test.py:57: AssertionError\n_____________________ ListOpsTest.test_map_non_empty_list ______________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_map_non_empty_list>\n\n    def test_map_non_empty_list(self):\n>       self.assertEqual(list_ops_map(lambda x: x + 1, [1, 3, 5, 7]), [2, 4, 6, 8])\nE       AssertionError: None != [2, 4, 6, 8]\n\nlist_ops_test.py:60: AssertionError\n_____________________ ListOpsTest.test_reverse_empty_list ______________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_reverse_empty_list>\n\n    def test_reverse_empty_list(self):\n>       self.assertEqual(reverse([]), [])\nE       AssertionError: None != []\n\nlist_ops_test.py:81: AssertionError\n___________ ListOpsTest.test_reverse_list_of_lists_is_not_flattened ____________\n\nself = <list_ops_test.ListOpsTest testMethod=test_reverse_list_of_lists_is_not_flattened>\n\n    def test_reverse_list_of_lists_is_not_flattened(self):\n>       self.assertEqual(\n            reverse([[1, 2], [3], [], [4, 5, 6]]), [[4, 5, 6], [], [3], [1, 2]]\n        )\nE       AssertionError: None != [[4, 5, 6], [], [3], [1, 2]]\n\nlist_ops_test.py:87: AssertionError\n___________________ ListOpsTest.test_reverse_non_empty_list ____________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_reverse_non_empty_list>\n\n    def test_reverse_non_empty_list(self):\n>       self.assertEqual(reverse([1, 3, 5, 7]), [7, 5, 3, 1])\nE       AssertionError: None != [7, 5, 3, 1]\n\nlist_ops_test.py:84: AssertionError\n_________________ ListOpsTest.test_reverse_reverse_mixed_types _________________\n\nself = <list_ops_test.ListOpsTest testMethod=test_reverse_reverse_mixed_types>\n\n    def test_reverse_reverse_mixed_types(self):\n>       self.assertEqual(reverse([\"xyz\", 4.0, \"cat\", 1]), [1, \"cat\", 4.0, \"xyz\"])\nE       AssertionError: None != [1, 'cat', 4.0, 'xyz']\n\nlist_ops_test.py:102: AssertionError\n=========================== short test summary info ============================\nFAILED list_ops_test.py::ListOpsTest::test_append_empty_list_to_list - Assert...\nFAILED list_ops_test.py::ListOpsTest::test_append_empty_lists - AssertionErro...\nFAILED list_ops_test.py::ListOpsTest::test_append_list_to_empty_list - Assert...\nFAILED list_ops_test.py::ListOpsTest::test_append_non_empty_lists - Assertion...\nFAILED list_ops_test.py::ListOpsTest::test_concat_empty_list - AssertionError...\nFAILED list_ops_test.py::ListOpsTest::test_concat_list_of_lists - AssertionEr...\nFAILED list_ops_test.py::ListOpsTest::test_concat_list_of_nested_lists - Asse...\nFAILED list_ops_test.py::ListOpsTest::test_filter_empty_list - AssertionError...\nFAILED list_ops_test.py::ListOpsTest::test_filter_non_empty_list - AssertionE...\nFAILED list_ops_test.py::ListOpsTest::test_foldl_direction_dependent_function_applied_to_non_empty_list\nFAILED list_ops_test.py::ListOpsTest::test_foldl_direction_independent_function_applied_to_non_empty_list\nFAILED list_ops_test.py::ListOpsTest::test_foldl_empty_list - AssertionError:...\nFAILED list_ops_test.py::ListOpsTest::test_foldr_direction_dependent_function_applied_to_non_empty_list\nFAILED list_ops_test.py::ListOpsTest::test_foldr_direction_independent_function_applied_to_non_empty_list\nFAILED list_ops_test.py::ListOpsTest::test_foldr_empty_list - AssertionError:...\nFAILED list_ops_test.py::ListOpsTest::test_foldr_foldr_add_string - Assertion...\nFAILED list_ops_test.py::ListOpsTest::test_length_empty_list - AssertionError...\nFAILED list_ops_test.py::ListOpsTest::test_length_non_empty_list - AssertionE...\nFAILED list_ops_test.py::ListOpsTest::test_map_empty_list - AssertionError: N...\nFAILED list_ops_test.py::ListOpsTest::test_map_non_empty_list - AssertionErro...\nFAILED list_ops_test.py::ListOpsTest::test_reverse_empty_list - AssertionErro...\nFAILED list_ops_test.py::ListOpsTest::test_reverse_list_of_lists_is_not_flattened\nFAILED list_ops_test.py::ListOpsTest::test_reverse_non_empty_list - Assertion...\nFAILED list_ops_test.py::ListOpsTest::test_reverse_reverse_mixed_types - Asse...\n24 failed in 0.06s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8080/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-05T04:12:11.852311+00:00",
+  "fixture": "evals/tasks/polyglot/python-list-ops",
+  "language": "python",
+  "machine_id": "personal-4060ti",
+  "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+  "record_type": "task_run",
+  "run_id": "20261205T040447Z-b6a0eb61-python-list-ops",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b12652-212c547fe",
+    "evidence": "measured",
+    "launch": {
+      "alias": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+      "batch": null,
+      "build": "b12652-212c547fe",
+      "cpu_moe": null,
+      "draft": null,
+      "flash_attention": null,
+      "gpu_layers": null,
+      "kv_type_k": null,
+      "kv_type_v": null,
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": null
+    },
+    "measured_launch": {
+      "alias": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+      "batch": 2048,
+      "build": "b12652-212c547fe",
+      "cpu_moe": 5,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 64
+    },
+    "model_alias": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "68c06ed55849418308bd0809240101716a5259a37b2a86d875f46594b256cede",
+    "model": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "caveling-2-mini-q4-k-m-65536-pi-local"
+  },
+  "started_at": "2026-12-05T04:04:47.004108+00:00",
+  "summary": {
+    "attempt_count": 1,
+    "fail_count": 1,
+    "intervention_count": 0,
+    "pass_count": 0
+  },
+  "task": "python-list-ops",
+  "task_set": {
+    "id": "polyglot-8-concurrency",
+    "version": "03af653be714a81b2237dd7ebcca754a0d5b30f3802410f32ec8dd019afe21e6"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {
+    "machine_id": "writer did not receive a machine id from a completed probe"
+  }
+}

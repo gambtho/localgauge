@@ -280,6 +280,9 @@ def detect_resident_setup(
         context = generation.get("n_ctx")
     if not isinstance(context, int) or isinstance(context, bool):
         context = None
+    total_slots = props.get("total_slots")
+    if not isinstance(total_slots, int) or isinstance(total_slots, bool):
+        total_slots = None
     if not isinstance(alias, str) or not alias or context is None:
         return {
             "status": "unrecognised setup",
@@ -298,6 +301,8 @@ def detect_resident_setup(
             launch_context = launch.get("n_ctx")
             if setup_context != context and launch_context != context:
                 continue
+        if total_slots is not None and launch.get("slots") != total_slots:
+            continue
         setup_id = setup.get("id")
         if isinstance(setup_id, str):
             matches.add(setup_id)
