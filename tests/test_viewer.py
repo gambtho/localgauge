@@ -7,7 +7,7 @@ from pathlib import Path
 from evals.schema2 import adapt_result
 from evals.verdicts import detect_resident_setup
 from evals.viewer import ViewerIndex, ViewerLookupError, timing_breakdown
-from evals.viewer_html import render_attempt, render_overview
+from evals.viewer_html import render_attempt, render_bench, render_overview
 
 
 class ViewerIndexTests(unittest.TestCase):
@@ -151,6 +151,181 @@ class ViewerIndexTests(unittest.TestCase):
 
         overview = index.overview("polyglot-10")
         self.assertFalse(any(row["label"].startswith("unknown") for row in overview["rows"]))
+
+    def test_bench_does_not_mix_unknown_live_identity_with_previous_results(self):
+        index = ViewerIndex.from_paths(
+            [Path("results/reference")],
+            repo_root=Path("."),
+            resident_setup_id="68c06ed55849418308bd0809240101716a5259a37b2a86d875f46594b256cede",
+        )
+
+        page = index.bench(
+            {
+                "reachable": True,
+                "setup_id": None,
+                "setup_label": "new/unknown:model",
+                "status": "unrecognised setup",
+                "slots": 1,
+            },
+            {"runs": [], "queue_depth": 0},
+            {},
+            control_token="token",
+            control_reason=None,
+        )
+
+        self.assertIsNone(page["resident"]["setup_id"])
+        self.assertEqual(page["resident"]["results"], [])
+        self.assertEqual(page["recent_tasks"], [])
+
+    def test_bench_distinguishes_slots_concurrency_and_machine_in_other_setups(self):
+        records = []
+        for run_id, slots, concurrency, machine_id, finished_at in (
+            ("c2", 2, 2, "personal-4060ti", "2026-01-02T00:00:00Z"),
+            ("c4", 4, 4, "personal-4060ti", "2026-01-03T00:00:00Z"),
+            ("mac", 1, 1, "apple-m6-mac-mini-24gb", "2026-01-04T00:00:00Z"),
+        ):
+            records.append(adapt_result({
+                "schema_version": 2,
+                "record_type": "suite_summary",
+                "run_id": run_id,
+                "model": "example/model:Q4_K_M",
+                "machine_id": machine_id,
+                "server": {
+                    "n_ctx": 65536,
+                    "launch": {
+                        "alias": "example/model:Q4_K_M",
+                        "n_ctx": 65536,
+                        "slots": slots,
+                        "concurrency": concurrency,
+                    },
+                },
+                "settings": {"concurrency": concurrency},
+                "started_at": finished_at,
+                "finished_at": finished_at,
+                "tasks": [{"task": "task-1", "passes": 1, "attempts": 1}],
+                "task_set": {"id": "distinctions", "version": "v1"},
+            }, f"{run_id}.json", machine_id=machine_id))
+        index = ViewerIndex(records, {"failed": 0, "files": []}, machines={}, repo_root=Path("."))
+
+        page = index.bench(
+            {"reachable": True, "setup_id": None, "setup_label": "unknown", "slots": 1},
+            {"runs": [], "queue_depth": 0},
+            {},
+            control_token="token",
+            control_reason=None,
+        )
+
+        rows = {row["run_id"]: row for row in page["other_setups"]}
+        self.assertEqual((rows["c2"]["slots"], rows["c2"]["concurrency"]), (2, 2))
+        self.assertEqual((rows["c4"]["slots"], rows["c4"]["concurrency"]), (4, 4))
+        self.assertEqual(rows["mac"]["machine_id"], "apple-m6-mac-mini-24gb")
+        html = render_bench(index, page, "")
+        self.assertIn("2 slots · concurrency 2", html)
+        self.assertIn("4 slots · concurrency 4", html)
+        self.assertIn("Apple M6 Mac mini", html)
+
+    def test_bench_uses_latest_real_suite_for_recent_tasks(self):
+        record = adapt_result({
+            "record_type": "suite_summary",
+            "run_id": "real-suite",
+            "model": "real/model",
+            "server": {"alias": "real-model", "n_ctx": 4096, "total_slots": 1},
+            "settings": {},
+            "started_at": "2026-01-01T00:00:00Z",
+            "finished_at": "2026-01-01T00:01:00Z",
+            "tasks": [{
+                "task": "real-task",
+                "passes": 1,
+                "attempts": 1,
+                "result": "real-task.json",
+            }],
+            "task_set": {"id": "real-tasks", "version": "v1"},
+        }, "real-suite.json")
+        index = ViewerIndex([record], {"failed": 0, "files": []}, machines={}, repo_root=Path("."))
+        setup_id = record["setup"]["id"]
+
+        page = index.bench(
+            {"reachable": True, "setup_id": setup_id, "setup_label": "Real model", "slots": 1},
+            {"runs": [], "queue_depth": 0},
+            {},
+            control_token="token",
+            control_reason=None,
+        )
+
+        self.assertEqual([task["task"] for task in page["recent_tasks"]], ["real-task"])
+        self.assertEqual([row["task_set"]["id"] for row in page["resident"]["results"]], ["real-tasks"])
+
+    def test_bench_resident_chips_and_preset_separator_follow_mockup(self):
+        record = adapt_result({
+            "schema_version": 2,
+            "record_type": "suite_summary",
+            "run_id": "resident-suite",
+            "model": "owner/model:Q4_K_M",
+            "machine_id": "personal-4060ti",
+            "server": {
+                "launch": {
+                    "alias": "owner/model:Q4_K_M",
+                    "n_ctx": 65536,
+                    "slots": 1,
+                    "kv_type_k": "q8_0",
+                    "cpu_moe": 5,
+                    "draft": None,
+                    "build": "b1",
+                },
+            },
+            "settings": {},
+            "started_at": "2026-01-01T00:00:00Z",
+            "finished_at": "2026-01-01T00:01:00Z",
+            "tasks": [{"task": "task-1", "passes": 1, "attempts": 1}],
+            "task_set": {"id": "polyglot-10", "version": "v1"},
+        }, "resident-suite.json")
+        index = ViewerIndex([record], {"failed": 0, "files": []}, machines={}, repo_root=Path("."))
+        page = index.bench(
+            {
+                "reachable": True,
+                "setup_id": record["setup"]["id"],
+                "setup_label": "Example Q4_K_M 64K",
+                "context": 65536,
+                "slots": 1,
+            },
+            {"runs": [], "queue_depth": 0},
+            {"polyglot-10": {
+                "id": "polyglot-10", "label": "Polyglot 10", "fixtures": ["evals/tasks/polyglot/a"],
+                "attempts": 3, "max_tokens": 8192, "timeout_seconds": 900,
+            }},
+            control_token="token",
+            control_reason=None,
+        )
+
+        html = render_bench(index, page, "")
+
+        self.assertIn("1 slot × 64K context", html)
+        self.assertIn("KV q8_0", html)
+        self.assertIn("CPU-MoE 5", html)
+        self.assertIn("no draft model", html)
+        self.assertIn("llama.cpp b1", html)
+        self.assertIn("Polyglot 10 · <span", html)
+
+    def test_latest_suite_uses_completion_time_instead_of_run_id_lexical_order(self):
+        records = []
+        for run_id, finished_at in (("ffff-newer-name", "2026-01-01T00:00:00Z"), ("aaaa-actually-newer", "2026-01-02T00:00:00Z")):
+            records.append(adapt_result({
+                "record_type": "suite_summary",
+                "run_id": run_id,
+                "model": "same/model",
+                "server": {"alias": "same"},
+                "settings": {},
+                "started_at": "2026-01-01T00:00:00Z",
+                "finished_at": finished_at,
+                "tasks": [{"task": f"task-{number}", "passes": 1, "attempts": 1} for number in range(5)],
+                "task_set": {"id": "ordered", "version": "v1"},
+            }, f"{run_id}.json"))
+        index = ViewerIndex(records, {"failed": 0, "files": []}, machines={}, repo_root=Path("."))
+
+        row = index.overview("ordered")["rows"][0]
+
+        self.assertEqual(row["run_id"], "aaaa-actually-newer")
+        self.assertEqual(row["record"]["finished_at"], "2026-01-02T00:00:00Z")
 
     def test_overview_without_resident_still_renders_results(self):
         index = ViewerIndex.from_paths([Path("results/reference")], repo_root=Path("."), resident_status="endpoint unreachable")

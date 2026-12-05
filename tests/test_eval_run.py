@@ -1133,8 +1133,11 @@ class RealTaskDispatchTests(unittest.TestCase):
             slot_check.assert_not_called()
 
             document = json.loads(next((root / "results").glob("*.json")).read_text())
+            progress = json.loads(next((root / "results").glob(".bench-progress-*.status")).read_text())
 
         self.assertEqual(status, 0)
+        self.assertEqual(progress["attempts_done"], 1)
+        self.assertEqual(progress["fixture"], str(fixture / "task.json"))
         self.assertEqual(document["task"], "real-sample")
         self.assertEqual(document["scratch_dir"], "<scratch>")
         self.assertEqual(document["settings"]["cache_dir"], "<cache>")

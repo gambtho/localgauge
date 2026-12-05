@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "presets": [
+    {
+      "id": "polyglot-10",
+      "label": "Polyglot 10",
+      "fixtures": [
+        "evals/tasks/polyglot/go-alphametics",
+        "evals/tasks/polyglot/go-octal",
+        "evals/tasks/polyglot/go-paasio",
+        "evals/tasks/polyglot/go-poker",
+        "evals/tasks/polyglot/go-robot-simulator",
+        "evals/tasks/polyglot/python-bowling",
+        "evals/tasks/polyglot/python-list-ops",
+        "evals/tasks/polyglot/python-pig-latin",
+        "evals/tasks/polyglot/python-two-bucket",
+        "evals/tasks/polyglot/python-zipper"
+      ],
+      "attempts": 3,
+      "max_tokens": 8192,
+      "timeout_seconds": 900
+    },
+    {
+      "id": "real-repo-10",
+      "label": "Real repo 10",
+      "fixtures": [
+        "evals/tasks/real/bugfix-dhlisting-json",
+        "evals/tasks/real/bugfix-intelligence-json",
+        "evals/tasks/real/ci-paths-filter",
+        "evals/tasks/real/feature-config-default-port",
+        "evals/tasks/real/plan-dh-cert-resolution",
+        "evals/tasks/real/recover-migration-index",
+        "evals/tasks/real/refactor-sell-sheet-cents",
+        "evals/tasks/real/refactor-shared-helpers",
+        "evals/tasks/real/review-config-default-port",
+        "evals/tasks/real/testgen-intelligence-json"
+      ],
+      "attempts": 3,
+      "max_tokens": 8192,
+      "timeout_seconds": 900
+    },
+    {
+      "id": "both",
+      "label": "Both",
+      "fixtures": [
+        "evals/tasks/polyglot/go-alphametics",
+        "evals/tasks/polyglot/go-octal",
+        "evals/tasks/polyglot/go-paasio",
+        "evals/tasks/polyglot/go-poker",
+        "evals/tasks/polyglot/go-robot-simulator",
+        "evals/tasks/polyglot/python-bowling",
+        "evals/tasks/polyglot/python-list-ops",
+        "evals/tasks/polyglot/python-pig-latin",
+        "evals/tasks/polyglot/python-two-bucket",
+        "evals/tasks/polyglot/python-zipper",
+        "evals/tasks/real/bugfix-dhlisting-json",
+        "evals/tasks/real/bugfix-intelligence-json",
+        "evals/tasks/real/ci-paths-filter",
+        "evals/tasks/real/feature-config-default-port",
+        "evals/tasks/real/plan-dh-cert-resolution",
+        "evals/tasks/real/recover-migration-index",
+        "evals/tasks/real/refactor-sell-sheet-cents",
+        "evals/tasks/real/refactor-shared-helpers",
+        "evals/tasks/real/review-config-default-port",
+        "evals/tasks/real/testgen-intelligence-json"
+      ],
+      "attempts": 3,
+      "max_tokens": 8192,
+      "timeout_seconds": 900
+    }
+  ]
+}
