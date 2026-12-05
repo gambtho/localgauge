@@ -36,7 +36,7 @@ Caveling Q4_K_M's same five tasks passed **12/15** with its three-attempt sample
 
 ## Full Polyglot suite: model versus response and timeout limits
 
-**Measured:** Qwen4-35B-A3B Q4_K_M passed **24/30** at both tested settings. At the standard 8,192-token / 900-second limits it matched Caveling-2-Mini Q4_K_M's pass count without needing the longer opt-in limits, and its accepted-task throughput was higher in these samples. Raising the limits to 32,768 / 1,800 changed the failure category, not any pass outcome, so the looser setting bought no observed accepted tasks and reduced throughput.
+**Measured:** Qwen4-35B-A3B Q4_K_M passed **24/30 · 62.7–90.5%** at both tested settings. At the standard 8,192-token / 900-second limits it tied Caveling-2-Mini Q4_K_M's pass count, while Qwen4's 22.60 accepted tasks/hour was about 3.44× Caveling's 6.57 on these samples. Caveling also has a 14/30 · 30.2–63.9% real-repository run; Qwen4 has no real-repository run yet, so throughput and pass-count evidence do not make Qwen4 a settled default. Raising the limits to 32,768 / 1,800 changed the failure category, not any pass outcome, so the looser setting bought no observed accepted tasks and reduced throughput.
 
 | Run | Limits | Pass rate · 95% Wilson | Accepted tasks/hour | Mean / max wall per attempt | Generated tokens | Failure categories |
 |---|---:|---:|---:|---:|---:|---|
