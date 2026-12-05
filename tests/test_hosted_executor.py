@@ -1,0 +1,470 @@
+import json
+import os
+import re
+import shutil
+import ssl
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from unittest import mock
+
+from evals import run_hybrid
+from evals.delegate import DelegationRequest, delegate
+from evals.hosted_executor import PRELOAD, budget_environment, prepare_hosted_executor, run_hosted_worker, strict_budget
+from evals.routes import HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE, ROUTES_DIR, load_route
+from evals.schema2 import build_setup
+from tests.test_eval_sandbox import SANDBOX_INTEGRATION_MISSING
+
+ROOT = ROUTES_DIR.parents[1]
+TOKENS = ["fixture-bearer-" + letter * 24 for letter in "ab"]
+ZERO_BUDGET = {"requests": 0, "blocked_attempts": 0, "connection_failures": 0, "connection_failure": False,
+               "roles": {"executor": 0, "planner": 0, "reviewer": 0}}
+
+
+def manifest(mode="plan-implement"):
+    value = json.loads((ROUTES_DIR / (mode + ".json")).read_text())
+    for role in value["roles"].values():
+        role["max_requests"] = 4
+    value["roles"]["executor"].update(profile=HOSTED_EXECUTOR_PROFILE, model=HOSTED_EXECUTOR_MODEL,
+                                     credential_ref="ref:benchmark")
+    return value
+
+
+class HostedRouteTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.route = self.root / "plan-implement.json"
+        self.route.write_text(json.dumps(manifest()))
+        self.budget = self.root / "budget.json"
+        self.budget.write_text(json.dumps(ZERO_BUDGET))
+
+    def test_only_the_explicitly_approved_role_profile_model_and_tools_are_admitted(self):
+        for name, key, value in [
+            ("executor", "profile", "pi-frontier"), ("executor", "model", "example/unapproved"),
+            ("executor", "tool_mode", "none"), ("planner", "profile", HOSTED_EXECUTOR_PROFILE),
+            ("executor", "max_requests", 0), ("planner", "max_requests", None),
+        ]:
+            with self.subTest(name=name, key=key):
+                document = manifest()
+                if value is None:
+                    del document["roles"][name][key]
+                else:
+                    document["roles"][name][key] = value
+                self.route.write_text(json.dumps(document))
+                with self.assertRaises(ValueError):
+                    load_route(self.route)
+        request = dict(repo=ROOT, task="task", allowed_paths=("x",), test_command=("true",), timeout_seconds=2)
+        with mock.patch("evals.delegate.prepare_repository") as prepare:
+            for profile, model in [("pi-frontier", HOSTED_EXECUTOR_MODEL), ("pi-other", HOSTED_EXECUTOR_MODEL),
+                                   (HOSTED_EXECUTOR_PROFILE, "example/unapproved"), (HOSTED_EXECUTOR_PROFILE, HOSTED_EXECUTOR_MODEL)]:
+                result = delegate(DelegationRequest(**request, profile=profile, model=model))
+                self.assertEqual(result["status"], "error")
+            prepare.assert_not_called()
+
+    def test_schema_and_loader_agree_on_labels_without_echoing_rejected_values(self):
+        schema = json.loads((ROOT / "schemas/route.schema.json").read_text())
+        pattern = schema["$defs"]["hosted_executor_role"]["properties"]["credential_ref"]["pattern"]
+        example = load_route(ROOT / "examples/hosted-executor/plan-implement.json")
+        self.assertEqual(example.roles["executor"].model, HOSTED_EXECUTOR_MODEL)
+        self.assertEqual(load_route(self.route).roles["executor"].credential_ref, "ref:benchmark")
+        self.assertIsNotNone(re.search(pattern, "ref:benchmark"))
+        for value in ("https://bad.example/secret", "ref:https://bad.example", "ref:../secret", "ref:foo.bar",
+                      "ref:sk-example", "ref:token-dummy", "ref:ghp-example", "ref:password42", "ref:benchmark\n"):
+            with self.subTest(value=value):
+                data = manifest()
+                data["roles"]["executor"]["credential_ref"] = value
+                self.route.write_text(json.dumps(data))
+                self.assertIsNone(re.search(pattern, value))
+                with self.assertRaisesRegex(ValueError, "short ref: label") as raised:
+                    load_route(self.route)
+                self.assertNotIn(value, str(raised.exception))
+
+    def test_preflight_stops_before_task_preparation_and_scrubs_errors(self):
+        args = run_hybrid.parser().parse_args([
+            "--route", str(self.route), "--cache-dir", str(self.root), "--scratch-dir", str(self.root),
+            "--output-dir", str(self.root / "out"), "--budget-file", str(self.budget),
+        ])
+        resolver = self.root / "resolver"
+        with mock.patch.dict(os.environ), mock.patch.object(run_hybrid, "_prepare_task") as prepare:
+            os.environ.pop("LOCALGAUGE_HOSTED_RESOLVER", None)
+            with self.assertRaisesRegex(ValueError, "LOCALGAUGE_HOSTED_RESOLVER is required"):
+                run_hybrid.run(args)
+            self.budget.write_text('{"requests":0}')
+            with self.assertRaisesRegex(ValueError, "ledger is missing or invalid"):
+                run_hybrid.run(args)
+            self.budget.write_text(json.dumps(ZERO_BUDGET))
+            for output in ('{"endpoint":"http://private.invalid/responses","token":"private-token","expires_at":9}',
+                           '{"endpoint":"https://private.invalid/responses","token":"private-token","expires_at":9}',
+                           'x' * 4200, 'not json'):
+                resolver.write_text(f"#!{sys.executable}\nimport sys\nprint({output!r})\nprint('private-stderr', file=sys.stderr)\n")
+                resolver.chmod(0o700)
+                os.environ["LOCALGAUGE_HOSTED_RESOLVER"] = str(resolver)
+                with self.assertRaisesRegex(ValueError, "no valid binding") as error:
+                    run_hybrid.run(args)
+                for private in (str(resolver), "private.", "private-token", "private-stderr", "ref:benchmark"):
+                    self.assertNotIn(private, str(error.exception))
+            prepare.assert_not_called()
+        self.assertFalse((self.root / "out").exists())
+
+    def test_endpoint_class_independently_changes_setup_identity(self):
+        kwargs = dict(model="example/model", quant=None, context=None, profile="example", sampling={}, launch={},
+                      route={"id": "plan-implement", "sha256": "0" * 64})
+        local = build_setup(**kwargs, roles={"executor": {"model": "example/model", "endpoint_class": "local"}})
+        hosted = build_setup(**kwargs, roles={"executor": {"model": "example/model", "endpoint_class": "hosted"}})
+        self.assertNotEqual(local["id"], hosted["id"])
+        self.assertEqual(local["route"], hosted["route"])
+
+    @unittest.skipUnless(shutil.which("bash"), "Bash is required")
+    def test_both_wrappers_resolve_the_same_sandbox_tools_module(self):
+        launcher = self.root / "pi"
+        launcher.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
+        launcher.chmod(0o700)
+        env = {**os.environ, **budget_environment(self.budget, 10, "executor", 4),
+               "PATH": str(self.root) + os.pathsep + os.environ["PATH"],
+               "PI_FRONTIER_STATE_DIR": str(self.root / "sandbox"), "PI_HOSTED_AGENT_DIR": str(self.root / "agent"),
+               "PI_BENCH_TOKEN_FD": "3"}
+        paths = []
+        for profile in ("pi-frontier", HOSTED_EXECUTOR_PROFILE):
+            argv = subprocess.check_output([ROOT / "profiles" / profile / profile, "task"], env=env, text=True).splitlines()
+            paths.append(Path(argv[argv.index("--extension") + 1]))
+        self.assertTrue(paths[0].samefile(paths[1]))
+        self.assertTrue(paths[0].samefile(ROOT / "profiles/pi-frontier/sandbox-tools.ts"))
+
+
+def response_events(item):
+    return [
+        {"type": "response.created", "response": {"id": "resp_fixture"}},
+        {"type": "response.output_item.added", "output_index": 0, "item": {**item, "arguments": "", "content": []}},
+        {"type": "response.output_item.done", "output_index": 0, "item": item},
+        {"type": "response.completed", "response": {"id": "resp_fixture", "status": "completed", "output": [item],
+         "usage": {"input_tokens": 8, "output_tokens": 4, "total_tokens": 12}}},
+    ]
+
+
+def sse(item=None):
+    item = item or {"id": "msg_fixture", "type": "message", "role": "assistant", "status": "completed",
+                    "content": [{"type": "output_text", "text": "Done.", "annotations": []}]}
+    return "".join(f"event: {event['type']}\ndata: {json.dumps(event)}\n\n" for event in response_events(item)).encode()
+
+
+@unittest.skipUnless(shutil.which("node") and shutil.which("openssl"), "Node and OpenSSL are required")
+class ResponsesTransportTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.budget = self.root / "budget.json"
+        self.budget.write_text(json.dumps(ZERO_BUDGET))
+        self.cert = self.root / "cert.pem"
+        key = self.root / "key.pem"
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+                        "-subj", "/CN=localhost", "-addext", "subjectAltName=IP:127.0.0.1",
+                        "-keyout", key, "-out", self.cert], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.resolver = self.root / "resolver"
+        self.calls = self.root / "resolver-count"
+        self.received = []
+        self.replies = [(200, sse())]
+        self.stall = threading.Event()
+        self.stall_response = False
+        fixture = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *_):
+                pass
+
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers["content-length"]))
+                fixture.received.append((self.path, body, self.headers["authorization"]))
+                if fixture.stall_response:
+                    fixture.stall.wait(timeout=10)
+                status, response = fixture.replies[min(len(fixture.received), len(fixture.replies)) - 1]
+                self.send_response(status)
+                if 300 <= status < 400:
+                    self.send_header("Location", fixture.endpoint.replace("/responses", "/redirected/responses"))
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Content-Length", str(len(response)))
+                self.end_headers()
+                try:
+                    self.wfile.write(response)
+                except OSError:
+                    pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.load_cert_chain(self.cert, key)
+        server.socket = tls.wrap_socket(server.socket, server_side=True)
+        self.endpoint = f"https://127.0.0.1:{server.server_port}/responses"
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+
+        def stop():
+            self.stall.set()
+            server.shutdown()
+            thread.join(timeout=2)
+            server.server_close()
+
+        self.addCleanup(stop)
+
+    def write_resolver(self, *, initial_expiry, refresh_expiry, refresh="ok"):
+        # Construct fake tokens in process; the executable itself contains neither token.
+        self.resolver.write_text(f"""#!{sys.executable}
+import json, pathlib, sys
+assert json.load(sys.stdin) == {{'credential_ref': 'ref:benchmark', 'model': {HOSTED_EXECUTOR_MODEL!r}}}
+count_path = pathlib.Path({str(self.calls)!r})
+count = int(count_path.read_text()) + 1 if count_path.exists() else 1
+count_path.write_text(str(count))
+a = 'fixture-bearer-' + 'a' * 24
+b = 'fixture-bearer-' + 'b' * 24
+for name in ('environ', 'cmdline'):
+    raw = pathlib.Path('/proc/self/' + name).read_bytes()
+    assert a.encode() not in raw and b.encode() not in raw
+if count > 1 and {refresh!r} == 'error':
+    print(b, file=sys.stderr)
+    sys.exit(1)
+endpoint = {self.endpoint!r}
+if count > 1 and {refresh!r} == 'changed':
+    endpoint = endpoint.replace('/responses', '/other/responses')
+print(json.dumps({{'endpoint': endpoint, 'token': a if count == 1 else b,
+    'expires_at': {initial_expiry} if count == 1 else {refresh_expiry}}}))
+""")
+        self.resolver.chmod(0o700)
+
+    def transport(self, steps, *, role_cap=5, total_cap=10, refresh="ok", deadline_ms=9000, denylist=None):
+        self.write_resolver(initial_expiry=1500, refresh_expiry=1900, refresh=refresh)
+        script = """
+const fs = require('node:fs');
+// Use the same ledger as the hosted hook, without installing the frontier fetch wrapper.
+process.env.LOCALGAUGE_HOSTED_TRANSPORT = '1';
+const budget = require(process.argv[2]);
+delete process.env.LOCALGAUGE_HOSTED_TRANSPORT;
+const { createTransport, resolveBinding, DUMMY_BASE } = require(process.argv[1]);
+const config = JSON.parse(fs.readFileSync(0, 'utf8'));
+let clock = 1000;
+const now = () => clock;
+config.binding = resolveBinding(config, now);
+config.deadline_ms = Date.now() + config.deadline_ms;
+const transport = createTransport(config, { now, budget });
+(async () => {
+  for (const step of config.steps) {
+    clock = step.clock;
+    try {
+      const response = await transport(DUMMY_BASE + '/responses', {method:'POST', body: JSON.stringify({
+        model: 'example-model', stream: true, input: step.input || 'safe input',
+      })});
+      await response.text();
+      console.log('ok');
+    } catch (error) { console.log(error.message); }
+  }
+})().catch(() => { process.exitCode = 1; });
+"""
+        env = {**os.environ, **budget_environment(self.budget, total_cap, "executor", role_cap),
+               "NODE_EXTRA_CA_CERTS": str(self.cert)}
+        result = subprocess.run(["node", "-e", script, PRELOAD, PRELOAD.with_name("pi_frontier_budget.cjs")],
+                                text=True, capture_output=True, timeout=20, env=env, check=True, input=json.dumps({
+            "resolver": str(self.resolver), "model": HOSTED_EXECUTOR_MODEL, "credential_ref": "ref:benchmark",
+            "max_tokens": 256, "steps": steps, "python": sys.executable, "denylist": str(denylist) if denylist else None,
+            "privacy_script": str(ROOT / "evals/hosted_privacy.py"), "deadline_ms": deadline_ms,
+        }))
+        for value in [*TOKENS, self.endpoint, "ref:benchmark"]:
+            self.assertNotIn(value, result.stdout + result.stderr)
+            self.assertTrue(all(value.encode() not in body for _, body, _ in self.received))
+        return result.stdout.splitlines()
+
+    def test_refresh_at_two_minutes_and_shared_role_budget(self):
+        log = self.transport([{"clock": t} for t in (1379, 1380, 1400)], role_cap=2)
+        self.assertEqual(log[:2], ["ok", "ok"])
+        self.assertIn("budget exhausted", log[2])
+        self.assertEqual([auth for _, _, auth in self.received], [f"Bearer {token}" for token in TOKENS])
+        self.assertEqual(self.calls.read_text(), "2")
+        state = strict_budget(self.budget, "executor")
+        self.assertEqual((state["requests"], state["roles"]["executor"], state["blocked_attempts"]), (2, 2, 1))
+
+    def test_total_cap_reserves_before_egress_even_when_role_has_capacity(self):
+        self.budget.write_text(json.dumps({**ZERO_BUDGET, "requests": 1}))
+        log = self.transport([{"clock": t} for t in (1100, 1150)], total_cap=2)
+        self.assertEqual(len(self.received), 1)
+        self.assertIn("budget exhausted", log[-1])
+        state = strict_budget(self.budget, "executor")
+        self.assertEqual((state["requests"], state["roles"]["executor"]), (2, 1))
+
+    def test_401_and_redirect_latch_without_reading_error_body_or_following_location(self):
+        for status in (401, 307):
+            with self.subTest(status=status):
+                self.received.clear()
+                self.calls.unlink(missing_ok=True)
+                self.budget.write_text(json.dumps(ZERO_BUDGET))
+                self.replies = [(status, TOKENS[0].encode())]
+                log = self.transport([{"clock": t} for t in (1100, 1150)])
+                self.assertEqual(len(self.received), 1)
+                self.assertIn("failure already latched", log[-1])
+                self.assertTrue(strict_budget(self.budget, "executor")["connection_failure"])
+
+    def test_refresh_failure_or_endpoint_change_stops_without_another_request(self):
+        for refresh in ("changed", "error"):
+            with self.subTest(refresh=refresh):
+                self.received.clear()
+                self.calls.unlink(missing_ok=True)
+                self.budget.write_text(json.dumps(ZERO_BUDGET))
+                log = self.transport([{"clock": t} for t in (1379, 1380, 1400)], refresh=refresh)
+                self.assertEqual(len(self.received), 1)
+                self.assertEqual(self.calls.read_text(), "2")
+                self.assertIn("failure already latched", log[-1])
+
+    def test_deadline_aborts_stalled_request_without_retrying(self):
+        self.stall_response = True
+        log = self.transport([{"clock": 1100}, {"clock": 1101}], deadline_ms=1200)
+        self.assertEqual(len(self.received), 1)
+        self.assertEqual(log, ["hosted Responses transport stopped", "hosted connection failure already latched"])
+
+    def test_provider_reflection_is_refused_before_it_reaches_pi(self):
+        reflected = sse().replace(b"Done.", TOKENS[0].replace("-", r"\u002d").encode())
+        self.replies = [(200, reflected)]
+        log = self.transport([{"clock": 1100}, {"clock": 1101}])
+        self.assertEqual(len(self.received), 1)
+        self.assertIn("failure already latched", log[-1])
+
+    def test_outbound_tool_results_are_scanned_and_images_refused(self):
+        denylist = self.root / "denylist"
+        denylist.write_text("blocked-value\n")
+        for value in ([{"type": "function_call_output", "output": "ＢＬＯＣＫＥＤ-value"}], [{"type": "input_image"}]):
+            with self.subTest(value=value):
+                self.calls.unlink(missing_ok=True)
+                self.budget.write_text(json.dumps(ZERO_BUDGET))
+                self.assertIn("transport stopped", self.transport([{"clock": 1100, "input": value}], denylist=denylist)[0])
+                self.assertFalse(self.received)
+                self.assertEqual(strict_budget(self.budget, "executor")["requests"], 0)
+
+    @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies are required")
+    def test_hybrid_review_fix_replays_and_verifies_hosted_edits(self):
+        def write_tool(content, suffix):
+            return sse({"id": f"fc_{suffix}", "type": "function_call", "name": "write", "call_id": f"call_{suffix}",
+                        "arguments": json.dumps({"path": "octal.go", "content": content}), "status": "completed"})
+
+        proposal = 'package octal\nfunc ParseOctal(input string) (int64, error) { return 0, nil }\n'
+        correction = '''package octal
+import "errors"
+func ParseOctal(input string) (int64, error) {
+    var n int64
+    for _, c := range input {
+        if c < '0' || c > '7' { return 0, errors.New("invalid octal") }
+        n = n * 8 + int64(c - '0')
+    }
+    return n, nil
+}
+'''
+        self.replies = [(200, write_tool(proposal, "initial")), (200, sse()),
+                        (200, write_tool(correction, "fix")), (200, sse())]
+        self.write_resolver(initial_expiry=int(time.time()) + 500, refresh_expiry=int(time.time()) + 1000)
+        route = self.root / "implement-review-fix.json"
+        route.write_text(json.dumps(manifest("implement-review-fix")))
+        args = run_hybrid.parser().parse_args([
+            "--route", str(route), "--task", "go-octal", "--cache-dir", str(self.root), "--scratch-dir", str(self.root),
+            "--budget-file", str(self.budget), "--output-dir", str(self.root / "out"),
+        ])
+
+        def review(**kwargs):
+            self.assertEqual(kwargs["target"].tool_mode, "none")
+            self.assertIn("Review the following hosted executor submission", kwargs["prompt"])
+            self.assertIn("return 0, nil", kwargs["prompt"])
+            self.assertEqual((kwargs["workspace"] / "octal.go").read_text(), proposal)
+            state = strict_budget(self.budget, "executor", "reviewer")
+            state["requests"] += 1
+            state["roles"]["reviewer"] += 1
+            self.budget.write_text(json.dumps(state))
+            text = json.dumps({"schema_version": 1, "findings": [{
+                "path": "octal.go", "line": 2, "why": "Always returns zero", "suggested_fix": "Implement octal conversion",
+            }]})
+            return run_hybrid.HostedPhase("review", text, {}, 0.0, 1, None)
+
+        with mock.patch.dict(os.environ, {"LOCALGAUGE_HOSTED_RESOLVER": str(self.resolver), "NODE_EXTRA_CA_CERTS": str(self.cert)}), \
+             mock.patch.object(run_hybrid, "_run_hosted_phase", side_effect=review) as reviewer, mock.patch("builtins.print"):
+            self.assertEqual(run_hybrid.run(args), 0)
+        reviewer.assert_called_once()
+        record_path, = (self.root / "out").glob("*.json")
+        record = json.loads(record_path.read_text())
+        row, = record["tasks"]
+        self.assertTrue(row["pass"], row)
+        self.assertEqual(row["executor"]["files_changed"], ["octal.go"])
+        self.assertEqual(row["fix"]["files_changed"], ["octal.go"])
+        self.assertEqual(record["setup"]["roles"]["executor"], {"endpoint_class": "hosted", "model": HOSTED_EXECUTOR_MODEL})
+        self.assertEqual(record["setup"]["roles"]["reviewer"]["endpoint_class"], "hosted")
+        self.assertEqual(record["setup"]["route"]["sha256"], load_route(route).sha256)
+        self.assertNotIn("local_model", record)
+        self.assertEqual(record["hosted_requests_used"], 5)
+        self.assertEqual(strict_budget(self.budget, "executor")["roles"]["executor"], 4)
+        self.assertEqual(len(self.received), 4)
+        for private in [*TOKENS, self.endpoint, "ref:benchmark"]:
+            self.assertNotIn(private, record_path.read_text())
+
+    @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi") or not Path("/proc/self/environ").exists(),
+                     "Pi, Linux procfs and sandbox integration dependencies are required")
+    def test_live_pi_uses_fd_refresh_and_sandbox_without_saving_requests(self):
+        now = int(time.time())
+        self.write_resolver(initial_expiry=now + 90, refresh_expiry=now + 500)
+        attempt = self.root / "attempt"
+        attempt.mkdir()
+        # The command proves that the opened descriptor and host network are both absent in the tool guest.
+        command = ("python3 -c \"import os,socket; "
+                   "assert 'PI_BENCH_TOKEN_FD' not in os.environ; "
+                   f"assert socket.socket().connect_ex(('127.0.0.1',{self.endpoint.split(':')[-1].split('/')[0]})) != 0; "
+                   "assert not os.path.exists('../hosted-agent'); print('sandbox-ok')\"")
+        self.replies = [(200, sse({"id": "fc_fixture", "type": "function_call", "name": "bash", "call_id": "call_fixture",
+                             "arguments": json.dumps({"command": command}), "status": "completed"})), (200, sse())]
+        with mock.patch.dict(os.environ, {"LOCALGAUGE_HOSTED_RESOLVER": str(self.resolver), "NODE_EXTRA_CA_CERTS": str(self.cert)}):
+            hosted = prepare_hosted_executor(model=HOSTED_EXECUTOR_MODEL, credential_ref="ref:benchmark", max_requests=4,
+                                             budget_file=self.budget, budget_limit=5, denylist=None)
+        seen = set()
+        leaks = []
+        finish = threading.Event()
+
+        def inspect_processes():
+            while not finish.wait(0.005):
+                for process in Path("/proc").iterdir():
+                    if not process.name.isdigit():
+                        continue
+                    try:
+                        for name in ("cmdline", "environ"):
+                            data = (process / name).read_bytes()
+                            if any(token.encode() in data for token in TOKENS):
+                                leaks.append((process.name, name))
+                            if b"PI_HOSTED_AGENT_DIR=" in data and os.fsencode(self.root) in data:
+                                seen.add("pi")
+                            if b"sandbox-ok" in data:
+                                seen.add("tool")
+                    except OSError:
+                        continue
+
+        sampler = threading.Thread(target=inspect_processes)
+        sampler.start()
+        try:
+            result = run_hosted_worker(attempt, "Run a harmless command.", hosted=hosted, timeout_seconds=20, max_tokens=256)
+        finally:
+            finish.set()
+            sampler.join()
+        self.assertEqual(leaks, [])
+        self.assertIn("pi", seen)
+        self.assertEqual(self.calls.read_text(), "2")
+        self.assertEqual(result["tokens"]["requests"], 2)
+        self.assertEqual(result["tool_errors"], 0)
+        self.assertTrue(result["agent_settled"])
+        self.assertEqual(len(self.received), 2)
+        self.assertIn(b"sandbox-ok", self.received[1][1])
+        self.assertTrue(all(auth == "Bearer " + TOKENS[1] for _, _, auth in self.received))
+        self.assertEqual(json.loads((self.root / "hosted-agent/settings.json").read_text())["httpIdleTimeoutMs"], 0)
+        self.assertFalse(any(path.suffix in {".jsonl", ".log"} for path in self.root.rglob("*")))
+        for private in [*TOKENS, self.endpoint, "ref:benchmark"]:
+            self.assertNotIn(private, json.dumps(result))
+            for artifact in self.root.rglob("*"):
+                if artifact.is_file() and artifact != self.resolver:
+                    self.assertNotIn(private.encode(), artifact.read_bytes())
+
+
+if __name__ == "__main__":
+    unittest.main()

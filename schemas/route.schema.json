@@ -21,7 +21,7 @@
           "required": ["planner", "executor"],
           "properties": {
             "planner": {"$ref": "#/$defs/hosted_role"},
-            "executor": {"$ref": "#/$defs/local_role"}
+            "executor": {"$ref": "#/$defs/executor_role"}
           },
           "additionalProperties": false
         }
@@ -34,7 +34,7 @@
         "roles": {
           "required": ["executor", "reviewer"],
           "properties": {
-            "executor": {"$ref": "#/$defs/local_role"},
+            "executor": {"$ref": "#/$defs/executor_role"},
             "reviewer": {"$ref": "#/$defs/hosted_role"}
           },
           "additionalProperties": false
@@ -42,7 +42,29 @@
       }
     }
   ],
+  "if": {"properties": {"roles": {"properties": {"executor": {
+    "properties": {"profile": {"const": "pi-hosted-executor"}}
+  }}}}},
+  "then": {"properties": {"roles": {"properties": {
+    "planner": {"required": ["max_requests"]},
+    "reviewer": {"required": ["max_requests"]}
+  }}}},
   "$defs": {
+    "executor_role": {"oneOf": [{"$ref": "#/$defs/local_role"}, {"$ref": "#/$defs/hosted_executor_role"}]},
+    "hosted_executor_role": {
+      "type": "object",
+      "required": ["profile", "model", "tool_mode", "timeout_seconds", "max_tokens", "max_requests", "credential_ref"],
+      "properties": {
+        "profile": {"const": "pi-hosted-executor"},
+        "model": {"const": "localgauge-responses/example-model"},
+        "tool_mode": {"const": "sandboxed"},
+        "timeout_seconds": {"$ref": "#/$defs/positive_integer"},
+        "max_tokens": {"$ref": "#/$defs/positive_integer"},
+        "max_requests": {"$ref": "#/$defs/positive_integer"},
+        "credential_ref": {"type": "string", "pattern": "^ref:(?!(?:sk|pk|key|token|ghp|gho|github|xoxb|akia)(?:-|$))[a-z]{2,12}(?:-[a-z]{2,10})?(?![\\s\\S])"}
+      },
+      "additionalProperties": false
+    },
     "positive_integer": {"type": "integer", "minimum": 1},
     "hosted_role": {
       "type": "object",
@@ -51,7 +73,8 @@
         "profile": {"const": "pi-frontier"},
         "model": {"const": "github-copilot/gpt-6.1-sol"},
         "tool_mode": {"const": "none"},
-        "timeout_seconds": {"$ref": "#/$defs/positive_integer"}
+        "timeout_seconds": {"$ref": "#/$defs/positive_integer"},
+        "max_requests": {"$ref": "#/$defs/positive_integer"}
       },
       "additionalProperties": false
     },

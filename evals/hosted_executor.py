@@ -1,0 +1,197 @@
+"""Prepare and run the host half of the sandboxed Responses executor."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from evals.hosted_privacy import scan_document
+from evals.routes import HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE, valid_credential_ref
+from evals.run_task import _popen_with_proxy_token, parse_pi_events
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+PRELOAD = REPO_ROOT / "bench" / "pi_hosted_responses.cjs"
+MAX_SAFE_INTEGER = 2**53 - 1
+
+
+def positive_limit(value: Any) -> bool:
+    return type(value) is int and 0 < value <= MAX_SAFE_INTEGER
+
+
+def strict_budget(path: Path, *roles: str) -> dict[str, Any]:
+    try:
+        state = json.loads(path.read_text())
+        if not isinstance(state, dict) or type(state.get("connection_failure")) is not bool:
+            raise ValueError
+        counts = state.get("roles")
+        if not isinstance(counts, dict) or any(name not in counts for name in roles):
+            raise ValueError
+        for count in (state.get("requests"), state.get("blocked_attempts"), state.get("connection_failures"), *counts.values()):
+            if type(count) is not int or not 0 <= count <= MAX_SAFE_INTEGER:
+                raise ValueError
+        if sum(counts.values()) > state["requests"]:
+            raise ValueError
+        return state
+    except (OSError, ValueError):
+        raise ValueError("hosted budget ledger is missing or invalid") from None
+
+
+def budget_environment(path: Path, total: int, role: str, max_requests: int) -> dict[str, str]:
+    return {
+        "LOCALGAUGE_FRONTIER_BUDGET_FILE": str(path),
+        "LOCALGAUGE_FRONTIER_BUDGET_LIMIT": str(total),
+        "LOCALGAUGE_HOSTED_BUDGET_ROLE": role,
+        "LOCALGAUGE_HOSTED_ROLE_LIMIT": str(max_requests),
+    }
+
+
+def _host_environment() -> dict[str, str]:
+    # No ambient Pi settings, credentials, tracing, proxy or preload variables.
+    names = ("PATH", "HOME", "LANG", "LC_ALL", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR")
+    return {name: os.environ[name] for name in names if name in os.environ}
+
+
+@dataclass(frozen=True)
+class HostedExecutor:
+    budget_file: Path
+    budget_limit: int
+    max_requests: int
+    denylist: Path | None
+    config: dict[str, Any] = field(repr=False)
+    environment: dict[str, str] = field(repr=False)
+
+    def check_output(self, value: Any) -> None:
+        scan_document(value, self.denylist)
+        encoded = json.dumps(value, ensure_ascii=False)
+        binding = self.config["binding"]
+        private = (binding["token"], binding["endpoint"], self.config["credential_ref"], self.config["resolver"])
+        if any(marker in encoded for marker in private):
+            raise ValueError("private binding data refused")
+
+
+def prepare_hosted_executor(
+    *, model: str, credential_ref: str | None, max_requests: int | None,
+    budget_file: Path, budget_limit: int, denylist: Path | None,
+) -> HostedExecutor:
+    """Resolve a binding before touching the task. Keep the reply in memory only."""
+    if model != HOSTED_EXECUTOR_MODEL or not valid_credential_ref(credential_ref):
+        raise ValueError("unsupported hosted executor model or invalid credential label")
+    if not positive_limit(max_requests) or not positive_limit(budget_limit):
+        raise ValueError("hosted executor requires positive request caps")
+    budget_file = budget_file.resolve()
+    state = strict_budget(budget_file, "executor")
+    if state["connection_failure"] or state["requests"] >= budget_limit or state["roles"]["executor"] >= max_requests:
+        raise ValueError("hosted budget ledger already exhausted or latched")
+    resolver_value = os.environ.get("LOCALGAUGE_HOSTED_RESOLVER")
+    if not resolver_value:
+        raise ValueError("LOCALGAUGE_HOSTED_RESOLVER is required for the hosted executor")
+    environment = _host_environment()
+    try:
+        executable = Path(resolver_value).resolve(strict=True)
+        if not Path(resolver_value).is_absolute() or not executable.is_file() or not os.access(executable, os.X_OK):
+            raise ValueError
+        if executable.is_relative_to(REPO_ROOT):
+            raise ValueError
+        node = shutil.which("node", path=environment.get("PATH"))
+        if node is None:
+            raise ValueError
+        config = {"resolver": str(executable), "credential_ref": credential_ref, "model": model}
+        completed = subprocess.run(
+            [node, str(PRELOAD)], input=json.dumps(config), cwd=REPO_ROOT, env=environment,
+            timeout=12, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=True,
+        )
+        config["binding"] = json.loads(completed.stdout)
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+        raise ValueError("hosted resolver returned no valid binding") from None
+    return HostedExecutor(budget_file, budget_limit, max_requests, denylist.resolve() if denylist else None, config, environment)
+
+
+def run_hosted_worker(
+    attempt: Path, prompt: str, *, hosted: HostedExecutor, timeout_seconds: int,
+    max_tokens: int, module_cache: Path | None = None,
+) -> dict[str, Any]:
+    hosted.check_output({"prompt": prompt})
+    before = strict_budget(hosted.budget_file, "executor")
+    if (before["connection_failure"] or before["requests"] >= hosted.budget_limit or
+            before["roles"]["executor"] >= hosted.max_requests):
+        raise ValueError("hosted budget ledger already exhausted or latched")
+    state_dir = attempt.parent / "worker-state"
+    agent_dir = attempt.parent / "hosted-agent"
+    state_dir.mkdir(mode=0o700)
+    agent_dir.mkdir(mode=0o700)
+    (agent_dir / "settings.json").write_text(json.dumps({
+        "httpIdleTimeoutMs": 0, "retry": {"enabled": False, "provider": {"maxRetries": 0}},
+        "compaction": {"enabled": False},
+    }))
+    provider, model = HOSTED_EXECUTOR_MODEL.split("/")
+    (agent_dir / "models.json").write_text(json.dumps({"providers": {provider: {
+        "baseUrl": "https://localgauge.invalid/v1", "api": "openai-responses", "apiKey": "localgauge-placeholder",
+        "models": [{"id": model, "name": model, "input": ["text"], "contextWindow": 65536, "maxTokens": max_tokens}],
+    }}}))
+    environment = {
+        **hosted.environment,
+        **budget_environment(hosted.budget_file, hosted.budget_limit, "executor", hosted.max_requests),
+        "PI_HOSTED_AGENT_DIR": str(agent_dir),
+        "PI_FRONTIER_STATE_DIR": str(state_dir),
+    }
+    if module_cache is not None:
+        environment["PI_FRONTIER_MODULE_CACHE"] = str(module_cache.resolve())
+    envelope = json.dumps({
+        **hosted.config,
+        "deadline_ms": int(time.time() * 1000) + timeout_seconds * 1000,
+        "max_tokens": max_tokens,
+        "python": sys.executable,
+        "privacy_script": str(REPO_ROOT / "evals" / "hosted_privacy.py"),
+        "denylist": str(hosted.denylist) if hosted.denylist else None,
+    }, ensure_ascii=True)
+    # The existing launcher writes the one-shot pipe before starting its reader.
+    if len(envelope) > 4096:
+        raise ValueError("hosted binding handoff exceeds size limit")
+
+    def command(fd: int) -> list[str]:
+        environment["PI_BENCH_TOKEN_FD"] = str(fd)
+        return [str(REPO_ROOT / "profiles" / HOSTED_EXECUTOR_PROFILE / HOSTED_EXECUTOR_PROFILE), "Task:\n" + prompt]
+
+    started = time.monotonic()
+    process = _popen_with_proxy_token(
+        envelope, command, env=environment, cwd=attempt, start_new_session=True,
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, encoding="utf-8", errors="replace",
+    )
+    try:
+        stdout, _ = process.communicate(timeout=max(0, timeout_seconds - (time.monotonic() - started)))
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("hosted executor deadline elapsed") from None
+    finally:
+        if process.poll() is None:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            process.communicate(timeout=5)
+    after = strict_budget(hosted.budget_file, "executor")
+    if after["connection_failure"]:
+        raise RuntimeError("hosted executor stopped by the connection failure latch")
+    if after["blocked_attempts"] > before["blocked_attempts"]:
+        raise RuntimeError("hosted executor request budget exhausted")
+    requests = after["roles"]["executor"] - before["roles"]["executor"]
+    if process.returncode != 0 or requests < 1:
+        raise RuntimeError("hosted executor did not complete a Responses request")
+    events = parse_pi_events(stdout.splitlines(), returncode=process.returncode)
+    if events["invalid_json_events"] or events["agent_settled"] is not True:
+        raise RuntimeError("hosted executor did not finish normally")
+    # No raw stdout, stderr, saved requests or sessions. Only verification evidence leaves the host worker.
+    hosted.check_output(events)
+    return {
+        "tool_errors": events["tool_errors"], "tool_executions": events["tool_executions"],
+        "agent_settled": events["agent_settled"], "intervention_reasons": events["intervention_reasons"],
+        "elapsed_wall_seconds": round(time.monotonic() - started, 3), "timed_out": False,
+        "tokens": {"requests": requests},
+    }

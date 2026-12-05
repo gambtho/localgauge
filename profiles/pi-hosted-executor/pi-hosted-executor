@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+profile_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+: "${PI_HOSTED_AGENT_DIR:?fresh host-owned Pi agent directory required}"
+: "${PI_FRONTIER_STATE_DIR:?fresh sandbox state directory required}"
+: "${PI_BENCH_TOKEN_FD:?hosted binding descriptor required}"
+: "${LOCALGAUGE_FRONTIER_BUDGET_FILE:?host-owned budget ledger required}"
+: "${LOCALGAUGE_FRONTIER_BUDGET_LIMIT:?total request cap required}"
+: "${LOCALGAUGE_HOSTED_ROLE_LIMIT:?executor request cap required}"
+
+export LOCALGAUGE_HOSTED_TRANSPORT=1
+export NODE_OPTIONS="--require=\"$profile_dir/../../bench/pi_hosted_responses.cjs\""
+exec pi \
+  --agent-dir "$PI_HOSTED_AGENT_DIR" \
+  --offline \
+  --provider localgauge-responses \
+  --model example-model \
+  --no-extensions \
+  --extension "$profile_dir/../pi-frontier/sandbox-tools.ts" \
+  --no-builtin-tools \
+  --tools read,edit,write,bash \
+  --no-skills \
+  --no-mcp \
+  --no-prompt-templates \
+  --no-context-files \
+  --no-session \
+  --no-approve \
+  --mode json -p -- "$1"

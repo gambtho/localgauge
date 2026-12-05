@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,6 +18,15 @@ _CONTRACTS = {
 }
 _ALIASES = {mode: route_id for route_id, (mode, _) in _CONTRACTS.items()}
 ROUTE_SELECTORS = (*_ALIASES, *_CONTRACTS)
+HOSTED_EXECUTOR_PROFILE = "pi-hosted-executor"
+HOSTED_EXECUTOR_MODEL = "localgauge-responses/example-model"
+# Short labels, not addresses, filenames, or common key prefixes.
+_CREDENTIAL_REF = re.compile(r"ref:(?!(?:sk|pk|key|token|ghp|gho|github|xoxb|akia)(?:-|$))[a-z]{2,12}(?:-[a-z]{2,10})?")
+
+
+def valid_credential_ref(value: Any) -> bool:
+    return isinstance(value, str) and _CREDENTIAL_REF.fullmatch(value) is not None
+
 # A manifest selects settings, not new permissions to launch a model or profile.
 _TARGETS = {
     "executor": ("pi-local", "caveman-so/caveling-2-mini-GGUF:Q4_K_M", "sandboxed"),
@@ -32,6 +42,12 @@ class RouteRole:
     tool_mode: str
     timeout_seconds: int
     max_tokens: int | None = None
+    max_requests: int | None = None
+    credential_ref: str | None = None
+
+    @property
+    def endpoint_class(self) -> str:
+        return "local" if self.profile == "pi-local" else "hosted"
 
 
 @dataclass(frozen=True)
@@ -77,18 +93,32 @@ def _unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 def _load_role(value: Any, name: str) -> RouteRole:
     field = f"roles.{name}"
-    local = name == "executor"
+    executor = name == "executor"
+    fields = value if isinstance(value, dict) else {}
+    hosted_executor = executor and fields.get("profile") == HOSTED_EXECUTOR_PROFILE
     required = {"profile", "model", "tool_mode", "timeout_seconds"}
-    role = _object(value, field, required | {"max_tokens"} if local else required)
-    for key, approved in zip(("profile", "model", "tool_mode"), _TARGETS[name], strict=True):
+    target = _TARGETS[name]
+    if executor:
+        required.add("max_tokens")
+    if hosted_executor:
+        target = (HOSTED_EXECUTOR_PROFILE, HOSTED_EXECUTOR_MODEL, "sandboxed")
+        required.update({"credential_ref", "max_requests"})
+    elif not executor and "max_requests" in fields:
+        required.add("max_requests")
+    role = _object(value, field, required)
+    for key, approved in zip(("profile", "model", "tool_mode"), target, strict=True):
         if role[key] != approved:
             raise ValueError(f"{field}.{key} must be {approved}")
+    if hosted_executor and not valid_credential_ref(role["credential_ref"]):
+        raise ValueError(f"{field}.credential_ref must be a short ref: label")
     return RouteRole(
         profile=role["profile"],
         model=role["model"],
         tool_mode=role["tool_mode"],
         timeout_seconds=_positive_int(role["timeout_seconds"], f"{field}.timeout_seconds"),
-        max_tokens=_positive_int(role["max_tokens"], f"{field}.max_tokens") if local else None,
+        max_tokens=_positive_int(role["max_tokens"], f"{field}.max_tokens") if executor else None,
+        max_requests=_positive_int(role["max_requests"], f"{field}.max_requests") if "max_requests" in role else None,
+        credential_ref=role.get("credential_ref"),
     )
 
 
@@ -109,13 +139,17 @@ def load_route(path: Path) -> Route:
         if route["order"] != list(expected_order):
             raise ValueError(f"order for {route_id} must be {', '.join(expected_order)}")
         order = tuple(route["order"])
-        roles = _object(route["roles"], "roles", set(order))
+        roles = {name: _load_role(role, name) for name, role in _object(route["roles"], "roles", set(order)).items()}
+        if roles["executor"].profile == HOSTED_EXECUTOR_PROFILE:
+            for name, role in roles.items():
+                if role.max_requests is None:
+                    raise ValueError(f"roles.{name}.max_requests is required with a hosted executor")
         return Route(
             id=route_id,
             sha256=hashlib.sha256(manifest).hexdigest(),
             mode=mode,
             order=order,
-            roles=MappingProxyType({name: _load_role(role, name) for name, role in roles.items()}),
+            roles=MappingProxyType(roles),
             hosted_request_budget=_positive_int(route["hosted_request_budget"], "hosted_request_budget"),
         )
     except (OSError, ValueError) as error:
