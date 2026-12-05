@@ -1,6 +1,6 @@
 # Hybrid coding workflows
 
-A short GPT-6.1 Sol plan followed by local Caveling implementation (A) passed **8/8 · 68–100%** on the fixed eight-task subset, against 12/24 · 31–69% for Caveling alone (historical, three attempts per task); the frontier calls add 7 to 26 seconds per attempt. All five intervals overlap, and each hybrid row is one attempt per task: something to try, not a verdict.
+A short GPT-6.1 Sol plan followed by local Caveling implementation (A) passed **8/8 · 68–100%** on the fixed eight-task subset, against 12/24 · 31–69% for Caveling alone (historical, three attempts per task); A's plan calls added 6.9 seconds per attempt on average, B's review calls added 8.2, and derived C added 25.7. All five intervals overlap, and each hybrid row is one attempt per task: something to try, not a verdict.
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="charts/hybrid-workflows-dark-narrow.svg">
@@ -9,7 +9,7 @@ A short GPT-6.1 Sol plan followed by local Caveling implementation (A) passed **
   <img alt="Mean seconds per attempt on the fixed eight-task subset, split into local and frontier time, with passes for Caveling only, GPT-6.1 Sol only, and hybrid modes A, B and derived C." src="charts/hybrid-workflows-light.svg">
 </picture>
 
-*Hybrid modes spend almost all of their time on the local model; the frontier calls add 7 to 26 seconds per attempt.*
+*Hybrid modes spend almost all of their time on the local model; measured A and B frontier phases averaged 6.9 and 8.2 seconds per attempt, respectively.*
 
 ## Overall comparison
 
