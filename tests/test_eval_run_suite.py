@@ -137,6 +137,17 @@ class SuiteRunnerTests(unittest.TestCase):
                 "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f",
             })
 
+    def test_parallel_run_rejects_incomplete_completed_output(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output_dir = Path(temporary) / "run"
+            args = self._args(output_dir)
+            args.concurrency = 2
+
+            with mock.patch("evals.run_suite.ensure_slot_available"):
+                exit_code = run(args, evaluator=lambda _args: 0)
+
+            self.assertEqual(exit_code, 1)
+
     def test_parallel_run_is_bounded_and_forwards_owned_slot_budget(self):
         with tempfile.TemporaryDirectory() as temporary:
             output_dir = Path(temporary) / "run"
@@ -210,6 +221,31 @@ class SuiteRunnerTests(unittest.TestCase):
             self.assertEqual(summary["server"]["launch"]["batch"], 2048)
             self.assertEqual(summary["server"]["launch"]["ubatch"], 64)
             self.assertTrue(summary["server"]["launch"]["flash_attention"])
+
+    def test_parallel_interrupt_cancels_worker_control_and_waits_for_cleanup(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output_dir = Path(temporary) / "run"
+            args = self._args(output_dir)
+            args.concurrency = 2
+            started = threading.Event()
+            finished = threading.Event()
+
+            def evaluator(task_args):
+                started.set()
+                task_args._run_control.cancelled.wait(0.25)
+                finished.set()
+                return 0
+
+            with mock.patch("evals.run_suite.ensure_slot_available"), \
+                 mock.patch(
+                     "evals.run_suite.wait",
+                     side_effect=[KeyboardInterrupt, (set(), set())],
+                 ):
+                exit_code = run(args, evaluator=evaluator)
+
+            self.assertEqual(exit_code, 130)
+            self.assertTrue(started.is_set())
+            self.assertTrue(finished.is_set())
 
     def test_resume_rejects_concurrency_mismatch(self):
         with tempfile.TemporaryDirectory() as temporary:

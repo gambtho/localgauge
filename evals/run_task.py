@@ -8,7 +8,9 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
+import threading
 import tempfile
 import time
 import uuid
@@ -40,6 +42,40 @@ from evals.task import stop_process as _stop_process
 
 DEFAULT_FIXTURE = "evals/tasks/go-bugfix-01"
 LOOP_REPEAT_THRESHOLD = 8
+
+
+class RunControl:
+    """Coordinate cancellation of concurrent child process groups."""
+
+    def __init__(self) -> None:
+        self.cancelled = threading.Event()
+        self._lock = threading.Lock()
+        self._processes: dict[int, subprocess.Popen[str]] = {}
+
+    def register(self, process: subprocess.Popen[str]) -> None:
+        with self._lock:
+            self._processes[process.pid] = process
+            cancelled = self.cancelled.is_set()
+        if cancelled:
+            self._kill(process)
+
+    def unregister(self, process: subprocess.Popen[str]) -> None:
+        with self._lock:
+            self._processes.pop(process.pid, None)
+
+    @staticmethod
+    def _kill(process: subprocess.Popen[str]) -> None:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+    def cancel(self) -> None:
+        self.cancelled.set()
+        with self._lock:
+            processes = list(self._processes.values())
+        for process in processes:
+            self._kill(process)
 
 
 def parse_pi_events(events: Iterable[Any], *, returncode: int | None = None) -> dict[str, Any]:
@@ -473,7 +509,10 @@ def run_attempt(
     cache_dir: Path | None = None,
     cache_only: bool = False,
     slot_recovery_busy_limit: int = 0,
+    run_control: RunControl | None = None,
 ) -> dict[str, Any]:
+    if run_control is not None and run_control.cancelled.is_set():
+        raise KeyboardInterrupt
     spec = load_runner_task(fixture)
     prepared = None
     module_cache = None
@@ -481,6 +520,8 @@ def run_attempt(
         cache_root = cache_dir.resolve() if cache_dir else run_root
         source_cache = cache_root / "sources" if cache_dir else run_root / "real-source-cache"
         module_cache = cache_root / "go-mod" if cache_dir else run_root / "real-module-cache"
+        if run_control is not None and run_control.cancelled.is_set():
+            raise KeyboardInterrupt
         prepared = prepare_real_attempt(
             spec,
             source_cache,
@@ -489,8 +530,12 @@ def run_attempt(
         )
         attempt_root = prepared.root
         if not cache_only:
+            if run_control is not None and run_control.cancelled.is_set():
+                raise KeyboardInterrupt
             prefetch_go_modules(attempt_root, module_cache, timeout_seconds=120)
     else:
+        if run_control is not None and run_control.cancelled.is_set():
+            raise KeyboardInterrupt
         attempt_root = prepare_attempt(fixture, run_root / f"attempt-{number}")
     state_dir = run_root / f"state-{number}"
     state_dir.mkdir()
@@ -554,6 +599,8 @@ def run_attempt(
                 stderr=subprocess.PIPE,
                 start_new_session=True,
             )
+            if run_control is not None:
+                run_control.register(process)
             try:
                 stdout, stderr = process.communicate(timeout=timeout_seconds)
                 returncode = process.returncode
@@ -568,6 +615,9 @@ def run_attempt(
                 events_path.write_text(stdout)
                 stderr_path.write_text(stderr)
                 raise
+            finally:
+                if run_control is not None:
+                    run_control.unregister(process)
     except subprocess.TimeoutExpired as error:
         timed_out = True
         stdout = error.stdout or ""
@@ -765,6 +815,7 @@ def evaluate(args: argparse.Namespace) -> int:
                 cache_dir=getattr(args, "cache_dir", None),
                 cache_only=bool(getattr(args, "cache_only", False)),
                 slot_recovery_busy_limit=int(getattr(args, "_slot_recovery_busy_limit", 0)),
+                run_control=getattr(args, "_run_control", None),
             )
             attempt.setdefault("timeout_seconds", args.timeout_seconds)
             document["attempts"].append(attempt)

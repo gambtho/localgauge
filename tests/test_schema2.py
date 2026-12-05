@@ -414,8 +414,8 @@ class Schema2AdapterTests(unittest.TestCase):
             with self.subTest(run_id=record["run_id"], check="canonical setup id"):
                 self.assertEqual(setup["id"], expected["id"])
                 self.assertNotIn("route", setup)
-        self.assertGreater(report["clean"], 0)
-        self.assertEqual(report["clean"] + report["partial"], report["total"])
+        self.assertEqual(report["clean"], 112)
+        self.assertEqual(report["partial"], 72)
         self.assertEqual(report["failed"], 0)
 
     def test_adapter_reads_every_committed_reference_json_without_writes(self):

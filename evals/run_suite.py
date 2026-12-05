@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from evals.run_task import ensure_slot_available
+from evals.run_task import RunControl
 from evals.run_task import evaluate as evaluate_task
 from evals.run_task import parser as task_parser
 from evals.schema2 import adapt_result
@@ -122,7 +123,13 @@ def _settings(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
-def _runner_args(args: argparse.Namespace, fixture: Path, output_dir: Path) -> argparse.Namespace:
+def _runner_args(
+    args: argparse.Namespace,
+    fixture: Path,
+    output_dir: Path,
+    *,
+    run_control: RunControl | None = None,
+) -> argparse.Namespace:
     return argparse.Namespace(
         base_url=args.base_url,
         model=args.model,
@@ -140,6 +147,7 @@ def _runner_args(args: argparse.Namespace, fixture: Path, output_dir: Path) -> a
         concurrency=int(getattr(args, "concurrency", 1)),
         _skip_slot_check=int(getattr(args, "concurrency", 1)) > 1,
         _slot_recovery_busy_limit=max(int(getattr(args, "concurrency", 1)) - 1, 0),
+        _run_control=run_control,
     )
 
 
@@ -479,6 +487,7 @@ def run(
     pending: dict[Future[int], str] = {}
     interrupted = False
     failure_code = 0
+    run_control = RunControl()
     with ThreadPoolExecutor(max_workers=concurrency) as executor:
         while remaining or pending:
             while remaining and len(pending) < concurrency and not failure_code:
@@ -490,15 +499,20 @@ def run(
                     fail_closed=True,
                 )
                 fixture = remaining.pop(0)
-                pending[executor.submit(evaluator, _runner_args(args, fixture, output_dir))] = _fixture_name(fixture)
+                pending[executor.submit(
+                    evaluator,
+                    _runner_args(args, fixture, output_dir, run_control=run_control),
+                )] = _fixture_name(fixture)
             if not pending:
                 break
             try:
                 finished, _still_running = wait(tuple(pending), return_when=FIRST_COMPLETED)
             except KeyboardInterrupt:
                 interrupted = True
+                run_control.cancel()
                 for future in pending:
                     future.cancel()
+                wait(tuple(pending))
                 finished = set(pending)
             for future in sorted(finished, key=lambda item: pending[item]):
                 fixture_name = pending.pop(future)
@@ -560,6 +574,9 @@ def run(
         )
         _write_summary(output_dir, completed, metadata, fixtures)
         return 130
+    missing = [name for fixture in fixtures if (name := _fixture_name(fixture)) not in completed]
+    if missing:
+        return failure_code or 1
     return failure_code
 
 
