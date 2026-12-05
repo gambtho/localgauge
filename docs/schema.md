@@ -51,7 +51,7 @@ Without a metrics capture, `metrics` may be null and `token_unknown_reason` expl
 
 ## Identity rules
 
-`setup.id` hashes exactly `model`, `quant`, `context`, `launch`, `profile` and `sampling` as canonical UTF-8 JSON with lowercase SHA-256. `launch` is the full normalized `server.launch`; absent keys become null before hashing. Extra launch keys remain in sorted position, so a new setup fact cannot silently collide. Use sorted keys, no insignificant whitespace, `ensure_ascii`, no NaN and null for missing Python `None`. `setup.slug` is readable; it is not identity.
+`setup.id` hashes `model`, `quant`, `context`, `launch`, `profile` and `sampling` as canonical UTF-8 JSON with lowercase SHA-256. New hybrid records also hash `route`, an object with the manifest `id` and the lowercase `sha256` of the exact manifest bytes. Other records, including older hybrid records, omit `route` from both `setup` and the hash input; their IDs are unchanged. `launch` is the full normalized `server.launch`; absent keys become null before hashing. Extra launch keys remain in sorted position, so a new setup fact cannot silently collide. Use sorted keys, no insignificant whitespace, `ensure_ascii`, no NaN and null for missing Python `None`. `setup.slug` is readable; it is not identity.
 
 The unit test vector is:
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -36,6 +37,7 @@ class RouteRole:
 @dataclass(frozen=True)
 class Route:
     id: str
+    sha256: str
     mode: str
     order: tuple[str, ...]
     roles: Mapping[str, RouteRole]
@@ -93,7 +95,8 @@ def _load_role(value: Any, name: str) -> RouteRole:
 def load_route(path: Path) -> Route:
     """Read a route, rejecting fields or execution shapes this runner cannot honor."""
     try:
-        value = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys)
+        manifest = path.read_bytes()
+        value = json.loads(manifest.decode("utf-8"), object_pairs_hook=_unique_keys)
         route = _object(value, "route", {"schema_version", "id", "order", "roles", "hosted_request_budget"})
         if type(route["schema_version"]) is not int or route["schema_version"] != 1:
             raise ValueError("schema_version must be 1")
@@ -109,6 +112,7 @@ def load_route(path: Path) -> Route:
         roles = _object(route["roles"], "roles", set(order))
         return Route(
             id=route_id,
+            sha256=hashlib.sha256(manifest).hexdigest(),
             mode=mode,
             order=order,
             roles=MappingProxyType({name: _load_role(role, name) for name, role in roles.items()}),
