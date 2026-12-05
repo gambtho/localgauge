@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import os
 import subprocess
@@ -7,6 +8,52 @@ from pathlib import Path
 from unittest import mock
 
 from bench.profile import extract_max_tokens, extract_n_ctx, generate_agent_dir
+
+
+def load_pi_local_installer():
+    path = Path(__file__).resolve().parents[1] / "profiles" / "pi-local" / "install.py"
+    spec = importlib.util.spec_from_file_location("pi_local_install", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class PiLocalInstallerTests(unittest.TestCase):
+    def run_installer_and_get_requested_url(self, model: str) -> str:
+        installer = load_pi_local_installer()
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            argv = [
+                "install.py",
+                "--base-url", "http://127.0.0.1:8080/v1",
+                "--model", model,
+                "--agent-dir", str(Path(temporary_dir) / "agent"),
+            ]
+            with (
+                mock.patch.object(installer.sys, "argv", argv),
+                mock.patch.object(installer, "validate_endpoint_transport"),
+                mock.patch.object(
+                    installer,
+                    "get_json",
+                    return_value={"default_generation_settings": {"n_ctx": 65536}},
+                ) as get_json,
+                mock.patch.object(installer, "generate_agent_dir"),
+            ):
+                self.assertEqual(installer.main(), 0)
+
+        return get_json.call_args.args[0]
+
+    def test_live_props_selects_the_requested_router_model(self):
+        self.assertEqual(
+            self.run_installer_and_get_requested_url("org/example:model"),
+            "http://127.0.0.1:8080/props?model=org%2Fexample%3Amodel",
+        )
+
+    def test_without_a_model_live_props_url_stays_bare(self):
+        self.assertEqual(
+            self.run_installer_and_get_requested_url(""),
+            "http://127.0.0.1:8080/props",
+        )
 
 
 class PropsParsingTests(unittest.TestCase):

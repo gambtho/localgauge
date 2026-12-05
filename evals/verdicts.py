@@ -7,9 +7,9 @@ import math
 import random
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
-from urllib.parse import urlsplit, urlunsplit
 
 from bench.http import get_json
+from bench.run import model_url
 from evals.schema2 import normalize_launch
 
 Z_975 = 1.959963984540054
@@ -261,12 +261,6 @@ def compare_setups(
     }
 
 
-def _props_url(base_url: str) -> str:
-    parsed = urlsplit(base_url.rstrip("/"))
-    root_path = parsed.path.removesuffix("/v1")
-    return urlunsplit((parsed.scheme, parsed.netloc, root_path.rstrip("/") + "/props", "", ""))
-
-
 def _resident_server_key(setup: Mapping[str, Any], launch: Mapping[str, Any], context: int) -> str | None:
     # Route, role, sampling and client concurrency describe a benchmark, not the running server.
     # Older or partial inputs without a model have only their original identity.
@@ -282,10 +276,11 @@ def detect_resident_setup(
     base_url: str,
     records: Sequence[Mapping[str, Any]],
     *,
+    model: str | None = None,
     get_json: Callable[[str], Mapping[str, Any]] = get_json,
 ) -> dict[str, Any]:
-    """Match /props to one server configuration, then choose its benchmark reference."""
-    props = get_json(_props_url(base_url))
+    """Match a model's /props to one server configuration, then choose its benchmark reference."""
+    props = get_json(model_url(base_url, "/props", model))
     alias = props.get("model_alias")
     generation = props.get("default_generation_settings")
     context = props.get("n_ctx")

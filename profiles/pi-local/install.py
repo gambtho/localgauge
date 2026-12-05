@@ -6,19 +6,13 @@ import os
 import sys
 from pathlib import Path
 from urllib.error import URLError
-from urllib.parse import urlsplit, urlunsplit
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT))
 
 from bench.http import get_json, validate_endpoint_transport
 from bench.profile import extract_n_ctx, generate_agent_dir
-
-
-def props_url(base_url: str) -> str:
-    parsed = urlsplit(base_url.rstrip("/"))
-    path = parsed.path.removesuffix("/v1")
-    return urlunsplit((parsed.scheme, parsed.netloc, path.rstrip("/") + "/props", "", ""))
+from bench.run import model_url
 
 
 def main() -> int:
@@ -36,7 +30,7 @@ def main() -> int:
     else:
         try:
             props = get_json(
-                props_url(args.base_url),
+                model_url(args.base_url, "/props", args.model),
                 timeout=10,
                 api_key=os.environ.get("PI_BENCH_API_KEY"),
             )

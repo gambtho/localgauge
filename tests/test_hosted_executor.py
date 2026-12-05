@@ -592,6 +592,16 @@ const transport = createTransport(config, { now, budget, fetch: (...args) => {
             self.assertTrue(all(value.encode() not in body for _, body, _ in self.received))
         return result.stdout.splitlines()
 
+    def test_response_completed_followed_by_eof_needs_no_done_sentinel(self):
+        stream = sse()
+        self.assertIn(b"event: response.completed\n", stream)
+        self.assertNotIn(b"[DONE]", stream)
+        self.replies = [(200, stream)]
+        self.assertEqual(self.transport([{"clock": 1100}, {"clock": 1150}]), ["ok", "ok"])
+        state = strict_budget(self.budget, "executor")
+        self.assertEqual(state["requests"], 2)
+        self.assertFalse(state["connection_failure"])
+
     def test_refresh_at_two_minutes_and_shared_role_budget(self):
         log = self.transport([{"clock": t} for t in (1379, 1380, 1400)], role_cap=2)
         self.assertEqual(log[:2], ["ok", "ok"])

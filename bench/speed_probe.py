@@ -19,7 +19,7 @@ from urllib.parse import urlsplit, urlunsplit
 from bench.http import get_json, validate_api_key, validate_endpoint_transport
 from bench.metrics import extract_metrics
 from bench.portable import normalize_home_paths
-from bench.run import direct_completion, redact_text, root_url
+from bench.run import direct_completion, model_url, redact_text
 from evals.schema2 import adapt_result
 
 DEFAULT_MODEL = "unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL"
@@ -230,8 +230,8 @@ def probe(args: argparse.Namespace) -> int:
         raise RuntimeError(f"API-key environment variable {args.api_key_env} is not set")
     api_key = validate_api_key(raw_api_key)
     validate_endpoint_transport(args.base_url, api_key)
-    get_json(root_url(args.base_url, "/health"), api_key=api_key)
-    props = get_json(root_url(args.base_url, "/props"), api_key=api_key)
+    get_json(model_url(args.base_url, "/health", args.model), api_key=api_key)
+    props = get_json(model_url(args.base_url, "/props", args.model), api_key=api_key)
     generation = props.get("default_generation_settings") or {}
 
     output_dir = Path(args.output_dir)
