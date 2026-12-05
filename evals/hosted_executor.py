@@ -54,8 +54,8 @@ def budget_environment(path: Path, total: int, role: str, max_requests: int) -> 
 
 
 def _host_environment() -> dict[str, str]:
-    # No ambient Pi settings, credentials, tracing, proxy or preload variables.
-    names = ("PATH", "HOME", "LANG", "LC_ALL", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR")
+    # Allow the sandbox toolchain override, but no other ambient Pi settings or credentials.
+    names = ("PATH", "HOME", "LANG", "LC_ALL", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR", "PI_EVAL_PI_RELEASE")
     return {name: os.environ[name] for name in names if name in os.environ}
 
 
@@ -163,10 +163,10 @@ def run_hosted_worker(
     started = time.monotonic()
     process = _popen_with_proxy_token(
         envelope, command, env=environment, cwd=attempt, start_new_session=True,
-        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, encoding="utf-8", errors="replace",
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace",
     )
     try:
-        stdout, _ = process.communicate(timeout=max(0, timeout_seconds - (time.monotonic() - started)))
+        stdout, stderr = process.communicate(timeout=max(0, timeout_seconds - (time.monotonic() - started)))
     except subprocess.TimeoutExpired:
         raise RuntimeError("hosted executor deadline elapsed") from None
     finally:
@@ -176,6 +176,12 @@ def run_hosted_worker(
             except ProcessLookupError:
                 pass
             process.communicate(timeout=5)
+    # Read only fixed stop reasons from the host hook, never surface raw stderr.
+    diagnostics = stderr.splitlines()
+    for reason in ("hosted budget ledger could not record connection failure",
+                   "hosted executor request refused by privacy check"):
+        if reason in diagnostics:
+            raise RuntimeError(reason)
     after = strict_budget(hosted.budget_file, "executor")
     if after["connection_failure"]:
         raise RuntimeError("hosted executor stopped by the connection failure latch")

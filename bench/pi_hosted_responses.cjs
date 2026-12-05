@@ -39,8 +39,10 @@ function resolveBinding(config, now, timeout = RESOLVER_TIMEOUT_MS) {
   }
 }
 
+class PrivacyRefusal extends Error {}
+
 function checkPrivate(text, markers) {
-  if (markers.some((value) => text.includes(value))) throw new Error("private binding data refused");
+  if (markers.some((value) => text.includes(value))) throw new PrivacyRefusal("private binding data refused");
 }
 
 function checkedJson(text, markers) {
@@ -98,17 +100,27 @@ function guardedStream(body, markers, finish, fail) {
 }
 
 function createTransport(config, { now = () => Date.now() / 1000, fetch = globalThis.fetch,
-  budget, remaining = () => config.deadline_ms - Date.now(), resolve = resolveBinding,
+  budget, remaining = () => config.deadline_ms - Date.now(), resolve = resolveBinding, reportStop = () => {},
 } = {}) {
   // A binding reused by a later fix phase may already need refreshing.
   let binding = validateBinding(config.binding, 0);
   const markers = [binding.endpoint, binding.token, config.credential_ref];
   let busy = false;
+  let stopped;
   function fail() {
-    try { budget.latchFailure(); } catch { /* The invalid ledger still blocks reservation. */ }
-    return new Error("hosted Responses transport stopped");
+    if (stopped) return stopped;
+    stopped = new Error("hosted Responses transport stopped");
+    try {
+      budget.latchFailure();
+    } catch (error) {
+      reportStop("hosted budget ledger could not record connection failure");
+      // The caller rejects with the write error, even when reading a response stream.
+      return error;
+    }
+    return stopped;
   }
   return async function hostedFetch(input, init) {
+    if (stopped) throw stopped;
     const request = new Request(input, init);
     if (request.method !== "POST" || request.url !== `${DUMMY_BASE}/responses` || busy) throw fail();
     let state;
@@ -120,6 +132,7 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
     try {
       if (remaining() < 1) throw new Error("hosted deadline elapsed");
       body = await request.text();
+      if (stopped) throw stopped; // Another call may have stopped the transport while we read the body.
       if (body.length > MAX_BODY) throw new Error("hosted request too large");
       const payload = checkedJson(body, markers);
       if (payload.model !== config.model.split("/")[1] || payload.stream !== true) throw new Error("unapproved hosted request");
@@ -129,7 +142,7 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
       const checked = spawnSync(config.python, [config.privacy_script, ...(config.denylist ? [config.denylist] : [])], {
         input: body, stdio: ["pipe", "ignore", "ignore"], timeout: Math.max(1, Math.floor(remaining())), killSignal: "SIGKILL",
       });
-      if (checked.error || checked.status !== 0) throw new Error("hosted request failed privacy scan");
+      if (checked.error || checked.status !== 0) throw new PrivacyRefusal("hosted request failed privacy scan");
       if (binding.expires_at - now() <= REFRESH_SECONDS) {
         if (remaining() < 1) throw new Error("hosted deadline elapsed");
         const next = resolve(config, now, Math.min(RESOLVER_TIMEOUT_MS, Math.max(1, Math.floor(remaining()))));
@@ -139,8 +152,13 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
         checkedJson(body, markers);
       }
       if (remaining() < 1) throw new Error("hosted deadline elapsed");
-    } catch {
+    } catch (error) {
       finish();
+      if (!stopped && error instanceof PrivacyRefusal) {
+        stopped = new Error("hosted executor request refused by privacy check");
+        reportStop(stopped.message);
+        throw stopped;
+      }
       throw fail();
     }
     try {
@@ -188,7 +206,8 @@ if (require.main === module) {
     finally { fs.closeSync(fd); delete process.env.PI_BENCH_TOKEN_FD; }
     const budget = require("./pi_frontier_budget.cjs");
     budget.readState();
-    const fetch = createTransport(config, { budget });
+    // Pi's JSON mode can settle with exit code 0 after a fetch error. Send only fixed reasons to the host.
+    const fetch = createTransport(config, { budget, reportStop: (reason) => fs.writeSync(2, reason + "\n") });
     // Guard this boundary even if Pi assigns a provider fetch implementation.
     Object.defineProperty(globalThis, "fetch", { get: () => fetch, set() {} });
   } catch {

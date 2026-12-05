@@ -15,7 +15,9 @@ from unittest import mock
 
 from evals import run_hybrid
 from evals.delegate import DelegationRequest, delegate
-from evals.hosted_executor import PRELOAD, budget_environment, prepare_hosted_executor, run_hosted_worker, strict_budget
+from evals.hosted_executor import (
+    PRELOAD, _host_environment, budget_environment, prepare_hosted_executor, run_hosted_worker, strict_budget,
+)
 from evals.routes import HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE, ROUTES_DIR, load_route
 from evals.schema2 import build_setup
 from tests.test_eval_sandbox import SANDBOX_INTEGRATION_MISSING
@@ -112,6 +114,15 @@ class HostedRouteTests(unittest.TestCase):
                     self.assertNotIn(private, str(error.exception))
             prepare.assert_not_called()
         self.assertFalse((self.root / "out").exists())
+
+    def test_host_environment_passes_only_the_pi_release_override(self):
+        release = str(self.root / "custom-pi-release")
+        with mock.patch.dict(os.environ, {
+            "HOME": str(self.root), "PI_EVAL_PI_RELEASE": release, "PI_CODING_AGENT_DIR": "ambient-agent",
+            "PI_FRONTIER_STATE_DIR": "ambient-state", "PI_BENCH_TOKEN_FD": "99", "OPENAI_API_KEY": "fixture-only",
+            "NODE_OPTIONS": "--trace-warnings", "HTTPS_PROXY": "https://proxy.invalid",
+        }, clear=True):
+            self.assertEqual(_host_environment(), {"HOME": str(self.root), "PI_EVAL_PI_RELEASE": release})
 
     def test_endpoint_class_independently_changes_setup_identity(self):
         kwargs = dict(model="example/model", quant=None, context=None, profile="example", sampling={}, launch={},
@@ -237,7 +248,8 @@ print(json.dumps({{'endpoint': endpoint, 'token': a if count == 1 else b,
 """)
         self.resolver.chmod(0o700)
 
-    def transport(self, steps, *, role_cap=5, total_cap=10, refresh="ok", deadline_ms=9000, denylist=None):
+    def transport(self, steps, *, role_cap=5, total_cap=10, refresh="ok", deadline_ms=9000, denylist=None,
+                  fail_latch_write=False):
         self.write_resolver(initial_expiry=1500, refresh_expiry=1900, refresh=refresh)
         script = """
 const fs = require('node:fs');
@@ -247,6 +259,17 @@ const budget = require(process.argv[2]);
 delete process.env.LOCALGAUGE_HOSTED_TRANSPORT;
 const { createTransport, resolveBinding, DUMMY_BASE } = require(process.argv[1]);
 const config = JSON.parse(fs.readFileSync(0, 'utf8'));
+if (config.fail_latch_write) {
+  // Reservation succeeds, the next ledger replacement fails, then storage recovers.
+  const rename = fs.renameSync;
+  let replacements = 0;
+  fs.renameSync = (source, target) => {
+    if (target === process.env.LOCALGAUGE_FRONTIER_BUDGET_FILE && ++replacements === 2) {
+      throw new Error('injected ledger write failure');
+    }
+    return rename(source, target);
+  };
+}
 let clock = 1000;
 const now = () => clock;
 config.binding = resolveBinding(config, now);
@@ -271,7 +294,7 @@ const transport = createTransport(config, { now, budget });
                                 text=True, capture_output=True, timeout=20, env=env, check=True, input=json.dumps({
             "resolver": str(self.resolver), "model": HOSTED_EXECUTOR_MODEL, "credential_ref": "ref:benchmark",
             "max_tokens": 256, "steps": steps, "python": sys.executable, "denylist": str(denylist) if denylist else None,
-            "privacy_script": str(ROOT / "evals/hosted_privacy.py"), "deadline_ms": deadline_ms,
+            "fail_latch_write": fail_latch_write, "privacy_script": str(ROOT / "evals/hosted_privacy.py"), "deadline_ms": deadline_ms,
         }))
         for value in [*TOKENS, self.endpoint, "ref:benchmark"]:
             self.assertNotIn(value, result.stdout + result.stderr)
@@ -304,8 +327,24 @@ const transport = createTransport(config, { now, budget });
                 self.replies = [(status, TOKENS[0].encode())]
                 log = self.transport([{"clock": t} for t in (1100, 1150)])
                 self.assertEqual(len(self.received), 1)
-                self.assertIn("failure already latched", log[-1])
-                self.assertTrue(strict_budget(self.budget, "executor")["connection_failure"])
+                self.assertEqual(log, ["hosted Responses transport stopped"] * 2)
+                state = strict_budget(self.budget, "executor")
+                self.assertTrue(state["connection_failure"])
+                self.assertEqual(state["connection_failures"], 1)
+
+    def test_latch_write_failure_stops_transport_even_if_storage_recovers(self):
+        for reply in ((401, b""), (200, b"")):  # HTTP rejection and a stream without a terminal event.
+            with self.subTest(status=reply[0]):
+                self.received.clear()
+                self.calls.unlink(missing_ok=True)
+                self.budget.write_text(json.dumps(ZERO_BUDGET))
+                self.replies = [reply, (200, sse())]
+                log = self.transport([{"clock": 1100}, {"clock": 1150}], fail_latch_write=True)
+                self.assertEqual(log, ["injected ledger write failure", "hosted Responses transport stopped"])
+                self.assertEqual(len(self.received), 1)
+                self.assertEqual(strict_budget(self.budget, "executor"), {
+                    **ZERO_BUDGET, "requests": 1, "roles": {**ZERO_BUDGET["roles"], "executor": 1},
+                })
 
     def test_refresh_failure_or_endpoint_change_stops_without_another_request(self):
         for refresh in ("changed", "error"):
@@ -316,31 +355,62 @@ const transport = createTransport(config, { now, budget });
                 log = self.transport([{"clock": t} for t in (1379, 1380, 1400)], refresh=refresh)
                 self.assertEqual(len(self.received), 1)
                 self.assertEqual(self.calls.read_text(), "2")
-                self.assertIn("failure already latched", log[-1])
+                self.assertEqual(log, ["ok", "hosted Responses transport stopped", "hosted Responses transport stopped"])
+                self.assertTrue(strict_budget(self.budget, "executor")["connection_failure"])
 
     def test_deadline_aborts_stalled_request_without_retrying(self):
         self.stall_response = True
         log = self.transport([{"clock": 1100}, {"clock": 1101}], deadline_ms=1200)
         self.assertEqual(len(self.received), 1)
-        self.assertEqual(log, ["hosted Responses transport stopped", "hosted connection failure already latched"])
+        self.assertEqual(log, ["hosted Responses transport stopped"] * 2)
+        self.assertTrue(strict_budget(self.budget, "executor")["connection_failure"])
 
     def test_provider_reflection_is_refused_before_it_reaches_pi(self):
         reflected = sse().replace(b"Done.", TOKENS[0].replace("-", r"\u002d").encode())
         self.replies = [(200, reflected)]
         log = self.transport([{"clock": 1100}, {"clock": 1101}])
         self.assertEqual(len(self.received), 1)
-        self.assertIn("failure already latched", log[-1])
+        self.assertEqual(log, ["hosted Responses transport stopped"] * 2)
+        self.assertTrue(strict_budget(self.budget, "executor")["connection_failure"])
 
-    def test_outbound_tool_results_are_scanned_and_images_refused(self):
+    def test_privacy_refusal_stops_executor_without_latching_shared_budget(self):
         denylist = self.root / "denylist"
         denylist.write_text("blocked-value\n")
-        for value in ([{"type": "function_call_output", "output": "ＢＬＯＣＫＥＤ-value"}], [{"type": "input_image"}]):
-            with self.subTest(value=value):
+        for kind, value in (
+            ("denylisted tool output", [{"type": "function_call_output", "output": "ＢＬＯＣＫＥＤ-value"}]),
+            ("non-text input", [{"type": "input_image"}]),
+            ("binding data", TOKENS[0]),
+        ):
+            with self.subTest(kind=kind):
                 self.calls.unlink(missing_ok=True)
                 self.budget.write_text(json.dumps(ZERO_BUDGET))
-                self.assertIn("transport stopped", self.transport([{"clock": 1100, "input": value}], denylist=denylist)[0])
+                log = self.transport([{"clock": 1100, "input": value}, {"clock": 1150}], denylist=denylist)
+                self.assertEqual(log, ["hosted executor request refused by privacy check"] * 2)
                 self.assertFalse(self.received)
-                self.assertEqual(strict_budget(self.budget, "executor")["requests"], 0)
+                self.assertEqual(strict_budget(self.budget, "executor"), ZERO_BUDGET)
+                subprocess.run(["node", "-e", "require(process.argv[1]).reserveRequest()",
+                                PRELOAD.with_name("pi_frontier_budget.cjs")], check=True, timeout=5,
+                               env={**os.environ, **budget_environment(self.budget, 10, "reviewer", 4)})
+                self.assertEqual(strict_budget(self.budget, "reviewer")["roles"]["reviewer"], 1)
+
+    @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies are required")
+    def test_hosted_worker_reports_privacy_refusal_after_a_successful_request(self):
+        self.write_resolver(initial_expiry=int(time.time()) + 500, refresh_expiry=int(time.time()) + 1000)
+        attempt = self.root / "attempt"
+        attempt.mkdir()
+        denylist = self.root / "denylist"
+        denylist.write_text("blocked-value\n")
+        self.replies = [(200, sse({"id": "fc_fixture", "type": "function_call", "name": "bash", "call_id": "call_fixture",
+                                  "arguments": json.dumps({"command": "printf 'blocked-''value'"}), "status": "completed"}))]
+        with mock.patch.dict(os.environ, {"LOCALGAUGE_HOSTED_RESOLVER": str(self.resolver), "NODE_EXTRA_CA_CERTS": str(self.cert)}):
+            hosted = prepare_hosted_executor(model=HOSTED_EXECUTOR_MODEL, credential_ref="ref:benchmark", max_requests=4,
+                                             budget_file=self.budget, budget_limit=5, denylist=denylist)
+        with self.assertRaisesRegex(RuntimeError, "hosted executor request refused by privacy check"):
+            run_hosted_worker(attempt, "Run a harmless command.", hosted=hosted, timeout_seconds=20, max_tokens=256)
+        self.assertEqual(len(self.received), 1)
+        self.assertEqual(strict_budget(self.budget, "executor"), {
+            **ZERO_BUDGET, "requests": 1, "roles": {**ZERO_BUDGET["roles"], "executor": 1},
+        })
 
     @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies are required")
     def test_hybrid_review_fix_replays_and_verifies_hosted_edits(self):
