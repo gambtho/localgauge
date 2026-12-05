@@ -125,6 +125,49 @@ class SpeedProbePlanTests(unittest.TestCase):
             self.assertNotIn("secret-value", json.dumps(document))
             self.assertEqual(document["base_url"], "https://<endpoint-host>:8080/v1")
 
+    def test_router_model_selector_is_sent_with_health_and_props(self):
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            args = parser().parse_args([
+                "--model", "org/example:model",
+                "--output-dir", temporary_dir,
+                "--repetitions", "1",
+                "--prompt-token-targets", "1000",
+            ])
+            props = {"default_generation_settings": {"n_ctx": 65536}}
+            with (
+                mock.patch("bench.speed_probe.get_json", side_effect=[{}, props]) as get_json,
+                mock.patch("bench.speed_probe.direct_speed_plan"),
+            ):
+                self.assertEqual(probe(args), 0)
+
+        self.assertEqual(
+            [call.args[0] for call in get_json.call_args_list],
+            [
+                "http://127.0.0.1:8080/health?model=org%2Fexample%3Amodel",
+                "http://127.0.0.1:8080/props?model=org%2Fexample%3Amodel",
+            ],
+        )
+
+    def test_without_a_model_health_and_props_urls_stay_bare(self):
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            args = parser().parse_args([
+                "--model", "",
+                "--output-dir", temporary_dir,
+                "--repetitions", "1",
+                "--prompt-token-targets", "1000",
+            ])
+            props = {"default_generation_settings": {"n_ctx": 65536}}
+            with (
+                mock.patch("bench.speed_probe.get_json", side_effect=[{}, props]) as get_json,
+                mock.patch("bench.speed_probe.direct_speed_plan"),
+            ):
+                self.assertEqual(probe(args), 0)
+
+        self.assertEqual(
+            [call.args[0] for call in get_json.call_args_list],
+            ["http://127.0.0.1:8080/health", "http://127.0.0.1:8080/props"],
+        )
+
     def test_marks_warm_cache_state_unknown_instead_of_confirmed(self):
         def operation(_prompt, _cache_prompt):
             return {
