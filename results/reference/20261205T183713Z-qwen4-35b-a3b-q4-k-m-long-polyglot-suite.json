@@ -14,7 +14,9 @@
       "failure_categories": {
         "no_edit": 6
       },
-      "generated_tokens": 59772,
+      "generated_tokens": null,
+      "generated_tokens_complete": false,
+      "generated_tokens_note": "Nine failed-attempt requests returned 200 without usage/timing.",
       "max_attempt_wall_seconds": 1583.121,
       "mean_attempt_wall_seconds": 336.25,
       "pass_rate_interval_95": [
@@ -98,15 +100,15 @@
   "languages": [
     {
       "attempts": 15,
-      "cached_prompt_tokens": 608172,
+      "cached_prompt_tokens": null,
       "failure_categories": {
         "no_edit": 3
       },
       "failures": 3,
-      "generated_tokens": 41745,
+      "generated_tokens": null,
       "language": "go",
       "mean_wall_seconds": 424.413,
-      "new_prompt_tokens": 81213,
+      "new_prompt_tokens": null,
       "pass_rate": 0.8,
       "passes": 12,
       "requests": 112,
@@ -116,15 +118,15 @@
     },
     {
       "attempts": 15,
-      "cached_prompt_tokens": 238563,
+      "cached_prompt_tokens": null,
       "failure_categories": {
         "no_edit": 3
       },
       "failures": 3,
-      "generated_tokens": 18027,
+      "generated_tokens": null,
       "language": "python",
       "mean_wall_seconds": 248.087,
-      "new_prompt_tokens": 52056,
+      "new_prompt_tokens": null,
       "pass_rate": 0.8,
       "passes": 12,
       "requests": 84,
@@ -138,7 +140,9 @@
     "failure_categories": {
       "no_edit": 6
     },
-    "generated_tokens": 59772,
+    "generated_tokens": null,
+    "generated_tokens_complete": false,
+    "generated_tokens_note": "Nine failed-attempt requests returned 200 without usage/timing.",
     "max_attempt_wall_seconds": 1583.121,
     "mean_attempt_wall_seconds": 336.25,
     "pass_rate_interval_95": [
@@ -151,14 +155,14 @@
   "model_quant": "Q4_K_M",
   "overall": {
     "attempts": 30,
-    "cached_prompt_tokens": 846735,
+    "cached_prompt_tokens": null,
     "failure_categories": {
       "no_edit": 6
     },
     "failures": 6,
-    "generated_tokens": 59772,
+    "generated_tokens": null,
     "mean_wall_seconds": 336.25,
-    "new_prompt_tokens": 133269,
+    "new_prompt_tokens": null,
     "pass_rate": 0.8,
     "passes": 24,
     "requests": 196,
@@ -318,16 +322,16 @@
     },
     {
       "attempts": 3,
-      "cached_prompt_tokens": 15735,
+      "cached_prompt_tokens": null,
       "failure_categories": {
         "no_edit": 3
       },
       "failures": 3,
       "fixture": "evals/tasks/polyglot/go-robot-simulator",
-      "generated_tokens": 531,
+      "generated_tokens": null,
       "language": "go",
       "mean_wall_seconds": 1578.641,
-      "new_prompt_tokens": 11517,
+      "new_prompt_tokens": null,
       "pass_rate": 0.0,
       "passes": 0,
       "requests": 15,
@@ -339,16 +343,16 @@
     },
     {
       "attempts": 3,
-      "cached_prompt_tokens": 6942,
+      "cached_prompt_tokens": null,
       "failure_categories": {
         "no_edit": 3
       },
       "failures": 3,
       "fixture": "evals/tasks/polyglot/python-bowling",
-      "generated_tokens": 255,
+      "generated_tokens": null,
       "language": "python",
       "mean_wall_seconds": 998.408,
-      "new_prompt_tokens": 7635,
+      "new_prompt_tokens": null,
       "pass_rate": 0.0,
       "passes": 0,
       "requests": 9,
@@ -436,5 +440,9 @@
     }
   ],
   "token_source": "llama.cpp",
-  "unknown_reasons": {}
+  "unknown_reasons": {
+    "failed_tasks.token_counters": "server usage/timings were missing for one or more requests, so aggregate token counters are incomplete",
+    "languages.token_counters": "server usage/timings were missing for one or more requests, so aggregate token counters are incomplete",
+    "overall.token_counters": "server usage/timings were missing for one or more requests, so aggregate token counters are incomplete"
+  }
 }
