@@ -122,6 +122,36 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertEqual(page["resident"]["setup_id"], resident_rows[0]["setup_id"])
         self.assertEqual(resident_rows[0]["run_id"], "20261202T010000Z-caveling-q4-k-m-64k-polyglot-suite")
 
+    def test_route_variants_and_legacy_hybrid_share_the_local_resident(self):
+        local = {"endpoint_class": "local", "model": "example/local"}
+        hosted = {"endpoint_class": "hosted", "model": "example/hosted"}
+        source = {"model": local["model"], "server": {"alias": "resident", "n_ctx": 8192},
+                  "task_set": {"id": "example", "version": "1"}, "tasks": []}
+        hybrid = {**source, "record_type": "hybrid_comparison"}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            records = [adapt_result({**source, "record_type": "suite_summary"}, "suite.json"),
+                       {**hybrid, "run_id": "legacy", "settings": {"temperature": 0}}]
+            for number, (name, executor) in enumerate([
+                ("plan-implement", local), ("implement-review-fix", local),
+                ("plan-implement", local), ("plan-implement", hosted),
+            ], 1):
+                records.append(adapt_result(
+                    {**hybrid, "model": executor["model"]}, f"route-{number}.json",
+                    route={"id": name, "sha256": str(number) * 64}, roles={"executor": executor},
+                ))
+            for record in records:
+                (root / (record["run_id"] + ".json")).write_text(json.dumps(record))
+            index = ViewerIndex.from_paths([root], repo_root=root)
+        self.assertEqual(len({r["setup"]["id"] for r in index.records if r["record_type"] == "hybrid_comparison"}), 5)
+        resident = detect_resident_setup(
+            "http://127.0.0.1:8080/v1", index.records,
+            get_json=lambda _: {"model_alias": "resident", "n_ctx": 8192},
+        )
+        self.assertEqual(resident["status"], "recognised")
+        index.resident_setup_id = resident["setup_id"]
+        self.assertEqual(index.overview("example")["resident"]["run_id"], "suite")
+
     def test_polyglot_suites_reuse_member_task_setup_ids_and_models(self):
         index = ViewerIndex.from_paths([Path("results/reference")], repo_root=Path("."))
         suite_prefixes = (

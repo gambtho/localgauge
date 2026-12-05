@@ -52,6 +52,7 @@ def build_setup(
     sampling: Mapping[str, Any],
     launch: Mapping[str, Any],
     route: Mapping[str, str] | None = None,
+    roles: Mapping[str, Mapping[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Return a deterministic setup identity from all setup-changing facts."""
     normalized_launch = {key: launch.get(key) for key in LAUNCH_KEYS}
@@ -65,7 +66,9 @@ def build_setup(
         "sampling": dict(sampling),
     }
     route_identity = {"route": dict(route)} if route is not None else {}
+    role_identity = {"roles": {name: dict(role) for name, role in roles.items()}} if roles is not None else {}
     identity.update(route_identity)
+    identity.update(role_identity)
     encoded = json.dumps(
         identity,
         sort_keys=True,
@@ -94,6 +97,7 @@ def build_setup(
         "profile": profile,
         "sampling": dict(sampling),
         **route_identity,
+        **role_identity,
     }
 
 
@@ -416,7 +420,7 @@ def _task_set(source: Mapping[str, Any], record_type: str, repo_root: Path) -> d
 
 
 def _token_source(source: Mapping[str, Any]) -> str | None:
-    if source.get("provider") or source.get("profile") == "pi-frontier":
+    if source.get("provider") or source.get("profile") in {"pi-frontier", "pi-hosted-executor"}:
         return "provider"
     if source.get("frontier_model") and source.get("local_model"):
         return None
@@ -509,8 +513,9 @@ def adapt_result(
     machine_id: str | None = "personal-4060ti",
     use_reference_launch: bool = True,
     route: Mapping[str, str] | None = None,
+    roles: Mapping[str, Mapping[str, str]] | None = None,
 ) -> dict[str, Any]:
-    """Normalize a record; only the writer supplies a route for a new setup."""
+    """Normalize a record; only the writer supplies route and role identity for a new setup."""
     root = Path(repo_root)
     document = dict(source)
     document["_source_filename"] = Path(source_path).name
@@ -570,6 +575,7 @@ def adapt_result(
             sampling={key: value for key, value in sampling.items() if value is not None},
             launch=launch,
             route=route,
+            roles=roles,
         )
     token_source = _token_source(document)
     unknown_reasons: dict[str, str] = dict(document.get("unknown_reasons") or {}) if is_schema2 else {}
