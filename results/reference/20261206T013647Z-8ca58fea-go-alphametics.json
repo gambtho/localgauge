@@ -1,0 +1,1436 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": "unknown",
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261206T013647Z-8ca58fea-go-alphametics/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 900.48,
+      "failing_criteria": [
+        "test_failed"
+      ],
+      "failure_category": "timeout",
+      "failure_modes": [],
+      "intervention_reasons": [
+        "timeout"
+      ],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 92.631,
+        "cached_prompt_tokens": 51552,
+        "failed_requests": 1,
+        "generated_tokens": 5480,
+        "initial_prompt_tokens": 1853,
+        "new_prompt_tokens": 4101,
+        "requests": 10,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 5455.316,
+                "predicted_n": 53,
+                "predicted_per_second": 9.531986781334023,
+                "predicted_per_token_ms": 104.90992307692308,
+                "prompt_ms": 20033.282,
+                "prompt_n": 1853,
+                "prompt_per_second": 92.496077277802,
+                "prompt_per_token_ms": 10.811269293038317
+              },
+              "usage": {
+                "completion_tokens": 53,
+                "prompt_tokens": 1853,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1906
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 25.495
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1905,
+                "predicted_ms": 6170.831,
+                "predicted_n": 59,
+                "predicted_per_second": 9.399058246774219,
+                "predicted_per_token_ms": 106.39363793103449,
+                "prompt_ms": 3857.305,
+                "prompt_n": 311,
+                "prompt_per_second": 80.62624034137825,
+                "prompt_per_token_ms": 12.402909967845659
+              },
+              "usage": {
+                "completion_tokens": 59,
+                "prompt_tokens": 2216,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1905
+                },
+                "total_tokens": 2275
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 10.034
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2274,
+                "predicted_ms": 3101.542,
+                "predicted_n": 29,
+                "predicted_per_second": 9.027767478241469,
+                "predicted_per_token_ms": 110.76935714285715,
+                "prompt_ms": 4048.382,
+                "prompt_n": 319,
+                "prompt_per_second": 78.79691195149074,
+                "prompt_per_token_ms": 12.690852664576802
+              },
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 2593,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2274
+                },
+                "total_tokens": 2622
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 7.156
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2621,
+                "predicted_ms": 618236.577,
+                "predicted_n": 4461,
+                "predicted_per_second": 7.21406685712806,
+                "predicted_per_token_ms": 138.61806659192825,
+                "prompt_ms": 15832.367,
+                "prompt_n": 1339,
+                "prompt_per_second": 84.57358271192172,
+                "prompt_per_token_ms": 11.824023151605676
+              },
+              "usage": {
+                "completion_tokens": 4461,
+                "prompt_tokens": 3960,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2621
+                },
+                "total_tokens": 8421
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 634.08
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8420,
+                "predicted_ms": 12261.107,
+                "predicted_n": 79,
+                "predicted_per_second": 6.361578934104401,
+                "predicted_per_token_ms": 157.19367948717948,
+                "prompt_ms": 690.801,
+                "prompt_n": 22,
+                "prompt_per_second": 31.84708765621358,
+                "prompt_per_token_ms": 31.400045454545456
+              },
+              "usage": {
+                "completion_tokens": 79,
+                "prompt_tokens": 8442,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8420
+                },
+                "total_tokens": 8521
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 12.963
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8520,
+                "predicted_ms": 81069.236,
+                "predicted_n": 509,
+                "predicted_per_second": 6.266248765437977,
+                "predicted_per_token_ms": 159.5851102362205,
+                "prompt_ms": 1566.764,
+                "prompt_n": 92,
+                "prompt_per_second": 58.71975613429974,
+                "prompt_per_token_ms": 17.03004347826087
+              },
+              "usage": {
+                "completion_tokens": 509,
+                "prompt_tokens": 8612,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8520
+                },
+                "total_tokens": 9121
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 82.649
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9120,
+                "predicted_ms": 12954.951,
+                "predicted_n": 81,
+                "predicted_per_second": 6.175245278812711,
+                "predicted_per_token_ms": 161.93688749999998,
+                "prompt_ms": 740.253,
+                "prompt_n": 28,
+                "prompt_per_second": 37.82490580923009,
+                "prompt_per_token_ms": 26.437607142857143
+              },
+              "usage": {
+                "completion_tokens": 81,
+                "prompt_tokens": 9148,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9120
+                },
+                "total_tokens": 9229
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 13.707
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9228,
+                "predicted_ms": 20780.768,
+                "predicted_n": 128,
+                "predicted_per_second": 6.111419943670994,
+                "predicted_per_token_ms": 163.62809448818896,
+                "prompt_ms": 1802.593,
+                "prompt_n": 109,
+                "prompt_per_second": 60.468447397720944,
+                "prompt_per_token_ms": 16.537550458715597
+              },
+              "usage": {
+                "completion_tokens": 128,
+                "prompt_tokens": 9337,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9228
+                },
+                "total_tokens": 9465
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 22.596
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9464,
+                "predicted_ms": 13218.586,
+                "predicted_n": 81,
+                "predicted_per_second": 6.052084542174178,
+                "predicted_per_token_ms": 165.232325,
+                "prompt_ms": 742.078,
+                "prompt_n": 28,
+                "prompt_per_second": 37.73188263228394,
+                "prompt_per_token_ms": 26.502785714285714
+              },
+              "usage": {
+                "completion_tokens": 81,
+                "prompt_tokens": 9492,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9464
+                },
+                "total_tokens": 9573
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 13.973
+          },
+          {
+            "error": "IncompleteRead(0 bytes read)",
+            "response_status": 502,
+            "ttft_seconds": null,
+            "wall_seconds": 66.612
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 55653,
+        "wall_seconds": 900.48
+      },
+      "needed_intervention": true,
+      "pass": false,
+      "pi_returncode": null,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.002,
+      "timed_out": true,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 10,
+      "tool_errors": 3,
+      "tools_by_name": {
+        "bash": 4,
+        "edit": 2,
+        "read": 3,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "alphametics.go"
+        ],
+        "failing_criteria": [
+          "test_failed"
+        ],
+        "git_diff": "diff --git a/alphametics.go b/alphametics.go\nindex fa04bde..7356d07 100644\n--- a/alphametics.go\n+++ b/alphametics.go\n@@ -1,5 +1,155 @@\n package alphametics\n \n+import (\n+\t\"errors\"\n+\t\"sort\"\n+\t\"strings\"\n+)\n+\n+// Solve parses an alphametics puzzle of the form \"WORD + WORD == WORD\"\n+// (with zero or more addends) and returns a mapping from each letter to\n+// the digit it represents, or an error if the puzzle has no solution.\n func Solve(puzzle string) (map[string]int, error) {\n-\tpanic(\"Please implement the Solve function\")\n-}\n+\teq := strings.Split(puzzle, \"==\")\n+\tif len(eq) != 2 {\n+\t\treturn nil, errors.New(\"malformed puzzle: expected exactly one '=='\")\n+\t}\n+\tsumWord := strings.TrimSpace(eq[1])\n+\tif sumWord == \"\" {\n+\t\treturn nil, errors.New(\"malformed puzzle: empty sum\")\n+\t}\n+\n+\tvar addends []string\n+\tfor _, w := range strings.Split(eq[0], \"+\") {\n+\t\tw = strings.TrimSpace(w)\n+\t\tif w == \"\" {\n+\t\t\treturn nil, errors.New(\"malformed puzzle: empty addend\")\n+\t\t}\n+\t\taddends = append(addends, w)\n+\t}\n+\n+\t// Collect letters and leading letters (first letter of multi-letter words).\n+\tletters := make(map[byte]bool)\n+\tleading := make(map[byte]bool)\n+\tvalidate := func(w string) {\n+\t\tfor i := 0; i < len(w); i++ {\n+\t\t\tc := w[i]\n+\t\t\tif c < 'A' || c > 'Z' {\n+\t\t\t\treturn\n+\t\t\t}\n+\t\t\tletters[c] = true\n+\t\t\tif i == 0 && len(w) > 1 {\n+\t\t\t\tleading[c] = true\n+\t\t\t}\n+\t\t}\n+\t}\n+\tfor _, w := range addends {\n+\t\tvalidate(w)\n+\t}\n+\tvalidate(sumWord)\n+\n+\tif len(letters) > 10 {\n+\t\treturn nil, errors.New(\"no solution: more letters than digits\")\n+\t}\n+\n+\tmaxAddendLen := 0\n+\tfor _, w := range addends {\n+\t\tif len(w) > maxAddendLen {\n+\t\t\tmaxAddendLen = len(w)\n+\t\t}\n+\t}\n+\tif len(sumWord) > maxAddendLen+1 {\n+\t\treturn nil, errors.New(\"no solution: sum too long\")\n+\t}\n+\n+\tmaxLen := maxAddendLen\n+\tif len(sumWord) > maxLen {\n+\t\tmaxLen = len(sumWord)\n+\t}\n+\n+\t// Build per-column coefficients: how many times each letter appears\n+\t// in each column of the addends, plus the sum word's letter per column.\n+\ttype entry struct {\n+\t\tletter byte\n+\t\tcoeff  int\n+\t}\n+\tcols := make([][]entry, maxLen)\n+\tsumCols := make([]byte, maxLen) // 0 means no sum letter in that column\n+\tfor col := 0; col < maxLen; col++ {\n+\t\tcounts := make(map[byte]int)\n+\t\tfor _, w := range addends {\n+\t\t\tif col < len(w) {\n+\t\t\t\tcounts[w[len(w)-1-col]]++\n+\t\t\t}\n+\t\t}\n+\t\tfor l, c := range counts {\n+\t\t\tcols[col] = append(cols[col], entry{l, c})\n+\t\t}\n+\t\t// Try letters with the largest coefficients first for better pruning.\n+\t\tsort.Slice(cols[col], func(i, j int) bool {\n+\t\t\treturn cols[col][i].coeff > cols[col][j].coeff\n+\t\t})\n+\t\tif col < len(sumWord) {\n+\t\t\tsumCols[col] = sumWord[len(sumWord)-1-col]\n+\t\t}\n+\t}\n+\n+\t// Precompute, for each column, the maximum possible partial sum from\n+\t// position idx onward (coeff * 9 for each remaining letter).\n+\tsuffixMax := make([][]int, maxLen)\n+\tfor col := 0; col < maxLen; col++ {\n+\t\tsuffixMax[col] = make([]int, len(cols[col])+1)\n+\t\tfor i := len(cols[col]) - 1; i >= 0; i-- {\n+\t\t\tsuffixMax[col][i] = suffixMax[col][i+1] + cols[col][i].coeff*9\n+\t\t}\n+\t}\n+\n+\tassign := make(map[byte]int)\n+\tused := make([]bool, 10)\n+\n+\tvar solve func(col, carry int) bool\n+\tvar assignCol func(col, idx, partial, carry int) bool\n+\tassignCol = func(col, idx, partial, carry int) bool {\n+\t\tif idx == len(cols[col]) {\n+\t\t\ttotal := partial + carry\n+\t\t\tif sumCols[col] != 0 && byte(total%10) != sumCols[col] {\n+\t\t\t\treturn false\n+\t\t\t}\n+\t\t\treturn solve(col+1, total/10)\n+\t\t}\n+\t\te := cols[col][idx]\n+\t\tfor d := 0; d <= 9; d++ {\n+\t\t\tif used[d] {\n+\t\t\t\tcontinue\n+\t\t\t}\n+\t\t\tif d == 0 && leading[e.letter] {\n+\t\t\t\tcontinue\n+\t\t\t}\n+\t\t\tused[d] = true\n+\t\t\tassign[e.letter] = d\n+\t\t\tif assignCol(col, idx+1, partial+e.coeff*d, carry) {\n+\t\t\t\treturn true\n+\t\t\t}\n+\t\t\tdelete(assign, e.letter)\n+\t\t\tused[d] = false\n+\t\t}\n+\t\treturn false\n+\t}\n+\n+\tsolve = func(col, carry int) bool {\n+\t\tif col == maxLen {\n+\t\t\treturn carry == 0\n+\t\t}\n+\t\treturn assignCol(col, 0, 0, carry)\n+\t}\n+\n+\tif !solve(0, 0) {\n+\t\treturn nil, errors.New(\"no solution\")\n+\t}\n+\n+\tresult := make(map[string]int, len(assign))\n+\tfor l, d := range assign {\n+\t\tresult[string(rune(l))] = d\n+\t}\n+\treturn result, nil\n+}\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "alphametics.go | 154 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 152 insertions(+), 2 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": false,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<repo>/evals",
+            "/opt/model/evals",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-1",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-1",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 1,
+          "stderr": "",
+          "stdout": "--- FAIL: TestSolve (0.11s)\n    --- FAIL: TestSolve/puzzle_with_three_letters (0.00s)\n        alphametics_test.go:18: Solve(\"I + BB == ILL\")\n            expected: map[string]int{\"B\":9, \"I\":1, \"L\":0}\n            got error: \"no solution\"\n    --- FAIL: TestSolve/puzzle_with_two_digits_final_carry (0.00s)\n        alphametics_test.go:18: Solve(\"A + A + A + A + A + A + A + A + A + A + A + B == BCC\")\n            expected: map[string]int{\"A\":9, \"B\":1, \"C\":0}\n            got error: \"no solution: sum too long\"\n    --- FAIL: TestSolve/puzzle_with_four_letters (0.00s)\n        alphametics_test.go:18: Solve(\"AS + A == MOM\")\n            expected: map[string]int{\"A\":9, \"M\":1, \"O\":0, \"S\":2}\n            got error: \"no solution\"\n    --- FAIL: TestSolve/puzzle_with_six_letters (0.00s)\n        alphametics_test.go:18: Solve(\"NO + NO + TOO == LATE\")\n            expected: map[string]int{\"A\":0, \"E\":2, \"L\":1, \"N\":7, \"O\":4, \"T\":9}\n            got error: \"no solution\"\n    --- FAIL: TestSolve/puzzle_with_seven_letters (0.00s)\n        alphametics_test.go:18: Solve(\"HE + SEES + THE == LIGHT\")\n            expected: map[string]int{\"E\":4, \"G\":2, \"H\":5, \"I\":0, \"L\":1, \"S\":9, \"T\":7}\n            got error: \"no solution\"\n    --- FAIL: TestSolve/puzzle_with_eight_letters (0.00s)\n        alphametics_test.go:18: Solve(\"SEND + MORE == MONEY\")\n            expected: map[string]int{\"D\":7, \"E\":5, \"M\":1, \"N\":6, \"O\":0, \"R\":8, \"S\":9, \"Y\":2}\n            got error: \"no solution\"\n    --- FAIL: TestSolve/puzzle_with_ten_letters (0.00s)\n        alphametics_test.go:18: Solve(\"AND + A + STRONG + OFFENSE + AS + A + GOOD == DEFENSE\")\n            expected: map[string]int{\"A\":5, \"D\":3, \"E\":4, \"F\":7, \"G\":8, \"N\":0, \"O\":2, \"R\":1, \"S\":6, \"T\":9}\n            got error: \"no solution\"\n    --- FAIL: TestSolve/puzzle_with_ten_letters_and_199_addends (0.11s)\n        alphametics_test.go:18: Solve(\"THIS + A + FIRE + THEREFORE + FOR + ALL + HISTORIES + I + TELL + A + TALE + THAT + FALSIFIES + ITS + TITLE + TIS + A + LIE + THE + TALE + OF + THE + LAST + FIRE + HORSES + LATE + AFTER + THE + FIRST + FATHERS + FORESEE + THE + HORRORS + THE + LAST + FREE + TROLL + TERRIFIES + THE + HORSES + OF + FIRE + THE + TROLL + RESTS + AT + THE + HOLE + OF + LOSSES + IT + IS + THERE + THAT + SHE + STORES + ROLES + OF + LEATHERS + AFTER + SHE + SATISFIES + HER + HATE + OFF + THOSE + FEARS + A + TASTE + RISES + AS + SHE + HEARS + THE + LEAST + FAR + HORSE + THOSE + FAST + HORSES + THAT + FIRST + HEAR + THE + TROLL + FLEE + OFF + TO + THE + FOREST + THE + HORSES + THAT + ALERTS + RAISE + THE + STARES + OF + THE + OTHERS + AS + THE + TROLL + ASSAILS + AT + THE + TOTAL + SHIFT + HER + TEETH + TEAR + HOOF + OFF + TORSO + AS + THE + LAST + HORSE + FORFEITS + ITS + LIFE + THE + FIRST + FATHERS + HEAR + OF + THE + HORRORS + THEIR + FEARS + THAT + THE + FIRES + FOR + THEIR + FEASTS + ARREST + AS + THE + FIRST + FATHERS + RESETTLE + THE + LAST + OF + THE + FIRE + HORSES + THE + LAST + TROLL + HARASSES + THE + FOREST + HEART + FREE + AT + LAST + OF + THE + LAST + TROLL + ALL + OFFER + THEIR + FIRE + HEAT + TO + THE + ASSISTERS + FAR + OFF + THE + TROLL + FASTS + ITS + LIFE + SHORTER + AS + STARS + RISE + THE + HORSES + REST + SAFE + AFTER + ALL + SHARE + HOT + FISH + AS + THEIR + AFFILIATES + TAILOR + A + ROOFS + FOR + THEIR + SAFE == FORTRESSES\")\n            expected: map[string]int{\"A\":1, \"E\":0, \"F\":5, \"H\":8, \"I\":7, \"L\":2, \"O\":6, \"R\":3, \"S\":4, \"T\":9}\n            got error: \"no solution\"\nFAIL\nFAIL\talphametics\t0.118s\nFAIL\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": "unknown",
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-2",
+        "capture": "<scratch>/host-capture-2.jsonl",
+        "pi_events": "<scratch>/pi-events-2.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-2.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 2,
+      "attempt_id": "20261206T013647Z-8ca58fea-go-alphametics/2",
+      "capture_error": null,
+      "elapsed_wall_seconds": 900.051,
+      "failing_criteria": [
+        "test_failed"
+      ],
+      "failure_category": "timeout",
+      "failure_modes": [],
+      "intervention_reasons": [
+        "timeout"
+      ],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 92.631,
+        "cached_prompt_tokens": 51552,
+        "failed_requests": 1,
+        "generated_tokens": 5480,
+        "initial_prompt_tokens": 1853,
+        "new_prompt_tokens": 4101,
+        "requests": 10,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 5441.28,
+                "predicted_n": 53,
+                "predicted_per_second": 9.556574923547402,
+                "predicted_per_token_ms": 104.64,
+                "prompt_ms": 19870.959,
+                "prompt_n": 1853,
+                "prompt_per_second": 93.25166440130042,
+                "prompt_per_token_ms": 10.723669185105233
+              },
+              "usage": {
+                "completion_tokens": 53,
+                "prompt_tokens": 1853,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1906
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 25.509
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1905,
+                "predicted_ms": 6191.743,
+                "predicted_n": 59,
+                "predicted_per_second": 9.36731385653442,
+                "predicted_per_token_ms": 106.75418965517242,
+                "prompt_ms": 3886.263,
+                "prompt_n": 311,
+                "prompt_per_second": 80.02546405119777,
+                "prompt_per_token_ms": 12.496022508038585
+              },
+              "usage": {
+                "completion_tokens": 59,
+                "prompt_tokens": 2216,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1905
+                },
+                "total_tokens": 2275
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 10.084
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2274,
+                "predicted_ms": 3100.37,
+                "predicted_n": 29,
+                "predicted_per_second": 9.031180149466032,
+                "predicted_per_token_ms": 110.72749999999999,
+                "prompt_ms": 4073.731,
+                "prompt_n": 319,
+                "prompt_per_second": 78.30659412710362,
+                "prompt_per_token_ms": 12.770316614420063
+              },
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 2593,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2274
+                },
+                "total_tokens": 2622
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 7.181
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2621,
+                "predicted_ms": 618451.067,
+                "predicted_n": 4461,
+                "predicted_per_second": 7.21156488844735,
+                "predicted_per_token_ms": 138.66615852017938,
+                "prompt_ms": 15906.969,
+                "prompt_n": 1339,
+                "prompt_per_second": 84.17694156567478,
+                "prompt_per_token_ms": 11.879737864077669
+              },
+              "usage": {
+                "completion_tokens": 4461,
+                "prompt_tokens": 3960,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2621
+                },
+                "total_tokens": 8421
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 634.369
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8420,
+                "predicted_ms": 12253.585,
+                "predicted_n": 79,
+                "predicted_per_second": 6.365484060379065,
+                "predicted_per_token_ms": 157.09724358974358,
+                "prompt_ms": 704.502,
+                "prompt_n": 22,
+                "prompt_per_second": 31.22773249756566,
+                "prompt_per_token_ms": 32.02281818181818
+              },
+              "usage": {
+                "completion_tokens": 79,
+                "prompt_tokens": 8442,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8420
+                },
+                "total_tokens": 8521
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 12.969
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8520,
+                "predicted_ms": 80963.574,
+                "predicted_n": 509,
+                "predicted_per_second": 6.274426571139264,
+                "predicted_per_token_ms": 159.37711417322834,
+                "prompt_ms": 1592.095,
+                "prompt_n": 92,
+                "prompt_per_second": 57.78549646848963,
+                "prompt_per_token_ms": 17.30538043478261
+              },
+              "usage": {
+                "completion_tokens": 509,
+                "prompt_tokens": 8612,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8520
+                },
+                "total_tokens": 9121
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 82.567
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9120,
+                "predicted_ms": 12953.27,
+                "predicted_n": 81,
+                "predicted_per_second": 6.1760466662086095,
+                "predicted_per_token_ms": 161.915875,
+                "prompt_ms": 778.552,
+                "prompt_n": 28,
+                "prompt_per_second": 35.96420020756481,
+                "prompt_per_token_ms": 27.80542857142857
+              },
+              "usage": {
+                "completion_tokens": 81,
+                "prompt_tokens": 9148,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9120
+                },
+                "total_tokens": 9229
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 13.743
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9228,
+                "predicted_ms": 20759.495,
+                "predicted_n": 128,
+                "predicted_per_second": 6.117682535148374,
+                "predicted_per_token_ms": 163.4605905511811,
+                "prompt_ms": 1846.815,
+                "prompt_n": 109,
+                "prompt_per_second": 59.02052993938212,
+                "prompt_per_token_ms": 16.943256880733944
+              },
+              "usage": {
+                "completion_tokens": 128,
+                "prompt_tokens": 9337,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9228
+                },
+                "total_tokens": 9465
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 22.619
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9464,
+                "predicted_ms": 13234.531,
+                "predicted_n": 81,
+                "predicted_per_second": 6.044792973774439,
+                "predicted_per_token_ms": 165.43163750000002,
+                "prompt_ms": 785.059,
+                "prompt_n": 28,
+                "prompt_per_second": 35.66610917141259,
+                "prompt_per_token_ms": 28.037821428571426
+              },
+              "usage": {
+                "completion_tokens": 81,
+                "prompt_tokens": 9492,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9464
+                },
+                "total_tokens": 9573
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 14.033
+          },
+          {
+            "error": "IncompleteRead(0 bytes read)",
+            "response_status": 502,
+            "ttft_seconds": null,
+            "wall_seconds": 66.539
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 55653,
+        "wall_seconds": 900.051
+      },
+      "needed_intervention": true,
+      "pass": false,
+      "pi_returncode": null,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.506,
+      "timed_out": true,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 10,
+      "tool_errors": 3,
+      "tools_by_name": {
+        "bash": 4,
+        "edit": 2,
+        "read": 3,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "alphametics.go"
+        ],
+        "failing_criteria": [
+          "test_failed"
+        ],
+        "git_diff": "diff --git a/alphametics.go b/alphametics.go\nindex fa04bde..7356d07 100644\n--- a/alphametics.go\n+++ b/alphametics.go\n@@ -1,5 +1,155 @@\n package alphametics\n \n+import (\n+\t\"errors\"\n+\t\"sort\"\n+\t\"strings\"\n+)\n+\n+// Solve parses an alphametics puzzle of the form \"WORD + WORD == WORD\"\n+// (with zero or more addends) and returns a mapping from each letter to\n+// the digit it represents, or an error if the puzzle has no solution.\n func Solve(puzzle string) (map[string]int, error) {\n-\tpanic(\"Please implement the Solve function\")\n-}\n+\teq := strings.Split(puzzle, \"==\")\n+\tif len(eq) != 2 {\n+\t\treturn nil, errors.New(\"malformed puzzle: expected exactly one '=='\")\n+\t}\n+\tsumWord := strings.TrimSpace(eq[1])\n+\tif sumWord == \"\" {\n+\t\treturn nil, errors.New(\"malformed puzzle: empty sum\")\n+\t}\n+\n+\tvar addends []string\n+\tfor _, w := range strings.Split(eq[0], \"+\") {\n+\t\tw = strings.TrimSpace(w)\n+\t\tif w == \"\" {\n+\t\t\treturn nil, errors.New(\"malformed puzzle: empty addend\")\n+\t\t}\n+\t\taddends = append(addends, w)\n+\t}\n+\n+\t// Collect letters and leading letters (first letter of multi-letter words).\n+\tletters := make(map[byte]bool)\n+\tleading := make(map[byte]bool)\n+\tvalidate := func(w string) {\n+\t\tfor i := 0; i < len(w); i++ {\n+\t\t\tc := w[i]\n+\t\t\tif c < 'A' || c > 'Z' {\n+\t\t\t\treturn\n+\t\t\t}\n+\t\t\tletters[c] = true\n+\t\t\tif i == 0 && len(w) > 1 {\n+\t\t\t\tleading[c] = true\n+\t\t\t}\n+\t\t}\n+\t}\n+\tfor _, w := range addends {\n+\t\tvalidate(w)\n+\t}\n+\tvalidate(sumWord)\n+\n+\tif len(letters) > 10 {\n+\t\treturn nil, errors.New(\"no solution: more letters than digits\")\n+\t}\n+\n+\tmaxAddendLen := 0\n+\tfor _, w := range addends {\n+\t\tif len(w) > maxAddendLen {\n+\t\t\tmaxAddendLen = len(w)\n+\t\t}\n+\t}\n+\tif len(sumWord) > maxAddendLen+1 {\n+\t\treturn nil, errors.New(\"no solution: sum too long\")\n+\t}\n+\n+\tmaxLen := maxAddendLen\n+\tif len(sumWord) > maxLen {\n+\t\tmaxLen = len(sumWord)\n+\t}\n+\n+\t// Build per-column coefficients: how many times each letter appears\n+\t// in each column of the addends, plus the sum word's letter per column.\n+\ttype entry struct {\n+\t\tletter byte\n+\t\tcoeff  int\n+\t}\n+\tcols := make([][]entry, maxLen)\n+\tsumCols := make([]byte, maxLen) // 0 means no sum letter in that column\n+\tfor col := 0; col < maxLen; col++ {\n+\t\tcounts := make(map[byte]int)\n+\t\tfor _, w := range addends {\n+\t\t\tif col < len(w) {\n+\t\t\t\tcounts[w[len(w)-1-col]]++\n+\t\t\t}\n+\t\t}\n+\t\tfor l, c := range counts {\n+\t\t\tcols[col] = append(cols[col], entry{l, c})\n+\t\t}\n+\t\t// Try letters with the largest coefficients first for better pruning.\n+\t\tsort.Slice(cols[col], func(i, j int) bool {\n+\t\t\treturn cols[col][i].coeff > cols[col][j].coeff\n+\t\t})\n+\t\tif col < len(sumWord) {\n+\t\t\tsumCols[col] = sumWord[len(sumWord)-1-col]\n+\t\t}\n+\t}\n+\n+\t// Precompute, for each column, the maximum possible partial sum from\n+\t// position idx onward (coeff * 9 for each remaining letter).\n+\tsuffixMax := make([][]int, maxLen)\n+\tfor col := 0; col < maxLen; col++ {\n+\t\tsuffixMax[col] = make([]int, len(cols[col])+1)\n+\t\tfor i := len(cols[col]) - 1; i >= 0; i-- {\n+\t\t\tsuffixMax[col][i] = suffixMax[col][i+1] + cols[col][i].coeff*9\n+\t\t}\n+\t}\n+\n+\tassign := make(map[byte]int)\n+\tused := make([]bool, 10)\n+\n+\tvar solve func(col, carry int) bool\n+\tvar assignCol func(col, idx, partial, carry int) bool\n+\tassignCol = func(col, idx, partial, carry int) bool {\n+\t\tif idx == len(cols[col]) {\n+\t\t\ttotal := partial + carry\n+\t\t\tif sumCols[col] != 0 && byte(total%10) != sumCols[col] {\n+\t\t\t\treturn false\n+\t\t\t}\n+\t\t\treturn solve(col+1, total/10)\n+\t\t}\n+\t\te := cols[col][idx]\n+\t\tfor d := 0; d <= 9; d++ {\n+\t\t\tif used[d] {\n+\t\t\t\tcontinue\n+\t\t\t}\n+\t\t\tif d == 0 && leading[e.letter] {\n+\t\t\t\tcontinue\n+\t\t\t}\n+\t\t\tused[d] = true\n+\t\t\tassign[e.letter] = d\n+\t\t\tif assignCol(col, idx+1, partial+e.coeff*d, carry) {\n+\t\t\t\treturn true\n+\t\t\t}\n+\t\t\tdelete(assign, e.letter)\n+\t\t\tused[d] = false\n+\t\t}\n+\t\treturn false\n+\t}\n+\n+\tsolve = func(col, carry int) bool {\n+\t\tif col == maxLen {\n+\t\t\treturn carry == 0\n+\t\t}\n+\t\treturn assignCol(col, 0, 0, carry)\n+\t}\n+\n+\tif !solve(0, 0) {\n+\t\treturn nil, errors.New(\"no solution\")\n+\t}\n+\n+\tresult := make(map[string]int, len(assign))\n+\tfor l, d := range assign {\n+\t\tresult[string(rune(l))] = d\n+\t}\n+\treturn result, nil\n+}\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "alphametics.go | 154 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 152 insertions(+), 2 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": false,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<repo>/evals",
+            "/opt/model/evals",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-2",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-2",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 1,
+          "stderr": "",
+          "stdout": "--- FAIL: TestSolve (0.12s)\n    --- FAIL: TestSolve/puzzle_with_three_letters (0.00s)\n        alphametics_test.go:18: Solve(\"I + BB == ILL\")\n            expected: map[string]int{\"B\":9, \"I\":1, \"L\":0}\n            got error: \"no solution\"\n    --- FAIL: TestSolve/puzzle_with_two_digits_final_carry (0.00s)\n        alphametics_test.go:18: Solve(\"A + A + A + A + A + A + A + A + A + A + A + B == BCC\")\n            expected: map[string]int{\"A\":9, \"B\":1, \"C\":0}\n            got error: \"no solution: sum too long\"\n    --- FAIL: TestSolve/puzzle_with_four_letters (0.00s)\n        alphametics_test.go:18: Solve(\"AS + A == MOM\")\n            expected: map[string]int{\"A\":9, \"M\":1, \"O\":0, \"S\":2}\n            got error: \"no solution\"\n    --- FAIL: TestSolve/puzzle_with_six_letters (0.00s)\n        alphametics_test.go:18: Solve(\"NO + NO + TOO == LATE\")\n            expected: map[string]int{\"A\":0, \"E\":2, \"L\":1, \"N\":7, \"O\":4, \"T\":9}\n            got error: \"no solution\"\n    --- FAIL: TestSolve/puzzle_with_seven_letters (0.00s)\n        alphametics_test.go:18: Solve(\"HE + SEES + THE == LIGHT\")\n            expected: map[string]int{\"E\":4, \"G\":2, \"H\":5, \"I\":0, \"L\":1, \"S\":9, \"T\":7}\n            got error: \"no solution\"\n    --- FAIL: TestSolve/puzzle_with_eight_letters (0.00s)\n        alphametics_test.go:18: Solve(\"SEND + MORE == MONEY\")\n            expected: map[string]int{\"D\":7, \"E\":5, \"M\":1, \"N\":6, \"O\":0, \"R\":8, \"S\":9, \"Y\":2}\n            got error: \"no solution\"\n    --- FAIL: TestSolve/puzzle_with_ten_letters (0.00s)\n        alphametics_test.go:18: Solve(\"AND + A + STRONG + OFFENSE + AS + A + GOOD == DEFENSE\")\n            expected: map[string]int{\"A\":5, \"D\":3, \"E\":4, \"F\":7, \"G\":8, \"N\":0, \"O\":2, \"R\":1, \"S\":6, \"T\":9}\n            got error: \"no solution\"\n    --- FAIL: TestSolve/puzzle_with_ten_letters_and_199_addends (0.12s)\n        alphametics_test.go:18: Solve(\"THIS + A + FIRE + THEREFORE + FOR + ALL + HISTORIES + I + TELL + A + TALE + THAT + FALSIFIES + ITS + TITLE + TIS + A + LIE + THE + TALE + OF + THE + LAST + FIRE + HORSES + LATE + AFTER + THE + FIRST + FATHERS + FORESEE + THE + HORRORS + THE + LAST + FREE + TROLL + TERRIFIES + THE + HORSES + OF + FIRE + THE + TROLL + RESTS + AT + THE + HOLE + OF + LOSSES + IT + IS + THERE + THAT + SHE + STORES + ROLES + OF + LEATHERS + AFTER + SHE + SATISFIES + HER + HATE + OFF + THOSE + FEARS + A + TASTE + RISES + AS + SHE + HEARS + THE + LEAST + FAR + HORSE + THOSE + FAST + HORSES + THAT + FIRST + HEAR + THE + TROLL + FLEE + OFF + TO + THE + FOREST + THE + HORSES + THAT + ALERTS + RAISE + THE + STARES + OF + THE + OTHERS + AS + THE + TROLL + ASSAILS + AT + THE + TOTAL + SHIFT + HER + TEETH + TEAR + HOOF + OFF + TORSO + AS + THE + LAST + HORSE + FORFEITS + ITS + LIFE + THE + FIRST + FATHERS + HEAR + OF + THE + HORRORS + THEIR + FEARS + THAT + THE + FIRES + FOR + THEIR + FEASTS + ARREST + AS + THE + FIRST + FATHERS + RESETTLE + THE + LAST + OF + THE + FIRE + HORSES + THE + LAST + TROLL + HARASSES + THE + FOREST + HEART + FREE + AT + LAST + OF + THE + LAST + TROLL + ALL + OFFER + THEIR + FIRE + HEAT + TO + THE + ASSISTERS + FAR + OFF + THE + TROLL + FASTS + ITS + LIFE + SHORTER + AS + STARS + RISE + THE + HORSES + REST + SAFE + AFTER + ALL + SHARE + HOT + FISH + AS + THEIR + AFFILIATES + TAILOR + A + ROOFS + FOR + THEIR + SAFE == FORTRESSES\")\n            expected: map[string]int{\"A\":1, \"E\":0, \"F\":5, \"H\":8, \"I\":7, \"L\":2, \"O\":6, \"R\":3, \"S\":4, \"T\":9}\n            got error: \"no solution\"\nFAIL\nFAIL\talphametics\t0.121s\nFAIL\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": "unknown",
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-3",
+        "capture": "<scratch>/host-capture-3.jsonl",
+        "pi_events": "<scratch>/pi-events-3.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-3.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 3,
+      "attempt_id": "20261206T013647Z-8ca58fea-go-alphametics/3",
+      "capture_error": null,
+      "elapsed_wall_seconds": 900.407,
+      "failing_criteria": [
+        "test_failed"
+      ],
+      "failure_category": "timeout",
+      "failure_modes": [],
+      "intervention_reasons": [
+        "timeout"
+      ],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 92.631,
+        "cached_prompt_tokens": 51552,
+        "failed_requests": 1,
+        "generated_tokens": 5480,
+        "initial_prompt_tokens": 1853,
+        "new_prompt_tokens": 4101,
+        "requests": 10,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 5443.048,
+                "predicted_n": 53,
+                "predicted_per_second": 9.553470775932896,
+                "predicted_per_token_ms": 104.67399999999999,
+                "prompt_ms": 20208.934,
+                "prompt_n": 1853,
+                "prompt_per_second": 91.69211993071976,
+                "prompt_per_token_ms": 10.906062601187264
+              },
+              "usage": {
+                "completion_tokens": 53,
+                "prompt_tokens": 1853,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1906
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 25.836
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1905,
+                "predicted_ms": 6168.216,
+                "predicted_n": 59,
+                "predicted_per_second": 9.403042954397188,
+                "predicted_per_token_ms": 106.34855172413793,
+                "prompt_ms": 3825.912,
+                "prompt_n": 311,
+                "prompt_per_second": 81.28780797885577,
+                "prompt_per_token_ms": 12.301967845659163
+              },
+              "usage": {
+                "completion_tokens": 59,
+                "prompt_tokens": 2216,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1905
+                },
+                "total_tokens": 2275
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 10.0
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2274,
+                "predicted_ms": 3105.447,
+                "predicted_n": 29,
+                "predicted_per_second": 9.01641535018952,
+                "predicted_per_token_ms": 110.90882142857143,
+                "prompt_ms": 4041.646,
+                "prompt_n": 319,
+                "prompt_per_second": 78.92823864336461,
+                "prompt_per_token_ms": 12.669736677115988
+              },
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 2593,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2274
+                },
+                "total_tokens": 2622
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 7.154
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2621,
+                "predicted_ms": 616876.068,
+                "predicted_n": 4461,
+                "predicted_per_second": 7.22997735097741,
+                "predicted_per_token_ms": 138.3130197309417,
+                "prompt_ms": 15850.4,
+                "prompt_n": 1339,
+                "prompt_per_second": 84.47736334729723,
+                "prompt_per_token_ms": 11.83749066467513
+              },
+              "usage": {
+                "completion_tokens": 4461,
+                "prompt_tokens": 3960,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2621
+                },
+                "total_tokens": 8421
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 632.736
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8420,
+                "predicted_ms": 12246.82,
+                "predicted_n": 79,
+                "predicted_per_second": 6.369000279256166,
+                "predicted_per_token_ms": 157.01051282051282,
+                "prompt_ms": 669.367,
+                "prompt_n": 22,
+                "prompt_per_second": 32.86687273199904,
+                "prompt_per_token_ms": 30.425772727272726
+              },
+              "usage": {
+                "completion_tokens": 79,
+                "prompt_tokens": 8442,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8420
+                },
+                "total_tokens": 8521
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 12.928
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8520,
+                "predicted_ms": 80942.555,
+                "predicted_n": 509,
+                "predicted_per_second": 6.2760559016206,
+                "predicted_per_token_ms": 159.33573818897636,
+                "prompt_ms": 1554.938,
+                "prompt_n": 92,
+                "prompt_per_second": 59.166346182291505,
+                "prompt_per_token_ms": 16.901500000000002
+              },
+              "usage": {
+                "completion_tokens": 509,
+                "prompt_tokens": 8612,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8520
+                },
+                "total_tokens": 9121
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 82.508
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9120,
+                "predicted_ms": 12933.736,
+                "predicted_n": 81,
+                "predicted_per_second": 6.1853744347340935,
+                "predicted_per_token_ms": 161.67170000000002,
+                "prompt_ms": 795.318,
+                "prompt_n": 28,
+                "prompt_per_second": 35.206043368816,
+                "prompt_per_token_ms": 28.404214285714286
+              },
+              "usage": {
+                "completion_tokens": 81,
+                "prompt_tokens": 9148,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9120
+                },
+                "total_tokens": 9229
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 13.741
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9228,
+                "predicted_ms": 20754.867,
+                "predicted_n": 128,
+                "predicted_per_second": 6.119046679508956,
+                "predicted_per_token_ms": 163.4241496062992,
+                "prompt_ms": 1810.959,
+                "prompt_n": 109,
+                "prompt_per_second": 60.18910422599296,
+                "prompt_per_token_ms": 16.61430275229358
+              },
+              "usage": {
+                "completion_tokens": 128,
+                "prompt_tokens": 9337,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9228
+                },
+                "total_tokens": 9465
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 22.578
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9464,
+                "predicted_ms": 13215.755,
+                "predicted_n": 81,
+                "predicted_per_second": 6.0533809835306425,
+                "predicted_per_token_ms": 165.1969375,
+                "prompt_ms": 758.006,
+                "prompt_n": 28,
+                "prompt_per_second": 36.93902159085812,
+                "prompt_per_token_ms": 27.071642857142855
+              },
+              "usage": {
+                "completion_tokens": 81,
+                "prompt_tokens": 9492,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9464
+                },
+                "total_tokens": 9573
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 13.986
+          },
+          {
+            "error": "IncompleteRead(0 bytes read)",
+            "response_status": 502,
+            "ttft_seconds": null,
+            "wall_seconds": 68.183
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 55653,
+        "wall_seconds": 900.407
+      },
+      "needed_intervention": true,
+      "pass": false,
+      "pi_returncode": null,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.002,
+      "timed_out": true,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 10,
+      "tool_errors": 3,
+      "tools_by_name": {
+        "bash": 4,
+        "edit": 2,
+        "read": 3,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "alphametics.go"
+        ],
+        "failing_criteria": [
+          "test_failed"
+        ],
+        "git_diff": "diff --git a/alphametics.go b/alphametics.go\nindex fa04bde..7356d07 100644\n--- a/alphametics.go\n+++ b/alphametics.go\n@@ -1,5 +1,155 @@\n package alphametics\n \n+import (\n+\t\"errors\"\n+\t\"sort\"\n+\t\"strings\"\n+)\n+\n+// Solve parses an alphametics puzzle of the form \"WORD + WORD == WORD\"\n+// (with zero or more addends) and returns a mapping from each letter to\n+// the digit it represents, or an error if the puzzle has no solution.\n func Solve(puzzle string) (map[string]int, error) {\n-\tpanic(\"Please implement the Solve function\")\n-}\n+\teq := strings.Split(puzzle, \"==\")\n+\tif len(eq) != 2 {\n+\t\treturn nil, errors.New(\"malformed puzzle: expected exactly one '=='\")\n+\t}\n+\tsumWord := strings.TrimSpace(eq[1])\n+\tif sumWord == \"\" {\n+\t\treturn nil, errors.New(\"malformed puzzle: empty sum\")\n+\t}\n+\n+\tvar addends []string\n+\tfor _, w := range strings.Split(eq[0], \"+\") {\n+\t\tw = strings.TrimSpace(w)\n+\t\tif w == \"\" {\n+\t\t\treturn nil, errors.New(\"malformed puzzle: empty addend\")\n+\t\t}\n+\t\taddends = append(addends, w)\n+\t}\n+\n+\t// Collect letters and leading letters (first letter of multi-letter words).\n+\tletters := make(map[byte]bool)\n+\tleading := make(map[byte]bool)\n+\tvalidate := func(w string) {\n+\t\tfor i := 0; i < len(w); i++ {\n+\t\t\tc := w[i]\n+\t\t\tif c < 'A' || c > 'Z' {\n+\t\t\t\treturn\n+\t\t\t}\n+\t\t\tletters[c] = true\n+\t\t\tif i == 0 && len(w) > 1 {\n+\t\t\t\tleading[c] = true\n+\t\t\t}\n+\t\t}\n+\t}\n+\tfor _, w := range addends {\n+\t\tvalidate(w)\n+\t}\n+\tvalidate(sumWord)\n+\n+\tif len(letters) > 10 {\n+\t\treturn nil, errors.New(\"no solution: more letters than digits\")\n+\t}\n+\n+\tmaxAddendLen := 0\n+\tfor _, w := range addends {\n+\t\tif len(w) > maxAddendLen {\n+\t\t\tmaxAddendLen = len(w)\n+\t\t}\n+\t}\n+\tif len(sumWord) > maxAddendLen+1 {\n+\t\treturn nil, errors.New(\"no solution: sum too long\")\n+\t}\n+\n+\tmaxLen := maxAddendLen\n+\tif len(sumWord) > maxLen {\n+\t\tmaxLen = len(sumWord)\n+\t}\n+\n+\t// Build per-column coefficients: how many times each letter appears\n+\t// in each column of the addends, plus the sum word's letter per column.\n+\ttype entry struct {\n+\t\tletter byte\n+\t\tcoeff  int\n+\t}\n+\tcols := make([][]entry, maxLen)\n+\tsumCols := make([]byte, maxLen) // 0 means no sum letter in that column\n+\tfor col := 0; col < maxLen; col++ {\n+\t\tcounts := make(map[byte]int)\n+\t\tfor _, w := range addends {\n+\t\t\tif col < len(w) {\n+\t\t\t\tcounts[w[len(w)-1-col]]++\n+\t\t\t}\n+\t\t}\n+\t\tfor l, c := range counts {\n+\t\t\tcols[col] = append(cols[col], entry{l, c})\n+\t\t}\n+\t\t// Try letters with the largest coefficients first for better pruning.\n+\t\tsort.Slice(cols[col], func(i, j int) bool {\n+\t\t\treturn cols[col][i].coeff > cols[col][j].coeff\n+\t\t})\n+\t\tif col < len(sumWord) {\n+\t\t\tsumCols[col] = sumWord[len(sumWord)-1-col]\n+\t\t}\n+\t}\n+\n+\t// Precompute, for each column, the maximum possible partial sum from\n+\t// position idx onward (coeff * 9 for each remaining letter).\n+\tsuffixMax := make([][]int, maxLen)\n+\tfor col := 0; col < maxLen; col++ {\n+\t\tsuffixMax[col] = make([]int, len(cols[col])+1)\n+\t\tfor i := len(cols[col]) - 1; i >= 0; i-- {\n+\t\t\tsuffixMax[col][i] = suffixMax[col][i+1] + cols[col][i].coeff*9\n+\t\t}\n+\t}\n+\n+\tassign := make(map[byte]int)\n+\tused := make([]bool, 10)\n+\n+\tvar solve func(col, carry int) bool\n+\tvar assignCol func(col, idx, partial, carry int) bool\n+\tassignCol = func(col, idx, partial, carry int) bool {\n+\t\tif idx == len(cols[col]) {\n+\t\t\ttotal := partial + carry\n+\t\t\tif sumCols[col] != 0 && byte(total%10) != sumCols[col] {\n+\t\t\t\treturn false\n+\t\t\t}\n+\t\t\treturn solve(col+1, total/10)\n+\t\t}\n+\t\te := cols[col][idx]\n+\t\tfor d := 0; d <= 9; d++ {\n+\t\t\tif used[d] {\n+\t\t\t\tcontinue\n+\t\t\t}\n+\t\t\tif d == 0 && leading[e.letter] {\n+\t\t\t\tcontinue\n+\t\t\t}\n+\t\t\tused[d] = true\n+\t\t\tassign[e.letter] = d\n+\t\t\tif assignCol(col, idx+1, partial+e.coeff*d, carry) {\n+\t\t\t\treturn true\n+\t\t\t}\n+\t\t\tdelete(assign, e.letter)\n+\t\t\tused[d] = false\n+\t\t}\n+\t\treturn false\n+\t}\n+\n+\tsolve = func(col, carry int) bool {\n+\t\tif col == maxLen {\n+\t\t\treturn carry == 0\n+\t\t}\n+\t\treturn assignCol(col, 0, 0, carry)\n+\t}\n+\n+\tif !solve(0, 0) {\n+\t\treturn nil, errors.New(\"no solution\")\n+\t}\n+\n+\tresult := make(map[string]int, len(assign))\n+\tfor l, d := range assign {\n+\t\tresult[string(rune(l))] = d\n+\t}\n+\treturn result, nil\n+}\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "alphametics.go | 154 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 152 insertions(+), 2 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": false,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<repo>/evals",
+            "/opt/model/evals",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-3",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-3",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 1,
+          "stderr": "",
+          "stdout": "--- FAIL: TestSolve (0.12s)\n    --- FAIL: TestSolve/puzzle_with_three_letters (0.00s)\n        alphametics_test.go:18: Solve(\"I + BB == ILL\")\n            expected: map[string]int{\"B\":9, \"I\":1, \"L\":0}\n            got error: \"no solution\"\n    --- FAIL: TestSolve/puzzle_with_two_digits_final_carry (0.00s)\n        alphametics_test.go:18: Solve(\"A + A + A + A + A + A + A + A + A + A + A + B == BCC\")\n            expected: map[string]int{\"A\":9, \"B\":1, \"C\":0}\n            got error: \"no solution: sum too long\"\n    --- FAIL: TestSolve/puzzle_with_four_letters (0.00s)\n        alphametics_test.go:18: Solve(\"AS + A == MOM\")\n            expected: map[string]int{\"A\":9, \"M\":1, \"O\":0, \"S\":2}\n            got error: \"no solution\"\n    --- FAIL: TestSolve/puzzle_with_six_letters (0.00s)\n        alphametics_test.go:18: Solve(\"NO + NO + TOO == LATE\")\n            expected: map[string]int{\"A\":0, \"E\":2, \"L\":1, \"N\":7, \"O\":4, \"T\":9}\n            got error: \"no solution\"\n    --- FAIL: TestSolve/puzzle_with_seven_letters (0.00s)\n        alphametics_test.go:18: Solve(\"HE + SEES + THE == LIGHT\")\n            expected: map[string]int{\"E\":4, \"G\":2, \"H\":5, \"I\":0, \"L\":1, \"S\":9, \"T\":7}\n            got error: \"no solution\"\n    --- FAIL: TestSolve/puzzle_with_eight_letters (0.00s)\n        alphametics_test.go:18: Solve(\"SEND + MORE == MONEY\")\n            expected: map[string]int{\"D\":7, \"E\":5, \"M\":1, \"N\":6, \"O\":0, \"R\":8, \"S\":9, \"Y\":2}\n            got error: \"no solution\"\n    --- FAIL: TestSolve/puzzle_with_ten_letters (0.00s)\n        alphametics_test.go:18: Solve(\"AND + A + STRONG + OFFENSE + AS + A + GOOD == DEFENSE\")\n            expected: map[string]int{\"A\":5, \"D\":3, \"E\":4, \"F\":7, \"G\":8, \"N\":0, \"O\":2, \"R\":1, \"S\":6, \"T\":9}\n            got error: \"no solution\"\n    --- FAIL: TestSolve/puzzle_with_ten_letters_and_199_addends (0.12s)\n        alphametics_test.go:18: Solve(\"THIS + A + FIRE + THEREFORE + FOR + ALL + HISTORIES + I + TELL + A + TALE + THAT + FALSIFIES + ITS + TITLE + TIS + A + LIE + THE + TALE + OF + THE + LAST + FIRE + HORSES + LATE + AFTER + THE + FIRST + FATHERS + FORESEE + THE + HORRORS + THE + LAST + FREE + TROLL + TERRIFIES + THE + HORSES + OF + FIRE + THE + TROLL + RESTS + AT + THE + HOLE + OF + LOSSES + IT + IS + THERE + THAT + SHE + STORES + ROLES + OF + LEATHERS + AFTER + SHE + SATISFIES + HER + HATE + OFF + THOSE + FEARS + A + TASTE + RISES + AS + SHE + HEARS + THE + LEAST + FAR + HORSE + THOSE + FAST + HORSES + THAT + FIRST + HEAR + THE + TROLL + FLEE + OFF + TO + THE + FOREST + THE + HORSES + THAT + ALERTS + RAISE + THE + STARES + OF + THE + OTHERS + AS + THE + TROLL + ASSAILS + AT + THE + TOTAL + SHIFT + HER + TEETH + TEAR + HOOF + OFF + TORSO + AS + THE + LAST + HORSE + FORFEITS + ITS + LIFE + THE + FIRST + FATHERS + HEAR + OF + THE + HORRORS + THEIR + FEARS + THAT + THE + FIRES + FOR + THEIR + FEASTS + ARREST + AS + THE + FIRST + FATHERS + RESETTLE + THE + LAST + OF + THE + FIRE + HORSES + THE + LAST + TROLL + HARASSES + THE + FOREST + HEART + FREE + AT + LAST + OF + THE + LAST + TROLL + ALL + OFFER + THEIR + FIRE + HEAT + TO + THE + ASSISTERS + FAR + OFF + THE + TROLL + FASTS + ITS + LIFE + SHORTER + AS + STARS + RISE + THE + HORSES + REST + SAFE + AFTER + ALL + SHARE + HOT + FISH + AS + THEIR + AFFILIATES + TAILOR + A + ROOFS + FOR + THEIR + SAFE == FORTRESSES\")\n            expected: map[string]int{\"A\":1, \"E\":0, \"F\":5, \"H\":8, \"I\":7, \"L\":2, \"O\":6, \"R\":3, \"S\":4, \"T\":9}\n            got error: \"no solution\"\nFAIL\nFAIL\talphametics\t0.121s\nFAIL\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8080/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-06T02:22:17.119240+00:00",
+  "fixture": "evals/tasks/polyglot/go-alphametics",
+  "language": "go",
+  "machine_id": "personal-4060ti",
+  "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+  "record_type": "task_run",
+  "run_id": "20261206T013647Z-8ca58fea-go-alphametics",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "alias": "<home>/.cache/localgauge-models/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 64
+    },
+    "model_alias": "<home>/.cache/localgauge-models/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 3,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "03aa14713ad15204f21149d99930bd213fc09d99e489e6bf0fa869aeceb5fa20",
+    "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-q4-k-m-65536-pi-local"
+  },
+  "started_at": "2026-12-06T01:36:47.765411+00:00",
+  "summary": {
+    "attempt_count": 3,
+    "fail_count": 3,
+    "intervention_count": 3,
+    "pass_count": 0
+  },
+  "task": "go-alphametics",
+  "task_set": {
+    "id": "polyglot-10",
+    "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

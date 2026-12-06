@@ -104,6 +104,35 @@ class SandboxCommandTests(unittest.TestCase):
         self.assertEqual(command[bind - 1], "--ro-bind")
         self.assertEqual(command[bind + 1], "/sandbox/.cache/go-mod")
 
+    def test_mounts_evals_package_for_profile_install_imports(self):
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            root = Path(temporary_dir)
+            paths = SandboxPaths(
+                bwrap=Path("/test/bwrap"),
+                profile_dir=root / "profile",
+                bench_dir=root / "bench",
+                pi_release=root / "pi",
+                node_root=root / "node",
+                go_root=root / "go",
+                python_root=root / "python",
+                python_pluggy=root / "pluggy",
+            )
+            task = root / "task"
+            state = root / "state"
+            task.mkdir()
+            state.mkdir()
+
+            command = build_bwrap_command(
+                paths,
+                task_dir=task,
+                state_dir=state,
+                inner_command=["python3", "-c", "import evals.schema2"],
+            )
+
+        bind = command.index(str(root / "evals"))
+        self.assertEqual(command[bind - 1], "--ro-bind")
+        self.assertEqual(command[bind + 1], "/opt/model/evals")
+
     def test_offline_paths_refuse_to_mount_the_host_home(self):
         home = Path("/" + "home" + "/example")
         def tools(name: str):
