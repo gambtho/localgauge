@@ -61,6 +61,8 @@ The two C1 failures were requests that exhausted the 8,192-token output cap. The
 
 The real-fit rows used `--n-cpu-moe 16`, the first passing placement in the required upward search. The fixed task order, three attempts per task, 8,192-token cap, 900-second timeout, MTP off and default template reasoning matched the earlier run. No attempt failed from a harness start error.
 
+**Sandbox caveat:** these rows ran while the tool sandbox mounted the whole verifier folder read-only ([#43](https://github.com/gambtho/localgauge/issues/43)). The retained agent event logs cover all 48 attempts and 421 tool-execution starts; none called a tool under that mounted path. A later row on the fixed sandbox is still needed before treating the result as unaffected by the exposure. The sandbox implementation is not changed here.
+
 | Slots | Pass rate · 95% Wilson | Accepted tasks/hour | Per-task wall median / max | Failure categories |
 |---:|---:|---:|---:|---|
 | 1 | 23/24 · 79.8–99.3% | **18.132** measured | 84.150 / 900.499 s | timeout 1 |
@@ -92,6 +94,8 @@ The aggregate decode values use completed server-timing intervals published in e
 At C2 and `--n-cpu-moe 16`, the short 192-token control completed in 6.225 s at 34.495 decode t/s. Barrier-started with a 20,042-token peer, it completed in 31.701 s at 6.760 decode t/s, an 80.4% rate reduction. The peer prefill took 26.613 s at 759.718 t/s. **Observed:** a long peer prefill materially extended the short request. **Inferred:** the synchronized peer caused the stall in this one-off probe, which does not isolate queueing from shared-compute effects.
 
 ## Earlier Qwen4 real coding agents
+
+These earlier `--n-cpu-moe 0` rows also ran while the whole verifier folder was mounted read-only ([#43](https://github.com/gambtho/localgauge/issues/43)). Their event logs were not retained, so the mounted path cannot be audited for those attempts. Mark these rows **affected and superseded** by the real-fit rerun; a replication on the fixed sandbox is planned.
 
 These earlier `--n-cpu-moe 0` rows use the same columns as the Caveling table above. Wilson intervals remain attempt-based and optimistic because the three attempts on a task are correlated.
 
