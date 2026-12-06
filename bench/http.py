@@ -4,8 +4,22 @@ import ipaddress
 import json
 from typing import Any
 from urllib.error import URLError
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import quote, urljoin, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+
+def root_url(base_url: str, path: str) -> str:
+    parsed = urlsplit(base_url.rstrip("/"))
+    root_path = parsed.path.removesuffix("/v1")
+    return urlunsplit((parsed.scheme, parsed.netloc, root_path.rstrip("/") + path, "", ""))
+
+
+def model_url(base_url: str, path: str, model: str | None) -> str:
+    """Add llama-server router mode's per-model selector to a root_url path."""
+    url = root_url(base_url, path)
+    if model:
+        url += ("&" if "?" in url else "?") + "model=" + quote(model, safe="")
+    return url
 
 
 def validate_api_key(api_key: str | None) -> str | None:

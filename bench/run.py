@@ -15,11 +15,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlsplit, urlunsplit
 from urllib.request import Request
 
 from bench.capture import parse_capture
-from bench.http import get_json, open_url, validate_api_key, validate_endpoint_transport
+from bench.http import get_json, model_url, open_url, root_url, validate_api_key, validate_endpoint_transport
 from bench.metrics import (
     extract_metrics,
     final_server_payload,
@@ -69,20 +68,6 @@ def parse_gpu_memory(output: str) -> dict[str, int] | None:
     if not match:
         return None
     return {"used_mib": int(match.group(1)), "total_mib": int(match.group(2))}
-
-
-def root_url(base_url: str, path: str) -> str:
-    parsed = urlsplit(base_url.rstrip("/"))
-    root_path = parsed.path.removesuffix("/v1")
-    return urlunsplit((parsed.scheme, parsed.netloc, root_path.rstrip("/") + path, "", ""))
-
-
-def model_url(base_url: str, path: str, model: str | None) -> str:
-    """Add llama-server router mode's per-model selector to a root_url path."""
-    url = root_url(base_url, path)
-    if model:
-        url += ("&" if "?" in url else "?") + "model=" + quote(model, safe="")
-    return url
 
 
 def authorization_headers(api_key: str | None) -> dict[str, str]:
