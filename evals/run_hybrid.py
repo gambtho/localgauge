@@ -32,8 +32,6 @@ from evals.hosted_executor import HostedExecutor, budget_environment, positive_l
 from evals.hosted_privacy import PrivacyRefusal, _denylist_terms, _privacy_check, scan_document
 from evals.real_tasks import (
     RealTaskManifest,
-    evaluate_submission,
-    make_offline_verification_runner,
     prepare_real_attempt,
 )
 from evals.routes import HOSTED_EXECUTOR_PROFILE, ROUTE_SELECTORS, Route, RouteRole, load_builtin_route, load_route
@@ -42,10 +40,7 @@ from evals.run_frontier_task import (
     extract_pi_metrics,
     load_frontier_subset,
 )
-from evals.run_frontier_task import (
-    _verify as verify_harness_submission,
-)
-from evals.run_task import load_runner_task
+from evals.run_task import load_runner_task, verify_submission
 from evals.schema2 import adapt_result
 from evals.task import FixtureSpec, prepare_attempt
 
@@ -431,14 +426,13 @@ def _commit_submission(root: Path) -> None:
 
 
 def _verify(task: HybridTask, root: Path, executions: Sequence[Mapping[str, Any]], state_parent: Path) -> dict[str, Any]:
-    state_parent.mkdir(parents=True, exist_ok=True)
+    result = verify_submission(
+        task.spec, root, state_parent,
+        prepared=task.prepared, module_cache=task.module_cache, tool_executions=executions,
+    )
     if isinstance(task.spec, RealTaskManifest):
-        assert task.prepared is not None and task.module_cache is not None
-        runner = make_offline_verification_runner(task.module_cache, state_parent)
-        result = evaluate_submission(task.prepared, root, executions, runner)
         result["portable_diff"] = _safe_diff(task.root, root, state_parent / "diff-tree")
-        return result
-    return verify_harness_submission(task.spec, None, root, None, state_parent, [])
+    return result
 
 
 def _local_delegate(
@@ -528,30 +522,51 @@ def _run_mode_a(
     )
     if plan.aborted:
         return {"mode": "A", "aborted": plan.aborted, "hosted": _phase_result(plan)}
-    local = _local_delegate(
+    return _execute_once(
+        task, run_root, mode=route.mode, plan=plan, scratch_dir=scratch_dir,
+        timeout_seconds=timeout_seconds, target=executor, hosted_executor=hosted_executor,
+    )
+
+
+def _run_implement(
+    task: HybridTask, run_root: Path, *, route: Route, scratch_dir: Path,
+    timeout_seconds: int | None, hosted_executor: HostedExecutor | None, **_unused: Any,
+) -> dict[str, Any]:
+    return _execute_once(
+        task, run_root, mode=route.mode, plan=None, scratch_dir=scratch_dir,
+        timeout_seconds=timeout_seconds, target=route.roles["executor"], hosted_executor=hosted_executor,
+    )
+
+
+def _execute_once(
+    task: HybridTask, run_root: Path, *, mode: str, plan: HostedPhase | None, scratch_dir: Path,
+    timeout_seconds: int | None, target: RouteRole, hosted_executor: HostedExecutor | None,
+) -> dict[str, Any]:
+    execution = _local_delegate(
         task,
         source_root=task.root,
         task_text=_task_prompt(task),
-        plan=plan.final_text,
+        plan=plan.final_text if plan else None,
         scratch_dir=scratch_dir,
         timeout_seconds=timeout_seconds,
-        target=executor,
+        target=target,
         hosted_executor=hosted_executor,
     )
     executor_key = "executor" if hosted_executor is not None else "local"
-    if hosted_executor is not None and local.get("status") == "error":
-        return {"mode": "A", "pass": False, executor_key: local, "hosted": _phase_result(plan), "aborted": local["error"]}
-    replay = run_root / "a-replay"
+    hosted = _phase_result(plan) if plan else None
+    if hosted_executor is not None and execution.get("status") == "error":
+        return {"mode": mode, "pass": False, executor_key: execution, "hosted": hosted, "aborted": execution["error"]}
+    replay = run_root / f"{mode.lower()}-replay"
     try:
-        replay_submission(task.root, str(local.get("diff") or ""), replay)
-        verification = _verify(task, replay, local.get("worker_tool_executions") or (), run_root / "a-verify")
+        replay_submission(task.root, str(execution.get("diff") or ""), replay)
+        verification = _verify(task, replay, execution.get("worker_tool_executions") or (), run_root / f"{mode.lower()}-verify")
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         verification = {"pass": False, "failing_criteria": [f"replay_or_verification_error:{type(error).__name__}"]}
     return {
-        "mode": "A",
+        "mode": mode,
         "pass": bool(verification.get("pass")),
-        executor_key: local,
-        "hosted": _phase_result(plan),
+        executor_key: execution,
+        "hosted": hosted,
         "verification": verification,
         "aborted": None,
     }
@@ -727,12 +742,12 @@ def run(args: argparse.Namespace) -> int:
     manifest = getattr(args, "route", None)
     route = load_route(manifest) if manifest is not None else load_builtin_route(args.mode)
     route_identity = {"id": route.id, "sha256": route.sha256}
-    roles = {name: {"endpoint_class": target.endpoint_class, "model": target.model} for name, target in route.roles.items()}
-    frontier_model = route.roles["planner" if route.mode == "A" else "reviewer"].model
+    phase_role = route.roles.get("planner") or route.roles.get("reviewer")
+    frontier_model = phase_role.model if phase_role else None
     executor = route.roles["executor"]
     local_model = executor.model if executor.endpoint_class == "local" else None
     if args.frontier_model is not None and args.frontier_model != frontier_model:
-        raise ValueError(f"frontier model must be {frontier_model}")
+        raise ValueError(f"frontier model must be {frontier_model}" if phase_role else "--frontier-model requires a planner or reviewer")
     if args.local_model is not None and args.local_model != local_model:
         raise ValueError("--local-model is not applicable to the hosted executor" if local_model is None
                          else f"local model must be {local_model}")
@@ -760,16 +775,20 @@ def run(args: argparse.Namespace) -> int:
     if executor.profile == HOSTED_EXECUTOR_PROFILE:
         hosted_executor = prepare_hosted_executor(
             model=executor.model, credential_ref=executor.credential_ref, max_requests=executor.max_requests,
-            budget_file=budget_file, budget_limit=budget_limit, denylist=args.denylist,
+            budget_file=budget_file, budget_limit=budget_limit, denylist=args.denylist, approval=route.external_approval,
         )
+    record_model = hosted_executor.record_model if hosted_executor else executor.model
+    roles = {name: {"endpoint_class": target.endpoint_class, "model": record_model if name == "executor" else target.model}
+             for name, target in route.roles.items()}
     document: dict[str, Any] = {
         "schema_version": 2,
         "record_type": "hybrid_comparison",
         "mode": route.mode,
         "started_at": datetime.now(timezone.utc).isoformat(),
         "finished_at": None,
-        "frontier_model": frontier_model,
-        **({"local_model": local_model} if local_model is not None else {"model": executor.model, "profile": executor.profile}),
+        **({"frontier_model": frontier_model} if phase_role else {}),
+        **({"local_model": local_model} if local_model is not None else {"model": record_model, "profile": executor.profile}),
+        **({"external_approved_targets": route.external_approval.provenance()} if route.external_approval else {}),
         "hosted_requests_before": initial_requests,
         "tasks": [],
         "aborted": None,
@@ -777,16 +796,37 @@ def run(args: argparse.Namespace) -> int:
     name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + f"-{uuid.uuid4().hex[:8]}-hybrid-{route.mode.lower()}"
     output_path = output_dir / f"{name}.json"
 
-    def save() -> None:
+    def checked_record(source: Mapping[str, Any]) -> dict[str, Any]:
         record = adapt_result(
-            document, output_path, evidence="measured", route=route_identity, roles=roles,
+            source, output_path, evidence="measured", route=route_identity, roles=roles,
             server_command=getattr(args, "server_command", None) if hosted_executor is None else None,
             machine_id=getattr(args, "machine_id", None), use_reference_launch=hosted_executor is None,
         )
         if hosted_executor is not None:
-            hosted_executor.check_output(record)
-        _durable_write_json(output_path, record)
+            hosted_executor.check_record(record)
+        return record
 
+    def save() -> None:
+        _durable_write_json(output_path, checked_record(document))
+
+    def refused_row(index: int) -> dict[str, Any]:
+        # The original task name may itself have failed the scan.
+        return {"task": f"task-{index + 1}", "mode": route.mode, "pass": False,
+                "aborted": "hosted evidence refused by privacy check"}
+
+    if hosted_executor is not None:
+        # Verify that we can publish the mandatory metadata even if every piece
+        # of task evidence must be discarded. Do this before spending requests.
+        fallback = refused_row(0)
+        try:
+            checked_record({**document, "tasks": [refused_row(i) for i in range(len(fixtures))],
+                            "aborted": fallback["aborted"], "finished_at": document["started_at"],
+                            "hosted_requests_after": initial_requests, "hosted_requests_used": 0,
+                            "connection_failure_latched": False})
+        except PrivacyRefusal:
+            raise PrivacyRefusal("hosted result metadata failed privacy preflight") from None
+
+    run_route = {"A": _run_mode_a, "B": _run_mode_b, "implement": _run_implement}[route.mode]
     for fixture in fixtures:
         run_root = Path(tempfile.mkdtemp(prefix=f"hybrid-{fixture.name}-", dir=scratch_dir))
         try:
@@ -802,21 +842,21 @@ def run(args: argparse.Namespace) -> int:
             }
             row_index = len(document["tasks"])
             try:
-                row = (_run_mode_a if route.mode == "A" else _run_mode_b)(task, run_root, **common)
+                row = run_route(task, run_root, **common)
                 if hosted_executor is not None:
-                    patch = (row.get("verification") or {}).get("portable_diff") or ""
-                    if _opaque_diff(patch):
+                    verification = row.get("verification") or {}
+                    if _opaque_diff(verification.get("portable_diff") or ""):
                         raise PrivacyRefusal("binary diff refused for hosted privacy review")
-                    hosted_executor.check_output(row)
+                    # Mutant labels come from the task, not the verification schema.
+                    category = verification.get("category") or {}
+                    hosted_executor.check_model_name(list(category.get("commands_on_mutants") or {}))
                 row["task"] = task.spec.name
                 document["tasks"].append(row)
                 save()
             except PrivacyRefusal:
                 if hosted_executor is None:
                     raise
-                # The task name may itself have failed the scan; use its run-local ordinal instead.
-                row = {"task": f"task-{row_index + 1}", "mode": route.mode, "pass": False,
-                       "aborted": "hosted evidence refused by privacy check"}
+                row = refused_row(row_index)
                 document["tasks"][row_index:] = [row]
                 save()
             if row.get("aborted"):

@@ -96,7 +96,11 @@ class RouteLoaderTests(unittest.TestCase):
                     self.assertEqual(set(role), set(definition["required"]))
                     self.assertFalse(definition["additionalProperties"])
                     for key in ("profile", "model", "tool_mode"):
-                        self.assertEqual(role[key], definition["properties"][key]["const"])
+                        rule = definition["properties"][key]
+                        if "const" in rule:
+                            self.assertEqual(role[key], rule["const"])
+                        else:
+                            self.assertRegex(role[key], rule["pattern"])
 
     def test_invalid_documents_name_the_path_and_offending_field(self):
         cases = (

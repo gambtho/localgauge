@@ -14,16 +14,15 @@ from pathlib import Path
 from typing import Any
 
 from evals.hosted_privacy import scan_document
-from evals.routes import HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE, valid_credential_ref
+from evals.routes import ExternalApproval, HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE, MAX_REQUESTS, valid_credential_ref
 from evals.run_task import _popen_with_proxy_token, parse_pi_events
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PRELOAD = REPO_ROOT / "bench" / "pi_hosted_responses.cjs"
-MAX_SAFE_INTEGER = 2**53 - 1
 
 
 def positive_limit(value: Any) -> bool:
-    return type(value) is int and 0 < value <= MAX_SAFE_INTEGER
+    return type(value) is int and 0 < value <= MAX_REQUESTS
 
 
 def strict_budget(path: Path, *roles: str) -> dict[str, Any]:
@@ -35,7 +34,7 @@ def strict_budget(path: Path, *roles: str) -> dict[str, Any]:
         if not isinstance(counts, dict) or any(name not in counts for name in roles):
             raise ValueError
         for count in (state.get("requests"), state.get("blocked_attempts"), state.get("connection_failures"), *counts.values()):
-            if type(count) is not int or not 0 <= count <= MAX_SAFE_INTEGER:
+            if type(count) is not int or not 0 <= count <= MAX_REQUESTS:
                 raise ValueError
         if sum(counts.values()) > state["requests"]:
             raise ValueError
@@ -67,6 +66,24 @@ class HostedExecutor:
     denylist: Path | None
     config: dict[str, Any] = field(repr=False)
     environment: dict[str, str] = field(repr=False)
+    approval: ExternalApproval | None = None
+
+    @property
+    def model(self) -> str:
+        return self.config["model"]
+
+    @property
+    def record_model(self) -> str:
+        return (self.approval.target.public_alias if self.approval else None) or self.model
+
+    def check_record(self, value: Any) -> None:
+        self.check_output(value)
+        # Record keys are writer-owned. Scan variable keys as evidence at their source.
+        self.check_model_name(value, scan_keys=False)
+
+    def check_model_name(self, evidence: Any, *, scan_keys: bool = True) -> None:
+        if self.approval and self.approval.target.public_alias:
+            scan_document(evidence, None, private_terms=(self.model.split("/", 1)[1],), scan_keys=scan_keys)
 
     def check_output(self, value: Any) -> None:
         binding = self.config["binding"]
@@ -76,13 +93,16 @@ class HostedExecutor:
 
 def prepare_hosted_executor(
     *, model: str, credential_ref: str | None, max_requests: int | None,
-    budget_file: Path, budget_limit: int, denylist: Path | None,
+    budget_file: Path, budget_limit: int, denylist: Path | None, approval: ExternalApproval | None = None,
 ) -> HostedExecutor:
     """Resolve a binding before touching the task. Keep the reply in memory only."""
-    if model != HOSTED_EXECUTOR_MODEL or not valid_credential_ref(credential_ref):
+    target = approval.target if approval else None
+    if model != (target.model if target else HOSTED_EXECUTOR_MODEL) or not valid_credential_ref(credential_ref):
         raise ValueError("unsupported hosted executor model or invalid credential label")
     if not positive_limit(max_requests) or not positive_limit(budget_limit):
         raise ValueError("hosted executor requires positive request caps")
+    if target is not None:
+        max_requests = min(max_requests, target.max_requests)
     budget_file = budget_file.resolve()
     state = strict_budget(budget_file, "executor")
     if state["connection_failure"] or state["requests"] >= budget_limit or state["roles"]["executor"] >= max_requests:
@@ -108,7 +128,8 @@ def prepare_hosted_executor(
         config["binding"] = json.loads(completed.stdout)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
         raise ValueError("hosted resolver returned no valid binding") from None
-    return HostedExecutor(budget_file, budget_limit, max_requests, denylist.resolve() if denylist else None, config, environment)
+    return HostedExecutor(budget_file, budget_limit, max_requests, denylist.resolve() if denylist else None,
+                          config, environment, approval)
 
 
 def run_hosted_worker(
@@ -128,7 +149,9 @@ def run_hosted_worker(
         "httpIdleTimeoutMs": 0, "retry": {"enabled": False, "provider": {"maxRetries": 0}},
         "compaction": {"enabled": False},
     }))
-    provider, model = HOSTED_EXECUTOR_MODEL.split("/")
+    # Keep the provider configuration fixed; only the approved wire model ID varies.
+    provider = HOSTED_EXECUTOR_MODEL.split("/", 1)[0]
+    model = hosted.model.split("/", 1)[1]
     (agent_dir / "models.json").write_text(json.dumps({"providers": {provider: {
         "baseUrl": "https://localgauge.invalid/v1", "api": "openai-responses", "apiKey": "localgauge-placeholder",
         "models": [{"id": model, "name": model, "input": ["text"], "contextWindow": 65536, "maxTokens": max_tokens}],
@@ -155,7 +178,7 @@ def run_hosted_worker(
 
     def command(fd: int) -> list[str]:
         environment["PI_BENCH_TOKEN_FD"] = str(fd)
-        return [str(REPO_ROOT / "profiles" / HOSTED_EXECUTOR_PROFILE / HOSTED_EXECUTOR_PROFILE), "Task:\n" + prompt]
+        return [str(REPO_ROOT / "profiles" / HOSTED_EXECUTOR_PROFILE / HOSTED_EXECUTOR_PROFILE), "Task:\n" + prompt, model]
 
     started = time.monotonic()
     process = _popen_with_proxy_token(
@@ -194,6 +217,7 @@ def run_hosted_worker(
         raise RuntimeError("hosted executor did not finish normally")
     # No raw stdout, stderr, saved requests or sessions. Only verification evidence leaves the host worker.
     hosted.check_output(events)
+    hosted.check_model_name(events["tool_calls_by_name"])
     return {
         "tool_errors": events["tool_errors"], "tool_executions": events["tool_executions"],
         "agent_settled": events["agent_settled"], "intervention_reasons": events["intervention_reasons"],

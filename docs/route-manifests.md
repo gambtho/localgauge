@@ -1,21 +1,47 @@
 # Hybrid route manifests
 
-Use `python3 -m evals.run_hybrid --mode A` to select [plan-implement](../evals/routes/plan-implement.json), or `--mode B` to select [implement-review-fix](../evals/routes/implement-review-fix.json). You can also pass the route ID instead of its letter. Use `--help` for the other required arguments, including the path to an existing hosted budget state file.
+Use `python3 -m evals.run_hybrid --mode A` to select [plan-implement](../evals/routes/plan-implement.json), or `--mode B` to select [implement-review-fix](../evals/routes/implement-review-fix.json). You can also pass the route ID instead of its letter. Use `--mode implement` for the [single-executor route](../evals/routes/implement.json). It has no planner, reviewer or fix pass. The runner replays the executor's diff and uses the same independent verification as `evals.run_task`. Each route has a distinct setup identity. Use `--help` for the other required arguments, including the path to an existing hosted budget state file.
 
 Each manifest is plain JSON with `schema_version: 1`. Its kebab-case `id` matches the file name without `.json`. The [route schema](../schemas/route.schema.json) describes the fields. `order` lists names from `roles`. In B the repeated `executor` is a single fix pass, run only when the review returns valid findings that call for a fix.
 
 A role names a profile directory, a full model identifier, a tool mode and a timeout in seconds. The executor also sets `max_tokens` per model request. `hosted_request_budget` caps the count in the existing budget state file; the runner does not reset that count. `--timeout-seconds` overrides all role timeouts, and `--budget-limit` overrides the hosted cap. If supplied, `--frontier-model` and `--local-model` must match the selected manifest.
 
-Version 1 supports only the two built-in orders. The default targets are tool-free `pi-frontier` for planning and review and sandboxed `pi-local` for delegation. The loader rejects unknown fields and unapproved targets. Task preparation and acceptance checks are unchanged.
+Version 1 supports only the three built-in orders. A and B default to tool-free `pi-frontier` for planning and review and sandboxed `pi-local` for delegation. `implement` defaults to `pi-hosted-executor` with a fictional model. The loader rejects unknown fields and unapproved targets.
 
-New hybrid records include `setup.route` with the manifest `id` and the lowercase `sha256` of its exact file bytes, including whitespace, and `setup.roles` with each role's `endpoint_class` and public `model` ID. Both contribute to `setup.id`. A letter alias and its route ID select the same manifest and contribute the same route identity. Existing records keep their setup IDs. The viewer matches a resident local server using server configuration, not the benchmark route or hosted role.
+New hybrid records include `setup.route` with the manifest `id` and the lowercase `sha256` of its exact file bytes, including whitespace, and `setup.roles` with each role's `endpoint_class` and recorded `model` ID. Both contribute to `setup.id`. A letter alias and its route ID select the same manifest and contribute the same route identity. Existing records keep their setup IDs. The viewer matches a resident local server using server configuration, not the benchmark route or hosted role.
 
 ## Hosted executor
 
-Pass `--route` instead of `--mode` to use an explicit manifest, such as the [hosted executor example](../examples/hosted-executor/plan-implement.json). The example's executor model is deliberately fictional. A manifest cannot introduce another model, override an endpoint, or provide a token. `--local-model` does not apply to a hosted executor.
+Pass `--route` instead of `--mode` to use an explicit manifest, such as the [hosted executor example](../examples/hosted-executor/plan-implement.json). The example's executor model is deliberately fictional. A manifest can only select an approved model. It cannot override an endpoint or provide a token. `--local-model` does not apply to a hosted executor.
 
 - Set `LOCALGAUGE_HOSTED_RESOLVER` to the absolute path of a trusted executable outside the checkout. Localgauge invokes it without a shell and sends a JSON object with `credential_ref` (a short `ref:` label) and `model` on stdin. On success, the resolver writes one JSON object of at most 4096 bytes to stdout with `endpoint` (an HTTPS URL ending in `/responses`, with no user info, query or fragment), `token` (the raw bearer token, without `Bearer `) and `expires_at` (Unix seconds as an integer). It should exit nonzero on error; Localgauge discards its stderr. You supply the identity and grant it access; Localgauge does not sign in.
 - Use an existing host-owned budget ledger, and don't run two benchmarks against it at the same time: the request totals are shared, not tagged by run. For a fresh run, initialize it with `{"requests":0,"blocked_attempts":0,"connection_failures":0,"connection_failure":false,"roles":{"planner":0,"executor":0,"reviewer":0}}`. Every role in this route needs a positive `max_requests` and `timeout_seconds`. The executor's initial pass and optional fix pass share its request counter. Requests count against both the role and total limits before leaving the host.
 - The executor uses the same Bubblewrap tools as `pi-frontier`. Tool output from anywhere the sandbox can read can reach the provider, not just files selected for prompt context. Allowed edit paths limit which changes are accepted after the worker runs, not what it can read. Approve the whole tool-visible task tree for this provider, and review any other mounts the tools can read.
 - Requests are checked for private binding data and non-text inputs. `--denylist` supplies the only repository-specific text filter, including for tool output. A privacy refusal fails the task without setting the shared connection failure latch.
 - Only the host-side Responses transport has the binding. It refreshes between requests when the token is within two minutes of expiry. An invalid binding stops the run before task preparation. A refresh failure, a changed endpoint on refresh, or a 401 stops further requests. Requests are not saved, redirects are refused, and the worker uses its wall-clock deadline rather than an HTTP idle timeout.
+
+### Approving an additional hosted model
+
+Create a UTF-8 JSON file outside the checkout and set `LOCALGAUGE_APPROVED_TARGETS` to its absolute path. Use a nonempty array of entries like this one (both names are fictional):
+
+```json
+[
+  {
+    "role": "executor",
+    "profile": "pi-hosted-executor",
+    "model": "imaginary-lab/moon-marmot-v7",
+    "max_requests": 4,
+    "public_alias": "public-example/paper-rocket"
+  }
+]
+```
+
+Only the hosted executor reads this file. An unset variable leaves the built-in targets in place. If the variable is set, a missing, unreadable or invalid file stops hosted runs before task preparation. Entries cannot replace built-in targets. Use each model only once, with a positive integer cap no larger than `9007199254740991`. `public_alias` is optional; if present it must be unique ignoring case, start with an ASCII letter or digit, and use only ASCII letters, digits, `.`, `_`, `/` or `-` (up to 192 characters). It must not contain a listed model's unqualified name.
+
+Copy the desired route manifest outside the checkout and keep its filename. Set the executor's `model` to the exact approved `namespace/model-id` (ASCII letters, digits, `.`, `_` or `-`; each part starts with a letter or digit; at most 64 and 128 characters respectively). Use `--route` to select that copy. The resolver receives the full string; the Responses request uses only the part after `/`. The executor's effective request cap is the lower of the manifest and list caps. The list cannot change the total ledger cap, the caps of other roles, or any sandbox settings.
+
+### Publishing a result
+
+Keep private manifests, lists and unaliased results outside the checkout. Every record that uses a target from the list includes `external_approved_targets` with the exact file's lowercase SHA-256 (`sha256`) and the selected target's `public_alias` (or `null`). If a public alias is supplied, it replaces the hosted model in the result before setup IDs are computed. It does not affect which model runs. Localgauge checks before the task that required result metadata can pass its privacy scan. It refuses evidence that still contains the unqualified model name rather than rewriting patches or tool output.
+
+The public privacy hook refuses marked JSON records under `results/reference/` without a recorded and applied alias. Set `public_alias` in the approval entry before running; do not edit result metadata to pass the hook. The caller is responsible for choosing a name that can be published. Run the [public privacy check](../CONTRIBUTING.md#optional-private-term-pre-push-hook) with a publication denylist that also covers the private model names.

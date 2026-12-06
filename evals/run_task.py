@@ -14,7 +14,7 @@ import threading
 import tempfile
 import time
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -494,6 +494,44 @@ def load_runner_task(fixture: Path) -> FixtureSpec | RealTaskManifest:
     return load_fixture_spec(fixture)
 
 
+def verify_submission(
+    spec: FixtureSpec | RealTaskManifest,
+    attempt_root: Path,
+    state_dir: Path,
+    *,
+    prepared: Any,
+    module_cache: Path | None,
+    tool_executions: Sequence[Mapping[str, Any]],
+    paths: SandboxPaths | None = None,
+    run_control: RunControl | None = None,
+) -> dict[str, Any]:
+    """Independently verify a submitted tree, not the worker's own test verdict."""
+    state_dir.mkdir(parents=True, exist_ok=True)
+    if isinstance(spec, RealTaskManifest):
+        assert prepared is not None and module_cache is not None
+        runner = make_offline_verification_runner(module_cache, state_dir, run_control=run_control)
+        return evaluate_submission(prepared, attempt_root, tool_executions, runner)
+
+    if paths is None:
+        paths = SandboxPaths.from_repo(Path(__file__).resolve().parents[1])
+
+    def sandbox(command: list[str]) -> list[str]:
+        return build_bwrap_command(
+            paths, task_dir=attempt_root, state_dir=state_dir,
+            inner_command=command, task_read_only=True,
+        )
+
+    git_options = ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "diff", "--no-ext-diff", "--no-textconv"]
+    return verify_attempt(
+        attempt_root,
+        spec,
+        test_command=sandbox(list(spec.test_command)),
+        git_diff_command=sandbox([*git_options, "--binary", "HEAD", "--"]),
+        git_stat_command=sandbox([*git_options, "--stat", "HEAD", "--"]),
+        run_control=run_control,
+    )
+
+
 def run_attempt(
     *,
     number: int,
@@ -665,51 +703,11 @@ def run_attempt(
         capture_error = "capture file is missing or empty"
 
     verification_state = run_root / f"verification-state-{number}"
-    verification_state.mkdir()
-    if prepared is not None and module_cache is not None:
-        runner = make_offline_verification_runner(
-            module_cache,
-            verification_state,
-            run_control=run_control,
-        )
-        verification = evaluate_submission(
-            prepared,
-            attempt_root,
-            event_summary["tool_executions"],
-            runner,
-        )
-    else:
-        assert isinstance(spec, FixtureSpec)
-        verification_command = build_bwrap_command(
-            paths,
-            task_dir=attempt_root,
-            state_dir=verification_state,
-            inner_command=list(spec.test_command),
-            task_read_only=True,
-        )
-        git_options = ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "diff", "--no-ext-diff", "--no-textconv"]
-        git_diff_command = build_bwrap_command(
-            paths,
-            task_dir=attempt_root,
-            state_dir=verification_state,
-            inner_command=[*git_options, "--binary", "HEAD", "--"],
-            task_read_only=True,
-        )
-        git_stat_command = build_bwrap_command(
-            paths,
-            task_dir=attempt_root,
-            state_dir=verification_state,
-            inner_command=[*git_options, "--stat", "HEAD", "--"],
-            task_read_only=True,
-        )
-        verification = verify_attempt(
-            attempt_root,
-            spec,
-            test_command=verification_command,
-            git_diff_command=git_diff_command,
-            git_stat_command=git_stat_command,
-            run_control=run_control,
-        )
+    verification = verify_submission(
+        spec, attempt_root, verification_state, paths=paths,
+        prepared=prepared, module_cache=module_cache,
+        tool_executions=event_summary["tool_executions"], run_control=run_control,
+    )
     skip_go_test = isinstance(spec, RealTaskManifest) and (
         spec.acceptance.kind == "review" or spec.runtime.language != "go"
     )
