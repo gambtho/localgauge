@@ -1695,6 +1695,76 @@ print(json.dumps(dict(endpoint={self.endpoint!r}, token=token, expires_at=int(ti
         self.assertEqual(len(self.received), 1)
         self.assertEqual(strict_budget(self.budget)["roles"], {**ZERO_BUDGET["roles"], "planner": 1})
 
+    def write_task_set(self, fixtures, *, set_id="fixture-calibration"):
+        path = self.root / "task-set.json"
+        path.write_text(json.dumps({"schema_version": 1, "id": set_id, "selection_reason": "HTTPS fixture",
+                                    "tasks": fixtures}))
+        return path
+
+    def test_custom_task_set_rejections_leave_https_and_budget_untouched(self):
+        member = "evals/tasks/go-bugfix-01"
+        for mode in ("implement", "plan-implement"):
+            for contents, task, diagnostic in (
+                (None, "go-octal", "not in the selected task set"),
+                ("[]", "go-bugfix-01", "task set requires"),
+                ('{"schema_version":', "go-bugfix-01", "Expecting value"),
+                ([member, member], "go-bugfix-01", "duplicate task name"),
+                ([member, "evals/tasks/no-such-fixture"], "go-bugfix-01", "unknown task"),
+                ([member, "evals/tasks/../private-fixture"], "go-bugfix-01", "canonical repository-relative"),
+            ):
+                with self.subTest(mode=mode, contents=contents):
+                    path = self.write_task_set(contents if isinstance(contents, list) else [member])
+                    if isinstance(contents, str):
+                        path.write_text(contents)
+                    args = run_hybrid.parser().parse_args([
+                        "--mode", mode, "--task-set", str(path), "--task", task,
+                        "--cache-dir", str(self.root), "--scratch-dir", str(self.root), "--budget-file", str(self.budget),
+                    ])
+                    with mock.patch.object(run_hybrid, "prepare_hosted_executor") as resolver, \
+                         mock.patch.object(run_hybrid, "_prepare_task") as prepare, \
+                         self.assertRaisesRegex(ValueError, diagnostic):
+                        run_hybrid.run(args)
+                    resolver.assert_not_called()
+                    prepare.assert_not_called()
+                    self.assertEqual(self.received, [])
+                    self.assertEqual(strict_budget(self.budget), ZERO_BUDGET)
+
+    @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies required")
+    def test_implement_verifies_nondefault_task_and_keeps_setup_across_sets(self):
+        entry = "evals/tasks/go-bugfix-01"
+        implementation = (ROOT / entry / "intervals/merge.go").read_text().replace(
+            "current.Start >= merged[len(merged)-1].End+1",
+            "(current.Start > merged[len(merged)-1].End && current.Start-1 > merged[len(merged)-1].End)",
+        )
+        self.write_resolver(initial_expiry=int(time.time()) + 500, refresh_expiry=int(time.time()) + 1000)
+        records = []
+        for set_id in ("fixture-calibration", "another-calibration"):
+            self.budget.write_text(json.dumps(ZERO_BUDGET))
+            self.received.clear()
+            self.replies = [(200, sse({"id": "fc_write", "type": "function_call", "name": "write", "call_id": "call_write",
+                                      "arguments": json.dumps({"path": "intervals/merge.go", "content": implementation}),
+                                      "status": "completed"})), (200, sse())]
+            path = self.write_task_set([entry], set_id=set_id)
+            output = self.root / set_id
+            args = run_hybrid.parser().parse_args([
+                "--mode", "implement", "--task-set", str(path), "--task", "go-bugfix-01", "--cache-dir", str(self.root),
+                "--scratch-dir", str(self.root), "--budget-file", str(self.budget), "--output-dir", str(output),
+            ])
+            with mock.patch.dict(os.environ, {"LOCALGAUGE_HOSTED_RESOLVER": str(self.resolver),
+                                               "NODE_EXTRA_CA_CERTS": str(self.cert)}), mock.patch("builtins.print"):
+                self.assertEqual(run_hybrid.run(args), 0)
+            record_path, = output.glob("*.json")
+            record = json.loads(record_path.read_text())
+            row, = record["tasks"]
+            self.assertEqual(row["task"], "go-bugfix-01")
+            self.assertTrue(row["pass"], row)
+            self.assertEqual(record["task_set"], {"id": set_id, "version": hashlib.sha256(path.read_bytes()).hexdigest()})
+            self.assertEqual(len(self.received), 2)
+            self.assertEqual(strict_budget(self.budget)["roles"]["executor"], 2)
+            records.append(record)
+        self.assertNotEqual(records[0]["task_set"], records[1]["task_set"])
+        self.assertEqual(records[0]["setup"]["id"], records[1]["setup"]["id"])
+
     @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies required")
     def test_all_hosted_plan_and_review_fix(self):
         for mode in ("plan-implement", "implement-review-fix", "review-stop"):
@@ -1746,9 +1816,11 @@ func ParseOctal(input string) (int64, error) {
                 }]})))
         route.write_text(json.dumps(document))
         output = Path(tempfile.mkdtemp(dir=self.root))
+        task_set = self.write_task_set(["evals/tasks/polyglot/go-octal"]) if all_hosted else None
         args = run_hybrid.parser().parse_args([
             "--route", str(route), "--task", "go-octal", "--cache-dir", str(self.root), "--scratch-dir", str(self.root),
             "--budget-file", str(self.budget), "--output-dir", str(output),
+            *(["--task-set", str(task_set)] if task_set else []),
         ])
 
         def review(**kwargs):
@@ -1778,6 +1850,8 @@ func ParseOctal(input string) (int64, error) {
         row, = record["tasks"]
         if all_hosted:
             reviewer.assert_not_called()
+            self.assertEqual(record["task_set"], {"id": "fixture-calibration",
+                                                  "version": hashlib.sha256(task_set.read_bytes()).hexdigest()})
             stage, role, index = ("plan", "planner", 0) if mode == "plan-implement" else ("review", "reviewer", 2)
             expected = [role, "executor", "executor"] if stage == "plan" else ["executor", "executor", role]
             if all_hosted == "implement-review-fix":

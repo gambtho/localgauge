@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from bench.portable import normalize_home_paths
+from evals.schema2 import adapt_result
 
 
 def _aggregate(attempts: Iterable[dict[str, Any]]) -> dict[str, Any]:
@@ -39,6 +40,29 @@ def _aggregate(attempts: Iterable[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _is_hosted(document: dict[str, Any]) -> bool:
+    profile = (document.get("setup") or {}).get("profile") or document.get("profile")
+    return bool(document.get("provider")) or profile in {"pi-frontier", "pi-hosted-executor"} \
+        or document.get("record_type") == "hybrid_comparison"
+
+
+def _hosted_task_set(documents: list[dict[str, Any]]) -> dict[str, str | None] | None:
+    # Local suites already select their benchmark in run_suite, and individual real-task
+    # records can have distinct manifest hashes. Hosted records carry the suite's set.
+    if not any(_is_hosted(document) for document in documents):
+        return None
+    if not all(_is_hosted(document) for document in documents):
+        raise ValueError("hosted and local records cannot enter the same suite summary")
+    identities = [
+        document.get("task_set") or adapt_result(document, "task.json")["task_set"]
+        for document in documents
+    ]
+    identity = identities[0]
+    if any(other != identity for other in identities[1:]):
+        raise ValueError("hosted records from different task sets or versions cannot enter the same suite summary")
+    return identity
+
+
 def summarize_suite(
     documents: Iterable[dict[str, Any]],
     *,
@@ -47,6 +71,7 @@ def summarize_suite(
 ) -> dict[str, Any]:
     """Compute measured task/language/overall aggregates from result documents."""
     rows = list(documents)
+    task_set = _hosted_task_set(rows)
     tasks: list[dict[str, Any]] = []
     language_attempts: dict[str, list[dict[str, Any]]] = defaultdict(list)
     all_attempts: list[dict[str, Any]] = []
@@ -83,6 +108,7 @@ def summarize_suite(
     return normalize_home_paths({
         "schema_version": 1,
         "benchmark_commit": benchmark_commit,
+        **({"task_set": task_set} if task_set is not None else {}),
         "selection_seed": selection_seed,
         "task_count": len(tasks),
         "overall": _aggregate(all_attempts),

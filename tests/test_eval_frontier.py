@@ -1,3 +1,5 @@
+import hashlib
+import json
 import signal
 import subprocess
 import tempfile
@@ -5,6 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from evals import run_frontier_task
 from evals.run_frontier_task import (
     _stop_process,
     _verify,
@@ -38,6 +41,64 @@ class FrontierSubsetTests(unittest.TestCase):
             "evals/tasks/real/review-config-default-port/task.json",
             "evals/tasks/real/recover-migration-index/task.json",
         ))
+
+
+class FrontierTaskSetTests(unittest.TestCase):
+    def test_new_records_keep_the_legacy_default_and_stamp_explicit_sets(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            path = root / "set.json"
+            path.write_text(json.dumps({"schema_version": 1, "id": "fixture-calibration", "selection_reason": "Fixture",
+                                        "tasks": ["evals/tasks/polyglot/go-poker"]}))
+            process = mock.Mock(returncode=0, communicate=mock.Mock(return_value=("", "")))
+
+            def prepare(_fixture, _spec, destination, _cache):
+                destination.mkdir()
+                return None, destination, None
+
+            for selector, identity in (
+                (["--fixture", "evals/tasks/real/bugfix-dhlisting-json"],
+                 {"id": "frontier-subset-8", "version": "632d3a7519c7436892899963729eddcf7c9cecca3c06d3f1b3bd3e63dd68e634"}),
+                (["--fixture", "evals/tasks/polyglot/go-octal"],
+                 {"id": "polyglot-10", "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"}),
+                (["--task-set", str(path), "--task", "go-poker"],
+                 {"id": "fixture-calibration", "version": hashlib.sha256(path.read_bytes()).hexdigest()}),
+            ):
+                with self.subTest(selector=selector):
+                    output = Path(tempfile.mkdtemp(dir=root))
+                    args = run_frontier_task.parser().parse_args([
+                        *selector, "--model", "example/model", "--scratch-dir", str(root), "--output-dir", str(output),
+                    ])
+                    with mock.patch.object(run_frontier_task.subprocess, "Popen", return_value=process) as launch, \
+                         mock.patch.object(run_frontier_task, "_prepare_task", side_effect=prepare), \
+                         mock.patch.object(run_frontier_task, "_verify", return_value={"pass": True, "failing_criteria": []}), \
+                         mock.patch.object(run_frontier_task, "_stop_process"), mock.patch("builtins.print"):
+                        self.assertEqual(run_frontier_task.run_one(args), 0)
+                    launch.assert_called_once()
+                    record, = output.glob("*.json")
+                    self.assertEqual(json.loads(record.read_text())["task_set"], identity)
+
+    def test_invalid_set_and_nonmember_fail_before_launch(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            path = root / "set.json"
+            for tasks, selector, error in (
+                (["evals/tasks/polyglot/go-poker"], ["--task", "go-octal"], "not in the selected task set"),
+                (["evals/tasks/polyglot/go-poker"], ["--fixture", "evals/tasks/polyglot/go-octal"], "outside the selected task set"),
+                (["evals/tasks/polyglot/go-poker", "evals/tasks/not-found"], ["--task", "go-poker"], "unknown task"),
+            ):
+                with self.subTest(tasks=tasks, selector=selector):
+                    path.write_text(json.dumps({"schema_version": 1, "id": "fixture-calibration",
+                                                "selection_reason": "Fixture", "tasks": tasks}))
+                    args = run_frontier_task.parser().parse_args([
+                        *selector, "--task-set", str(path), "--model", "example/model", "--scratch-dir", str(root),
+                        "--output-dir", str(root / "out"),
+                    ])
+                    with mock.patch.object(run_frontier_task.subprocess, "Popen") as launch, \
+                         self.assertRaisesRegex(ValueError, error):
+                        run_frontier_task.run_one(args)
+                    launch.assert_not_called()
+                    self.assertFalse((root / "out").exists())
 
 
 class FrontierProcessTests(unittest.TestCase):

@@ -203,6 +203,19 @@ class SuiteSummaryTests(unittest.TestCase):
         self.assertEqual(summary["tasks"][0]["result"], "<home>/results/sample.json")
 
 
+    def test_hosted_summary_keeps_one_identity_and_refuses_other_sets_or_versions(self):
+        identity = {"id": "calibration", "version": "a" * 64}
+        record = {"profile": "pi-frontier", "task": "sample", "task_set": identity,
+                  "attempts": [{"attempt": 1, "pass": True}]}
+        kwargs = {"benchmark_commit": "unused-for-hosted-identity", "selection_seed": 0}
+        summary = summarize_suite([record, {**record, "task": "other"}], **kwargs)
+        self.assertEqual(summary["task_set"], identity)
+        self.assertEqual(summary["overall"]["attempts"], 2)
+        for other in ({**identity, "id": "other"}, {**identity, "version": "b" * 64}):
+            with self.subTest(other=other), self.assertRaisesRegex(ValueError, "different task sets or versions"):
+                summarize_suite([record, {**record, "task_set": other}], **kwargs)
+
+
 class SlotRecoveryTests(unittest.TestCase):
     def test_concurrent_preflight_rejects_insufficient_and_foreign_busy_slots(self):
         with mock.patch("evals.run_task.get_json", return_value=[{"is_processing": False}]):
