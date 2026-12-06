@@ -7,7 +7,15 @@ from pathlib import Path
 from evals.schema2 import adapt_result
 from evals.verdicts import detect_resident_setup
 from evals.viewer import ViewerIndex, ViewerLookupError, timing_breakdown
-from evals.viewer_html import _interval_strip, render_attempt, render_bench, render_compare, render_overview
+from evals.viewer_html import (
+    _interval_strip,
+    render_attempt,
+    render_bench,
+    render_compare,
+    render_machines_index,
+    render_overview,
+    render_suites_index,
+)
 
 
 class ViewerIndexTests(unittest.TestCase):
@@ -84,6 +92,58 @@ class ViewerIndexTests(unittest.TestCase):
 
             self.assertEqual(index.suites["suite"]["setup"]["model"], "first/model")
             self.assertIn("max 100 · 10 s", index.suite("suite")["label"])
+
+    def test_suite_display_record_is_stable_for_one_index_snapshot(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "member.json").write_text(json.dumps({
+                "record_type": "task_run",
+                "run_id": "member",
+                "task": "same-task",
+                "model": "same/model",
+                "server": {"alias": "same"},
+                "settings": {"max_tokens": 100, "timeout_seconds": 10},
+                "attempts": [{"attempt": 1, "pass": True}],
+            }))
+            (root / "suite.json").write_text(json.dumps({
+                "record_type": "suite_summary",
+                "model": "same/model",
+                "server": {"alias": "same"},
+                "task_set": {"id": "stable-display", "version": "v1"},
+                "tasks": [{"task": "same-task", "result": "member.json", "passes": 1, "attempts": 1}],
+            }))
+            index = ViewerIndex.from_paths([root], repo_root=root)
+            before = index.suite("suite")
+            index.task_runs["member"]["settings"]["max_tokens"] = 9999
+            after = index.suite("suite")
+
+            self.assertEqual(before["label"], after["label"])
+            self.assertEqual(before["setup_slug"], after["setup_slug"])
+            self.assertIn("max 100 · 10 s", after["label"])
+
+    def test_null_member_settings_do_not_abort_viewer_indexing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "member.json").write_text(json.dumps({
+                "record_type": "task_run",
+                "run_id": "member",
+                "task": "same-task",
+                "model": "same/model",
+                "server": {"alias": "same"},
+                "settings": None,
+                "attempts": [{"attempt": 1, "pass": True}],
+            }))
+            (root / "suite.json").write_text(json.dumps({
+                "record_type": "suite_summary",
+                "model": "same/model",
+                "server": {"alias": "same"},
+                "task_set": {"id": "null-settings", "version": "v1"},
+                "tasks": [{"task": "same-task", "result": "member.json", "passes": 1, "attempts": 1}],
+            }))
+
+            index = ViewerIndex.from_paths([root], repo_root=root)
+
+            self.assertEqual(index.suite("suite")["status"], "ok")
 
     def test_display_settings_do_not_fall_back_to_an_unresolved_member_stem(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -449,6 +509,8 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertIn("Other machines", html)
         self.assertIn("shared tasks", html)
         self.assertIn("Paired difference vs resident", html)
+        self.assertIn("median task-time", html)
+        self.assertNotIn("finish each shared task", html)
         self.assertIn("Reading", html)
         self.assertIn('class="evidence derived"', html)
         self.assertIn('class="paired-axis"', html)
@@ -552,6 +614,20 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertIn("chart clipped at +50 pts", strip)
         self.assertIn("+100 pts", strip)
 
+    def test_index_links_encode_ids_and_overview_handles_unknown_version(self):
+        suites = render_suites_index(self.index, {"rows": [{"run_id": "trial#1", "label": "Trial #1", "machine_label": "machine"}]}, "")
+        machines = render_machines_index(self.index, {"rows": [{"machine_id": "host#1", "record": {"name": "Host #1"}, "record_count": 1}]}, "")
+        page = self.index.overview("polyglot-10")
+        page["task_set"]["version"] = None
+
+        overview = render_overview(self.index, page, "set=polyglot-10")
+
+        self.assertIn('/suites/trial%231', suites)
+        self.assertIn('/machines/host%231', machines)
+        self.assertNotIn("version=None", overview)
+        self.assertIn('id="overview-set"', overview)
+        self.assertIn("overviewVersion", overview)
+
     def test_overview_hides_zero_reasoning_budget_without_aborting(self):
         page = copy.deepcopy(self.index.overview("polyglot-10"))
         row = next(row for row in page["rows"] if "budget4096" in row["run_id"])
@@ -626,6 +702,52 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertIn("Tokens generated 7,341 total; 8,192 max per request", html)
         self.assertIn('class="btn current"', html)
         self.assertIn("overflow-wrap:anywhere", html)
+
+    def test_compare_refuses_cross_machine_model_verdicts(self):
+        records = []
+        for number, machine_id in enumerate(("machine-a", "machine-b")):
+            records.append(adapt_result({
+                "record_type": "suite_summary",
+                "run_id": f"compare-machine-{number}",
+                "model": f"model-{number}",
+                "machine_id": machine_id,
+                "server": {"alias": f"model-{number}"},
+                "settings": {},
+                "tasks": [{
+                    "task": f"task-{task}",
+                    "passes": 1,
+                    "attempts": 1,
+                    "mean_wall_seconds": 1.0,
+                } for task in range(5)],
+                "task_set": {"id": "cross-machine", "version": "v1"},
+            }, f"compare-machine-{number}.json", machine_id=machine_id))
+        index = ViewerIndex(records, {"failed": 0, "files": []}, machines={}, repo_root=Path("."))
+
+        page = index.compare(records[0]["setup"]["id"], records[1]["setup"]["id"], "cross-machine")
+        html = render_compare(index, page, "set=cross-machine")
+
+        self.assertEqual(page["status"], "different_machines")
+        self.assertIsNone(page["verdict"])
+        self.assertIn("different machines", html)
+
+    def test_setup_row_ids_do_not_collapse_distinct_machine_ids(self):
+        records = []
+        for number, machine_id in enumerate(("personal-4060ti", "personal_4060ti")):
+            records.append(adapt_result({
+                "record_type": "suite_summary",
+                "run_id": f"machine-slug-{number}",
+                "model": "same/model:Q4_K_M",
+                "machine_id": machine_id,
+                "server": {"alias": "same", "n_ctx": 8192, "total_slots": 1},
+                "settings": {"max_tokens": 100, "timeout_seconds": 10},
+                "tasks": [{"task": f"task-{task}", "passes": 1, "attempts": 1} for task in range(5)],
+                "task_set": {"id": "machine-slugs", "version": "v1"},
+            }, f"machine-slug-{number}.json", machine_id=machine_id))
+        index = ViewerIndex(records, {"failed": 0, "files": []}, machines={}, repo_root=Path("."))
+
+        rows = index.overview("machine-slugs")["rows"]
+
+        self.assertNotEqual(rows[0]["row_id"], rows[1]["row_id"])
 
     def test_overview_keeps_same_setup_on_different_machines(self):
         records = []

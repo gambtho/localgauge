@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from collections import Counter
@@ -165,8 +166,10 @@ def _display_label(record: Mapping[str, Any]) -> str:
 
 def _display_slug(record: Mapping[str, Any]) -> str:
     label = re.sub(r"[^a-z0-9]+", "-", _display_label(record).lower()).strip("-")
-    machine = re.sub(r"[^a-z0-9]+", "-", str(record.get("machine_id") or "unknown-machine").lower()).strip("-")
-    return f"{label}-{machine}-{(record.get('setup') or {}).get('id')}"
+    machine_id = str(record.get("machine_id") or "unknown-machine")
+    machine = re.sub(r"[^a-z0-9]+", "-", machine_id.lower()).strip("-")
+    machine_hash = hashlib.sha256(machine_id.encode()).hexdigest()[:10]
+    return f"{label}-{machine}-{machine_hash}-{(record.get('setup') or {}).get('id')}"
 
 
 def _run_variant(record: Mapping[str, Any]) -> str | None:
@@ -246,7 +249,8 @@ def _record_with_task_settings(
                 member = matches[0] if len(matches) == 1 else None
             if member is None and source is None:
                 member = task_runs.get(linked.stem)
-            value = (member or {}).get("settings", {}).get(key)
+            member_settings = (member or {}).get("settings")
+            value = member_settings.get(key) if isinstance(member_settings, Mapping) else None
             if value is not None:
                 settings[key] = value
                 break
@@ -324,8 +328,16 @@ class ViewerIndex:
             machine_id = str(record.get("machine_id") or "")
             label_identities.setdefault(context, set()).add((setup_id, machine_id))
         self.display_labels = {}
+        self.display_records: dict[str, Mapping[str, Any]] = {}
         for run_id, label in provisional_labels.items():
             record = self.records_by_run_id.get(run_id, {})
+            self.display_records[run_id] = _record_with_task_settings(
+                record,
+                self.task_runs,
+                repo_root=self.repo_root,
+                source_paths=self.source_paths,
+                records_by_source=self.records_by_source,
+            )
             run_id_lower = str(record.get("run_id") or "").lower()
             named_variant = next((f"{marker} run" for marker in ("standard", "long") if f"-{marker}-" in run_id_lower), None)
             if len(label_identities[label_contexts[run_id]]) == 1:
@@ -483,13 +495,7 @@ class ViewerIndex:
             "low": None, "high": None, "method": "unavailable"
         }
         setup = dict(record.get("setup") or {})
-        display_record = _record_with_task_settings(
-            record,
-            self.task_runs,
-            repo_root=self.repo_root,
-            source_paths=self.source_paths,
-            records_by_source=self.records_by_source,
-        )
+        display_record = self.display_records.get(str(record.get("run_id"))) or record
         return {
             "setup_id": setup.get("id"),
             "setup_slug": _display_slug(display_record),
@@ -798,6 +804,15 @@ class ViewerIndex:
         task_ids = sorted(left_tasks.keys() & right_tasks.keys())
         if not task_ids:
             return {"status": "no_shared_tasks", "a": left, "b": right, "tasks": [], "verdict": None}
+        if left.get("machine_id") != right.get("machine_id"):
+            return {
+                "status": "different_machines",
+                "task_set": dict(left["task_set"]),
+                "a": left,
+                "b": right,
+                "tasks": [{"task": task_id, "a": left_tasks[task_id], "b": right_tasks[task_id]} for task_id in task_ids],
+                "verdict": None,
+            }
         verdict = compare_setups(left["tasks"], right["tasks"]) if len(task_ids) >= 5 else None
         status = "too_few_shared_tasks" if len(task_ids) < 5 else "ok"
         return {
