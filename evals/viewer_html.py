@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -193,7 +194,9 @@ def _overview_chips(row: Mapping[str, Any], *, resident: bool) -> str:
     if isinstance(max_tokens, int) and not isinstance(max_tokens, bool):
         max_label = f"{max_tokens // 1024}K" if max_tokens % 1024 == 0 else str(max_tokens)
         chips.append(f"max {max_label}")
-    budget = row.get("reasoning_budget") or ((row.get("record") or {}).get("server", {}).get("launch") or {}).get("reasoning_budget")
+    budget = row.get("reasoning_budget")
+    if budget is None:
+        budget = ((row.get("record") or {}).get("server", {}).get("launch") or {}).get("reasoning_budget")
     if budget is None and "reasoning budget" in str(row.get("label") or ""):
         match = re.search(r"reasoning budget (\d+)", str(row.get("label") or ""))
         budget = int(match.group(1)) if match else None

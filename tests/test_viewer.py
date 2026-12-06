@@ -85,6 +85,40 @@ class ViewerIndexTests(unittest.TestCase):
             self.assertEqual(index.suites["suite"]["setup"]["model"], "first/model")
             self.assertIn("max 100 · 10 s", index.suite("suite")["label"])
 
+    def test_display_settings_do_not_fall_back_to_an_unresolved_member_stem(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            first = root / "first"
+            second = root / "second"
+            first.mkdir()
+            second.mkdir()
+            (first / "suite.json").write_text(json.dumps({
+                "record_type": "suite_summary",
+                "model": "first/model",
+                "server": {"alias": "first"},
+                "settings": {},
+                "task_set": {"id": "first-set", "version": "v1"},
+                "tasks": [{
+                    "task": "same-task",
+                    "result": "missing/member.json",
+                    "passes": 1,
+                    "attempts": 1,
+                }],
+            }))
+            (second / "member.json").write_text(json.dumps({
+                "record_type": "task_run",
+                "run_id": "member",
+                "task": "same-task",
+                "model": "unrelated/model",
+                "server": {"alias": "unrelated"},
+                "settings": {"max_tokens": 200, "timeout_seconds": 20},
+                "attempts": [{"attempt": 1, "pass": True}],
+            }))
+
+            index = ViewerIndex.from_paths([first, second], repo_root=root)
+
+            self.assertNotIn("max 200", index.suite("suite")["label"])
+
     def test_provider_launch_gaps_do_not_make_viewer_coverage_partial(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -517,6 +551,19 @@ class ViewerIndexTests(unittest.TestCase):
         strip = _interval_strip({"low": 0.5, "high": 1.0}, 1.0, ruler=True)
         self.assertIn("chart clipped at +50 pts", strip)
         self.assertIn("+100 pts", strip)
+
+    def test_overview_hides_zero_reasoning_budget_without_aborting(self):
+        page = copy.deepcopy(self.index.overview("polyglot-10"))
+        row = next(row for row in page["rows"] if "budget4096" in row["run_id"])
+        row["run_id"] = "example-budget0"
+        row["reasoning_budget"] = 0
+        row["label"] = "Example · max 8K · reasoning budget 0"
+        row["record"]["server"]["launch"].pop("reasoning_budget", None)
+
+        html = render_overview(self.index, page, "set=polyglot-10")
+
+        self.assertNotIn("reason 0", html)
+        self.assertNotIn("differs from resident", html)
 
     def test_overview_renders_reasoning_budget_and_concurrency_chips(self):
         page = copy.deepcopy(self.index.overview("polyglot-10"))

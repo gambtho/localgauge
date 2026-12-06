@@ -128,7 +128,8 @@ def _reasoning_budget(record: Mapping[str, Any]) -> int | None:
     if isinstance(value, int) and not isinstance(value, bool) and value > 0:
         return value
     match = re.search(r"budget(\d+)", str(record.get("run_id") or ""), flags=re.IGNORECASE)
-    return int(match.group(1)) if match else None
+    budget = int(match.group(1)) if match else None
+    return budget if budget is not None and budget > 0 else None
 
 
 def _display_label(record: Mapping[str, Any]) -> str:
@@ -243,7 +244,7 @@ def _record_with_task_settings(
                     if match is not None and all(match is not existing for existing in matches):
                         matches.append(match)
                 member = matches[0] if len(matches) == 1 else None
-            if member is None:
+            if member is None and source is None:
                 member = task_runs.get(linked.stem)
             value = (member or {}).get("settings", {}).get(key)
             if value is not None:
@@ -273,12 +274,16 @@ class ViewerIndex:
         self.resident_setup_id = resident_setup_id
         self.resident_status = resident_status
         self.source_paths = dict(source_paths or {})
-        self.records_by_source = {
-            path.resolve(): record
-            for record_id, path in self.source_paths.items()
+        self.records_by_source = {}
+        for record in self.records:
+            path = self.source_paths.get(id(record))
+            if path is not None:
+                self.records_by_source[path.resolve()] = record
+        self.machine_record_counts = Counter(
+            str(record.get("machine_id"))
             for record in self.records
-            if id(record) == record_id
-        }
+            if record.get("machine_id")
+        )
         self.records_by_run_id = {
             str(record.get("run_id")): record
             for record in self.records
@@ -833,9 +838,7 @@ class ViewerIndex:
             rows.append({
                 "machine_id": machine_id,
                 "record": record,
-                "record_count": sum(
-                    1 for item in self.records if item.get("machine_id") == machine_id
-                ),
+                "record_count": self.machine_record_counts.get(str(machine_id), 0),
             })
         return {"status": "ok", "rows": rows, "coverage": self.coverage}
 
