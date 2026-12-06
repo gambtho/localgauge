@@ -7,8 +7,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
-from evals.delegate import _git_environment
-from evals.real_tasks import RealTaskManifest
+from evals.delegate import _git_environment, _safe_diff
+from evals.real_tasks import RealTaskManifest, source_tree_snapshot
 from evals.run_frontier_task import extract_pi_metrics
 from evals.routes import load_builtin_route
 from evals.run_hybrid import (
@@ -19,6 +19,7 @@ from evals.run_hybrid import (
     _context_paths,
     _durable_write_json,
     _phase_result,
+    _prepare_task,
     _privacy_check,
     _review_acceptance_evidence,
     _run_hosted_phase,
@@ -218,7 +219,6 @@ class HybridReplayTests(unittest.TestCase):
             subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "baseline"], cwd=baseline, check=True)
             subprocess.run(["git", "clone", "-q", "--no-hardlinks", str(baseline), str(submission)], check=True)
             (submission / "main.txt").write_text("after\n")
-            from evals.delegate import _safe_diff
             diff = _safe_diff(baseline, submission, root / "diff")
 
             with mock.patch.dict("os.environ", {
@@ -246,7 +246,6 @@ class HybridReplayTests(unittest.TestCase):
                 subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "baseline"], cwd=repository, check=True)
             (submission / "review.json").write_text('{"findings": []}\n')
             # A review artifact is untracked, so make the submission patch with the host-safe helper.
-            from evals.delegate import _safe_diff
             diff = _safe_diff(baseline, submission, root / "diff-tree")
 
             replayed = replay_submission(baseline, diff, replay)
@@ -254,6 +253,46 @@ class HybridReplayTests(unittest.TestCase):
             self.assertTrue(replayed)
             self.assertTrue((replay / "review.json").exists())
             self.assertEqual((replay / "review.json").read_text(), '{"findings": []}\n')
+
+    def test_diff_uses_files_on_disk_even_when_baseline_commit_omits_them(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            baseline = root / "baseline"
+            baseline.mkdir()
+            subprocess.run(["git", "init", "-q", "--template="], cwd=baseline, check=True)
+            (baseline / ".gitignore").write_text("ignored.md\n")
+            (baseline / "main.txt").write_text("before\n")
+            (baseline / "ignored.md").write_text("ignored but present\n")
+            subprocess.run(["git", "add", "."], cwd=baseline, check=True)
+            subprocess.run(
+                ["git", "-c", "user.email=test@example.invalid", "-c", "user.name=Test",
+                 "commit", "--no-gpg-sign", "-qm", "baseline"], cwd=baseline, check=True,
+            )
+            (baseline / "untracked.txt").write_text("also present\n")
+            tracked = subprocess.check_output(["git", "ls-files"], cwd=baseline, text=True)
+            self.assertEqual(tracked.splitlines(), [".gitignore", "main.txt"])
+
+            submission = root / "submission"
+            replay_submission(baseline, "", submission)
+            self.assertEqual(_safe_diff(baseline, submission, root / "empty-diff"), "")
+
+            (submission / "main.txt").write_text("after\n")
+            diff = _safe_diff(baseline, submission, root / "changed-diff")
+            self.assertIn("diff --git a/main.txt b/main.txt", diff)
+            self.assertNotIn("ignored.md", diff)
+            self.assertNotIn("untracked.txt", diff)
+            replay = root / "replay"
+            replay_submission(baseline, diff, replay)
+            self.assertEqual(source_tree_snapshot(replay), source_tree_snapshot(submission))
+            self.assertEqual(subprocess.check_output(["git", "ls-files"], cwd=baseline, text=True), tracked)
+
+            # Ignored baseline files must still count when the submission edits them.
+            (submission / "ignored.md").write_text("changed outside the task\n")
+            diff = _safe_diff(baseline, submission, root / "ignored-edit-diff")
+            self.assertIn("--- a/ignored.md\n+++ b/ignored.md\n", diff)
+            replay = root / "ignored-edit-replay"
+            replay_submission(baseline, diff, replay)
+            self.assertEqual(source_tree_snapshot(replay), source_tree_snapshot(submission))
 
     def test_replays_empty_patch_as_exact_baseline(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -279,6 +318,39 @@ class HybridReplayTests(unittest.TestCase):
                     "diff --git a/missing b/missing\n--- a/missing\n+++ b/missing\n@@ -1 +1 @@\n-old\n+new\n",
                     Path(temporary) / "replay",
                 )
+
+
+@unittest.skipUnless(os.environ.get("MODEL_REAL_TASK_CACHE"), "set MODEL_REAL_TASK_CACHE to a prefetched real-task cache")
+class RealHybridReplayTests(unittest.TestCase):
+    def test_noop_and_reference_edits_replay_on_real_frontier_tasks(self):
+        cache = Path(os.environ["MODEL_REAL_TASK_CACHE"])
+        if not any(path.is_dir() for path in (cache / "sources" / "sources").glob("*")):
+            self.skipTest("real-task source cache is missing")
+        repo = Path(__file__).resolve().parents[1]
+        for slug in (
+            "bugfix-dhlisting-json", "testgen-intelligence-json",
+            "review-config-default-port", "recover-migration-index",
+        ):
+            with self.subTest(task=slug), tempfile.TemporaryDirectory() as temporary:
+                work = Path(temporary)
+                task = _prepare_task(repo / "evals" / "tasks" / "real" / slug / "task.json", cache, work)
+                assert isinstance(task.spec, RealTaskManifest)
+                submission = work / "submission"
+                replay_submission(task.root, "", submission)
+                before = source_tree_snapshot(task.root)
+                self.assertEqual(source_tree_snapshot(submission), before)
+                self.assertEqual(_safe_diff(task.root, submission, work / "empty-diff"), "")
+
+                reference = work / "reference"
+                replay_submission(task.root, task.spec.patches["reference"].read_text(), reference)
+                expected = source_tree_snapshot(reference)
+                changed = {path for path in before.keys() | expected.keys() if before.get(path) != expected.get(path)}
+                self.assertTrue(changed)
+                self.assertLessEqual(changed, set(task.spec.paths.allowed))
+                diff = _safe_diff(task.root, reference, work / "changed-diff")
+                self.assertTrue(diff)
+                replay_submission(task.root, diff, work / "replay")
+                self.assertEqual(source_tree_snapshot(work / "replay"), expected)
 
 
 class HybridHostedPhaseTests(unittest.TestCase):

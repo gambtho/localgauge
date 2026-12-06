@@ -144,7 +144,7 @@ class ServeTests(unittest.TestCase):
             data = json.load(response)
 
         self.assertEqual(data["a"]["setup_id"], resident["setup_id"])
-        self.assertEqual(data["a"]["label"], "caveling-2-mini-GGUF Q4_K_M 64K")
+        self.assertEqual(data["a"]["label"], "caveling-2-mini-GGUF Q4_K_M 64K · RTX 4060 Ti · max 8K")
 
     def test_resident_probe_matches_the_stub_without_contacting_another_endpoint(self):
         requested = []
@@ -284,6 +284,22 @@ class ServeTests(unittest.TestCase):
         self.assertIn("median per-task gap", text)
         self.assertIn("Mean generated tokens", text)
         self.assertIn("1×", text)
+
+    def test_html_pages_use_plain_display_vocabulary(self):
+        for path in (
+            "/overview?set=polyglot-10",
+            f"/suites/{self.suite_id}",
+            f"/runs/{self.run_record['run_id']}/attempts/1",
+            f"/compare?a={self.setup_a}&b={self.setup_b}&set=polyglot-10",
+            "/bench",
+        ):
+            with self.subTest(path=path):
+                _, _, body = self.get(path)
+                text = body.decode()
+                self.assertNotIn("ran_out_of_tokens_or_turns", text)
+                self.assertNotIn("a_better", text)
+                self.assertNotIn("b_better", text)
+                self.assertNotIn("indistinguishable", text)
 
     def test_accept_json_and_content_security_apply_to_every_page(self):
         status, headers, body = self.get("/overview", accept="application/json")

@@ -1,0 +1,1081 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261206T072036Z-90e68e86-python-zipper/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 413.723,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 75.578,
+        "cached_prompt_tokens": 14978,
+        "failed_requests": 0,
+        "generated_tokens": 885,
+        "initial_prompt_tokens": 1766,
+        "new_prompt_tokens": 4840,
+        "requests": 5,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 21419.646,
+                "predicted_n": 67,
+                "predicted_per_second": 3.0812834161685023,
+                "predicted_per_token_ms": 324.5400909090909,
+                "prompt_ms": 19954.324,
+                "prompt_n": 1766,
+                "prompt_per_second": 88.50212114426928,
+                "prompt_per_token_ms": 11.299164212910533
+              },
+              "usage": {
+                "completion_tokens": 67,
+                "prompt_tokens": 1766,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1833
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 41.876
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1832,
+                "predicted_ms": 8800.695,
+                "predicted_n": 28,
+                "predicted_per_second": 3.0679395206855826,
+                "predicted_per_token_ms": 325.95166666666665,
+                "prompt_ms": 5158.739,
+                "prompt_n": 348,
+                "prompt_per_second": 67.45834592523484,
+                "prompt_per_token_ms": 14.82396264367816
+              },
+              "usage": {
+                "completion_tokens": 28,
+                "prompt_tokens": 2180,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1832
+                },
+                "total_tokens": 2208
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 14.109
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2207,
+                "predicted_ms": 208039.111,
+                "predicted_n": 559,
+                "predicted_per_second": 2.6821879660887418,
+                "predicted_per_token_ms": 372.82994802867387,
+                "prompt_ms": 33539.303,
+                "prompt_n": 2678,
+                "prompt_per_second": 79.84662054545379,
+                "prompt_per_token_ms": 12.524011575802838
+              },
+              "usage": {
+                "completion_tokens": 559,
+                "prompt_tokens": 4885,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2207
+                },
+                "total_tokens": 5444
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 241.831
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5443,
+                "predicted_ms": 13402.165,
+                "predicted_n": 37,
+                "predicted_per_second": 2.6861331732596936,
+                "predicted_per_token_ms": 372.28236111111113,
+                "prompt_ms": 1253.654,
+                "prompt_n": 17,
+                "prompt_per_second": 13.5603603546114,
+                "prompt_per_token_ms": 73.74435294117647
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 5460,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5443
+                },
+                "total_tokens": 5497
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 14.841
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5496,
+                "predicted_ms": 97211.781,
+                "predicted_n": 194,
+                "predicted_per_second": 1.9853560753094317,
+                "predicted_per_token_ms": 503.68798445595854,
+                "prompt_ms": 1433.269,
+                "prompt_n": 31,
+                "prompt_per_second": 21.628877761257655,
+                "prompt_per_token_ms": 46.23448387096774
+              },
+              "usage": {
+                "completion_tokens": 194,
+                "prompt_tokens": 5527,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5496
+                },
+                "total_tokens": 5721
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 98.861
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 19818,
+        "wall_seconds": 413.723
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 5,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 2,
+        "read": 2,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "zipper.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/zipper.py b/zipper.py\nindex c4bf1dd..d0f64d4 100644\n--- a/zipper.py\n+++ b/zipper.py\n@@ -1,28 +1,69 @@\n+import copy\n+\n+\n class Zipper:\n+    def __init__(self, focus=None, context=None):\n+        # focus: the current subtree (dict) or None\n+        # context: tuple of (parent, direction) entries, innermost last\n+        self.focus = focus\n+        self.context = context or ()\n+\n     @staticmethod\n     def from_tree(tree):\n-        pass\n+        return Zipper(focus=copy.deepcopy(tree))\n \n     def value(self):\n-        pass\n+        if self.focus is None:\n+            return None\n+        return self.focus[\"value\"]\n \n-    def set_value(self):\n-        pass\n+    def set_value(self, value):\n+        if self.focus is None:\n+            return None\n+        new_focus = dict(self.focus)\n+        new_focus[\"value\"] = value\n+        return Zipper(focus=new_focus, context=self.context)\n \n-    def left(self):\n-        pass\n+    def _move(self, direction):\n+        if self.focus is None:\n+            return None\n+        child = self.focus[direction]\n+        if child is None:\n+            return None\n+        new_context = self.context + ((self.focus, direction),)\n+        return Zipper(focus=copy.deepcopy(child), context=new_context)\n \n-    def set_left(self):\n-        pass\n+    def left(self):\n+        return self._move(\"left\")\n \n     def right(self):\n-        pass\n+        return self._move(\"right\")\n+\n+    def _set_child(self, direction, subtree):\n+        if self.focus is None:\n+            return None\n+        new_focus = dict(self.focus)\n+        new_focus[direction] = copy.deepcopy(subtree) if subtree is not None else None\n+        return Zipper(focus=new_focus, context=self.context)\n+\n+    def set_left(self, subtree):\n+        return self._set_child(\"left\", subtree)\n \n-    def set_right(self):\n-        pass\n+    def set_right(self, subtree):\n+        return self._set_child(\"right\", subtree)\n \n     def up(self):\n-        pass\n+        if not self.context:\n+            return None\n+        parent, direction = self.context[-1]\n+        new_context = self.context[:-1]\n+        return Zipper(focus=copy.deepcopy(parent), context=new_context)\n \n     def to_tree(self):\n-        pass\n+        tree = copy.deepcopy(self.focus)\n+        # Rebuild from innermost context entry outward.\n+        for parent, direction in reversed(self.context):\n+            new_parent = dict(parent)\n+            new_parent[direction] = tree\n+            tree = new_parent\n+        return tree\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "zipper.py | 67 ++++++++++++++++++++++++++++++++++++++++++++++++++-------------\n 1 file changed, 54 insertions(+), 13 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<repo>/evals",
+            "/opt/model/evals",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-1",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-1",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "..............                                                           [100%]\n14 passed in 0.01s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-2",
+        "capture": "<scratch>/host-capture-2.jsonl",
+        "pi_events": "<scratch>/pi-events-2.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-2.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 2,
+      "attempt_id": "20261206T072036Z-90e68e86-python-zipper/2",
+      "capture_error": null,
+      "elapsed_wall_seconds": 455.605,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 75.815,
+        "cached_prompt_tokens": 15172,
+        "failed_requests": 0,
+        "generated_tokens": 968,
+        "initial_prompt_tokens": 1766,
+        "new_prompt_tokens": 4840,
+        "requests": 5,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 21318.079,
+                "predicted_n": 67,
+                "predicted_per_second": 3.095963759211137,
+                "predicted_per_token_ms": 323.001196969697,
+                "prompt_ms": 20021.092,
+                "prompt_n": 1766,
+                "prompt_per_second": 88.20697692213791,
+                "prompt_per_token_ms": 11.33697168742922
+              },
+              "usage": {
+                "completion_tokens": 67,
+                "prompt_tokens": 1766,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1833
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 41.74
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1832,
+                "predicted_ms": 8790.746,
+                "predicted_n": 28,
+                "predicted_per_second": 3.0714116867897223,
+                "predicted_per_token_ms": 325.58318518518513,
+                "prompt_ms": 5132.678,
+                "prompt_n": 348,
+                "prompt_per_second": 67.8008634089261,
+                "prompt_per_token_ms": 14.749074712643678
+              },
+              "usage": {
+                "completion_tokens": 28,
+                "prompt_tokens": 2180,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1832
+                },
+                "total_tokens": 2208
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 14.127
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2207,
+                "predicted_ms": 282701.253,
+                "predicted_n": 656,
+                "predicted_per_second": 2.3169334873800507,
+                "predicted_per_token_ms": 431.6049664122138,
+                "prompt_ms": 33504.528,
+                "prompt_n": 2678,
+                "prompt_per_second": 79.9294949028979,
+                "prompt_per_token_ms": 12.511026138909633
+              },
+              "usage": {
+                "completion_tokens": 656,
+                "prompt_tokens": 4885,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2207
+                },
+                "total_tokens": 5541
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 316.366
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5540,
+                "predicted_ms": 12955.702,
+                "predicted_n": 37,
+                "predicted_per_second": 2.7786992939479465,
+                "predicted_per_token_ms": 359.8806111111111,
+                "prompt_ms": 1239.543,
+                "prompt_n": 17,
+                "prompt_per_second": 13.714731961698789,
+                "prompt_per_token_ms": 72.91429411764705
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 5557,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5540
+                },
+                "total_tokens": 5594
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 14.385
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5593,
+                "predicted_ms": 65240.282,
+                "predicted_n": 180,
+                "predicted_per_second": 2.743703652292613,
+                "predicted_per_token_ms": 364.4708491620112,
+                "prompt_ms": 1393.571,
+                "prompt_n": 31,
+                "prompt_per_second": 22.24500940389833,
+                "prompt_per_token_ms": 44.95390322580645
+              },
+              "usage": {
+                "completion_tokens": 180,
+                "prompt_tokens": 5624,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5593
+                },
+                "total_tokens": 5804
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 66.649
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 20012,
+        "wall_seconds": 455.605
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 5,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 2,
+        "read": 2,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "zipper.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/zipper.py b/zipper.py\nindex c4bf1dd..3df60d2 100644\n--- a/zipper.py\n+++ b/zipper.py\n@@ -1,28 +1,71 @@\n+import copy\n+\n+\n class Zipper:\n+    def __init__(self, focus, crumbs=None):\n+        self._focus = focus\n+        self._crumbs = crumbs or []\n+\n     @staticmethod\n     def from_tree(tree):\n-        pass\n+        return Zipper(tree)\n \n     def value(self):\n-        pass\n+        return self._focus[\"value\"]\n \n-    def set_value(self):\n-        pass\n+    def set_value(self, value):\n+        new_focus = copy.deepcopy(self._focus)\n+        new_focus[\"value\"] = value\n+        return Zipper(new_focus, copy.deepcopy(self._crumbs))\n \n     def left(self):\n-        pass\n+        if self._focus is None or self._focus[\"left\"] is None:\n+            return None\n+        crumb = (\"left\", self._focus[\"value\"], self._focus[\"right\"], self._crumbs)\n+        return Zipper(self._focus[\"left\"], self._crumbs + [crumb])\n \n-    def set_left(self):\n-        pass\n+    def set_left(self, tree):\n+        if self._focus is None:\n+            return None\n+        new_focus = copy.deepcopy(self._focus)\n+        new_focus[\"left\"] = copy.deepcopy(tree)\n+        return Zipper(new_focus, copy.deepcopy(self._crumbs))\n \n     def right(self):\n-        pass\n+        if self._focus is None or self._focus[\"right\"] is None:\n+            return None\n+        crumb = (\"right\", self._focus[\"value\"], self._focus[\"left\"], self._crumbs)\n+        return Zipper(self._focus[\"right\"], self._crumbs + [crumb])\n \n-    def set_right(self):\n-        pass\n+    def set_right(self, tree):\n+        if self._focus is None:\n+            return None\n+        new_focus = copy.deepcopy(self._focus)\n+        new_focus[\"right\"] = copy.deepcopy(tree)\n+        return Zipper(new_focus, copy.deepcopy(self._crumbs))\n \n     def up(self):\n-        pass\n+        if not self._crumbs:\n+            return None\n+        direction, value, sibling, rest = self._crumbs[-1]\n+        parent = {\"value\": value, \"left\": None, \"right\": None}\n+        if direction == \"left\":\n+            parent[\"left\"] = self._focus\n+            parent[\"right\"] = sibling\n+        else:\n+            parent[\"left\"] = sibling\n+            parent[\"right\"] = self._focus\n+        return Zipper(parent, rest)\n \n     def to_tree(self):\n-        pass\n+        tree = self._focus\n+        for direction, value, sibling, _ in reversed(self._crumbs):\n+            node = {\"value\": value, \"left\": None, \"right\": None}\n+            if direction == \"left\":\n+                node[\"left\"] = tree\n+                node[\"right\"] = sibling\n+            else:\n+                node[\"left\"] = sibling\n+                node[\"right\"] = tree\n+            tree = node\n+        return tree\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "zipper.py | 67 +++++++++++++++++++++++++++++++++++++++++++++++++++------------\n 1 file changed, 55 insertions(+), 12 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<repo>/evals",
+            "/opt/model/evals",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-2",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-2",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "..............                                                           [100%]\n14 passed in 0.02s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-3",
+        "capture": "<scratch>/host-capture-3.jsonl",
+        "pi_events": "<scratch>/pi-events-3.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-3.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 3,
+      "attempt_id": "20261206T072036Z-90e68e86-python-zipper/3",
+      "capture_error": null,
+      "elapsed_wall_seconds": 363.92,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 75.578,
+        "cached_prompt_tokens": 14978,
+        "failed_requests": 0,
+        "generated_tokens": 885,
+        "initial_prompt_tokens": 1766,
+        "new_prompt_tokens": 4840,
+        "requests": 5,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 21924.093,
+                "predicted_n": 67,
+                "predicted_per_second": 3.0103867922837217,
+                "predicted_per_token_ms": 332.18322727272727,
+                "prompt_ms": 20100.354,
+                "prompt_n": 1766,
+                "prompt_per_second": 87.85914914732348,
+                "prompt_per_token_ms": 11.381853907134767
+              },
+              "usage": {
+                "completion_tokens": 67,
+                "prompt_tokens": 1766,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1833
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 42.294
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1832,
+                "predicted_ms": 9197.46,
+                "predicted_n": 28,
+                "predicted_per_second": 2.9355930876568097,
+                "predicted_per_token_ms": 340.64666666666665,
+                "prompt_ms": 5309.853,
+                "prompt_n": 348,
+                "prompt_per_second": 65.53853750753552,
+                "prompt_per_token_ms": 15.25819827586207
+              },
+              "usage": {
+                "completion_tokens": 28,
+                "prompt_tokens": 2180,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1832
+                },
+                "total_tokens": 2208
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 14.677
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2207,
+                "predicted_ms": 214834.579,
+                "predicted_n": 559,
+                "predicted_per_second": 2.5973472361728134,
+                "predicted_per_token_ms": 385.00820609319,
+                "prompt_ms": 33535.693,
+                "prompt_n": 2678,
+                "prompt_per_second": 79.85521575474823,
+                "prompt_per_token_ms": 12.52266355489171
+              },
+              "usage": {
+                "completion_tokens": 559,
+                "prompt_tokens": 4885,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2207
+                },
+                "total_tokens": 5444
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 248.598
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5443,
+                "predicted_ms": 12006.099,
+                "predicted_n": 37,
+                "predicted_per_second": 2.9984760245605173,
+                "predicted_per_token_ms": 333.50275,
+                "prompt_ms": 1253.764,
+                "prompt_n": 17,
+                "prompt_per_second": 13.559170625412758,
+                "prompt_per_token_ms": 73.75082352941176
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 5460,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5443
+                },
+                "total_tokens": 5497
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 13.515
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5496,
+                "predicted_ms": 41374.141,
+                "predicted_n": 194,
+                "predicted_per_second": 4.6647494143745485,
+                "predicted_per_token_ms": 214.37378756476684,
+                "prompt_ms": 1115.239,
+                "prompt_n": 31,
+                "prompt_per_second": 27.79673235961081,
+                "prompt_per_token_ms": 35.97545161290323
+              },
+              "usage": {
+                "completion_tokens": 194,
+                "prompt_tokens": 5527,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5496
+                },
+                "total_tokens": 5721
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 42.905
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 19818,
+        "wall_seconds": 363.92
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 5,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 2,
+        "read": 2,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "zipper.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/zipper.py b/zipper.py\nindex c4bf1dd..d0f64d4 100644\n--- a/zipper.py\n+++ b/zipper.py\n@@ -1,28 +1,69 @@\n+import copy\n+\n+\n class Zipper:\n+    def __init__(self, focus=None, context=None):\n+        # focus: the current subtree (dict) or None\n+        # context: tuple of (parent, direction) entries, innermost last\n+        self.focus = focus\n+        self.context = context or ()\n+\n     @staticmethod\n     def from_tree(tree):\n-        pass\n+        return Zipper(focus=copy.deepcopy(tree))\n \n     def value(self):\n-        pass\n+        if self.focus is None:\n+            return None\n+        return self.focus[\"value\"]\n \n-    def set_value(self):\n-        pass\n+    def set_value(self, value):\n+        if self.focus is None:\n+            return None\n+        new_focus = dict(self.focus)\n+        new_focus[\"value\"] = value\n+        return Zipper(focus=new_focus, context=self.context)\n \n-    def left(self):\n-        pass\n+    def _move(self, direction):\n+        if self.focus is None:\n+            return None\n+        child = self.focus[direction]\n+        if child is None:\n+            return None\n+        new_context = self.context + ((self.focus, direction),)\n+        return Zipper(focus=copy.deepcopy(child), context=new_context)\n \n-    def set_left(self):\n-        pass\n+    def left(self):\n+        return self._move(\"left\")\n \n     def right(self):\n-        pass\n+        return self._move(\"right\")\n+\n+    def _set_child(self, direction, subtree):\n+        if self.focus is None:\n+            return None\n+        new_focus = dict(self.focus)\n+        new_focus[direction] = copy.deepcopy(subtree) if subtree is not None else None\n+        return Zipper(focus=new_focus, context=self.context)\n+\n+    def set_left(self, subtree):\n+        return self._set_child(\"left\", subtree)\n \n-    def set_right(self):\n-        pass\n+    def set_right(self, subtree):\n+        return self._set_child(\"right\", subtree)\n \n     def up(self):\n-        pass\n+        if not self.context:\n+            return None\n+        parent, direction = self.context[-1]\n+        new_context = self.context[:-1]\n+        return Zipper(focus=copy.deepcopy(parent), context=new_context)\n \n     def to_tree(self):\n-        pass\n+        tree = copy.deepcopy(self.focus)\n+        # Rebuild from innermost context entry outward.\n+        for parent, direction in reversed(self.context):\n+            new_parent = dict(parent)\n+            new_parent[direction] = tree\n+            tree = new_parent\n+        return tree\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "zipper.py | 67 ++++++++++++++++++++++++++++++++++++++++++++++++++-------------\n 1 file changed, 54 insertions(+), 13 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<repo>/evals",
+            "/opt/model/evals",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-3",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-3",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "..............                                                           [100%]\n14 passed in 0.01s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8080/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-06T07:41:10.863579+00:00",
+  "fixture": "evals/tasks/polyglot/python-zipper",
+  "language": "python",
+  "machine_id": "personal-4060ti",
+  "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+  "record_type": "task_run",
+  "run_id": "20261206T072036Z-90e68e86-python-zipper",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "alias": "<home>/.cache/localgauge-models/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+      "batch": null,
+      "build": "b12969-74e7f4465",
+      "concurrency": 4,
+      "cpu_moe": null,
+      "draft": null,
+      "flash_attention": null,
+      "gpu_layers": null,
+      "kv_type_k": null,
+      "kv_type_v": null,
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 4,
+      "ubatch": null
+    },
+    "model_alias": "<home>/.cache/localgauge-models/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+    "n_ctx": 65536,
+    "total_slots": 4,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 3,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "concurrency": 4,
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "bdd5f9545536f7f56e16535fb2c6b996042e4ea07496a4e92492d8c493f416a3",
+    "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-q4-k-m-65536-pi-local"
+  },
+  "started_at": "2026-12-06T07:20:36.652983+00:00",
+  "summary": {
+    "attempt_count": 3,
+    "fail_count": 0,
+    "intervention_count": 0,
+    "pass_count": 3
+  },
+  "task": "python-zipper",
+  "task_set": {
+    "id": "polyglot-10",
+    "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
