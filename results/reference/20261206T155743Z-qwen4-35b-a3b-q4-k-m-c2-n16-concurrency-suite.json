@@ -1,0 +1,387 @@
+{
+  "attempts": [],
+  "benchmark_commit": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f",
+  "concurrency": {
+    "accepted_tasks_per_hour": 33.169671,
+    "configured": 2,
+    "finished_at": "2026-12-06T16:37:30.825939+00:00",
+    "max_task_wall_seconds": 900.478,
+    "median_task_wall_seconds": 87.537,
+    "pass_rate_interval_95": [
+      0.741511978067893,
+      0.9768411847029567
+    ],
+    "started_at": "2026-12-06T15:57:43.102515+00:00",
+    "wall_seconds": 2387.723
+  },
+  "concurrency_measurement": {
+    "accepted_tasks_per_hour_counted_for_primary_metric": 33.169671,
+    "accepted_tasks_per_hour_raw": 33.169671,
+    "configured": 2,
+    "finished_at": "2026-12-06T16:37:30.825939+00:00",
+    "gpu": {
+      "memory_used_mib": {
+        "median": 15969.0,
+        "peak": 16031
+      },
+      "utilization_percent": {
+        "max": 99.0,
+        "mean": 57.24
+      }
+    },
+    "harness_start_errors": 0,
+    "host_cpu_utilization_percent": {
+      "interval_seconds": 5,
+      "max": 68.065,
+      "mean": 36.338,
+      "samples": 488
+    },
+    "memory_pressure": {
+      "host_swap_used_growth_kib": 0,
+      "major_fault_growth": 27023,
+      "minor_fault_growth": 7803819,
+      "process_swap_peak_kib": 0,
+      "samples": 488,
+      "server_hwm_peak_kib": 21294444,
+      "server_rss_peak_kib": 21290796
+    },
+    "pass_quality_gate": "concurrent point pass rate must be within the one-slot Wilson interval",
+    "pass_rate_interval_95": [
+      0.741511978067893,
+      0.9768411847029567
+    ],
+    "per_task_wall_seconds": {
+      "max": 900.478,
+      "median": 87.537
+    },
+    "primary_metric_counted": true,
+    "requests": {
+      "aggregate_decode_active_seconds": 2192.700882,
+      "aggregate_decode_generated_tokens": 74657,
+      "aggregate_decode_method": "generated tokens divided by the union of request decode intervals reconstructed from server created timestamps, prompt timings and captured request wall times",
+      "aggregate_decode_tokens_per_second": 34.047964,
+      "decode_tokens_per_second": {
+        "max": 34.046082,
+        "median": 24.622177,
+        "min": 3.530957
+      },
+      "successful": 182,
+      "ttft_proxy_seconds": {
+        "max": 28.309205,
+        "median": 1.706589
+      },
+      "ttft_proxy_source": "server prompt_ms / 1000"
+    },
+    "samples": 488,
+    "started_at": "2026-12-06T15:57:43.102515+00:00",
+    "wall_seconds": 2387.723
+  },
+  "evidence": "measured",
+  "evidence_notes": {
+    "first_to_last_wall_definition": true,
+    "fit_n_cpu_moe": 16,
+    "harness_start_errors": 0,
+    "telemetry_interval_seconds": 5
+  },
+  "failed_attempts": [
+    {
+      "attempt": 2,
+      "category": "timeout",
+      "failing_criteria": [
+        "test_failed"
+      ],
+      "task": "go-alphametics"
+    },
+    {
+      "attempt": 2,
+      "category": "out_of_tokens",
+      "failing_criteria": [
+        "test_failed",
+        "no_implementation_diff"
+      ],
+      "task": "python-two-bucket"
+    }
+  ],
+  "finished_at": "2026-12-06T16:37:30.825939+00:00",
+  "languages": [
+    {
+      "attempts": 12,
+      "cached_prompt_tokens": 757163,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "generated_tokens": 45759,
+      "language": "go",
+      "mean_wall_seconds": 236.977,
+      "new_prompt_tokens": 77896,
+      "pass_rate": 0.9166666666666666,
+      "passes": 11,
+      "requests": 103,
+      "tool_calls": 103,
+      "tool_errors": 13,
+      "wall_seconds": 2843.722
+    },
+    {
+      "attempts": 12,
+      "cached_prompt_tokens": 271514,
+      "failure_categories": {
+        "out_of_tokens": 1
+      },
+      "failures": 1,
+      "generated_tokens": 28898,
+      "language": "python",
+      "mean_wall_seconds": 122.545,
+      "new_prompt_tokens": 46129,
+      "pass_rate": 0.9166666666666666,
+      "passes": 11,
+      "requests": 79,
+      "tool_calls": 73,
+      "tool_errors": 7,
+      "wall_seconds": 1470.54
+    }
+  ],
+  "machine_id": "personal-4060ti",
+  "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+  "overall": {
+    "attempts": 24,
+    "cached_prompt_tokens": 1028677,
+    "failure_categories": {
+      "out_of_tokens": 1,
+      "timeout": 1
+    },
+    "failures": 2,
+    "generated_tokens": 74657,
+    "mean_wall_seconds": 179.761,
+    "new_prompt_tokens": 124025,
+    "pass_rate": 0.9166666666666666,
+    "passes": 22,
+    "requests": 182,
+    "tool_calls": 176,
+    "tool_errors": 20,
+    "wall_seconds": 4314.262
+  },
+  "profile": "pi-local",
+  "record_type": "suite_summary",
+  "run_id": "qwen4-c2-n16-final",
+  "schema_version": 2,
+  "selection_seed": 20261130,
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "alias": "<home>/.cache/localgauge-models/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+      "batch": null,
+      "build": "b12969-74e7f4465",
+      "concurrency": 2,
+      "cpu_moe": null,
+      "draft": null,
+      "flash_attention": null,
+      "gpu_layers": null,
+      "kv_type_k": null,
+      "kv_type_v": null,
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 2,
+      "ubatch": null
+    },
+    "model_alias": "<home>/.cache/localgauge-models/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+    "n_ctx": 65536,
+    "total_slots": 2,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 3,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "concurrency": 2,
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "55d48e15bf7af454a5dc44a6adb0e001db9614264ec3d9e4173977982bdc3ea1",
+    "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-q4-k-m-65536-pi-local"
+  },
+  "started_at": "2026-12-06T15:57:43.102515+00:00",
+  "task_count": 8,
+  "task_set": {
+    "id": "polyglot-8-concurrency",
+    "version": "03af653be714a81b2237dd7ebcca754a0d5b30f3802410f32ec8dd019afe21e6"
+  },
+  "tasks": [
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 441999,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/polyglot/go-alphametics",
+      "generated_tokens": 32567,
+      "language": "go",
+      "mean_wall_seconds": 608.873,
+      "new_prompt_tokens": 23818,
+      "pass_rate": 0.6666666666666666,
+      "passes": 2,
+      "requests": 43,
+      "result": "20261206T155743Z-0c04ecff-go-alphametics.json",
+      "task": "go-alphametics",
+      "tool_calls": 43,
+      "tool_errors": 8,
+      "wall_seconds": 1826.618
+    },
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 29510,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/polyglot/go-octal",
+      "generated_tokens": 1478,
+      "language": "go",
+      "mean_wall_seconds": 55.445,
+      "new_prompt_tokens": 7680,
+      "pass_rate": 1.0,
+      "passes": 3,
+      "requests": 15,
+      "result": "20261206T155743Z-c05d010c-go-octal.json",
+      "task": "go-octal",
+      "tool_calls": 12,
+      "tool_errors": 0,
+      "wall_seconds": 166.336
+    },
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 41952,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/polyglot/go-paasio",
+      "generated_tokens": 2352,
+      "language": "go",
+      "mean_wall_seconds": 75.722,
+      "new_prompt_tokens": 13857,
+      "pass_rate": 1.0,
+      "passes": 3,
+      "requests": 15,
+      "result": "20261206T160112Z-fff249b5-go-paasio.json",
+      "task": "go-paasio",
+      "tool_calls": 15,
+      "tool_errors": 0,
+      "wall_seconds": 227.166
+    },
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 243702,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/polyglot/go-poker",
+      "generated_tokens": 9362,
+      "language": "go",
+      "mean_wall_seconds": 207.867,
+      "new_prompt_tokens": 32541,
+      "pass_rate": 1.0,
+      "passes": 3,
+      "requests": 30,
+      "result": "20261206T160543Z-2d9ec687-go-poker.json",
+      "task": "go-poker",
+      "tool_calls": 33,
+      "tool_errors": 5,
+      "wall_seconds": 623.602
+    },
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 36712,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/polyglot/python-list-ops",
+      "generated_tokens": 3456,
+      "language": "python",
+      "mean_wall_seconds": 68.918,
+      "new_prompt_tokens": 9747,
+      "pass_rate": 1.0,
+      "passes": 3,
+      "requests": 15,
+      "result": "20261206T161650Z-3495ce59-python-list-ops.json",
+      "task": "python-list-ops",
+      "tool_calls": 12,
+      "tool_errors": 0,
+      "wall_seconds": 206.755
+    },
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 137399,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/polyglot/python-pig-latin",
+      "generated_tokens": 6836,
+      "language": "python",
+      "mean_wall_seconds": 125.649,
+      "new_prompt_tokens": 12198,
+      "pass_rate": 1.0,
+      "passes": 3,
+      "requests": 34,
+      "result": "20261206T162018Z-34cb6acd-python-pig-latin.json",
+      "task": "python-pig-latin",
+      "tool_calls": 34,
+      "tool_errors": 7,
+      "wall_seconds": 376.947
+    },
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 50753,
+      "failure_categories": {
+        "out_of_tokens": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/polyglot/python-two-bucket",
+      "generated_tokens": 15178,
+      "language": "python",
+      "mean_wall_seconds": 217.645,
+      "new_prompt_tokens": 9656,
+      "pass_rate": 0.6666666666666666,
+      "passes": 2,
+      "requests": 15,
+      "result": "20261206T162636Z-6bef7516-python-two-bucket.json",
+      "task": "python-two-bucket",
+      "tool_calls": 12,
+      "tool_errors": 0,
+      "wall_seconds": 652.934
+    },
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 46650,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/polyglot/python-zipper",
+      "generated_tokens": 3428,
+      "language": "python",
+      "mean_wall_seconds": 77.968,
+      "new_prompt_tokens": 14528,
+      "pass_rate": 1.0,
+      "passes": 3,
+      "requests": 15,
+      "result": "20261206T162849Z-1ae93fba-python-zipper.json",
+      "task": "python-zipper",
+      "tool_calls": 15,
+      "tool_errors": 0,
+      "wall_seconds": 233.904
+    }
+  ],
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

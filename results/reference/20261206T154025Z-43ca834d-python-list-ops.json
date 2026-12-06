@@ -1,0 +1,1079 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261206T154025Z-43ca834d-python-list-ops/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 54.925,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 79.228,
+        "cached_prompt_tokens": 12392,
+        "failed_requests": 0,
+        "generated_tokens": 1245,
+        "initial_prompt_tokens": 1723,
+        "new_prompt_tokens": 3249,
+        "requests": 5,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 1511.834,
+                "predicted_n": 54,
+                "predicted_per_second": 35.05675887696665,
+                "predicted_per_token_ms": 28.525169811320755,
+                "prompt_ms": 8417.056,
+                "prompt_n": 1723,
+                "prompt_per_second": 204.70340223470058,
+                "prompt_per_token_ms": 4.885116656993616
+              },
+              "usage": {
+                "completion_tokens": 54,
+                "prompt_tokens": 1723,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1777
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 10.589
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1776,
+                "predicted_ms": 837.472,
+                "predicted_n": 29,
+                "predicted_per_second": 33.4339536127775,
+                "predicted_per_token_ms": 29.909714285714283,
+                "prompt_ms": 1619.464,
+                "prompt_n": 332,
+                "prompt_per_second": 205.0061007839631,
+                "prompt_per_token_ms": 4.877903614457831
+              },
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 2108,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1776
+                },
+                "total_tokens": 2137
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 2.462
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2136,
+                "predicted_ms": 27153.461,
+                "predicted_n": 934,
+                "predicted_per_second": 34.36026074171539,
+                "predicted_per_token_ms": 29.103387995712755,
+                "prompt_ms": 5556.657,
+                "prompt_n": 1143,
+                "prompt_per_second": 205.69921807302484,
+                "prompt_per_token_ms": 4.86146719160105
+              },
+              "usage": {
+                "completion_tokens": 934,
+                "prompt_tokens": 3279,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2136
+                },
+                "total_tokens": 4213
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 32.717
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4212,
+                "predicted_ms": 1089.35,
+                "predicted_n": 37,
+                "predicted_per_second": 33.04722999954101,
+                "predicted_per_token_ms": 30.25972222222222,
+                "prompt_ms": 317.859,
+                "prompt_n": 20,
+                "prompt_per_second": 62.92098068640498,
+                "prompt_per_token_ms": 15.892949999999999
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 4232,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4212
+                },
+                "total_tokens": 4269
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 1.415
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4268,
+                "predicted_ms": 5568.739,
+                "predicted_n": 191,
+                "predicted_per_second": 34.11903484792518,
+                "predicted_per_token_ms": 29.309152631578947,
+                "prompt_ms": 320.565,
+                "prompt_n": 31,
+                "prompt_per_second": 96.70425654703413,
+                "prompt_per_token_ms": 10.340806451612902
+              },
+              "usage": {
+                "completion_tokens": 191,
+                "prompt_tokens": 4299,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4268
+                },
+                "total_tokens": 4490
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 5.896
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 15641,
+        "wall_seconds": 54.925
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 4,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 2,
+        "read": 1,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "list_ops.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/list_ops.py b/list_ops.py\nindex 6497809..209dd74 100644\n--- a/list_ops.py\n+++ b/list_ops.py\n@@ -1,30 +1,62 @@\n def append(list1, list2):\n-    pass\n+    result = []\n+    for item in list1:\n+        result.append(item)\n+    for item in list2:\n+        result.append(item)\n+    return result\n \n \n def concat(lists):\n-    pass\n+    result = []\n+    for sublist in lists:\n+        for item in sublist:\n+            result.append(item)\n+    return result\n \n \n def filter(function, list):\n-    pass\n+    result = []\n+    for item in list:\n+        if function(item):\n+            result.append(item)\n+    return result\n \n \n def length(list):\n-    pass\n+    count = 0\n+    for _ in list:\n+        count += 1\n+    return count\n \n \n def map(function, list):\n-    pass\n+    result = []\n+    for item in list:\n+        result.append(function(item))\n+    return result\n \n \n def foldl(function, list, initial):\n-    pass\n+    acc = initial\n+    for item in list:\n+        acc = function(acc, item)\n+    return acc\n \n \n def foldr(function, list, initial):\n-    pass\n+    acc = initial\n+    index = length(list) - 1\n+    while index >= 0:\n+        acc = function(acc, list[index])\n+        index -= 1\n+    return acc\n \n \n def reverse(list):\n-    pass\n+    result = []\n+    index = length(list) - 1\n+    while index >= 0:\n+        result.append(list[index])\n+        index -= 1\n+    return result\n",
+        "git_diff_error": null,
+        "git_diff_stat": "list_ops.py | 48 ++++++++++++++++++++++++++++++++++++++++--------\n 1 file changed, 40 insertions(+), 8 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<repo>/evals",
+            "/opt/model/evals",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-1",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-1",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "........................                                                 [100%]\n24 passed in 0.01s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-2",
+        "capture": "<scratch>/host-capture-2.jsonl",
+        "pi_events": "<scratch>/pi-events-2.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-2.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 2,
+      "attempt_id": "20261206T154025Z-43ca834d-python-list-ops/2",
+      "capture_error": null,
+      "elapsed_wall_seconds": 55.046,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 79.228,
+        "cached_prompt_tokens": 12392,
+        "failed_requests": 0,
+        "generated_tokens": 1245,
+        "initial_prompt_tokens": 1723,
+        "new_prompt_tokens": 3249,
+        "requests": 5,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 1552.582,
+                "predicted_n": 54,
+                "predicted_per_second": 34.13668327985253,
+                "predicted_per_token_ms": 29.294,
+                "prompt_ms": 8390.962,
+                "prompt_n": 1723,
+                "prompt_per_second": 205.33998366337497,
+                "prompt_per_token_ms": 4.869972141613465
+              },
+              "usage": {
+                "completion_tokens": 54,
+                "prompt_tokens": 1723,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1777
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 10.153
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1776,
+                "predicted_ms": 857.947,
+                "predicted_n": 29,
+                "predicted_per_second": 32.636048613725556,
+                "predicted_per_token_ms": 30.640964285714286,
+                "prompt_ms": 1647.01,
+                "prompt_n": 332,
+                "prompt_per_second": 201.57740390161564,
+                "prompt_per_token_ms": 4.960873493975903
+              },
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 2108,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1776
+                },
+                "total_tokens": 2137
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 2.51
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2136,
+                "predicted_ms": 27182.894,
+                "predicted_n": 934,
+                "predicted_per_second": 34.32305625736538,
+                "predicted_per_token_ms": 29.134934619506968,
+                "prompt_ms": 5563.48,
+                "prompt_n": 1143,
+                "prompt_per_second": 205.4469504698498,
+                "prompt_per_token_ms": 4.867436570428696
+              },
+              "usage": {
+                "completion_tokens": 934,
+                "prompt_tokens": 3279,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2136
+                },
+                "total_tokens": 4213
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 32.753
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4212,
+                "predicted_ms": 1051.48,
+                "predicted_n": 37,
+                "predicted_per_second": 34.237455776619626,
+                "predicted_per_token_ms": 29.20777777777778,
+                "prompt_ms": 260.231,
+                "prompt_n": 20,
+                "prompt_per_second": 76.8547943942113,
+                "prompt_per_token_ms": 13.01155
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 4232,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4212
+                },
+                "total_tokens": 4269
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 1.319
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4268,
+                "predicted_ms": 5619.204,
+                "predicted_n": 191,
+                "predicted_per_second": 33.81261829967376,
+                "predicted_per_token_ms": 29.57475789473684,
+                "prompt_ms": 296.908,
+                "prompt_n": 31,
+                "prompt_per_second": 104.40944669729343,
+                "prompt_per_token_ms": 9.577677419354838
+              },
+              "usage": {
+                "completion_tokens": 191,
+                "prompt_tokens": 4299,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4268
+                },
+                "total_tokens": 4490
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 5.923
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 15641,
+        "wall_seconds": 55.046
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 4,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 2,
+        "read": 1,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "list_ops.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/list_ops.py b/list_ops.py\nindex 6497809..209dd74 100644\n--- a/list_ops.py\n+++ b/list_ops.py\n@@ -1,30 +1,62 @@\n def append(list1, list2):\n-    pass\n+    result = []\n+    for item in list1:\n+        result.append(item)\n+    for item in list2:\n+        result.append(item)\n+    return result\n \n \n def concat(lists):\n-    pass\n+    result = []\n+    for sublist in lists:\n+        for item in sublist:\n+            result.append(item)\n+    return result\n \n \n def filter(function, list):\n-    pass\n+    result = []\n+    for item in list:\n+        if function(item):\n+            result.append(item)\n+    return result\n \n \n def length(list):\n-    pass\n+    count = 0\n+    for _ in list:\n+        count += 1\n+    return count\n \n \n def map(function, list):\n-    pass\n+    result = []\n+    for item in list:\n+        result.append(function(item))\n+    return result\n \n \n def foldl(function, list, initial):\n-    pass\n+    acc = initial\n+    for item in list:\n+        acc = function(acc, item)\n+    return acc\n \n \n def foldr(function, list, initial):\n-    pass\n+    acc = initial\n+    index = length(list) - 1\n+    while index >= 0:\n+        acc = function(acc, list[index])\n+        index -= 1\n+    return acc\n \n \n def reverse(list):\n-    pass\n+    result = []\n+    index = length(list) - 1\n+    while index >= 0:\n+        result.append(list[index])\n+        index -= 1\n+    return result\n",
+        "git_diff_error": null,
+        "git_diff_stat": "list_ops.py | 48 ++++++++++++++++++++++++++++++++++++++++--------\n 1 file changed, 40 insertions(+), 8 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<repo>/evals",
+            "/opt/model/evals",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-2",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-2",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "........................                                                 [100%]\n24 passed in 0.01s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-3",
+        "capture": "<scratch>/host-capture-3.jsonl",
+        "pi_events": "<scratch>/pi-events-3.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-3.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 3,
+      "attempt_id": "20261206T154025Z-43ca834d-python-list-ops/3",
+      "capture_error": null,
+      "elapsed_wall_seconds": 54.615,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 79.228,
+        "cached_prompt_tokens": 12392,
+        "failed_requests": 0,
+        "generated_tokens": 1246,
+        "initial_prompt_tokens": 1723,
+        "new_prompt_tokens": 3249,
+        "requests": 5,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 1560.532,
+                "predicted_n": 54,
+                "predicted_per_second": 33.96277679663089,
+                "predicted_per_token_ms": 29.444,
+                "prompt_ms": 8420.613,
+                "prompt_n": 1723,
+                "prompt_per_second": 204.616932282721,
+                "prompt_per_token_ms": 4.8871810795124775
+              },
+              "usage": {
+                "completion_tokens": 54,
+                "prompt_tokens": 1723,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1777
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 9.986
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1776,
+                "predicted_ms": 819.205,
+                "predicted_n": 29,
+                "predicted_per_second": 34.179478885016565,
+                "predicted_per_token_ms": 29.25732142857143,
+                "prompt_ms": 1632.937,
+                "prompt_n": 332,
+                "prompt_per_second": 203.3146410424897,
+                "prompt_per_token_ms": 4.918484939759036
+              },
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 2108,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1776
+                },
+                "total_tokens": 2137
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 2.458
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2136,
+                "predicted_ms": 27112.375,
+                "predicted_n": 934,
+                "predicted_per_second": 34.412330162886875,
+                "predicted_per_token_ms": 29.059351554126472,
+                "prompt_ms": 5516.944,
+                "prompt_n": 1143,
+                "prompt_per_second": 207.17991699752613,
+                "prompt_per_token_ms": 4.826722659667542
+              },
+              "usage": {
+                "completion_tokens": 934,
+                "prompt_tokens": 3279,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2136
+                },
+                "total_tokens": 4213
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 32.636
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4212,
+                "predicted_ms": 1093.056,
+                "predicted_n": 37,
+                "predicted_per_second": 32.935183558756364,
+                "predicted_per_token_ms": 30.36266666666667,
+                "prompt_ms": 289.611,
+                "prompt_n": 20,
+                "prompt_per_second": 69.05815041555742,
+                "prompt_per_token_ms": 14.48055
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 4232,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4212
+                },
+                "total_tokens": 4269
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 1.391
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4268,
+                "predicted_ms": 5686.138,
+                "predicted_n": 192,
+                "predicted_per_second": 33.59046157514995,
+                "predicted_per_token_ms": 29.77035602094241,
+                "prompt_ms": 288.221,
+                "prompt_n": 31,
+                "prompt_per_second": 107.55635432532674,
+                "prompt_per_token_ms": 9.297451612903226
+              },
+              "usage": {
+                "completion_tokens": 192,
+                "prompt_tokens": 4299,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4268
+                },
+                "total_tokens": 4491
+              }
+            },
+            "response_status": 200,
+            "ttft_seconds": null,
+            "wall_seconds": 5.982
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 15641,
+        "wall_seconds": 54.615
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 4,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 2,
+        "read": 1,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "list_ops.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/list_ops.py b/list_ops.py\nindex 6497809..209dd74 100644\n--- a/list_ops.py\n+++ b/list_ops.py\n@@ -1,30 +1,62 @@\n def append(list1, list2):\n-    pass\n+    result = []\n+    for item in list1:\n+        result.append(item)\n+    for item in list2:\n+        result.append(item)\n+    return result\n \n \n def concat(lists):\n-    pass\n+    result = []\n+    for sublist in lists:\n+        for item in sublist:\n+            result.append(item)\n+    return result\n \n \n def filter(function, list):\n-    pass\n+    result = []\n+    for item in list:\n+        if function(item):\n+            result.append(item)\n+    return result\n \n \n def length(list):\n-    pass\n+    count = 0\n+    for _ in list:\n+        count += 1\n+    return count\n \n \n def map(function, list):\n-    pass\n+    result = []\n+    for item in list:\n+        result.append(function(item))\n+    return result\n \n \n def foldl(function, list, initial):\n-    pass\n+    acc = initial\n+    for item in list:\n+        acc = function(acc, item)\n+    return acc\n \n \n def foldr(function, list, initial):\n-    pass\n+    acc = initial\n+    index = length(list) - 1\n+    while index >= 0:\n+        acc = function(acc, list[index])\n+        index -= 1\n+    return acc\n \n \n def reverse(list):\n-    pass\n+    result = []\n+    index = length(list) - 1\n+    while index >= 0:\n+        result.append(list[index])\n+        index -= 1\n+    return result\n",
+        "git_diff_error": null,
+        "git_diff_stat": "list_ops.py | 48 ++++++++++++++++++++++++++++++++++++++++--------\n 1 file changed, 40 insertions(+), 8 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<repo>/evals",
+            "/opt/model/evals",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-3",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-3",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "........................                                                 [100%]\n24 passed in 0.01s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8080/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-06T15:43:11.339679+00:00",
+  "fixture": "evals/tasks/polyglot/python-list-ops",
+  "language": "python",
+  "machine_id": "personal-4060ti",
+  "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+  "record_type": "task_run",
+  "run_id": "20261206T154025Z-43ca834d-python-list-ops",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "alias": "<home>/.cache/localgauge-models/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "cpu_moe": 16,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 64
+    },
+    "model_alias": "<home>/.cache/localgauge-models/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 3,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "54e5314ae1bc175664ac7346f469532a04819203aee2f9ea0b54b8de38c339b8",
+    "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-q4-k-m-65536-pi-local"
+  },
+  "started_at": "2026-12-06T15:40:25.866756+00:00",
+  "summary": {
+    "attempt_count": 3,
+    "fail_count": 0,
+    "intervention_count": 0,
+    "pass_count": 3
+  },
+  "task": "python-list-ops",
+  "task_set": {
+    "id": "polyglot-10",
+    "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

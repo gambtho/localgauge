@@ -1,0 +1,113 @@
+{
+  "attempts": [
+    {
+      "context_per_slot": 65536,
+      "decode_warm_tokens_per_second": 21.799986850801584,
+      "fit_passed": false,
+      "headroom_mib": 358,
+      "major_fault_growth": 7,
+      "major_faults": "flat",
+      "n_cpu_moe": 14,
+      "peak_gpu_used_mib": 16022,
+      "reason_rejected": "warm one-stream decode below 85% of 35.35 t/s",
+      "slots": 2,
+      "total_n_ctx": 131072
+    },
+    {
+      "context_per_slot": 65536,
+      "decode_warm_tokens_per_second": 32.79514590196021,
+      "fit_passed": true,
+      "headroom_mib": 460,
+      "major_fault_growth": 6,
+      "major_faults": "flat",
+      "n_cpu_moe": 16,
+      "peak_gpu_used_mib": 15920,
+      "selected_for_rows": true,
+      "slots": 2,
+      "total_n_ctx": 131072
+    },
+    {
+      "context_per_slot": 65536,
+      "decode_warm_tokens_per_second": 17.295860798519698,
+      "fit_passed": false,
+      "headroom_mib": 353,
+      "major_fault_growth": 60,
+      "major_faults": "not flat",
+      "n_cpu_moe": 16,
+      "peak_gpu_used_mib": 16027,
+      "reason_c4_not_run": "warm one-stream decode below 85% of 35.35 t/s and major faults did not remain flat",
+      "slots": 4,
+      "total_n_ctx": 262144
+    }
+  ],
+  "evidence": "measured",
+  "fit_gate": {
+    "baseline_one_slot_decode_tokens_per_second": 35.35,
+    "card_total_mib": 16380,
+    "major_fault_rule": "near-flat during the cold/warm 5K probe: the selected placement showed a six-fault, single-digit delta rather than the 60-fault growth at C4; no exact threshold was predeclared",
+    "minimum_headroom_mib": 300,
+    "minimum_warm_decode_tokens_per_second": 30.0475
+  },
+  "machine_id": "personal-4060ti",
+  "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+  "model_quant": "Q4_K_M",
+  "profile": "direct-http",
+  "question": "real-fit 2 x 65536 gate for a matched Qwen4 concurrency rerun, plus conditional 4 x 65536 gate",
+  "record_type": "fit_probe",
+  "restoration": {
+    "completed": true,
+    "gpu_used_mib": 15903,
+    "health": "ok",
+    "idle_slot": true,
+    "model_alias": "caveman-so/caveling-2-mini-GGUF:Q4_K_M",
+    "n_ctx": 65536,
+    "total_slots": 1
+  },
+  "run_id": "20261206T143557Z-qwen4-35b-a3b-q4-k-m-real-fit",
+  "runtime": {
+    "backend": "CUDA",
+    "build": "b12969-74e7f4465",
+    "flash_attention": true,
+    "gpu_layers": 999,
+    "jinja": true,
+    "kv_unified": false,
+    "lazy_mode": "auto",
+    "load_mode": "none",
+    "mtp": false,
+    "name": "llama.cpp"
+  },
+  "schema_version": 2,
+  "selected_n_cpu_moe": 16,
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "batch": 2048,
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
+      "context_per_slot": 65536,
+      "cpu_moe": 16,
+      "flash_attention": true,
+      "kv_unified": false,
+      "lazy_mode": "auto",
+      "load_mode": "none",
+      "slots": 2,
+      "ubatch": 64
+    }
+  },
+  "setup": {
+    "context": 65536,
+    "id": "188a02cb717d3b7949d1589aab231e820f64626b9a4808e3ffebe8a19510b7a4",
+    "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+    "profile": "server",
+    "quant": "Q4_K_M",
+    "sampling": {},
+    "slug": "qwen4-35b-a3b-q4-k-m-65536-server"
+  },
+  "task_set": {
+    "id": "fit-probe",
+    "version": "qwen4-35b-a3b-q4-k-m-real-fit-n16"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
