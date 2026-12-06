@@ -240,6 +240,7 @@ def compare_setups(
     return {
         "distinguishable": distinguishable,
         "direction": direction,
+        "point": round(sum(differences) / len(differences), 12),
         "speed_ratio": speed_ratio,
         "speed_unknown_reason": speed_reason,
         "speed_gap_seconds": speed_gap,

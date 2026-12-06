@@ -7,7 +7,7 @@ from pathlib import Path
 from evals.schema2 import adapt_result
 from evals.verdicts import detect_resident_setup
 from evals.viewer import ViewerIndex, ViewerLookupError, timing_breakdown
-from evals.viewer_html import render_attempt, render_bench, render_overview
+from evals.viewer_html import _interval_strip, render_attempt, render_bench, render_compare, render_overview
 
 
 class ViewerIndexTests(unittest.TestCase):
@@ -378,14 +378,264 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertEqual(row["run_id"], "aaaa-actually-newer")
         self.assertEqual(row["record"]["finished_at"], "2026-01-02T00:00:00Z")
 
-    def test_overview_without_resident_still_renders_results(self):
+    def test_overview_groups_hardware_and_derives_unique_setup_names(self):
+        page = self.index.overview("polyglot-10")
+        rows = page["rows"]
+
+        self.assertEqual(page["comparison_machine_id"], "personal-4060ti")
+        self.assertEqual(page["other_machine_rows"][0]["machine_id"], "apple-m6-mac-mini-24gb")
+        self.assertIsNone(page["other_machine_rows"][0]["verdict"])
+        self.assertEqual(len({row["label"] for row in rows}), len(rows))
+        self.assertEqual(len({row["setup_slug"] for row in rows}), len(rows))
+        qwen = [row for row in rows if "Qwen4-35B" in row["label"]]
+        self.assertTrue(any("8K/900s" in row["label"] for row in qwen))
+        self.assertTrue(any("32K/1800s" in row["label"] for row in qwen))
+        budgeted = next(row for row in rows if "budget4096" in row["run_id"])
+        self.assertIn("reasoning budget 4096", budgeted["label"])
+        compared = next(row for row in rows if row.get("verdict"))
+        self.assertIn(compared["verdict"]["direction"], {"a_better", "b_better", "indistinguishable"})
+        self.assertIn(compared["verdict_display"], {"clearly above the resident", "clearly below the resident", "not yet separated"})
+        self.assertIn("point", compared["verdict"])
+        out_of_tokens = next(row for row in rows if "out_of_tokens" in row["failure_categories"])
+        self.assertIn("Out of tokens", out_of_tokens["failure_categories_display"])
+
+        json.dumps(page, allow_nan=False)
+
+    def test_overview_html_uses_plain_verdicts_group_rows_and_readable_strip(self):
+        page = self.index.overview("polyglot-10")
+
+        html = render_overview(self.index, page, "set=polyglot-10")
+
+        self.assertIn("Above the resident", html)
+        self.assertIn("Not yet separated", html)
+        self.assertIn("Below the resident", html)
+        self.assertIn("Other machines", html)
+        self.assertIn("shared tasks", html)
+        self.assertIn('class="interval ruler"', html)
+        self.assertIn('class="interval-point"', html)
+        self.assertNotIn("a better", html)
+        self.assertNotIn("b_better", html)
+        self.assertNotIn("indistinguishable", html)
+        self.assertNotIn("a_better", html)
+        self.assertNotIn("ran_out_of_tokens_or_turns", html)
+
+    def test_overview_without_resident_does_not_claim_a_comparison(self):
         index = ViewerIndex.from_paths([Path("results/reference")], repo_root=Path("."), resident_status="endpoint unreachable")
         page = index.overview("polyglot-10")
 
         self.assertEqual(page["status"], "resident_missing")
         html = render_overview(index, page, "set=polyglot-10")
-        self.assertIn("not recognised", html)
+        self.assertIn("Resident not recognised", html)
         self.assertIn("endpoint unreachable", html)
+        self.assertNotIn("No setup is clearly above the resident", html)
+
+    def test_compare_options_use_the_same_unique_setup_labels(self):
+        page = self.index.overview("polyglot-10")
+        first, second = page["rows"][:2]
+        compared = self.index.compare(first["setup_id"], second["setup_id"], "polyglot-10")
+
+        html = render_compare(self.index, compared, "set=polyglot-10")
+
+        for row in page["rows"]:
+            self.assertIn(row["label"], html)
+        self.assertIn("Pass rate: B is", html)
+        self.assertIn("Speed:", html)
+        self.assertNotIn("indistinguishable", html)
+        self.assertNotIn("a_better", html)
+        self.assertNotIn("b_better", html)
+        self.assertNotIn("distinguishable</span>", html)
+
+    def test_bench_preset_and_remove_actions_require_inline_confirmation(self):
+        page = self.index.bench(
+            {
+                "reachable": True,
+                "setup_id": self.index.resident_setup_id,
+                "setup_label": "Resident",
+                "status": "recognised",
+                "slots": 1,
+            },
+            {"runs": [{"id": "queued-run", "preset_id": "polyglot-10", "label": "Polyglot 10", "state": "queued"}], "queue_depth": 1},
+            {
+                "polyglot-10": {
+                    "id": "polyglot-10",
+                    "label": "Polyglot 10",
+                    "fixtures": ["evals/tasks/polyglot/go-alphametics"],
+                    "attempts": 3,
+                    "max_tokens": 8192,
+                    "timeout_seconds": 900,
+                }
+            },
+            control_token="token",
+            control_reason=None,
+        )
+
+        html = render_bench(self.index, page, "")
+
+        self.assertIn('data-preset="polyglot-10"', html)
+        self.assertIn('data-confirm-preset="polyglot-10"', html)
+        self.assertIn('data-resident-id="', html)
+        self.assertIn('data-remove="queued-run"', html)
+        self.assertIn('data-confirm-remove="queued-run"', html)
+        self.assertIn("Queue Polyglot 10", html)
+        self.assertIn("Remove Polyglot 10 on Resident", html)
+        self.assertIn("~3 h 39 m", html)
+        self.assertNotIn("if(preset){{post('/queue_run'", html)
+        self.assertNotIn("if(remove){{post('/remove_run'", html)
+        self.assertNotIn('data-confirm-stop=', html)
+        self.assertIn("confirmPreset.disabled=true", html)
+        self.assertIn("panel.querySelectorAll('button').forEach", html)
+        self.assertIn("fetch('/bench.json')", html)
+        self.assertIn("closest('.inline-confirm').hidden=true", html)
+        self.assertIn("data-preset-estimates", html)
+        self.assertIn("body.dataset.queueSignature=signature", html)
+        self.assertIn("panel.hidden=true;return refresh()", html)
+
+    def test_interval_strip_covers_full_paired_range_and_zero(self):
+        strip = _interval_strip({"low": -1, "high": 1}, 1, ruler=True)
+
+        self.assertIn('left:0.00%;width:100.00%', strip)
+        self.assertIn('left:100.00%', strip)
+        self.assertIn("+100 pts", strip)
+        self.assertIn("<b>0</b>", strip)
+
+    def test_overview_preserves_token_order_inside_comparison_groups(self):
+        page = self.index.overview("polyglot-10", sort="tokens")
+        expected = [row["label"] for row in page["rows"] if row.get("comparison_group") == "not_separated"]
+
+        html = render_overview(self.index, page, "set=polyglot-10&sort=tokens")
+        positions = [html.index(label) for label in expected]
+
+        self.assertEqual(positions, sorted(positions))
+
+    def test_attempt_collapses_logs_marks_current_and_states_token_limit(self):
+        record = next(iter(self.index.task_runs.values()))
+        page = self.index.attempt(record["run_id"], 1)
+        page["attempt"]["max_tokens"] = 8192
+        page["attempt"]["metrics"] = {
+            **page["attempt"].get("metrics", {}),
+            "generated_tokens": 7341,
+        }
+
+        html = render_attempt(self.index, page, "")
+
+        self.assertNotIn("<details open>", html)
+        self.assertIn("Tokens generated 7,341 total; 8,192 max per request", html)
+        self.assertIn('class="btn current"', html)
+        self.assertIn("overflow-wrap:anywhere", html)
+
+    def test_overview_keeps_same_setup_on_different_machines(self):
+        records = []
+        for machine_id, finished_at in (
+            ("personal-4060ti", "2026-01-01T00:00:00Z"),
+            ("apple-m6-mac-mini-24gb", "2026-01-02T00:00:00Z"),
+        ):
+            records.append(adapt_result({
+                "record_type": "suite_summary",
+                "run_id": machine_id,
+                "model": "same/model:Q4_K_M",
+                "machine_id": machine_id,
+                "server": {"alias": "same", "n_ctx": 8192, "total_slots": 1},
+                "settings": {"max_tokens": 100, "timeout_seconds": 10},
+                "started_at": finished_at,
+                "finished_at": finished_at,
+                "tasks": [{"task": f"task-{number}", "passes": 1, "attempts": 1} for number in range(5)],
+                "task_set": {"id": "two-machines", "version": "v1"},
+            }, f"{machine_id}.json", machine_id=machine_id))
+        index = ViewerIndex(
+            records,
+            {"failed": 0, "files": []},
+            machines={},
+            repo_root=Path("."),
+            resident_setup_id=records[0]["setup"]["id"],
+        )
+
+        page = index.overview("two-machines")
+
+        self.assertEqual(page["status"], "resident_ambiguous")
+        self.assertIsNone(page["resident"])
+        self.assertEqual(len(page["rows"]), 2)
+        self.assertEqual({row["machine_id"] for row in page["rows"]}, {record["machine_id"] for record in records})
+        self.assertNotEqual(page["rows"][0]["setup_slug"], page["rows"][1]["setup_slug"])
+
+    def test_overview_does_not_compare_without_five_shared_tasks(self):
+        records = []
+        task_names = (("a", "b", "c", "d", "e"), ("a", "b", "c", "d", "f"))
+        for number, (model, names) in enumerate(zip(("resident/model", "other/model"), task_names)):
+            records.append(adapt_result({
+                "record_type": "suite_summary",
+                "run_id": f"coverage-{number}",
+                "model": model,
+                "machine_id": "personal-4060ti",
+                "server": {"alias": model, "n_ctx": 8192, "total_slots": 1},
+                "settings": {"max_tokens": 100, "timeout_seconds": 10},
+                "tasks": [{"task": task, "passes": 1, "attempts": 1} for task in names],
+                "task_set": {"id": "coverage", "version": "v1"},
+            }, f"coverage-{number}.json"))
+        index = ViewerIndex(
+            records,
+            {"failed": 0, "files": []},
+            machines={},
+            repo_root=Path("."),
+            resident_setup_id=records[0]["setup"]["id"],
+        )
+
+        page = index.overview("coverage")
+        other = next(row for row in page["rows"] if not row["is_resident"])
+
+        self.assertIsNone(other["verdict"])
+        self.assertEqual(other["comparison_group"], "not_compared")
+        self.assertEqual(other["comparison_unknown_reason"], "fewer than five shared tasks")
+
+        disjoint = []
+        for number, names in enumerate((("x", "y"), ("m", "n"))):
+            disjoint.append(adapt_result({
+                "record_type": "suite_summary",
+                "run_id": f"disjoint-{number}",
+                "model": f"model-{number}",
+                "machine_id": "personal-4060ti",
+                "server": {"alias": f"model-{number}", "n_ctx": 8192, "total_slots": 1},
+                "settings": {"max_tokens": 100, "timeout_seconds": 10},
+                "tasks": [{"task": task, "passes": 1, "attempts": 1} for task in names],
+                "task_set": {"id": "disjoint", "version": "v1"},
+            }, f"disjoint-{number}.json"))
+        disjoint_index = ViewerIndex(
+            disjoint,
+            {"failed": 0, "files": []},
+            machines={},
+            repo_root=Path("."),
+            resident_setup_id=disjoint[0]["setup"]["id"],
+        )
+
+        disjoint_page = disjoint_index.overview("disjoint")
+        self.assertTrue(all(row["verdict"] is None for row in disjoint_page["rows"]))
+
+    def test_overview_token_sort_uses_displayed_mean(self):
+        records = []
+        for number, (model, generated_tokens, attempts) in enumerate((
+            ("higher-mean/model", 20, 1),
+            ("higher-total/model", 40, 3),
+        )):
+            records.append(adapt_result({
+                "record_type": "suite_summary",
+                "run_id": f"token-order-{number}",
+                "model": model,
+                "machine_id": "personal-4060ti",
+                "server": {"alias": model, "n_ctx": 8192, "total_slots": 1},
+                "settings": {"max_tokens": 100, "timeout_seconds": 10},
+                "tasks": [{"task": f"task-{task}", "passes": 1, "attempts": attempts, "generated_tokens": generated_tokens} for task in range(5)],
+                "task_set": {"id": "token-order", "version": "v1"},
+            }, f"token-order-{number}.json"))
+        index = ViewerIndex(
+            records,
+            {"failed": 0, "files": []},
+            machines={},
+            repo_root=Path("."),
+            resident_setup_id=records[0]["setup"]["id"],
+        )
+
+        rows = index.overview("token-order", sort="tokens")["rows"]
+
+        self.assertEqual([row["mean_generated_tokens"] for row in rows], [13, 20])
 
     def test_overview_and_compare_do_not_mix_task_set_versions(self):
         records = []
