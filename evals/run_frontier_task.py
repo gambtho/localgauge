@@ -100,10 +100,14 @@ def extract_pi_metrics(events: Iterable[Any], *, elapsed_wall_seconds: float) ->
     parsed_events = parse_pi_events(rows)
     usages = []
     for item in rows:
-        if item.get("type") == "message_end":
-            usage = (item.get("message") or {}).get("usage")
-            if isinstance(usage, dict):
-                usages.append(usage)
+        message = item.get("message") or {}
+        if item.get("type") == "message_end" and message.get("role") == "assistant":
+            usage = message.get("usage")
+        elif item.get("type") == "compaction_end":
+            usage = (item.get("result") or {}).get("usage")
+        else:
+            continue
+        usages.append(usage if isinstance(usage, dict) else {})
 
     retries = sum(item.get("type") == "auto_retry_start" for item in rows if isinstance(item, dict))
     errors = [
@@ -124,6 +128,7 @@ def extract_pi_metrics(events: Iterable[Any], *, elapsed_wall_seconds: float) ->
         "cache_write_tokens": None,
         "premium_request_use": None,
     }
+    usage_partial = not usages
     if usages:
         pairs = {
             "input_tokens": ("input", "inputTokens", "prompt_tokens"),
@@ -136,11 +141,14 @@ def extract_pi_metrics(events: Iterable[Any], *, elapsed_wall_seconds: float) ->
         for target, names in pairs.items():
             values = [_find_number(usage, names) for usage in usages]
             present = [value for value in values if value is not None]
+            if target in ("input_tokens", "output_tokens") and len(present) != len(usages):
+                usage_partial = True
             if present:
                 usage_totals[target] = sum(present)
 
     return {
         "requests": len(usages) or None,
+        "usage_partial": usage_partial or bool(parse_errors),
         **usage_totals,
         "wall_seconds": round(elapsed_wall_seconds, 3),
         "retries": retries,
@@ -339,10 +347,12 @@ def run_one(args: argparse.Namespace) -> int:
         events = _read_events(events_path)
         metrics = extract_pi_metrics(events, elapsed_wall_seconds=elapsed)
         if timed_out:
+            metrics["usage_partial"] = True
             metrics["errors"].append("timeout")
             metrics["needed_intervention"] = True
             metrics["intervention_reasons"].append("timeout")
         if process.returncode not in (0, None):
+            metrics["usage_partial"] = True
             metrics["errors"].append(f"pi_exit_{process.returncode}")
             metrics["needed_intervention"] = True
         verification = _verify(spec, prepared, attempt_root, module_cache, verification_state, events)

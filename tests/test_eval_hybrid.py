@@ -9,12 +9,16 @@ from unittest import mock
 
 from evals.delegate import _git_environment, _safe_diff
 from evals.real_tasks import RealTaskManifest, source_tree_snapshot
+from evals.run_frontier_task import extract_pi_metrics
 from evals.routes import load_builtin_route
 from evals.run_hybrid import (
+    HostedPhase,
     HybridTask,
+    _attach_hosted_token_metrics,
     _commit_submission,
     _context_paths,
     _durable_write_json,
+    _phase_result,
     _prepare_task,
     _privacy_check,
     _review_acceptance_evidence,
@@ -26,6 +30,33 @@ from evals.run_hybrid import (
     replay_submission,
 )
 from evals.task import FixtureSpec
+
+
+class HostedUsageTests(unittest.TestCase):
+    def test_missing_phase_request_or_core_counter_marks_attempt_partial(self):
+        complete = {"type": "message_end", "message": {"role": "assistant", "usage": {"input": 5, "output": 3}}}
+        for role in ("plan", "review"):
+            for additional in ([], [{"type": "message_end", "message": {"role": "assistant"}}],
+                               [{"type": "message_end", "message": {"role": "assistant", "usage": {"input": 0}}}]):
+                with self.subTest(role=role, additional=additional):
+                    metrics = extract_pi_metrics([complete, *additional], elapsed_wall_seconds=1)
+                    row = {"hosted": _phase_result(HostedPhase(role, "", metrics, 1.0, 2, None))}
+                    _attach_hosted_token_metrics(row)
+                    self.assertTrue(row["metrics"]["usage_partial"])
+                    self.assertEqual((row["metrics"]["input_tokens"], row["metrics"]["output_tokens"]), (5, 3))
+
+    def test_failed_executor_without_usage_does_not_hide_missing_metrics(self):
+        for requests in ({}, {"requests": 1}):
+            with self.subTest(requests=requests):
+                phase = HostedPhase("plan", "", {"input_tokens": 4, "output_tokens": 2}, 1.0, 1, None)
+                row = {"hosted": _phase_result(phase), "executor": {"status": "error", "tokens": requests}}
+                _attach_hosted_token_metrics(row)
+                metrics = row["metrics"]
+                self.assertTrue(metrics["usage_partial"])
+                self.assertEqual(metrics["input_tokens"], 4)
+                executor = metrics["tokens_by_role"]["executor"]
+                self.assertIsNone(executor["input_tokens"])
+                self.assertEqual(executor["requests"], requests.get("requests"))
 
 
 class HybridContextTests(unittest.TestCase):
@@ -341,6 +372,24 @@ class HybridHostedPhaseTests(unittest.TestCase):
 
         command = popen.call_args.args[0]
         self.assertIn("--no-context-files", command)
+
+    def test_uncapped_phase_clears_inherited_role_budget(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = Path(temporary)
+            state = workspace / "budget.json"
+            state.write_text(json.dumps({"requests": 0, "blocked_attempts": 0, "connection_failure": False}))
+            process = mock.Mock(returncode=0)
+            process.communicate.return_value = ("", "")
+            inherited = {"LOCALGAUGE_HOSTED_BUDGET_ROLE": "executor", "LOCALGAUGE_HOSTED_ROLE_LIMIT": "1"}
+            with mock.patch.dict(os.environ, inherited), \
+                 mock.patch("evals.run_hybrid.subprocess.Popen", return_value=process) as popen:
+                _run_hosted_phase(
+                    role="plan", prompt="plan", workspace=workspace, state_parent=workspace,
+                    budget_file=state, budget_limit=4, timeout_seconds=10, target=load_builtin_route("A").roles["planner"],
+                )
+            environment = popen.call_args.kwargs["env"]
+            self.assertFalse(inherited.keys() & environment.keys())
+            self.assertEqual(environment["LOCALGAUGE_FRONTIER_BUDGET_LIMIT"], "4")
 
     def test_budget_exhaustion_returns_structured_abort_without_launch(self):
         with tempfile.TemporaryDirectory() as temporary:

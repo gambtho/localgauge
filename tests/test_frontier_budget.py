@@ -90,6 +90,28 @@ class FrontierBudgetTests(unittest.TestCase):
             self.assertEqual(completed.returncode, 0, completed.stderr)
             self.assertFalse(lock.exists())
 
+    @unittest.skipUnless(shutil.which("node"), "Node is required")
+    def test_ownerless_legacy_lock_requires_manual_cleanup(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            state = Path(temporary) / "budget.json"
+            lock = state.with_suffix(".json.lock")
+            lock.touch()
+            script = Path(__file__).resolve().parents[1] / "bench" / "pi_frontier_budget.cjs"
+            environment = {**os.environ, "LOCALGAUGE_FRONTIER_BUDGET_FILE": str(state),
+                           "LOCALGAUGE_FRONTIER_BUDGET_LIMIT": "2"}
+            reserve = "require(process.argv[1]).reserveRequest();"
+            # End the observed wait without racing a live owner or relying on timing.
+            waiting = subprocess.run(
+                ["node", "-e", "Atomics.wait = () => process.exit(42); " + reserve, script],
+                env=environment, timeout=5,
+            )
+            self.assertEqual(waiting.returncode, 42)
+            self.assertTrue(lock.exists())
+            self.assertFalse(state.exists())
+            lock.unlink()
+            subprocess.run(["node", "-e", reserve, script], env=environment, check=True, timeout=5)
+            self.assertEqual(json.loads(state.read_text())["requests"], 1)
+
     @unittest.skipUnless(shutil.which("node") and os.name == "posix", "Node and POSIX signals are required")
     def test_killed_owner_write_never_publishes_empty_or_garbage_lock(self):
         script = Path(__file__).resolve().parents[1] / "bench" / "pi_frontier_budget.cjs"

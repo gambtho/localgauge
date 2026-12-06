@@ -28,7 +28,7 @@ from urllib.parse import urlparse
 from bench.capture import parse_capture
 from bench.profile import extract_max_tokens
 from evals.capture_proxy import RecordingProxy
-from evals.hosted_executor import HostedExecutor, run_hosted_worker
+from evals.hosted_executor import TOKEN_FIELDS, HostedExecutor, HostedProviderFailure, HostedReservationFailure, run_hosted_worker
 from evals.hosted_privacy import PrivacyRefusal
 from evals.routes import HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE
 from evals.run_task import (
@@ -686,12 +686,16 @@ def _delegation_result(
     encoded = json.dumps(task_set_facts, sort_keys=True, separators=(",", ":")).encode()
     attempts: list[dict[str, Any]] = list(document.get("attempts") or ())
     if not attempts and document.get("status") in {"passed", "failed"}:
+        tokens = document.get("tokens") or {}
+        metrics = {"tokens": tokens}
+        if "usage_by_request" in tokens:
+            metrics.update({field: tokens[field] for field in (*TOKEN_FIELDS, "usage_partial")})
         attempts.append({
             "attempt": 1,
             "pass": document["status"] == "passed",
             "elapsed_wall_seconds": document.get("worker_wall_time_seconds"),
             "timed_out": document.get("worker_timed_out", False),
-            "metrics": {"tokens": document.get("tokens") or {}},
+            "metrics": metrics,
             "failure_category": "out_of_scope" if not (document.get("scope") or {}).get("within_allowed_paths", True) else None,
         })
     record_hosted = hosted if request.profile == HOSTED_EXECUTOR_PROFILE else None
@@ -834,7 +838,7 @@ def delegate(
                 "out_of_scope_paths": out_of_scope,
             },
         }, run_id, hosted=hosted_executor)
-    except PrivacyRefusal:
+    except (PrivacyRefusal, HostedProviderFailure):
         raise
     except (
         FileNotFoundError,
@@ -855,7 +859,7 @@ def delegate(
             "worker_tool_executions": [],
             "independent_tests": {"passed": False},
             "tool_errors": 0,
-            "tokens": {},
+            "tokens": error.tokens if isinstance(error, HostedReservationFailure) else {},
             "wall_time_seconds": round(time.monotonic() - started, 3),
             "scope": {"within_allowed_paths": False, "out_of_scope_paths": []},
         }, run_id, hosted=hosted_executor)

@@ -49,6 +49,37 @@ Without a metrics capture, `metrics` may be null and `token_unknown_reason` expl
 }
 ```
 
+### Hosted Responses transport failures
+
+Hosted executor stops recorded as `transport_failure` have no task verdict. If an HTTP error response was received, the run and stopped task row also carry its numeric `http_status`. No provider error body, headers, or status text are saved.
+
+| Condition | `transport_failure` | `retryable_later` | Latches the shared ledger |
+|---|---|---|---|
+| HTTP 429, HTTP 503 with `Retry-After`, or an in-stream rate-limit/quota error | `rate_limited` | `true` | No |
+| HTTP 401 or 403 | `auth_rejected` | `false` | Yes |
+| Other HTTP 4xx/5xx or other in-stream provider errors | `provider_error` | `false` | No |
+| Malformed Responses stream (including clean EOF without a terminal frame) | `protocol_error` | `false` | No |
+| Connection failure before the response or while reading its body | `connection_failure` | `false` | Yes |
+
+These stops never retry automatically. Redirects are refused, not followed.
+
+### Hosted Responses token usage
+
+A hosted executor reads usage from each terminal Responses SSE event, not from Pi's default usage counters. `executor.tokens` (and `fix.tokens` when present) keeps the ledger request count in `requests`, the totals, and one `usage_by_request` entry per reported stream outcome, in request order. The transport accepts streaming Responses only.
+
+| Field | Normalization |
+|---|---|
+| `total_prompt` | The API's `input_tokens`, including cached input. |
+| `input_tokens` | Frontier-style input excluding reported cache hits. If the cache split is not reported, this is the reported input total. |
+| `cache_read_tokens`, `cached_prompt` | `input_tokens_details.cached_tokens`. |
+| `new_prompt` | Input minus cached input when both counters are known. |
+| `output_tokens`, `generated` | The API's `output_tokens`, including reasoning. |
+| `reasoning_tokens` | `output_tokens_details.reasoning_tokens`, a subset of output, not added again. |
+
+Hybrid attempts with a hosted executor report the four normalized counters (`input_tokens`, `output_tokens`, `cache_read_tokens`, `reasoning_tokens`) in `attempts[].metrics`. `metrics.tokens_by_role` breaks out totals and request counts by role; the executor entry includes ordered `usage_by_request` across the implementation and any fix pass. Totals sum only counters actually reported; a counter with no observation is null, and a reported zero stays zero. `usage_partial` is true if core usage is missing for any request, a reported cache or reasoning subset exceeds its total, or an executor stops without complete usage. Contradictory subsets are null, as is uncached input if the reported cache split is contradictory; the reported totals are kept. A later reservation failure preserves counters from completed requests. On an in-stream provider stop, the record retains usage already observed, including counters on the failed response when present, and still has no task verdict. Provider text is not part of the usage record.
+
+Planner and reviewer totals include any usage Pi reports for compaction, as do standalone frontier task metrics. An observed assistant or compaction event without core usage marks the phase partial. For hybrid phases, a mismatch between the number of usage events and the ledger's request count also marks the phase partial.
+
 ## Identity rules
 
 `setup.id` hashes `model`, `quant`, `context`, `launch`, `profile` and `sampling` as canonical UTF-8 JSON with lowercase SHA-256. New hybrid records also hash `route`, an object with the manifest `id` and the lowercase `sha256` of the exact manifest bytes. Records without a supplied `route`, including older hybrid records, omit it from both `setup` and the hash input. When supplied, `roles` is included in both places too. It maps role names to objects with `endpoint_class` and `model`, including the `executor` role in hosted delegation results. Omitting either optional object preserves IDs for records originally written without it. `launch` is the full normalized `server.launch`; absent standard keys become null before hashing. Extra launch keys remain in sorted position, so a new setup fact cannot silently collide. Use sorted keys, no insignificant whitespace, `ensure_ascii`, no NaN and null for missing Python `None`. `setup.slug` is readable; it is not identity.
