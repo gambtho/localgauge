@@ -29,15 +29,17 @@ from evals.delegate import (
     delegate,
 )
 from evals.hosted_executor import (
-    PROVIDER_STOPS, TOKEN_FIELDS, HostedExecutor, HostedProviderFailure, budget_environment, positive_limit,
-    prepare_hosted_executor, strict_budget, sum_token_fields,
+    PROVIDER_STOPS, TOKEN_FIELDS, HostedExecutor, HostedProviderFailure, HostedWorkerStop, binding_envelope, budget_environment,
+    positive_limit, prepare_hosted_executor, run_hosted_text, strict_budget, sum_token_fields,
 )
 from evals.hosted_privacy import PrivacyRefusal, _denylist_terms, _privacy_check, scan_document
 from evals.real_tasks import (
     RealTaskManifest,
     prepare_real_attempt,
 )
-from evals.routes import HOSTED_EXECUTOR_PROFILE, ROUTE_SELECTORS, Route, RouteRole, load_builtin_route, load_route
+from evals.routes import (
+    HOSTED_TEXT_PROFILE, MAX_TEXT_TIMEOUT, RESPONSES_PROFILES, ROUTE_SELECTORS, Route, RouteRole, load_builtin_route, load_route,
+)
 from evals.run_frontier_task import (
     _has_connection_error,
     extract_pi_metrics,
@@ -196,12 +198,15 @@ def replay_submission(baseline: Path, patch: str, destination: Path) -> bool:
 
 def parse_review_findings(
     text: str, allowed_paths: Sequence[str], *, hosted_executor: HostedExecutor | None = None,
+    responses: Mapping[str, HostedExecutor] | None = None,
 ) -> list[dict[str, Any]]:
     try:
         document = json.loads(text)
     except json.JSONDecodeError as error:
         raise ValueError("hosted review returned invalid JSON") from error
-    if hosted_executor is not None:
+    if responses:
+        _check_handoff(document, responses)
+    elif hosted_executor is not None:
         hosted_executor.check_output(document)
     if not isinstance(document, dict) or document.get("schema_version") != 1 or not isinstance(document.get("findings"), list):
         raise ValueError("hosted review returned an invalid schema")
@@ -382,6 +387,39 @@ def _run_hosted_phase(
     return HostedPhase(role, str(metrics.get("final_text") or ""), metrics, round(elapsed, 3), requests_used, aborted, kind)
 
 
+def _check_handoff(value: Any, responses: Mapping[str, HostedExecutor]) -> None:
+    if responses:
+        # Every binding in a text-role route shares the same in-memory marker set.
+        next(iter(responses.values())).check_output(value)
+        if responses.keys() & {"planner", "reviewer"}:
+            for binding in responses.values():
+                binding.check_model_name(value)
+
+
+def _run_tool_free(*, responses: Mapping[str, HostedExecutor], **kwargs: Any) -> HostedPhase:
+    stage = kwargs["role"]
+    _check_handoff(kwargs["prompt"], responses)
+    target = kwargs["target"]
+    if target.profile != HOSTED_TEXT_PROFILE:
+        return _run_hosted_phase(**kwargs)
+    binding = responses[_STAGE_ROLE[stage]]
+    if target.tool_mode != "none" or target.model != binding.model:
+        raise ValueError("tool-free phase requires its approved binding and no tools")
+    timeout = kwargs["timeout_seconds"] if kwargs["timeout_seconds"] is not None else target.timeout_seconds
+    assert target.max_tokens is not None
+
+    def phase(text: str, tokens: dict[str, Any], elapsed: float, aborted=None, kind=None) -> HostedPhase:
+        return HostedPhase(stage, text, {**tokens, "tool_calls": 0, "tool_errors": 0},
+                           elapsed, tokens["requests"], aborted, kind)
+
+    try:
+        worker = run_hosted_text(kwargs["prompt"], hosted=binding, timeout_seconds=timeout, max_tokens=target.max_tokens)
+    except HostedWorkerStop as error:
+        return phase("", error.tokens, error.wall_seconds, str(error), error.kind)
+    _check_handoff(worker["final_text"], responses)
+    return phase(worker["final_text"], worker["tokens"], worker["elapsed_wall_seconds"])
+
+
 def _read_events_from_text(text: str) -> list[Any]:
     return [line for line in text.splitlines() if line]
 
@@ -459,6 +497,7 @@ def _local_delegate(
     timeout_seconds: int | None,
     target: RouteRole,
     hosted_executor: HostedExecutor | None = None,
+    responses: Mapping[str, HostedExecutor] | None = None,
 ) -> dict[str, Any]:
     allowed, _, command = _task_paths(task)
     if hosted_executor is not None:
@@ -467,6 +506,8 @@ def _local_delegate(
             baseline_root=task.root if source_root != task.root else None,
         )
         task_text = f"{task_text}\n\nRepository context:\n{context}"
+    if responses:
+        _check_handoff({"task": task_text, "plan": plan}, responses)
     assert target.max_tokens is not None  # Required for the executor by the route loader.
     request = DelegationRequest(
         repo=source_root,
@@ -499,6 +540,7 @@ def _phase_result(phase: HostedPhase) -> dict[str, Any]:
         "cache_read_tokens": metrics.get("cache_read_tokens"),
         "usage_partial": bool(phase.aborted) or metrics.get("usage_partial", False) or
                          ("requests" in metrics and (metrics["requests"] or 0) != phase.requests_used),
+        **({"usage_by_request": metrics["usage_by_request"]} if "usage_by_request" in metrics else {}),
         "tool_calls": metrics.get("tool_calls"),
         "tool_errors": metrics.get("tool_errors"),
         "aborted": phase.aborted,
@@ -519,6 +561,7 @@ def _hosted_token_metrics(phases: list[tuple[str, dict[str, Any]]]) -> dict[str,
 
 def _phase_tokens(phase: dict[str, Any]) -> dict[str, Any]:
     return {**{field: phase[field] for field in TOKEN_FIELDS}, "requests": phase["requests_used"],
+            **({"usage_by_request": phase["usage_by_request"]} if "usage_by_request" in phase else {}),
             "usage_partial": phase["usage_partial"] or any(phase[field] is None
                                                           for field in ("input_tokens", "output_tokens"))}
 
@@ -586,6 +629,7 @@ def _run_mode_a(
     timeout_seconds: int | None,
     hosted_executor: HostedExecutor | None = None,
     trace: _StageTrace,
+    responses: Mapping[str, HostedExecutor],
 ) -> dict[str, Any]:
     planner, executor = route.steps
     context = collect_host_context(task.root, _context_paths(task), denylist_path=denylist_path)
@@ -593,10 +637,8 @@ def _run_mode_a(
         f"Task:\n{_task_prompt(task)}\n\nRepository context:\n{context}\n\n"
         "Write a short implementation plan only. Do not edit files. Return plain text steps."
     )
-    if hosted_executor is not None:
-        hosted_executor.check_output(plan_prompt)
     plan = trace.call(
-        "plan", _run_hosted_phase, role="plan",
+        "plan", _run_tool_free, role="plan", responses=responses,
         prompt=plan_prompt,
         workspace=task.root,
         state_parent=run_root,
@@ -610,28 +652,31 @@ def _run_mode_a(
         return {"mode": "A", "aborted": plan.aborted, "hosted": _phase_result(plan)}
     return _execute_once(
         task, run_root, mode=route.mode, plan=plan, scratch_dir=scratch_dir,
-        timeout_seconds=timeout_seconds, target=executor, hosted_executor=hosted_executor, trace=trace,
+        timeout_seconds=timeout_seconds, target=executor, hosted_executor=hosted_executor, trace=trace, responses=responses,
     )
 
 
 def _run_implement(
     task: HybridTask, run_root: Path, *, route: Route, scratch_dir: Path,
-    timeout_seconds: int | None, hosted_executor: HostedExecutor | None, trace: _StageTrace, **_unused: Any,
+    timeout_seconds: int | None, hosted_executor: HostedExecutor | None, trace: _StageTrace,
+    responses: Mapping[str, HostedExecutor], **_unused: Any,
 ) -> dict[str, Any]:
     return _execute_once(
         task, run_root, mode=route.mode, plan=None, scratch_dir=scratch_dir,
         timeout_seconds=timeout_seconds, target=route.roles["executor"], hosted_executor=hosted_executor, trace=trace,
+        responses=responses,
     )
 
 
 def _execute_once(
     task: HybridTask, run_root: Path, *, mode: str, plan: HostedPhase | None, scratch_dir: Path,
     timeout_seconds: int | None, target: RouteRole, hosted_executor: HostedExecutor | None, trace: _StageTrace,
+    responses: Mapping[str, HostedExecutor],
 ) -> dict[str, Any]:
     execution = trace.call(
         "execute", _local_delegate, task=task, source_root=task.root, task_text=_task_prompt(task),
         plan=plan.final_text if plan else None, scratch_dir=scratch_dir, timeout_seconds=timeout_seconds,
-        target=target, hosted_executor=hosted_executor,
+        target=target, hosted_executor=hosted_executor, responses=responses,
     )
     executor_key = "executor" if hosted_executor is not None else "local"
     hosted = _phase_result(plan) if plan else None
@@ -665,8 +710,10 @@ def _run_mode_b(
     timeout_seconds: int | None,
     hosted_executor: HostedExecutor | None = None,
     trace: _StageTrace | None = None,
+    responses: Mapping[str, HostedExecutor] | None = None,
 ) -> dict[str, Any]:
     trace = trace if trace is not None else _StageTrace()
+    responses = responses or ({"executor": hosted_executor} if hosted_executor else {})
     executor, reviewer, fix_target = route.steps
     executor_key = "executor" if hosted_executor is not None else "local"
     initial = trace.call(
@@ -677,7 +724,7 @@ def _run_mode_b(
         scratch_dir=scratch_dir,
         timeout_seconds=timeout_seconds,
         target=executor,
-        hosted_executor=hosted_executor,
+        hosted_executor=hosted_executor, responses=responses,
     )
     if hosted_executor is not None and initial.get("status") == "error":
         return {"mode": "B", "pass": False, executor_key: initial, "hosted": None, "aborted": initial["error"]}
@@ -707,8 +754,8 @@ def _run_mode_b(
         "independent_tests": initial.get("independent_tests") or {},
         "acceptance": _review_acceptance_evidence(initial_verification),
     }
-    if hosted_executor is not None:
-        hosted_executor.check_output(review_evidence)
+    if responses:
+        _check_handoff(review_evidence, responses)
     else:
         scan_document(review_evidence, denylist_path)
     review_input = json.dumps(review_evidence, sort_keys=True)
@@ -720,10 +767,8 @@ def _run_mode_b(
         "findings inside the task's allowed paths; use an empty findings array when none remain.\n\n"
         + review_input
     )
-    if hosted_executor is not None:
-        hosted_executor.check_output(review_prompt)
     review = trace.call(
-        "review", _run_hosted_phase, role="review",
+        "review", _run_tool_free, role="review", responses=responses,
         prompt=review_prompt,
         workspace=initial_root,
         state_parent=run_root,
@@ -744,7 +789,7 @@ def _run_mode_b(
         }
     allowed, _, _ = _task_paths(task)
     try:
-        findings = parse_review_findings(review.final_text, allowed, hosted_executor=hosted_executor)
+        findings = parse_review_findings(review.final_text, allowed, responses=responses)
     except PrivacyRefusal:
         raise
     except ValueError as error:
@@ -775,7 +820,7 @@ def _run_mode_b(
     )
     fix = trace.call(
         "fix", _local_delegate, task=task, source_root=initial_root, task_text=fix_prompt, plan=None,
-        scratch_dir=scratch_dir, timeout_seconds=timeout_seconds, target=fix_target, hosted_executor=hosted_executor,
+        scratch_dir=scratch_dir, timeout_seconds=timeout_seconds, target=fix_target, hosted_executor=hosted_executor, responses=responses,
     )
     if hosted_executor is not None and fix.get("status") == "error":
         return {"mode": "B", "pass": False, executor_key: initial, "hosted": _phase_result(review),
@@ -824,7 +869,11 @@ def run(args: argparse.Namespace) -> int:
     executor = route.roles["executor"]
     local_model = executor.model if executor.endpoint_class == "local" else None
     if args.frontier_model is not None and args.frontier_model != frontier_model:
-        raise ValueError(f"frontier model must be {frontier_model}" if phase_role else "--frontier-model requires a planner or reviewer")
+        if not phase_role:
+            raise ValueError("--frontier-model requires a planner or reviewer")
+        if phase_role.profile == HOSTED_TEXT_PROFILE:
+            raise ValueError("frontier model must match the approved route model")
+        raise ValueError(f"frontier model must be {frontier_model}")
     if args.local_model is not None and args.local_model != local_model:
         raise ValueError("--local-model is not applicable to the hosted executor" if local_model is None
                          else f"local model must be {local_model}")
@@ -848,24 +897,42 @@ def run(args: argparse.Namespace) -> int:
         initial_requests = strict_budget(budget_file, *capped)["requests"]
     else:
         initial_requests, _ = _budget_requests(budget_file)
-    hosted_executor = None
-    if executor.profile == HOSTED_EXECUTOR_PROFILE:
-        hosted_executor = prepare_hosted_executor(
-            model=executor.model, credential_ref=executor.credential_ref, max_requests=executor.max_requests,
-            budget_file=budget_file, budget_limit=budget_limit, denylist=args.denylist, approval=route.external_approval,
-        )
-    record_model = hosted_executor.record_model if hosted_executor else executor.model
-    roles = {name: {"endpoint_class": target.endpoint_class, "model": record_model if name == "executor" else target.model}
+    responses = {}
+    shared_markers = None
+    private_model_names = ()
+    if phase_role and phase_role.profile == HOSTED_TEXT_PROFILE:
+        shared_markers = set()
+        private_model_names = tuple(approval.target.model.split("/", 1)[1]
+                                    for approval in route.external_approvals.values() if approval.target.public_alias)
+        if args.timeout_seconds is not None and not 1 <= args.timeout_seconds <= MAX_TEXT_TIMEOUT:
+            raise ValueError("--timeout-seconds is out of range for a hosted text role")
+    for role, target in route.roles.items():
+        if target.profile in RESPONSES_PROFILES:
+            responses[role] = prepare_hosted_executor(
+                model=target.model, credential_ref=target.credential_ref, max_requests=target.max_requests,
+                budget_file=budget_file, budget_limit=budget_limit, denylist=args.denylist,
+                approval=route.external_approvals.get(role), role=role, shared_markers=shared_markers,
+                private_model_names=private_model_names,
+            )
+            if shared_markers is not None:
+                # Reject a binding that cannot fit the worker pipe before any phase runs.
+                assert target.max_tokens is not None
+                binding_envelope(responses[role], args.timeout_seconds or target.timeout_seconds, target.max_tokens)
+    hosted_executor = responses.get("executor")
+    roles = {name: {"endpoint_class": target.endpoint_class,
+                    "model": responses[name].record_model if name in responses else target.model}
              for name, target in route.roles.items()}
+    record_model = roles["executor"]["model"]
+    approval_provenance = route.approval_provenance()
     document: dict[str, Any] = {
         "schema_version": 2,
         "record_type": "hybrid_comparison",
         "mode": route.mode,
         "started_at": datetime.now(timezone.utc).isoformat(),
         "finished_at": None,
-        **({"frontier_model": frontier_model} if phase_role else {}),
+        **({"frontier_model": roles["planner" if route.mode == "A" else "reviewer"]["model"]} if phase_role else {}),
         **({"local_model": local_model} if local_model is not None else {"model": record_model, "profile": executor.profile}),
-        **({"external_approved_targets": route.external_approval.provenance()} if route.external_approval else {}),
+        **({"external_approved_targets": approval_provenance} if approval_provenance else {}),
         "hosted_requests_before": initial_requests,
         "tasks": [],
         "aborted": None,
@@ -879,8 +946,8 @@ def run(args: argparse.Namespace) -> int:
             server_command=getattr(args, "server_command", None) if hosted_executor is None else None,
             machine_id=getattr(args, "machine_id", None), use_reference_launch=hosted_executor is None,
         )
-        if hosted_executor is not None:
-            hosted_executor.check_record(record, writer_timestamps=True)
+        for binding in responses.values():
+            binding.check_record(record, writer_timestamps=True)
         return record
 
     def save() -> None:
@@ -913,7 +980,7 @@ def run(args: argparse.Namespace) -> int:
         trace.attach(row, connection_latched=latched)
         return row
 
-    if hosted_executor is not None:
+    if responses:
         # Check fixed terminal records before spending requests, with the same scan as save().
         # A policy that forbids required metadata (including a fixed refusal diagnostic)
         # must stop before any work; do not exempt matching text from the privacy policy.
@@ -950,18 +1017,20 @@ def run(args: argparse.Namespace) -> int:
                 "denylist_path": args.denylist,
                 "timeout_seconds": args.timeout_seconds,
                 "hosted_executor": hosted_executor,
+                "responses": responses,
             }
             row_index = len(document["tasks"])
             try:
                 row = run_route(task, run_root, **common)
-                if hosted_executor is not None:
+                if responses:
                     verification = row.get("verification") or {}
                     if _opaque_diff(verification.get("portable_diff") or ""):
                         raise PrivacyRefusal("binary diff refused for hosted privacy review")
                     _attach_hosted_token_metrics(row)
                     # Mutant labels come from the task, not the verification schema.
                     category = verification.get("category") or {}
-                    hosted_executor.check_model_name(list(category.get("commands_on_mutants") or {}))
+                    for binding in responses.values():
+                        binding.check_model_name(list(category.get("commands_on_mutants") or {}))
                 trace.attach(row, connection_latched=bool(trace.stop and _budget_state(budget_file)["connection_failure"]))
                 row["task"] = task.spec.name
                 document["tasks"].append(row)
@@ -971,7 +1040,7 @@ def run(args: argparse.Namespace) -> int:
                 document["tasks"].append(row)
                 document.update(transport_fields(error))
             except PrivacyRefusal:
-                if hosted_executor is None:
+                if not responses:
                     raise
                 row = refused_row(row_index)
                 document["tasks"][row_index:] = [row]

@@ -78,7 +78,22 @@
     },
     "positive_integer": {"type": "integer", "minimum": 1},
     "request_cap": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-    "hosted_role": {
+    "hosted_role": {"oneOf": [{"$ref": "#/$defs/frontier_role"}, {"$ref": "#/$defs/hosted_text_role"}]},
+    "hosted_text_role": {
+      "type": "object",
+      "required": ["profile", "model", "tool_mode", "timeout_seconds", "max_tokens", "max_requests", "credential_ref"],
+      "properties": {
+        "profile": {"const": "hosted-responses"},
+        "model": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}/[A-Za-z0-9][A-Za-z0-9._-]{0,127}(?![\\s\\S])", "description": "An externally approved target for this role."},
+        "tool_mode": {"const": "none"},
+        "timeout_seconds": {"type": "integer", "minimum": 1, "maximum": 86400},
+        "max_tokens": {"type": "integer", "minimum": 1, "maximum": 65536},
+        "max_requests": {"$ref": "#/$defs/request_cap"},
+        "credential_ref": {"type": "string", "pattern": "^ref:(?!(?:sk|pk|key|token|ghp|gho|github|xoxb|akia)(?:-|$))[a-z]{2,12}(?:-[a-z]{2,10})?(?![\\s\\S])"}
+      },
+      "additionalProperties": false
+    },
+    "frontier_role": {
       "type": "object",
       "required": ["profile", "model", "tool_mode", "timeout_seconds"],
       "properties": {
