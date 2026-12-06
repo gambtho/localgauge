@@ -19,6 +19,100 @@ from evals.run_task import _popen_with_proxy_token, parse_pi_events
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PRELOAD = REPO_ROOT / "bench" / "pi_hosted_responses.cjs"
+PROVIDER_STOPS = {
+    "rate_limited": "hosted provider rate limited; retry later",
+    "provider_error": "hosted provider failed",
+    "auth_rejected": "hosted provider rejected authentication",
+    "connection_failure": "hosted Responses transport stopped",
+    "protocol_error": "hosted executor rejected an invalid Responses stream",
+}
+
+
+USAGE_PREFIX = "hosted Responses usage "
+TOKEN_FIELDS = ("input_tokens", "output_tokens", "reasoning_tokens", "cache_read_tokens")
+
+
+def sum_token_fields(rows: list[dict[str, Any]], fields: tuple[str, ...] = TOKEN_FIELDS) -> dict[str, Any]:
+    return {field: sum(values) if (values := [row[field] for row in rows if row.get(field) is not None]) else None
+            for field in fields}
+
+
+def _response_tokens(diagnostics: list[str], requests: int, *, partial: bool = False) -> dict[str, Any]:
+    usage = []
+    for line in diagnostics:
+        if not line.startswith(USAGE_PREFIX):
+            continue
+        encoded = line[len(USAGE_PREFIX):]
+        if len(encoded) > 80:
+            continue
+        try:
+            counts = json.loads(encoded)
+        except (ValueError, RecursionError):
+            continue
+        if (not isinstance(counts, list) or len(counts) != 4 or
+                any(value is not None and not (type(value) is int and 0 <= value <= MAX_REQUESTS) for value in counts)):
+            continue
+        total, output, reasoning, cached = counts
+        # Discard inconsistent subsets without discarding their reported totals.
+        invalid_cache = cached is not None and total is not None and cached > total
+        if reasoning is not None and output is not None and reasoning > output:
+            reasoning = None
+            partial = True
+        if invalid_cache:
+            cached = None
+            partial = True
+        # Pi's normalized input excludes cache hits. Fall back to total input
+        # only when the split was unreported, not when it was contradictory.
+        uncached = None if total is None or invalid_cache else total if cached is None else total - cached
+        usage.append({"total_prompt": total, "input_tokens": uncached, "output_tokens": output,
+                      "reasoning_tokens": reasoning, "cache_read_tokens": cached,
+                      "new_prompt": None if cached is None else uncached})
+    fields = (*TOKEN_FIELDS, "total_prompt", "new_prompt")
+    totals = sum_token_fields(usage, fields)
+    return {"requests": requests, "usage_by_request": usage, **totals,
+            "cached_prompt": totals["cache_read_tokens"], "generated": totals["output_tokens"],
+            "usage_partial": partial or len(usage) != requests or any(
+                row["input_tokens"] is None or row["output_tokens"] is None for row in usage)}
+
+
+def _matches_http_status(kind: str, status: int) -> bool:
+    if kind == "auth_rejected":
+        return status in (401, 403)
+    if kind == "rate_limited":
+        return status in (429, 503)
+    return kind == "provider_error" and 400 <= status < 600 and status not in (401, 403, 429)
+
+
+def _transport_stop(diagnostics: list[str]) -> tuple[str, int | None] | None:
+    for line in diagnostics:
+        reason, separator, code = line.partition(": ")
+        for kind, fixed in PROVIDER_STOPS.items():
+            if reason != fixed:
+                continue
+            if not separator and kind != "auth_rejected":
+                return kind, None
+            if len(code) == 3 and code.isascii() and code.isdecimal() and _matches_http_status(kind, int(code)):
+                return kind, int(code)
+    return None
+
+
+class HostedProviderFailure(RuntimeError):
+    """A typed hosted transport stop, not a task verdict."""
+
+    def __init__(self, kind: str, tokens: dict[str, Any] | None = None, *, http_status: int | None = None):
+        super().__init__(PROVIDER_STOPS[kind])
+        self.kind = kind
+        self.http_status = http_status
+        self.retryable_later = kind == "rate_limited"
+        self.tokens = tokens if tokens is not None else _response_tokens([], 0, partial=True)
+        self.previous_phases: list[tuple[str, dict[str, Any]]] = []
+        self.in_fix = False
+
+
+class HostedReservationFailure(RuntimeError):
+    def __init__(self, tokens: dict[str, Any]):
+        super().__init__("hosted budget reservation failed")
+        self.tokens = tokens
 
 
 def positive_limit(value: Any) -> bool:
@@ -76,10 +170,13 @@ class HostedExecutor:
     def record_model(self) -> str:
         return (self.approval.target.public_alias if self.approval else None) or self.model
 
-    def check_record(self, value: Any) -> None:
+    def check_record(self, value: dict[str, Any], *, writer_timestamps: bool = False) -> None:
         self.check_output(value)
         # Record keys are writer-owned. Scan variable keys as evidence at their source.
-        self.check_model_name(value, scan_keys=False)
+        # Only this writer's top-level clock values are exempt from the model-name scan.
+        model_evidence = ({key: child for key, child in value.items() if key not in {"started_at", "finished_at"}}
+                          if writer_timestamps else value)
+        self.check_model_name(model_evidence, scan_keys=False)
 
     def check_model_name(self, evidence: Any, *, scan_keys: bool = True) -> None:
         if self.approval and self.approval.target.public_alias:
@@ -178,39 +275,51 @@ def run_hosted_worker(
 
     def command(fd: int) -> list[str]:
         environment["PI_BENCH_TOKEN_FD"] = str(fd)
-        return [str(REPO_ROOT / "profiles" / HOSTED_EXECUTOR_PROFILE / HOSTED_EXECUTOR_PROFILE), "Task:\n" + prompt, model]
+        return [str(REPO_ROOT / "profiles" / HOSTED_EXECUTOR_PROFILE / HOSTED_EXECUTOR_PROFILE), model]
 
     started = time.monotonic()
     process = _popen_with_proxy_token(
         envelope, command, env=environment, cwd=attempt, start_new_session=True,
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace",
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace",
     )
+    timed_out = False
     try:
-        stdout, stderr = process.communicate(timeout=max(0, timeout_seconds - (time.monotonic() - started)))
+        stdout, stderr = process.communicate(input="Task:\n" + prompt,
+                                             timeout=max(0, timeout_seconds - (time.monotonic() - started)))
     except subprocess.TimeoutExpired:
-        raise RuntimeError("hosted executor deadline elapsed") from None
+        timed_out = True
     finally:
         try:
             os.killpg(process.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
-        if process.poll() is None:
-            process.communicate(timeout=5)
-    # Read only fixed stop reasons from the host hook, never surface raw stderr.
+        if timed_out or process.poll() is None:
+            stdout, stderr = process.communicate(timeout=5)
+    # Read only fixed diagnostics and validated numeric counters from the host hook.
     diagnostics = stderr.splitlines()
     for reason in ("hosted budget ledger could not record connection failure",
-                   "hosted budget reservation failed",
+                   "hosted executor rejected an invalid request",
                    "hosted executor request refused by privacy check",
                    "hosted executor response refused by privacy check"):
         if reason in diagnostics:
             raise RuntimeError(reason)
+    if "hosted budget reservation failed" in diagnostics:
+        requests = strict_budget(hosted.budget_file, "executor")["roles"]["executor"] - before["roles"]["executor"]
+        raise HostedReservationFailure(_response_tokens(diagnostics, requests, partial=True))
+    if stop := _transport_stop(diagnostics):
+        kind, status = stop
+        requests = strict_budget(hosted.budget_file, "executor")["roles"]["executor"] - before["roles"]["executor"]
+        raise HostedProviderFailure(kind, _response_tokens(diagnostics, requests, partial=True), http_status=status)
+    if timed_out:
+        raise RuntimeError("hosted executor deadline elapsed")
     after = strict_budget(hosted.budget_file, "executor")
     if after["connection_failure"]:
         raise RuntimeError("hosted executor stopped by the connection failure latch")
     if after["blocked_attempts"] > before["blocked_attempts"]:
         raise RuntimeError("hosted executor request budget exhausted")
     requests = after["roles"]["executor"] - before["roles"]["executor"]
-    if process.returncode != 0 or requests < 1:
+    completed = diagnostics.count("hosted Responses request completed")
+    if process.returncode != 0 or requests < 1 or completed != requests:
         raise RuntimeError("hosted executor did not complete a Responses request")
     events = parse_pi_events(stdout.splitlines(), returncode=process.returncode)
     if events["invalid_json_events"] or events["agent_settled"] is not True:
@@ -222,5 +331,5 @@ def run_hosted_worker(
         "tool_errors": events["tool_errors"], "tool_executions": events["tool_executions"],
         "agent_settled": events["agent_settled"], "intervention_reasons": events["intervention_reasons"],
         "elapsed_wall_seconds": round(time.monotonic() - started, 3), "timed_out": False,
-        "tokens": {"requests": requests},
+        "tokens": _response_tokens(diagnostics, requests),
     }

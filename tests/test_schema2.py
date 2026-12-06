@@ -127,6 +127,20 @@ class Schema2IdentityTests(unittest.TestCase):
         )
 
 
+class Schema2TokenSourceTests(unittest.TestCase):
+    def test_mixed_token_sources_take_precedence_over_setup_profile(self):
+        source = {"schema_version": 2, "record_type": "hybrid_comparison", "model": "example/hosted",
+                  "profile": "pi-frontier", "tasks": [{"pass": True}]}
+        hosted = adapt_result(source, "mixed.json", use_reference_launch=False)
+        mixed = {key: value for key, value in hosted.items() if key != "profile"}
+        mixed.update(frontier_model="example/hosted", local_model="example/local")
+        record = adapt_result(mixed, "mixed.json", use_reference_launch=False)
+        self.assertEqual(hosted["token_source"], "provider")
+        self.assertIsNone(record["token_source"])
+        self.assertIsNone(record["attempts"][0]["token_source"])
+        self.assertEqual(record["setup"], hosted["setup"])
+
+
 class Schema2ServerLaunchTests(unittest.TestCase):
     def test_launch_command_and_props_become_documented_launch_facts(self):
         launch = parse_server_launch(

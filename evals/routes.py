@@ -8,6 +8,7 @@ import os
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
@@ -105,6 +106,15 @@ def _positive_int(value: Any, field: str) -> int:
     return value
 
 
+def _request_cap(value: Any, field: str) -> int:
+    # JSON Schema's integer type includes exact integral decimals and exponents.
+    if type(value) is Decimal and 1 <= value <= MAX_REQUESTS and value == value.to_integral_value():
+        return int(value)
+    if type(value) is not int or not 1 <= value <= MAX_REQUESTS:
+        raise ValueError(f"{field} must be an integer from 1 to {MAX_REQUESTS}")
+    return value
+
+
 def _unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for key, value in pairs:
@@ -186,7 +196,7 @@ def _load_role(value: Any, name: str, approval: ExternalApproval | None) -> Rout
         tool_mode=role["tool_mode"],
         timeout_seconds=_positive_int(role["timeout_seconds"], f"{field}.timeout_seconds"),
         max_tokens=_positive_int(role["max_tokens"], f"{field}.max_tokens") if executor else None,
-        max_requests=_positive_int(role["max_requests"], f"{field}.max_requests") if "max_requests" in role else None,
+        max_requests=_request_cap(role["max_requests"], f"{field}.max_requests") if "max_requests" in role else None,
         credential_ref=role.get("credential_ref"),
     )
 
@@ -195,7 +205,7 @@ def load_route(path: Path) -> Route:
     """Read a route, rejecting fields or execution shapes this runner cannot honor."""
     try:
         manifest = path.read_bytes()
-        value = json.loads(manifest.decode("utf-8"), object_pairs_hook=_unique_keys)
+        value = json.loads(manifest.decode("utf-8"), object_pairs_hook=_unique_keys, parse_float=Decimal)
         route = _object(value, "route", {"schema_version", "id", "order", "roles", "hosted_request_budget"})
         if type(route["schema_version"]) is not int or route["schema_version"] != 1:
             raise ValueError("schema_version must be 1")
@@ -224,9 +234,11 @@ def load_route(path: Path) -> Route:
             mode=mode,
             order=order,
             roles=MappingProxyType(roles),
-            hosted_request_budget=_positive_int(route["hosted_request_budget"], "hosted_request_budget"),
+            hosted_request_budget=_request_cap(route["hosted_request_budget"], "hosted_request_budget"),
             external_approval=approval,
         )
+    except InvalidOperation:
+        raise ValueError(f"route {path}: invalid JSON number") from None
     except (OSError, ValueError) as error:
         raise ValueError(f"route {path}: {error}") from error
 
