@@ -7,7 +7,7 @@ from pathlib import Path
 from evals.schema2 import adapt_result
 from evals.verdicts import detect_resident_setup
 from evals.viewer import ViewerIndex, ViewerLookupError, timing_breakdown
-from evals.viewer_html import render_attempt, render_bench, render_overview
+from evals.viewer_html import render_attempt, render_bench, render_compare, render_overview
 
 
 class ViewerIndexTests(unittest.TestCase):
@@ -378,14 +378,123 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertEqual(row["run_id"], "aaaa-actually-newer")
         self.assertEqual(row["record"]["finished_at"], "2026-01-02T00:00:00Z")
 
-    def test_overview_without_resident_still_renders_results(self):
+    def test_overview_groups_hardware_and_derives_unique_setup_names(self):
+        page = self.index.overview("polyglot-10")
+        rows = page["rows"]
+
+        self.assertEqual(page["comparison_machine_id"], "personal-4060ti")
+        self.assertEqual(page["other_machine_rows"][0]["machine_id"], "apple-m6-mac-mini-24gb")
+        self.assertIsNone(page["other_machine_rows"][0]["verdict"])
+        self.assertEqual(len({row["label"] for row in rows}), len(rows))
+        self.assertEqual(len({row["setup_slug"] for row in rows}), len(rows))
+        qwen = [row for row in rows if "Qwen4-35B" in row["label"]]
+        self.assertTrue(any("8K/900s" in row["label"] for row in qwen))
+        self.assertTrue(any("32K/1800s" in row["label"] for row in qwen))
+        budgeted = next(row for row in rows if "budget4096" in row["run_id"])
+        self.assertIn("reasoning budget 4096", budgeted["label"])
+        compared = next(row for row in rows if row.get("verdict"))
+        self.assertIn(compared["verdict"]["direction"], {"a_better", "b_better", "indistinguishable"})
+        self.assertIn(compared["verdict_display"], {"clearly above the resident", "clearly below the resident", "not yet separated"})
+        self.assertIn("point", compared["verdict"])
+        out_of_tokens = next(row for row in rows if "out_of_tokens" in row["failure_categories"])
+        self.assertIn("Out of tokens", out_of_tokens["failure_categories_display"])
+
+        json.dumps(page, allow_nan=False)
+
+    def test_overview_html_uses_plain_verdicts_group_rows_and_readable_strip(self):
+        page = self.index.overview("polyglot-10")
+
+        html = render_overview(self.index, page, "set=polyglot-10")
+
+        self.assertIn("Above the resident", html)
+        self.assertIn("Not yet separated", html)
+        self.assertIn("Below the resident", html)
+        self.assertIn("Other machines", html)
+        self.assertIn("shared tasks", html)
+        self.assertIn('class="interval ruler"', html)
+        self.assertIn('class="interval-point"', html)
+        self.assertNotIn("a better", html)
+        self.assertNotIn("b_better", html)
+        self.assertNotIn("indistinguishable", html)
+        self.assertNotIn("a_better", html)
+        self.assertNotIn("ran_out_of_tokens_or_turns", html)
+
+    def test_overview_without_resident_does_not_claim_a_comparison(self):
         index = ViewerIndex.from_paths([Path("results/reference")], repo_root=Path("."), resident_status="endpoint unreachable")
         page = index.overview("polyglot-10")
 
         self.assertEqual(page["status"], "resident_missing")
         html = render_overview(index, page, "set=polyglot-10")
-        self.assertIn("not recognised", html)
+        self.assertIn("Resident not recognised", html)
         self.assertIn("endpoint unreachable", html)
+        self.assertNotIn("No setup is clearly above the resident", html)
+
+    def test_compare_options_use_the_same_unique_setup_labels(self):
+        page = self.index.overview("polyglot-10")
+        first, second = page["rows"][:2]
+        compared = self.index.compare(first["setup_id"], second["setup_id"], "polyglot-10")
+
+        html = render_compare(self.index, compared, "set=polyglot-10")
+
+        for row in page["rows"]:
+            self.assertIn(row["label"], html)
+        self.assertIn("Pass rate:", html)
+        self.assertIn("Speed:", html)
+        self.assertNotIn("indistinguishable", html)
+        self.assertNotIn("a_better", html)
+        self.assertNotIn("b_better", html)
+        self.assertNotIn("distinguishable</span>", html)
+
+    def test_bench_preset_and_remove_actions_require_inline_confirmation(self):
+        page = self.index.bench(
+            {
+                "reachable": True,
+                "setup_id": self.index.resident_setup_id,
+                "setup_label": "Resident",
+                "status": "recognised",
+                "slots": 1,
+            },
+            {"runs": [{"id": "queued-run", "preset_id": "polyglot-10", "label": "Polyglot 10", "state": "queued"}], "queue_depth": 1},
+            {
+                "polyglot-10": {
+                    "id": "polyglot-10",
+                    "label": "Polyglot 10",
+                    "fixtures": ["evals/tasks/polyglot/go-alphametics"],
+                    "attempts": 3,
+                    "max_tokens": 8192,
+                    "timeout_seconds": 900,
+                }
+            },
+            control_token="token",
+            control_reason=None,
+        )
+
+        html = render_bench(self.index, page, "")
+
+        self.assertIn('data-preset="polyglot-10"', html)
+        self.assertIn('data-confirm-preset="polyglot-10"', html)
+        self.assertIn('data-remove="queued-run"', html)
+        self.assertIn('data-confirm-remove="queued-run"', html)
+        self.assertIn("Queue Polyglot 10", html)
+        self.assertIn("Remove Polyglot 10", html)
+        self.assertNotIn("if(preset){{post('/queue_run'", html)
+        self.assertNotIn("if(remove){{post('/remove_run'", html)
+
+    def test_attempt_collapses_logs_marks_current_and_states_token_limit(self):
+        record = next(iter(self.index.task_runs.values()))
+        page = self.index.attempt(record["run_id"], 1)
+        page["attempt"]["max_tokens"] = 8192
+        page["attempt"]["metrics"] = {
+            **page["attempt"].get("metrics", {}),
+            "generated_tokens": 7341,
+        }
+
+        html = render_attempt(self.index, page, "")
+
+        self.assertNotIn("<details open>", html)
+        self.assertIn("Tokens generated 7,341 of 8,192", html)
+        self.assertIn('class="btn current"', html)
+        self.assertIn("overflow-wrap:anywhere", html)
 
     def test_overview_and_compare_do_not_mix_task_set_versions(self):
         records = []

@@ -12,14 +12,14 @@ The server uses only the standard library. Reading the pages may query the confi
 
 ## Pages
 
-- `/overview` compares normalized setups with the currently recognised resident setup. `version` pins a task-set version when the result folder contains more than one.
+- `/overview` compares normalized setups with the currently recognised resident setup. The default comparison uses only rows produced on the resident's machine; other machines stay visible in a separate group and never enter the headline or time gap. `version` pins a task-set version when the result folder contains more than one.
 - `/suites/{run_id}` shows one suite's language and per-task evidence.
 - `/runs/{run_id}/attempts/{n}` shows verdict, verification, diff, tests, tool calls, model requests, and local timing breakdown.
 - `/compare?a=&b=&set=&version=` compares two setups on the tasks both ran within one task-set version.
 - `/machines/{id}` shows the measured hardware facts attached to local runs.
-- `/bench` identifies the resident setup, offers allow-listed Polyglot 10, real-repository 10, and combined presets, and shows the live queue and recent resident results. `run_status` reports queue state. The page's fixed actions are `queue_run`, `stop_run`, and `remove_run`.
+- `/bench` identifies the resident setup, offers allow-listed Polyglot 10, real-repository 10, and combined presets, and shows the live queue and recent resident results. Presets and queue removal require a second inline confirmation that names the run, resident, and estimated duration; Stop remains one click. `run_status` reports queue state. The page's fixed actions are `queue_run`, `stop_run`, and `remove_run`.
 
-The HTML is semantic and self-contained: real tables, labelled controls, no external fonts or scripts, and dark mode by default with a light-mode toggle. Bench controls use JavaScript only for live queue refresh, copying a recorded server command, and posting allow-listed actions; the page remains readable without it.
+The HTML is semantic and self-contained: real tables, labelled controls, no external fonts or scripts, and dark mode by default with a light-mode toggle. Setup labels and slugs are derived for display and include machine or run settings when needed, without changing stored setup ids. Verdicts use plain words in the same vocabulary across pages, while JSON keeps the stable enum fields. Attempt logs start collapsed, the current attempt is marked, and token use is shown against the run limit. Tables keep page-level width within laptop and phone viewports while wide evidence tables scroll inside their own panel. Bench controls use JavaScript only for live queue refresh, copying a recorded server command, and posting allow-listed actions after the inline confirmations; the page remains readable without it.
 
 ## Bench safety
 
@@ -29,7 +29,7 @@ Queueing is refused unless `/props` is reachable and reports exactly one slot. T
 
 ## JSON and schemas
 
-Every page has a `.json` twin with the same rows and verdicts. Sending `Accept: application/json` to an HTML page returns that twin. `/schema/{record_type}.json` returns the committed JSON Schema for a record type, and `/llms.txt` lists the page contracts for agents and other readers.
+Every page has a `.json` twin with the same rows and verdicts. Overview JSON includes `comparison_machine_id`, `other_machine_rows`, and per-row `comparison_group` plus display-safe verdict and failure vocabulary; stable comparison enum values remain unchanged. Derived labels and slugs are included without changing the nested stored setup record. Sending `Accept: application/json` to an HTML page returns that twin. `/schema/{record_type}.json` returns the committed JSON Schema for a record type, and `/llms.txt` lists the page contracts for agents and other readers.
 
 Examples:
 
