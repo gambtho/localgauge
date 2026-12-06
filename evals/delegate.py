@@ -371,12 +371,18 @@ def _opaque_diff(diff: str) -> bool:
 
 def _safe_diff(baseline: Path, submission: Path, destination: Path) -> str:
     shutil.copytree(baseline, destination, symlinks=True)
-    _copy_submission_overlay(submission, destination, baseline, None)
     git = ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"]
-    subprocess.run([*git, "add", "-A", "-f", "--", "."], cwd=destination, env=_git_environment(), check=True)
+    env = _git_environment()
+    stage = [*git, "add", "-A", "-f", "--", "."]
+    # Replay starts from the files on disk, including ignored files absent from HEAD.
+    # Capture that tree in the scratch copy without changing the trusted baseline commit.
+    subprocess.run(stage, cwd=destination, env=env, check=True)
+    base_tree = subprocess.check_output([*git, "write-tree"], cwd=destination, env=env, text=True, timeout=30).strip()
+    _copy_submission_overlay(submission, destination, baseline, None)
+    subprocess.run(stage, cwd=destination, env=env, check=True)
     completed = subprocess.run(
-        [*git, "diff", "--cached", "--no-ext-diff", "--no-textconv", "--binary", "HEAD", "--"],
-        cwd=destination, env=_git_environment(), capture_output=True, check=True, timeout=30,
+        [*git, "diff", "--cached", "--no-ext-diff", "--no-textconv", "--binary", base_tree, "--"],
+        cwd=destination, env=env, capture_output=True, check=True, timeout=30,
     )
     replay_root = destination.parent / f"patch-replay-{uuid.uuid4().hex}"
     shutil.copytree(baseline, replay_root, symlinks=True)
