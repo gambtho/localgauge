@@ -612,10 +612,15 @@ def event_stream(events):
     return "".join(f"event: {event['type']}\ndata: {json.dumps(event)}\n\n" for event in events).encode()
 
 
-def sse(item=None):
+def sse(item=None, *, usage=...):
     item = item or {"id": "msg_fixture", "type": "message", "role": "assistant", "status": "completed",
                     "content": [{"type": "output_text", "text": "Done.", "annotations": []}]}
-    return event_stream(response_events(item))
+    events = response_events(item)
+    if usage is None:
+        del events[-1]["response"]["usage"]
+    elif usage is not ...:
+        events[-1]["response"]["usage"] = usage
+    return event_stream(events)
 
 
 @unittest.skipUnless(shutil.which("node") and shutil.which("openssl"), "Node and OpenSSL are required")
@@ -1136,6 +1141,79 @@ if (registered[0].id !== model) process.exit(1);
                 self.assertFalse(any(parts[-1] in line for line in log))
                 self.assertFalse(strict_budget(self.budget, "executor")["connection_failure"])
 
+    def test_hosted_usage_sums_requests_and_keeps_cache_and_reasoning_breakdowns(self):
+        self.replies = [(200, sse(usage={"input_tokens": 21, "output_tokens": 10,
+                                         "input_tokens_details": {"cached_tokens": 8},
+                                         "output_tokens_details": {"reasoning_tokens": 4}})),
+                        (200, sse(usage={"input_tokens": 9, "output_tokens": 0,
+                                         "input_tokens_details": {"cached_tokens": 2},
+                                         "output_tokens_details": {"reasoning_tokens": 0}}))]
+        status, record, _ = self.run_implement(turns=2)
+        self.assertEqual(status, 0)
+        row, = record["tasks"]
+        attempt, = record["attempts"]
+        tokens = row["executor"]["tokens"]
+        self.assertEqual(tokens["requests"], 2)
+        self.assertEqual((tokens["total_prompt"], tokens["cached_prompt"], tokens["new_prompt"], tokens["generated"]),
+                         (30, 10, 20, 10))
+        first, second = tokens["usage_by_request"]
+        self.assertEqual((first["input_tokens"], first["output_tokens"], first["reasoning_tokens"],
+                          first["cache_read_tokens"]), (13, 10, 4, 8))
+        self.assertEqual((second["input_tokens"], second["output_tokens"], second["reasoning_tokens"],
+                          second["cache_read_tokens"]), (7, 0, 0, 2))
+        metrics = attempt["metrics"]
+        self.assertEqual(metrics, row["metrics"])
+        self.assertEqual((metrics["input_tokens"], metrics["output_tokens"], metrics["reasoning_tokens"],
+                          metrics["cache_read_tokens"]), (20, 10, 4, 10))
+        self.assertEqual(metrics["tokens_by_role"]["executor"]["usage_by_request"], tokens["usage_by_request"])
+        self.assertFalse(metrics["usage_partial"])
+        self.assertNotIn("token_unknown_reason", attempt)
+
+    def test_hosted_usage_missing_or_invalid_counters_stay_null(self):
+        self.replies = [(200, sse(usage=None)), (200, sse(usage={"input_tokens": "not a counter",
+                                                                 "output_tokens": False,
+                                                                 "input_tokens_details": {"cached_tokens": -1}}))]
+        status, record, _ = self.run_implement(turns=2)
+        self.assertEqual(status, 0)
+        attempt, = record["attempts"]
+        self.assertIn("token_unknown_reason", attempt)
+        metrics = attempt["metrics"]
+        self.assertTrue(metrics["usage_partial"])
+        tokens = metrics["tokens_by_role"]["executor"]
+        self.assertEqual(tokens["requests"], 2)
+        self.assertEqual(len(tokens["usage_by_request"]), 2)
+        for request in tokens["usage_by_request"]:
+            self.assertTrue(all(value is None for value in request.values()))
+        self.assertIsNone(metrics["input_tokens"])
+        self.assertIsNone(metrics["output_tokens"])
+        self.assertNotIn("not a counter", json.dumps(record))
+
+    def test_in_stream_error_keeps_prior_and_reported_usage_as_partial(self):
+        for failed_usage in (None, {"input_tokens": 5, "output_tokens_details": {"reasoning_tokens": 2}}):
+            with self.subTest(failed_usage=failed_usage):
+                self.received.clear()
+                self.replies = [(200, sse()), (200, event_stream([{"type": "response.failed", "response": {
+                    "error": {"code": "rate_limit_exceeded", "message": TOKENS[0]}, "usage": failed_usage,
+                }}]))]
+                status, record, _ = self.run_implement(turns=3)
+                self.assertEqual(status, 2)
+                self.assertEqual(len(self.received), 2)
+                self.assertEqual(record["hosted_requests_used"], 2)
+                self.assertFalse(record["connection_failure_latched"])
+                self.assertNotIn(TOKENS[0], json.dumps(record))
+                attempt, = record["attempts"]
+                self.assertIsNone(attempt["pass"])
+                metrics = attempt["metrics"]
+                tokens = metrics["tokens_by_role"]["executor"]
+                self.assertTrue(metrics["usage_partial"])
+                self.assertEqual(tokens["requests"], 2)
+                first, stopped = tokens["usage_by_request"]
+                self.assertEqual(first["input_tokens"], 8)
+                self.assertIsNone(stopped["output_tokens"])
+                self.assertEqual(metrics["input_tokens"], 8 if failed_usage is None else 13)
+                self.assertEqual(metrics["output_tokens"], 4)
+                self.assertEqual(metrics["reasoning_tokens"], None if failed_usage is None else 2)
+
     def test_in_stream_provider_failure_stops_fetches_and_saves_no_task_verdict(self):
         examples = (
             (b'event: error\ndata: {"message":"token rate limit exceeded"}\n\n', "rate_limited"),
@@ -1252,7 +1330,11 @@ if (registered[0].id !== model) process.exit(1);
     def test_hybrid_review_fix_restores_deleted_allowed_file_from_baseline_context(self):
         self.assert_hybrid_review_fix(initial_deletion=True)
 
-    def assert_hybrid_review_fix(self, *, initial_deletion):
+    @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies are required")
+    def test_stopped_fix_retains_usage_from_initial_executor_and_reviewer(self):
+        self.assert_hybrid_review_fix(initial_deletion=False, stop_fix=True)
+
+    def assert_hybrid_review_fix(self, *, initial_deletion, stop_fix=False):
         def write_tool(content, suffix):
             return sse({"id": f"fc_{suffix}", "type": "function_call", "name": "write", "call_id": f"call_{suffix}",
                         "arguments": json.dumps({"path": "octal.go", "content": content}), "status": "completed"})
@@ -1272,7 +1354,9 @@ func ParseOctal(input string) (int64, error) {
         first = sse({"id": "fc_delete", "type": "function_call", "name": "bash", "call_id": "call_delete",
                      "arguments": json.dumps({"command": "rm -- octal.go"}), "status": "completed"}) \
             if initial_deletion else write_tool(proposal, "initial")
-        self.replies = [(200, first), (200, sse()), (200, write_tool(correction, "fix")), (200, sse())]
+        fix_reply = event_stream([{"type": "error", "message": "fixture provider error", "usage": {"input_tokens": 3}}]) \
+            if stop_fix else write_tool(correction, "fix")
+        self.replies = [(200, first), (200, sse()), (200, fix_reply), (200, sse())]
         self.write_resolver(initial_expiry=int(time.time()) + 500, refresh_expiry=int(time.time()) + 1000)
         route = self.root / "implement-review-fix.json"
         route.write_text(json.dumps(manifest("implement-review-fix")))
@@ -1298,15 +1382,28 @@ func ParseOctal(input string) (int64, error) {
             text = json.dumps({"schema_version": 1, "findings": [{
                 "path": "octal.go", "line": 2, "why": "Always returns zero", "suggested_fix": "Implement octal conversion",
             }]})
-            return run_hybrid.HostedPhase("review", text, {}, 0.0, 1, None)
+            return run_hybrid.HostedPhase("review", text, {"input_tokens": 10, "output_tokens": 2}, 0.0, 1, None)
 
         with mock.patch.dict(os.environ, {"LOCALGAUGE_HOSTED_RESOLVER": str(self.resolver), "NODE_EXTRA_CA_CERTS": str(self.cert)}), \
              mock.patch.object(run_hybrid, "_run_hosted_phase", side_effect=review) as reviewer, mock.patch("builtins.print"):
-            self.assertEqual(run_hybrid.run(args), 0)
+            self.assertEqual(run_hybrid.run(args), 2 if stop_fix else 0)
         reviewer.assert_called_once()
         record_path, = (self.root / "out").glob("*.json")
         record = json.loads(record_path.read_text())
         row, = record["tasks"]
+        if stop_fix:
+            self.assertEqual(len(self.received), 3)
+            self.assertEqual(record["hosted_requests_used"], 4)
+            self.assertIsNone(row["pass"])
+            self.assertEqual(row["executor"]["tokens"]["input_tokens"], 16)
+            self.assertEqual(row["fix"]["tokens"]["input_tokens"], 3)
+            metrics = record["attempts"][0]["metrics"]
+            self.assertEqual(metrics["tokens_by_role"]["executor"]["input_tokens"], 19)
+            self.assertEqual(metrics["tokens_by_role"]["reviewer"]["input_tokens"], 10)
+            self.assertEqual(metrics["input_tokens"], 29)
+            self.assertTrue(metrics["usage_partial"])
+            self.assertNotIn("fixture provider error", record_path.read_text())
+            return
         self.assertTrue(row["pass"], row)
         self.assertEqual(row["executor"]["files_changed"], ["octal.go"])
         self.assertEqual(row["fix"]["files_changed"], ["octal.go"])
@@ -1315,6 +1412,11 @@ func ParseOctal(input string) (int64, error) {
         self.assertEqual(record["setup"]["route"]["sha256"], load_route(route).sha256)
         self.assertNotIn("local_model", record)
         self.assertEqual(record["hosted_requests_used"], 5)
+        metrics = record["attempts"][0]["metrics"]
+        executor_tokens = metrics["tokens_by_role"]["executor"]
+        self.assertEqual((executor_tokens["requests"], executor_tokens["input_tokens"], executor_tokens["output_tokens"]),
+                         (4, 32, 16))
+        self.assertEqual(len(executor_tokens["usage_by_request"]), 4)
         self.assertEqual(strict_budget(self.budget, "executor")["roles"]["executor"], 4)
         self.assertEqual(len(self.received), 4)
         if initial_deletion:

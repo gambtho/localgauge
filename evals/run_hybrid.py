@@ -29,8 +29,8 @@ from evals.delegate import (
     delegate,
 )
 from evals.hosted_executor import (
-    PROVIDER_STOPS, HostedExecutor, HostedProviderFailure, budget_environment, positive_limit, prepare_hosted_executor,
-    strict_budget,
+    PROVIDER_STOPS, TOKEN_FIELDS, HostedExecutor, HostedProviderFailure, budget_environment, positive_limit,
+    prepare_hosted_executor, strict_budget, sum_token_fields,
 )
 from evals.hosted_privacy import PrivacyRefusal, _denylist_terms, _privacy_check, scan_document
 from evals.real_tasks import (
@@ -494,6 +494,37 @@ def _phase_result(phase: HostedPhase) -> dict[str, Any]:
     }
 
 
+def _hosted_token_metrics(phases: list[tuple[str, dict[str, Any]]]) -> dict[str, Any]:
+    by_role: dict[str, Any] = {}
+    for role in dict.fromkeys(role for role, _ in phases):
+        parts = [tokens for name, tokens in phases if name == role]
+        by_role[role] = {**sum_token_fields(parts), "requests": sum(part["requests"] for part in parts),
+                         "usage_partial": any(part["usage_partial"] for part in parts)}
+        if any("usage_by_request" in part for part in parts):
+            by_role[role]["usage_by_request"] = [usage for part in parts for usage in part.get("usage_by_request", ())]
+    return {**sum_token_fields(list(by_role.values())), "tokens_by_role": by_role,
+            "usage_partial": any(tokens["usage_partial"] for tokens in by_role.values())}
+
+
+def _phase_tokens(phase: dict[str, Any]) -> dict[str, Any]:
+    return {**{field: phase[field] for field in TOKEN_FIELDS}, "requests": phase["requests_used"],
+            "usage_partial": bool(phase["aborted"]) or any(phase[field] is None
+                                                          for field in ("input_tokens", "output_tokens"))}
+
+
+def _attach_hosted_token_metrics(row: dict[str, Any]) -> None:
+    phases = []
+    if hosted := row.get("hosted"):
+        role = "planner" if hosted["role"] == "plan" else "reviewer"
+        phases.append((role, _phase_tokens(hosted)))
+    for key in ("executor", "fix"):
+        tokens = (row.get(key) or {}).get("tokens") or {}
+        if "usage_by_request" in tokens:
+            phases.append(("executor", tokens))
+    if phases:
+        row["metrics"] = _hosted_token_metrics(phases)
+
+
 def _run_mode_a(
     task: HybridTask,
     run_root: Path,
@@ -547,16 +578,21 @@ def _execute_once(
     task: HybridTask, run_root: Path, *, mode: str, plan: HostedPhase | None, scratch_dir: Path,
     timeout_seconds: int | None, target: RouteRole, hosted_executor: HostedExecutor | None,
 ) -> dict[str, Any]:
-    execution = _local_delegate(
-        task,
-        source_root=task.root,
-        task_text=_task_prompt(task),
-        plan=plan.final_text if plan else None,
-        scratch_dir=scratch_dir,
-        timeout_seconds=timeout_seconds,
-        target=target,
-        hosted_executor=hosted_executor,
-    )
+    try:
+        execution = _local_delegate(
+            task,
+            source_root=task.root,
+            task_text=_task_prompt(task),
+            plan=plan.final_text if plan else None,
+            scratch_dir=scratch_dir,
+            timeout_seconds=timeout_seconds,
+            target=target,
+            hosted_executor=hosted_executor,
+        )
+    except HostedProviderFailure as error:
+        if plan:
+            error.previous_phases.append(("planner", _phase_tokens(_phase_result(plan))))
+        raise
     executor_key = "executor" if hosted_executor is not None else "local"
     hosted = _phase_result(plan) if plan else None
     if hosted_executor is not None and execution.get("status") == "error":
@@ -695,16 +731,21 @@ def _run_mode_b(
         "Apply at most one bounded correction pass.\n\n"
         + json.dumps(findings, indent=2, sort_keys=True)
     )
-    fix = _local_delegate(
-        task,
-        source_root=initial_root,
-        task_text=fix_prompt,
-        plan=None,
-        scratch_dir=scratch_dir,
-        timeout_seconds=timeout_seconds,
-        target=fix_target,
-        hosted_executor=hosted_executor,
-    )
+    try:
+        fix = _local_delegate(
+            task,
+            source_root=initial_root,
+            task_text=fix_prompt,
+            plan=None,
+            scratch_dir=scratch_dir,
+            timeout_seconds=timeout_seconds,
+            target=fix_target,
+            hosted_executor=hosted_executor,
+        )
+    except HostedProviderFailure as error:
+        error.previous_phases.extend((("executor", initial["tokens"]), ("reviewer", _phase_tokens(_phase_result(review)))))
+        error.in_fix = True
+        raise
     if hosted_executor is not None and fix.get("status") == "error":
         return {"mode": "B", "pass": False, executor_key: initial, "hosted": _phase_result(review),
                 "fix": fix, "aborted": fix["error"]}
@@ -820,8 +861,12 @@ def run(args: argparse.Namespace) -> int:
                 "aborted": "hosted evidence refused by privacy check"}
 
     def provider_row(index: int, error: HostedProviderFailure) -> dict[str, Any]:
+        prior = dict(error.previous_phases)
+        executor_tokens = prior["executor"] if error.in_fix else error.tokens
         return {"task": f"task-{index + 1}", "mode": route.mode, "pass": None, "aborted": str(error),
-                "transport_failure": error.kind, "retryable_later": error.retryable_later}
+                "transport_failure": error.kind, "retryable_later": error.retryable_later,
+                "executor": {"tokens": executor_tokens}, **({"fix": {"tokens": error.tokens}} if error.in_fix else {}),
+                "metrics": _hosted_token_metrics([*error.previous_phases, ("executor", error.tokens)])}
 
     if hosted_executor is not None:
         # Check fixed terminal records before spending requests, with the same scan as save().
@@ -835,6 +880,12 @@ def run(args: argparse.Namespace) -> int:
             checked_record({**metadata, "tasks": rows, "aborted": rows[0]["aborted"]})
             for kind in PROVIDER_STOPS:
                 failure = provider_row(0, HostedProviderFailure(kind))
+                if phase_role:
+                    role = "planner" if route.mode == "A" else "reviewer"
+                    failure["metrics"]["tokens_by_role"][role] = sum_token_fields([])
+                if route.mode == "B":
+                    # A stopped fix can publish usage from both executor passes.
+                    failure["fix"] = failure["executor"]
                 checked_record({**metadata, "tasks": [failure], "aborted": failure["aborted"],
                                 "transport_failure": kind, "retryable_later": failure["retryable_later"]})
         except PrivacyRefusal:
@@ -861,6 +912,7 @@ def run(args: argparse.Namespace) -> int:
                     verification = row.get("verification") or {}
                     if _opaque_diff(verification.get("portable_diff") or ""):
                         raise PrivacyRefusal("binary diff refused for hosted privacy review")
+                    _attach_hosted_token_metrics(row)
                     # Mutant labels come from the task, not the verification schema.
                     category = verification.get("category") or {}
                     hosted_executor.check_model_name(list(category.get("commands_on_mutants") or {}))

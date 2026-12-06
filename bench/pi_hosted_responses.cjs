@@ -165,13 +165,19 @@ function outputGuard(markers) {
   };
 }
 
-function guardedStream(body, markers, finish, fail, refuse, stop, complete) {
+function responseUsage(usage) {
+  // The only provider data on this diagnostics channel is four numeric counters.
+  return [usage?.input_tokens, usage?.output_tokens, usage?.output_tokens_details?.reasoning_tokens,
+    usage?.input_tokens_details?.cached_tokens].map((value) => Number.isSafeInteger(value) && value >= 0 ? value : null);
+}
+
+function guardedStream(body, markers, finish, fail, refuse, stop, complete, reportUsage) {
   const reader = body.getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
   const encoder = new TextEncoder();
   const checkOutput = outputGuard(markers);
   let line = "", skipLf = false, size = 0, terminal = false, canceled = false;
-  let frame = [], data = [], name;
+  let frame = [], data = [], name, usage;
 
   function flush() {
     const raw = frame.join("\n");
@@ -190,12 +196,20 @@ function guardedStream(body, markers, finish, fail, refuse, stop, complete) {
     }
     // Error payloads may contain private details. Drop the whole frame and
     // expose only the fixed error, not its fields or even its provider code.
-    if (namedFailure || event?.type === "error" || event?.type === "response.failed") throw providerFailure(event);
+    if (namedFailure || event?.type === "error" || event?.type === "response.failed") {
+      const reported = responseUsage(event?.response?.usage ?? event?.usage);
+      usage = usage ? usage.map((value, index) => value ?? reported[index]) : reported;
+      throw providerFailure(event);
+    }
     checkPrivate(raw, markers);
     if (event !== undefined) {
       event = checkedJson(payload, markers);
       checkOutput(event);
-      if (event.type === "response.completed" || event.type === "response.incomplete") terminal = true;
+      if (event.type === "response.completed" || event.type === "response.incomplete") {
+        if (terminal) throw new Error("duplicate terminal Responses event");
+        terminal = true;
+        usage = responseUsage(event.response?.usage);
+      }
     }
     // Do not let a sentinel make the consumer stop before we have checked EOF.
     return raw && payload !== "[DONE]" ? raw + "\n\n" : "";
@@ -241,6 +255,7 @@ function guardedStream(body, markers, finish, fail, refuse, stop, complete) {
             if (line) acceptLine(line);
             ready += flush();
             if (!terminal) throw new Error("hosted stream ended prematurely");
+            reportUsage(usage);
             complete();
             finish();
           }
@@ -252,6 +267,7 @@ function guardedStream(body, markers, finish, fail, refuse, stop, complete) {
         if (canceled) return;
         finish();
         void reader.cancel().catch(() => {});
+        if (error instanceof HostedProviderFailure) reportUsage(usage ?? responseUsage());
         controller.error(error instanceof PrivacyRefusal ? refuse("response") :
           error instanceof HostedProviderFailure ? stop(error) : fail());
       }
@@ -262,7 +278,7 @@ function guardedStream(body, markers, finish, fail, refuse, stop, complete) {
 
 function createTransport(config, { now = () => Date.now() / 1000, fetch = globalThis.fetch,
   budget, remaining = () => config.deadline_ms - Date.now(), resolve = resolveBinding, reportStop = () => {},
-  reportComplete = () => {},
+  reportComplete = () => {}, reportUsage = () => {},
 } = {}) {
   // A binding reused by a later fix phase may already need refreshing.
   let binding = validateBinding(config.binding, 0);
@@ -355,7 +371,7 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
         void response.body?.cancel().catch(() => {});
         throw new Error("hosted response refused");
       }
-      return new Response(guardedStream(response.body, [...markers], finish, fail, refuse, stop, reportComplete), {
+      return new Response(guardedStream(response.body, [...markers], finish, fail, refuse, stop, reportComplete, reportUsage), {
         status: response.status, headers: { "content-type": "text/event-stream" },
       });
     } catch {
@@ -387,6 +403,7 @@ if (require.main === module) {
     const fetch = createTransport(config, {
       budget, reportStop: (reason) => fs.writeSync(2, reason + "\n"),
       reportComplete: () => fs.writeSync(2, "hosted Responses request completed\n"),
+      reportUsage: (usage) => fs.writeSync(2, "hosted Responses usage " + JSON.stringify(usage) + "\n"),
     });
     // Guard this boundary even if Pi assigns a provider fetch implementation.
     Object.defineProperty(globalThis, "fetch", { get: () => fetch, set() {} });

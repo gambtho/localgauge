@@ -25,13 +25,55 @@ PROVIDER_STOPS = {
 }
 
 
+USAGE_PREFIX = "hosted Responses usage "
+TOKEN_FIELDS = ("input_tokens", "output_tokens", "reasoning_tokens", "cache_read_tokens")
+
+
+def sum_token_fields(rows: list[dict[str, Any]], fields: tuple[str, ...] = TOKEN_FIELDS) -> dict[str, Any]:
+    return {field: sum(values) if (values := [row[field] for row in rows if row.get(field) is not None]) else None
+            for field in fields}
+
+
+def _response_tokens(diagnostics: list[str], requests: int, *, partial: bool = False) -> dict[str, Any]:
+    usage = []
+    for line in diagnostics:
+        if not line.startswith(USAGE_PREFIX):
+            continue
+        encoded = line[len(USAGE_PREFIX):]
+        if len(encoded) > 80:
+            continue
+        try:
+            counts = json.loads(encoded)
+        except (ValueError, RecursionError):
+            continue
+        if (not isinstance(counts, list) or len(counts) != 4 or
+                any(value is not None and not (type(value) is int and 0 <= value <= MAX_REQUESTS) for value in counts)):
+            continue
+        total, output, reasoning, cached = counts
+        # Pi's normalized input excludes cache hits. If no cache breakdown was
+        # reported, use the reported input total but leave the cache split unknown.
+        uncached = None if total is None else total if cached is None else max(0, total - cached)
+        usage.append({"total_prompt": total, "input_tokens": uncached, "output_tokens": output,
+                      "reasoning_tokens": reasoning, "cache_read_tokens": cached,
+                      "new_prompt": None if cached is None else uncached})
+    fields = (*TOKEN_FIELDS, "total_prompt", "new_prompt")
+    totals = sum_token_fields(usage, fields)
+    return {"requests": requests, "usage_by_request": usage, **totals,
+            "cached_prompt": totals["cache_read_tokens"], "generated": totals["output_tokens"],
+            "usage_partial": partial or len(usage) != requests or any(
+                row["input_tokens"] is None or row["output_tokens"] is None for row in usage)}
+
+
 class HostedProviderFailure(RuntimeError):
     """A provider reported a failure, not a task verdict or a broken connection."""
 
-    def __init__(self, kind: str):
+    def __init__(self, kind: str, tokens: dict[str, Any] | None = None):
         super().__init__(PROVIDER_STOPS[kind])
         self.kind = kind
         self.retryable_later = kind == "rate_limited"
+        self.tokens = tokens if tokens is not None else _response_tokens([], 0, partial=True)
+        self.previous_phases: list[tuple[str, dict[str, Any]]] = []
+        self.in_fix = False
 
 
 def positive_limit(value: Any) -> bool:
@@ -214,11 +256,12 @@ def run_hosted_worker(
             pass
         if timed_out or process.poll() is None:
             stdout, stderr = process.communicate(timeout=5)
-    # Read only fixed stop reasons from the host hook, never surface raw stderr.
+    # Read only fixed diagnostics and validated numeric counters from the host hook.
     diagnostics = stderr.splitlines()
     for kind, reason in PROVIDER_STOPS.items():
         if reason in diagnostics:
-            raise HostedProviderFailure(kind)
+            requests = strict_budget(hosted.budget_file, "executor")["roles"]["executor"] - before["roles"]["executor"]
+            raise HostedProviderFailure(kind, _response_tokens(diagnostics, requests, partial=True))
     for reason in ("hosted budget ledger could not record connection failure",
                    "hosted executor rejected an invalid request",
                    "hosted budget reservation failed",
@@ -247,5 +290,5 @@ def run_hosted_worker(
         "tool_errors": events["tool_errors"], "tool_executions": events["tool_executions"],
         "agent_settled": events["agent_settled"], "intervention_reasons": events["intervention_reasons"],
         "elapsed_wall_seconds": round(time.monotonic() - started, 3), "timed_out": False,
-        "tokens": {"requests": requests},
+        "tokens": _response_tokens(diagnostics, requests),
     }

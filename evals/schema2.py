@@ -471,6 +471,7 @@ def _adapt_attempts(source: Mapping[str, Any], run_id: str, token_source: str | 
                 "pass": row.get("pass"),
                 "task": row.get("task"),
                 "comparison": row,
+                **({"metrics": row["metrics"]} if "metrics" in row else {}),
             }
             for index, row in enumerate(source["tasks"], 1)
             if isinstance(row, Mapping)
