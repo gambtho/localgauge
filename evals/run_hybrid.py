@@ -70,6 +70,10 @@ class HostedPhase:
     elapsed_wall_seconds: float
     requests_used: int
     aborted: str | None
+    stop_kind: str | None = None
+
+
+_STAGE_ROLE = {"plan": "planner", "execute": "executor", "review": "reviewer", "fix": "executor"}
 
 
 def _relative_path(value: str) -> Path:
@@ -308,9 +312,9 @@ def _run_hosted_phase(
     before_state = strict_budget(budget_file, budget_role) if target.max_requests is not None else _budget_state(budget_file)
     before = before_state["requests"]
     if before_state["connection_failure"]:
-        return HostedPhase(role, "", {}, 0.0, 0, "Copilot connection failure was already latched")
+        return HostedPhase(role, "", {}, 0.0, 0, "Copilot connection failure was already latched", "connection_latched")
     if before >= budget_limit or (target.max_requests is not None and before_state["roles"][budget_role] >= target.max_requests):
-        return HostedPhase(role, "", {}, 0.0, 0, "frontier request budget exhausted")
+        return HostedPhase(role, "", {}, 0.0, 0, "frontier request budget exhausted", "request_cap")
     state_dir = state_parent / f"frontier-state-{role}"
     state_dir.mkdir(parents=True)
     environment = os.environ.copy()
@@ -362,15 +366,20 @@ def _run_hosted_phase(
     connection_latched = after_state["connection_failure"]
     requests_used = after - before
     if after_state["blocked_attempts"] > before_state["blocked_attempts"]:
-        return HostedPhase(role, "", metrics, round(elapsed, 3), max(0, requests_used), "frontier request budget exhausted")
+        kind = "connection_latched" if connection_latched else "request_cap"
+        return HostedPhase(role, "", metrics, round(elapsed, 3), max(0, requests_used),
+                           "frontier request budget exhausted", kind)
     if requests_used < 1:
-        return HostedPhase(role, "", metrics, round(elapsed, 3), 0, "hosted transport did not reserve a completion request")
-    aborted = None
+        kind = "timeout" if timed_out else "connection_latched" if connection_latched else None
+        return HostedPhase(role, "", metrics, round(elapsed, 3), 0,
+                           "hosted transport did not reserve a completion request", kind)
+    aborted = kind = None
     if connection_latched or _has_connection_error(metrics, stderr):
         aborted = "Copilot connection error; no further hosted requests"
+        kind = "connection_latched" if connection_latched else "connection_failure"
     elif timed_out:
-        aborted = "hosted phase timed out"
-    return HostedPhase(role, str(metrics.get("final_text") or ""), metrics, round(elapsed, 3), requests_used, aborted)
+        aborted, kind = "hosted phase timed out", "timeout"
+    return HostedPhase(role, str(metrics.get("final_text") or ""), metrics, round(elapsed, 3), requests_used, aborted, kind)
 
 
 def _read_events_from_text(text: str) -> list[Any]:
@@ -514,6 +523,40 @@ def _phase_tokens(phase: dict[str, Any]) -> dict[str, Any]:
                                                           for field in ("input_tokens", "output_tokens"))}
 
 
+class _StageTrace:
+    """Keep phase telemetry independently of the route's verdict and token aggregation."""
+
+    def __init__(self):
+        self.stages: dict[str, dict[str, Any]] = {}
+        self.stop: dict[str, Any] | None = None
+
+    def note(self, stage: str, wall_seconds: float | None, tokens: dict[str, Any],
+             kind: str | None = None, http_status: int | None = None) -> None:
+        role = _STAGE_ROLE[stage]
+        self.stages[stage] = {"role": role, "wall_seconds": wall_seconds, "tokens": tokens}
+        if kind:
+            self.stop = {"role": role, "stage": stage, "kind": kind}
+            if http_status is not None:
+                self.stop["http_status"] = http_status
+
+    def call(self, stage: str, operation, **kwargs):
+        try:
+            result = operation(**kwargs)
+        except HostedProviderFailure as error:
+            self.note(stage, error.wall_seconds, error.tokens, error.kind, error.http_status)
+            raise
+        if isinstance(result, HostedPhase):
+            self.note(stage, result.elapsed_wall_seconds, _phase_tokens(_phase_result(result)), result.stop_kind)
+        else:
+            self.note(stage, result.get("worker_wall_time_seconds"), result.get("tokens") or {}, result.get("worker_stop"))
+        return result
+
+    def attach(self, row: dict[str, Any], *, connection_latched: bool) -> None:
+        row["stages"] = self.stages
+        if self.stop:
+            row["stop"] = {**self.stop, "connection_failure_latched": connection_latched}
+
+
 def _attach_hosted_token_metrics(row: dict[str, Any]) -> None:
     phases = []
     if hosted := row.get("hosted"):
@@ -542,6 +585,7 @@ def _run_mode_a(
     denylist_path: Path | None,
     timeout_seconds: int | None,
     hosted_executor: HostedExecutor | None = None,
+    trace: _StageTrace,
 ) -> dict[str, Any]:
     planner, executor = route.steps
     context = collect_host_context(task.root, _context_paths(task), denylist_path=denylist_path)
@@ -551,8 +595,8 @@ def _run_mode_a(
     )
     if hosted_executor is not None:
         hosted_executor.check_output(plan_prompt)
-    plan = _run_hosted_phase(
-        role="plan",
+    plan = trace.call(
+        "plan", _run_hosted_phase, role="plan",
         prompt=plan_prompt,
         workspace=task.root,
         state_parent=run_root,
@@ -566,39 +610,29 @@ def _run_mode_a(
         return {"mode": "A", "aborted": plan.aborted, "hosted": _phase_result(plan)}
     return _execute_once(
         task, run_root, mode=route.mode, plan=plan, scratch_dir=scratch_dir,
-        timeout_seconds=timeout_seconds, target=executor, hosted_executor=hosted_executor,
+        timeout_seconds=timeout_seconds, target=executor, hosted_executor=hosted_executor, trace=trace,
     )
 
 
 def _run_implement(
     task: HybridTask, run_root: Path, *, route: Route, scratch_dir: Path,
-    timeout_seconds: int | None, hosted_executor: HostedExecutor | None, **_unused: Any,
+    timeout_seconds: int | None, hosted_executor: HostedExecutor | None, trace: _StageTrace, **_unused: Any,
 ) -> dict[str, Any]:
     return _execute_once(
         task, run_root, mode=route.mode, plan=None, scratch_dir=scratch_dir,
-        timeout_seconds=timeout_seconds, target=route.roles["executor"], hosted_executor=hosted_executor,
+        timeout_seconds=timeout_seconds, target=route.roles["executor"], hosted_executor=hosted_executor, trace=trace,
     )
 
 
 def _execute_once(
     task: HybridTask, run_root: Path, *, mode: str, plan: HostedPhase | None, scratch_dir: Path,
-    timeout_seconds: int | None, target: RouteRole, hosted_executor: HostedExecutor | None,
+    timeout_seconds: int | None, target: RouteRole, hosted_executor: HostedExecutor | None, trace: _StageTrace,
 ) -> dict[str, Any]:
-    try:
-        execution = _local_delegate(
-            task,
-            source_root=task.root,
-            task_text=_task_prompt(task),
-            plan=plan.final_text if plan else None,
-            scratch_dir=scratch_dir,
-            timeout_seconds=timeout_seconds,
-            target=target,
-            hosted_executor=hosted_executor,
-        )
-    except HostedProviderFailure as error:
-        if plan:
-            error.previous_phases.append(("planner", _phase_tokens(_phase_result(plan))))
-        raise
+    execution = trace.call(
+        "execute", _local_delegate, task=task, source_root=task.root, task_text=_task_prompt(task),
+        plan=plan.final_text if plan else None, scratch_dir=scratch_dir, timeout_seconds=timeout_seconds,
+        target=target, hosted_executor=hosted_executor,
+    )
     executor_key = "executor" if hosted_executor is not None else "local"
     hosted = _phase_result(plan) if plan else None
     if hosted_executor is not None and execution.get("status") == "error":
@@ -630,11 +664,13 @@ def _run_mode_b(
     denylist_path: Path | None,
     timeout_seconds: int | None,
     hosted_executor: HostedExecutor | None = None,
+    trace: _StageTrace | None = None,
 ) -> dict[str, Any]:
+    trace = trace if trace is not None else _StageTrace()
     executor, reviewer, fix_target = route.steps
     executor_key = "executor" if hosted_executor is not None else "local"
-    initial = _local_delegate(
-        task,
+    initial = trace.call(
+        "execute", _local_delegate, task=task,
         source_root=task.root,
         task_text=_task_prompt(task),
         plan=None,
@@ -686,8 +722,8 @@ def _run_mode_b(
     )
     if hosted_executor is not None:
         hosted_executor.check_output(review_prompt)
-    review = _run_hosted_phase(
-        role="review",
+    review = trace.call(
+        "review", _run_hosted_phase, role="review",
         prompt=review_prompt,
         workspace=initial_root,
         state_parent=run_root,
@@ -737,21 +773,10 @@ def _run_mode_b(
         "Apply at most one bounded correction pass.\n\n"
         + json.dumps(findings, indent=2, sort_keys=True)
     )
-    try:
-        fix = _local_delegate(
-            task,
-            source_root=initial_root,
-            task_text=fix_prompt,
-            plan=None,
-            scratch_dir=scratch_dir,
-            timeout_seconds=timeout_seconds,
-            target=fix_target,
-            hosted_executor=hosted_executor,
-        )
-    except HostedProviderFailure as error:
-        error.previous_phases.extend((("executor", initial["tokens"]), ("reviewer", _phase_tokens(_phase_result(review)))))
-        error.in_fix = True
-        raise
+    fix = trace.call(
+        "fix", _local_delegate, task=task, source_root=initial_root, task_text=fix_prompt, plan=None,
+        scratch_dir=scratch_dir, timeout_seconds=timeout_seconds, target=fix_target, hosted_executor=hosted_executor,
+    )
     if hosted_executor is not None and fix.get("status") == "error":
         return {"mode": "B", "pass": False, executor_key: initial, "hosted": _phase_result(review),
                 "fix": fix, "aborted": fix["error"]}
@@ -872,13 +897,21 @@ def run(args: argparse.Namespace) -> int:
             fields["http_status"] = error.http_status
         return fields
 
-    def provider_row(index: int, error: HostedProviderFailure) -> dict[str, Any]:
-        prior = dict(error.previous_phases)
-        executor_tokens = prior["executor"] if error.in_fix else error.tokens
-        return {"task": f"task-{index + 1}", "mode": route.mode, "pass": None, "aborted": str(error),
-                **transport_fields(error),
-                "executor": {"tokens": executor_tokens}, **({"fix": {"tokens": error.tokens}} if error.in_fix else {}),
-                "metrics": _hosted_token_metrics([*error.previous_phases, ("executor", error.tokens)])}
+    def provider_row(index: int, error: HostedProviderFailure, trace: _StageTrace, *, latched: bool) -> dict[str, Any]:
+        row = {"task": f"task-{index + 1}", "mode": route.mode, "pass": None, "aborted": str(error),
+               **transport_fields(error)}
+        phases = []
+        for stage, phase in trace.stages.items():
+            role, tokens = phase["role"], phase["tokens"]
+            if role == "executor":
+                if hosted_executor is None:
+                    continue
+                key = "fix" if stage == "fix" else "executor"
+                row[key] = {"tokens": tokens, "worker_wall_time_seconds": phase["wall_seconds"]}
+            phases.append((role, tokens))
+        row["metrics"] = _hosted_token_metrics(phases)
+        trace.attach(row, connection_latched=latched)
+        return row
 
     if hosted_executor is not None:
         # Check fixed terminal records before spending requests, with the same scan as save().
@@ -893,13 +926,10 @@ def run(args: argparse.Namespace) -> int:
             for kind in PROVIDER_STOPS:
                 status = {"rate_limited": 429, "auth_rejected": 401, "provider_error": 500}.get(kind)
                 error = HostedProviderFailure(kind, http_status=status)
-                failure = provider_row(0, error)
-                if phase_role:
-                    role = "planner" if route.mode == "A" else "reviewer"
-                    failure["metrics"]["tokens_by_role"][role] = sum_token_fields([])
-                if route.mode == "B":
-                    # A stopped fix can publish usage from both executor passes.
-                    failure["fix"] = failure["executor"]
+                trace = _StageTrace()
+                for stage in {"A": ("plan", "execute"), "B": ("execute", "review", "fix"), "implement": ("execute",)}[route.mode]:
+                    trace.note(stage, 0.0, error.tokens, kind, status)
+                failure = provider_row(0, error, trace, latched=kind in {"auth_rejected", "connection_failure"})
                 checked_record({**metadata, "tasks": [failure], "aborted": failure["aborted"],
                                 **transport_fields(error)})
         except PrivacyRefusal:
@@ -910,8 +940,10 @@ def run(args: argparse.Namespace) -> int:
         run_root = Path(tempfile.mkdtemp(prefix=f"hybrid-{fixture.name}-", dir=scratch_dir))
         try:
             task = _prepare_task(fixture if fixture.is_absolute() else REPO_ROOT / fixture, cache_dir, run_root)
+            trace = _StageTrace()
             common = {
                 "route": route,
+                "trace": trace,
                 "scratch_dir": scratch_dir,
                 "budget_file": budget_file,
                 "budget_limit": budget_limit,
@@ -930,11 +962,12 @@ def run(args: argparse.Namespace) -> int:
                     # Mutant labels come from the task, not the verification schema.
                     category = verification.get("category") or {}
                     hosted_executor.check_model_name(list(category.get("commands_on_mutants") or {}))
+                trace.attach(row, connection_latched=bool(trace.stop and _budget_state(budget_file)["connection_failure"]))
                 row["task"] = task.spec.name
                 document["tasks"].append(row)
                 save()
             except HostedProviderFailure as error:
-                row = provider_row(row_index, error)
+                row = provider_row(row_index, error, trace, latched=_budget_state(budget_file)["connection_failure"])
                 document["tasks"].append(row)
                 document.update(transport_fields(error))
             except PrivacyRefusal:

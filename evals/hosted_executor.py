@@ -99,20 +99,22 @@ def _transport_stop(diagnostics: list[str]) -> tuple[str, int | None] | None:
 class HostedProviderFailure(RuntimeError):
     """A typed hosted transport stop, not a task verdict."""
 
-    def __init__(self, kind: str, tokens: dict[str, Any] | None = None, *, http_status: int | None = None):
+    def __init__(self, kind: str, tokens: dict[str, Any] | None = None, *, http_status: int | None = None,
+                 wall_seconds: float = 0.0):
         super().__init__(PROVIDER_STOPS[kind])
         self.kind = kind
         self.http_status = http_status
         self.retryable_later = kind == "rate_limited"
         self.tokens = tokens if tokens is not None else _response_tokens([], 0, partial=True)
-        self.previous_phases: list[tuple[str, dict[str, Any]]] = []
-        self.in_fix = False
+        self.wall_seconds = wall_seconds
 
 
-class HostedReservationFailure(RuntimeError):
-    def __init__(self, tokens: dict[str, Any]):
-        super().__init__("hosted budget reservation failed")
+class HostedWorkerStop(RuntimeError):
+    def __init__(self, kind: str, reason: str, tokens: dict[str, Any], wall_seconds: float):
+        super().__init__(reason)
+        self.kind = kind
         self.tokens = tokens
+        self.wall_seconds = wall_seconds
 
 
 def positive_limit(value: Any) -> bool:
@@ -237,7 +239,9 @@ def run_hosted_worker(
     before = strict_budget(hosted.budget_file, "executor")
     if (before["connection_failure"] or before["requests"] >= hosted.budget_limit or
             before["roles"]["executor"] >= hosted.max_requests):
-        raise ValueError("hosted budget ledger already exhausted or latched")
+        kind = "connection_latched" if before["connection_failure"] else "request_cap"
+        raise HostedWorkerStop(kind, "hosted budget ledger already exhausted or latched",
+                               _response_tokens([], 0, partial=True), 0.0)
     state_dir = attempt.parent / "worker-state"
     agent_dir = attempt.parent / "hosted-agent"
     state_dir.mkdir(mode=0o700)
@@ -303,21 +307,24 @@ def run_hosted_worker(
                    "hosted executor response refused by privacy check"):
         if reason in diagnostics:
             raise RuntimeError(reason)
+    after = strict_budget(hosted.budget_file, "executor")
+    requests = after["roles"]["executor"] - before["roles"]["executor"]
+    elapsed = round(time.monotonic() - started, 3)
+    partial_tokens = _response_tokens(diagnostics, requests, partial=True)
+    blocked = after["blocked_attempts"] > before["blocked_attempts"]
     if "hosted budget reservation failed" in diagnostics:
-        requests = strict_budget(hosted.budget_file, "executor")["roles"]["executor"] - before["roles"]["executor"]
-        raise HostedReservationFailure(_response_tokens(diagnostics, requests, partial=True))
+        kind = "connection_latched" if after["connection_failure"] else "request_cap" if blocked else "reservation_failure"
+        raise HostedWorkerStop(kind, "hosted budget reservation failed", partial_tokens, elapsed)
     if stop := _transport_stop(diagnostics):
         kind, status = stop
-        requests = strict_budget(hosted.budget_file, "executor")["roles"]["executor"] - before["roles"]["executor"]
-        raise HostedProviderFailure(kind, _response_tokens(diagnostics, requests, partial=True), http_status=status)
+        raise HostedProviderFailure(kind, partial_tokens, http_status=status, wall_seconds=elapsed)
     if timed_out:
-        raise RuntimeError("hosted executor deadline elapsed")
-    after = strict_budget(hosted.budget_file, "executor")
+        raise HostedWorkerStop("timeout", "hosted executor deadline elapsed", partial_tokens, elapsed)
     if after["connection_failure"]:
-        raise RuntimeError("hosted executor stopped by the connection failure latch")
-    if after["blocked_attempts"] > before["blocked_attempts"]:
-        raise RuntimeError("hosted executor request budget exhausted")
-    requests = after["roles"]["executor"] - before["roles"]["executor"]
+        raise HostedWorkerStop("connection_latched", "hosted executor stopped by the connection failure latch",
+                               partial_tokens, elapsed)
+    if blocked:
+        raise HostedWorkerStop("request_cap", "hosted executor request budget exhausted", partial_tokens, elapsed)
     completed = diagnostics.count("hosted Responses request completed")
     if process.returncode != 0 or requests < 1 or completed != requests:
         raise RuntimeError("hosted executor did not complete a Responses request")

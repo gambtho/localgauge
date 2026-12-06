@@ -228,6 +228,47 @@ class HybridRouteTests(unittest.TestCase):
         self.assertEqual(calls[1][3].communicate.call_args_list[0], mock.call(timeout=31))
         self.assertIsNone(record["tasks"][0]["fix"])
 
+    def test_frontier_timeout_at_plan_and_cap_at_review_stop_the_route(self):
+        spec = FixtureSpec(name="sample", task="task", language="python", test_command=("true",),
+                           allowed_paths=("main.py",), test_paths=(), test_sha256={}, file_snapshot={})
+        baseline = self.root / "baseline"
+        baseline.mkdir()
+        task = run_hybrid.HybridTask(self.root / "fixture", spec, None, baseline, None)
+        execution = {"scope": {"within_allowed_paths": True}, "tokens": {"requests": 1},
+                     "worker_wall_time_seconds": 0.25, "diff": ""}
+        for mode, stage, role, kind in (("A", "plan", "planner", "timeout"),
+                                        ("B", "review", "reviewer", "request_cap")):
+            with self.subTest(mode=mode):
+                state = {"requests": int(mode == "B"), "blocked_attempts": 0, "connection_failure": False}
+                self.budget.write_text(json.dumps(state))
+                process = mock.Mock(returncode=0)
+                process.poll.return_value = 0
+                process.communicate.side_effect = [
+                    run_hybrid.subprocess.TimeoutExpired("fixture", 1), ("", ""), ("", ""),
+                ]
+                with mock.patch.object(run_hybrid, "load_frontier_subset", return_value=(task.fixture,)), \
+                     mock.patch.object(run_hybrid, "_prepare_task", return_value=task), \
+                     mock.patch.object(run_hybrid, "_verify", return_value={"pass": True}), \
+                     mock.patch.object(run_hybrid, "_local_delegate", return_value=execution) as delegate, \
+                     mock.patch.object(run_hybrid.subprocess, "Popen", return_value=process) as popen, \
+                     mock.patch.object(run_hybrid, "_durable_write_json") as write, mock.patch("builtins.print"):
+                    self.assertEqual(run_hybrid.run(self.args(mode, "--budget-limit", "1")), 2)
+                row, = write.call_args.args[1]["tasks"]
+                self.assertEqual(row["stop"], {"role": role, "stage": stage, "kind": kind,
+                                               "connection_failure_latched": False})
+                self.assertIsNone(row["stages"][stage]["tokens"]["input_tokens"])
+                self.assertTrue(row["stages"][stage]["tokens"]["usage_partial"])
+                if mode == "A":
+                    popen.assert_called_once()
+                    delegate.assert_not_called()
+                    self.assertEqual(set(row["stages"]), {"plan"})
+                else:
+                    popen.assert_not_called()
+                    delegate.assert_called_once()
+                    self.assertEqual(row["stages"]["execute"]["wall_seconds"], 0.25)
+                    self.assertEqual(row["stages"]["review"]["wall_seconds"], 0.0)
+                    self.assertNotIn("fix", row["stages"])
+
     def test_default_limits_come_from_the_selected_manifest(self):
         filename = "plan-implement.json"
         manifest = json.loads((ROUTES_DIR / filename).read_text())
