@@ -116,7 +116,7 @@ Task JSON records settings, Pi settlement, `needed_intervention`, reasons, tool 
 
 </details>
 
-For a task-for-task score comparison, use the same ten fixtures, `--max-tokens 8192` and three attempts. The Caveling reference used `caveman-so/caveling-2-mini-GGUF:Q4_K_M` at 65,536 context and passed 24/30 · 63–90% on those tasks. Server settings and caveats are in the [quantization comparison](quantization-comparison.md); raw evidence is under [results/reference](../results/reference/).
+For a task-for-task score comparison, use the same ten fixtures, `--max-tokens 8192` and three attempts. The Caveling reference used `caveman-so/caveling-2-mini-GGUF:Q4_K_M` at 65,536 context and passed 24/30 · 62.7–90.5%. Qwen4-35B-A3B Q4_K_M tied at 24/30 · 62.7–90.5% in its standard-limit full run and completed these samples at 22.60 accepted tasks/hour versus Caveling's 6.57, but Qwen4 has no real-repository run yet. Server settings and caveats are in the [Qwen4 page](qwen4-35b-a3b.md) and [quantization comparison](quantization-comparison.md); raw evidence is under [results/reference](../results/reference/).
 
 That command starts Inkling and produces an independent run. Quantization, accelerator, drivers, KV cache, endpoint and timeout settings can all change the outcome.
 

@@ -21,7 +21,7 @@ Start with the [findings and recommendations](docs/findings.md) for what these m
   <img alt="Pass rate with 95% Wilson interval for six local setups on ten Polyglot tasks and for local, frontier and hybrid setups on a fixed eight-task subset, with exact passes, attempts and mean time per attempt." src="docs/charts/pass-rate-light.svg">
 </picture>
 
-*Caveling-2-Mini Q4_K_M at 64K passed 24/30 · 63–90% on ten Polyglot tasks, three attempts each. Frontier and hybrid rows ran a fixed eight-task subset once per task (`1×`). Frontier rows predate a [review-check correction](docs/hybrid-workflows.md#review-task-acceptance-finding). Samples, not rankings. [Quantization](docs/quantization-comparison.md) · [frontier](docs/frontier-comparison.md)*
+*Caveling-2-Mini Q4_K_M at 64K passed 24/30 · 62.7–90.5% on ten Polyglot tasks, three attempts each. Qwen4-35B-A3B Q4_K_M tied at 24/30 · 62.7–90.5% in a separate full run, with 22.60 accepted tasks/hour versus Caveling's 6.57 on these samples; Qwen4 has no real-repository run yet. Frontier and hybrid rows ran a fixed eight-task subset once per task (`1×`). Frontier rows predate a [review-check correction](docs/hybrid-workflows.md#review-task-acceptance-finding). Samples, not rankings. [Quantization](docs/quantization-comparison.md) · [frontier](docs/frontier-comparison.md)*
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/charts/hybrid-workflows-dark-narrow.svg">
