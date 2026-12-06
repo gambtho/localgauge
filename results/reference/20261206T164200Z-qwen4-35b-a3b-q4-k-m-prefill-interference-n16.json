@@ -1,4 +1,48 @@
 {
+  "attempts": [
+    {
+      "attempt": 1,
+      "configuration": "control",
+      "metrics": {
+        "completion_tokens": 192,
+        "generation_tokens_per_second": 34.49457234225189,
+        "input_tokens": 35,
+        "prefill_tokens_per_second": 51.30610689260899,
+        "time_to_first_token_seconds": 0.687709262012504,
+        "wall_seconds": 6.225475174025632
+      },
+      "pass": null,
+      "status": "ok"
+    },
+    {
+      "attempt": 2,
+      "configuration": "with_long_peer_short",
+      "metrics": {
+        "completion_tokens": 192,
+        "generation_tokens_per_second": 6.759978914528596,
+        "input_tokens": 35,
+        "prefill_tokens_per_second": 10.377454712787634,
+        "time_to_first_token_seconds": 3.44582081399858,
+        "wall_seconds": 31.70127175899688
+      },
+      "pass": null,
+      "status": "ok"
+    },
+    {
+      "attempt": 3,
+      "configuration": "with_long_peer_prefill",
+      "metrics": {
+        "completion_tokens": 1,
+        "generation_tokens_per_second": 0.0,
+        "input_tokens": 20042,
+        "prefill_tokens_per_second": 759.7178074033101,
+        "time_to_first_token_seconds": 26.613079871982336,
+        "wall_seconds": 26.613526475033723
+      },
+      "pass": null,
+      "status": "ok"
+    }
+  ],
   "control": {
     "initial_input_tokens": 35,
     "payload": {
@@ -55,6 +99,7 @@
   },
   "evidence": "measured",
   "finished_at": "2026-12-06T16:41:59.684379+00:00",
+  "machine_id": "personal-4060ti",
   "medians": {},
   "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
   "notes": "Two requests were barrier-started. The peer generated at most one token, so its wall time is prefill dominated.",
@@ -64,13 +109,53 @@
   "run_id": "qwen4-c2-n16-prefill-interference",
   "schema_version": 2,
   "server": {
-    "build": "b12969-74e7f4465",
-    "cpu_moe": 16,
-    "ctx_size_total": 131072,
-    "kv_unified": false,
-    "n_ctx": 131072,
-    "n_ctx_per_slot": 65536,
-    "slots": 2
+    "build_info": "b12969-74e7f4465",
+    "command": "llama-server --model Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf --gpu-layers 999 --n-cpu-moe 16 --ctx-size 131072 --cache-type-k q8_0 --cache-type-v q8_0 --load-mode none --lazy-mode auto --batch-size 2048 --ubatch-size 64 --no-mmproj --flash-attn on --parallel 2 --jinja --host 127.0.0.1 --port 8080",
+    "evidence": "measured",
+    "launch": {
+      "alias": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "cpu_moe": 16,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 2,
+      "ubatch": 64
+    },
+    "measured_launch": {
+      "alias": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "context_per_slot": 65536,
+      "cpu_moe": 16,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "kv_unified": false,
+      "mtp": null,
+      "n_ctx": 131072,
+      "reasoning_budget": null,
+      "slots": 2,
+      "ubatch": 64
+    }
+  },
+  "setup": {
+    "context": 65536,
+    "id": "b54e396c8509976c3b8f638321ec4ec8716b92db960b7147d8ff86330cdb249d",
+    "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+    "profile": "direct-http",
+    "quant": "Q4_K_M",
+    "sampling": {
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-q4-k-m-65536-direct-http"
   },
   "started_at": "2026-12-06T16:41:21.757000+00:00",
   "summary": {
@@ -127,6 +212,12 @@
       "wall_seconds": 31.70127175899688
     }
   },
+  "task_set": {
+    "id": "speed-probe",
+    "version": "b54e396c8509976c3b8f638321ec4ec8716b92db960b7147d8ff86330cdb249d"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {},
   "with_long_peer": {
     "peer_prefill": {
       "initial_input_tokens": 20042,

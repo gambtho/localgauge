@@ -82,10 +82,10 @@ For this 16 GB card and these settings, **use `--n-cpu-moe 16`, not 0, for Qwen4
 
 | Slots | TTFT proxy median / max | Per-request decode t/s median / min / max | Aggregate decode t/s across active streams | Host CPU mean / max | GPU mean / max | VRAM median / peak | Server RSS peak / process swap peak |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 0.733 / 17.110 s | 33.233 / 29.973 / 35.345 | 34.897 | 37.701% / 66.961% | 55.328% / 99% | 14,799 / 14,861 MiB | 20,554,168 KiB / 0 KiB |
-| 2 | 1.707 / 28.309 s | 24.622 / 3.531 / 34.046 | 34.048 | 36.338% / 68.065% | 57.240% / 99% | 15,969 / 16,031 MiB | 21,290,796 KiB / 0 KiB |
+| 1 | 0.733 / 17.110 s | 33.233 / 29.973 / 35.345 | 33.065 | 37.701% / 66.961% | 55.328% / 99% | 14,799 / 14,861 MiB | 20,554,168 KiB / 0 KiB |
+| 2 | 1.707 / 28.309 s | 24.622 / 3.531 / 34.046 | 33.700 | 36.338% / 68.065% | 57.240% / 99% | 15,969 / 16,031 MiB | 21,290,796 KiB / 0 KiB |
 
-The aggregate decode values are generated tokens divided by the union of reconstructed active decode intervals. Major-fault growth over the full coding rows was 32,479 and 27,023; the fit gate's flat-fault requirement applied to the short cold/warm probe, not to hours of agent activity.
+The aggregate decode values use completed server-timing intervals published in each suite record: the sum of disjoint `predicted_ms` intervals for C1, and the union of C2 decode intervals reconstructed from exact llama.cpp timing timestamps. Major-fault growth over the full coding rows was 32,479 and 27,023; the fit gate's flat-fault requirement applied to the short cold/warm probe, not to hours of agent activity.
 
 At C2 and `--n-cpu-moe 16`, the short 192-token control completed in 6.225 s at 34.495 decode t/s. Barrier-started with a 20,042-token peer, it completed in 31.701 s at 6.760 decode t/s, an 80.4% rate reduction. The peer prefill took 26.613 s at 759.718 t/s. **Observed:** a long peer prefill materially extended the short request. **Inferred:** the synchronized peer caused the stall in this one-off probe, which does not isolate queueing from shared-compute effects.
 
