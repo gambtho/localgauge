@@ -25,11 +25,13 @@ from evals.viewer_html import (
     render_bench,
     render_compare,
     render_machine,
+    render_machines_index,
     render_overview,
     render_suite,
+    render_suites_index,
 )
 
-CSP = "default-src 'self'; connect-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'"
+CSP = "default-src 'self'; connect-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; object-src 'none'"
 CONTROL_CSP = CSP.replace("connect-src 'none'", "connect-src 'self'")
 RECORD_TYPES = ("task_run", "suite_summary", "speed_probe", "fit_probe", "hybrid_comparison", "delegation_result")
 ROOT = Path(__file__).resolve().parents[1]
@@ -281,6 +283,23 @@ class ViewerRequestHandler(BaseHTTPRequestHandler):
             if path == "/":
                 self._redirect("/overview")
                 return
+            if path.startswith("/assets/fonts/"):
+                name = path.removeprefix("/assets/fonts/")
+                allowed = {
+                    "PlexSansVar.woff2",
+                    "IBMPlexSansCondensed-Medium.woff2",
+                    "IBMPlexSansCondensed-SemiBold.woff2",
+                    "IBMPlexMono-Regular.woff2",
+                    "IBMPlexMono-Medium.woff2",
+                    "IBMPlexMono-SemiBold.woff2",
+                    "OFL.txt",
+                }
+                if name not in allowed:
+                    raise ViewerLookupError("unknown viewer asset")
+                asset = self.index.repo_root / "evals" / "assets" / "fonts" / name
+                content_type = "font/woff2" if name.endswith(".woff2") else "text/plain; charset=utf-8"
+                self._send_bytes(200, asset.read_bytes(), content_type, head_only=head_only)
+                return
             route, data, html_body, content_type = self._route(path, query, wants_json)
             if route in {"llms", "run_log"}:
                 self._send_bytes(200, html_body.encode(), content_type, head_only=head_only)
@@ -348,6 +367,10 @@ class ViewerRequestHandler(BaseHTTPRequestHandler):
             )
             body = "" if wants_json else render_overview(self.index, data, urlsplit(self.path).query)
             return "overview", data, body, "text/html; charset=utf-8"
+        if path == "/suites":
+            data = self.index.suites_index()
+            body = "" if wants_json else render_suites_index(self.index, data, urlsplit(self.path).query)
+            return "suites", data, body, "text/html; charset=utf-8"
         if match := re.fullmatch(r"/suites/([^/]+)", path):
             data = self.index.suite(match.group(1))
             body = "" if wants_json else render_suite(self.index, data, urlsplit(self.path).query)
@@ -368,6 +391,10 @@ class ViewerRequestHandler(BaseHTTPRequestHandler):
             data = self.index.compare(a, b, task_set, version=version)
             body = "" if wants_json else render_compare(self.index, data, urlsplit(self.path).query)
             return "compare", data, body, "text/html; charset=utf-8"
+        if path == "/machines":
+            data = self.index.machines_index()
+            body = "" if wants_json else render_machines_index(self.index, data, urlsplit(self.path).query)
+            return "machines", data, body, "text/html; charset=utf-8"
         if match := re.fullmatch(r"/machines/([^/]+)", path):
             data = self.index.machine(match.group(1))
             body = "" if wants_json else render_machine(self.index, data, urlsplit(self.path).query)
@@ -422,9 +449,11 @@ LLMS_TEXT = """# Localgauge viewer
 Read-only localhost result pages. Every page has a JSON twin with the same rows and verdicts.
 
 - /overview.json?set=&version=&kind=&sort=
+- /suites.json
 - /suites/{run_id}.json
 - /runs/{run_id}/attempts/{n}.json
 - /compare.json?a=&b=&set=&version=
+- /machines.json
 - /machines/{id}.json
 - /bench.json
 - GET /run_status

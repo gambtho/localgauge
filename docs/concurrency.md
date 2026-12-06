@@ -6,7 +6,9 @@ Does running 2 or 4 coding agents raise accepted coding tasks per hour compared 
 
 **Measured on Caveling:** no. Caveling-2-Mini Q4_K_M completed 6/8 tasks at concurrency 1, 3/8 at concurrency 2 and 0/8 at concurrency 4. The two-slot point pass rate fell below the one-slot 95% interval, so its raw 3.38 tasks/hour is excluded from the quality-qualified primary metric. Four slots timed out every task.
 
-**Measured on Qwen4-35B-A3B Q4_K_M:** yes for two agents in this sample. At the same `--n-cpu-moe 0` placement, 21/24 attempts passed at one slot in 11,045.909 seconds (6.844 accepted tasks/hour). Two slots passed 19/24 in 6,607.100 seconds (10.352/hour), a 51.3% increase. Its 79.17% point pass rate is inside the one-slot 95% Wilson interval of 69.0–95.7%, so C2 counts. Four slots passed 16/24 and reached 11.344 raw tasks/hour, but 66.67% is below that interval, so C4 is not counted.
+**Measured on Qwen4-35B-A3B Q4_K_M at the real-fit placement:** yes for two agents in this rerun. `--n-cpu-moe 16` was the first tested value at or above 14 to pass the 2 × 64K fit gate. One slot accepted 23/24 attempts in 4,566.515 seconds (18.132 tasks/hour); two slots accepted 22/24 in 2,387.723 seconds (33.170/hour), an 82.9% increase. The two-slot 91.67% point pass rate is inside the one-slot 95% Wilson interval of 79.8–99.3%, so C2 counts. Four slots are not reported as a coding row because the 4 × 64K probe failed the fit gate.
+
+The earlier `--n-cpu-moe 0` row remains a useful warning about an oversubscribed placement: it reached 10.352 quality-qualified tasks/hour at C2 but peaked near the card limit and decoded at 7.652 t/s for C1. It is not the configuration to use on this card.
 
 Accepted tasks/hour is `accepted attempts × 3600 / wall seconds from the first task start to the last task finish`. This is evidence about one 16 GB card, two models, one engine build per run, three attempts on each of eight fixed Polyglot tasks for Qwen4, and one attempt per task for the earlier Caveling sample. **Measured** is a direct observation; **observed limit** is a conclusion bounded to this run; **inferred** is a causal reading. This is not a hardware recommendation.
 
@@ -23,15 +25,17 @@ The fixed task order was chosen before the runs:
 7. `python-two-bucket`
 8. `python-zipper`
 
-Every run used the same Caveling-2-Mini Q4_K_M model. Q8 K/V is the key/value-cache quantization; 5 CPU-MoE means five MoE layers' expert weights stayed in host memory; batch 2048 and ubatch 64 are llama.cpp processing-batch options. Flash attention was on, max output was 8,192 tokens, and the task timeout was 900 seconds. The agent server was llama.cpp build 12652, commit `212c547fe`. A task counted as accepted only when the independent sandboxed test verifier passed with an in-scope patch; the fixtures are pinned Polyglot coding exercises in this repository.
+The Caveling rows used Caveling-2-Mini Q4_K_M. Q8 K/V is the key/value-cache quantization; 5 CPU-MoE means five MoE layers' expert weights stayed in host memory; batch 2048 and ubatch 64 are llama.cpp processing-batch options. Flash attention was on, max output was 8,192 tokens, and the task timeout was 900 seconds. The agent server was llama.cpp build 12652, commit `212c547fe`. A task counted as accepted only when the independent sandboxed test verifier passed with an in-scope patch; the fixtures are pinned Polyglot coding exercises in this repository.
 
 The important context result is simple: every slot had 65,536 tokens of context at 1, 2 and 4 slots. The build's `--kv-unified-per-slot` helper, used without `--ctx-size`, sized the total context to `slots × 65536`; `/slots` reported 65,536 for every slot. The server log reported aggregate `n_ctx` as 65,536 / 131,072 / 262,144, `n_ctx_seq=65536`, and `kv_unified=false`, so this was a sizing option, not a unified-KV-cache mode.
 
 Across the 30-attempt Caveling 64K baseline suite captures, the largest single request used 18,564 prompt-plus-output tokens. A 65,536-token slot therefore had 46,972 tokens of configured headroom. All 1/2/4 servers loaded and reached health, so no context reduction was needed. Four slots allocated 13,742.64 MiB of GPU model weights, 4,777.00 MiB of GPU K/V, 1,397.28 MiB of GPU compute and 3,792.21 MiB of host-resident model data. Idle GPU use was 15,996 / 16,380 MiB, and host resident memory use for the server process was about 4.49 GiB in all three 1/2/4-slot configurations. No OOM or server error was recorded; the sample cannot isolate memory pressure as the cause of the timeouts. The slot API exposes only busy counts, not request ownership. After C2/C4 timeouts, recovery returned after the busy count reached the peer budget; most timed-out tasks waited under a second, so a late-draining own request may have overlapped the next wave. That caveat can lengthen the concurrent TTFT and wall-time rows and is another reason not to infer a throughput limit from this one run.
 
-For Qwen4, the lowest tested `--n-cpu-moe` value that loaded 2 × 64K and completed a 5K probe was 0. The same value, build `b12969-74e7f4465`, Q8 K/V, batch 2048, ubatch 64, lazy mode `auto`, flash attention and 8,192-token / 900-second limits were used at 1, 2 and 4 slots. The two-slot total context was 131,072 and the four-slot total was 262,144; the server reported 65,536 per slot and `kv_unified=false`. MTP was off and template reasoning stayed at its default high setting. Because C2 passed the quality guard and beat C1, the optional four-slot row was run; it loaded at the same CPU-MoE value.
+The real-fit rerun first tested `--n-cpu-moe 14`, then stepped up to 16. A configuration passed only if a 2 × 64K, 5K cold/warm probe kept peak VRAM at least about 300 MiB below the 16,380 MiB card total, major page faults stayed flat, and warm one-stream decode reached at least 85% of the documented 35.35 t/s one-slot rate. At 14, warm decode was only 21.800 t/s, so it failed. At 16, peak VRAM was 15,920 MiB, major faults grew by 6, and warm decode was 32.795 t/s, so 16 was selected. A separate 4 × 64K probe at 16 loaded, but warm decode fell to 17.296 t/s and major faults grew by 60; C4 was therefore not run.
 
-These 1/2/4 Qwen4 rows are the all-expert-on-GPU configuration on a 16 GB card, not the faster CPU-offload placement measured earlier. VRAM stayed near 16,033 MiB against 16,380 MiB total, one-slot median decode was 7.652 t/s, and millions of minor faults were recorded. **Inferred:** the model likely paged weights through shared memory or another host-memory path under this oversubscribed placement. The measurement does not directly trace which pages moved.
+For the matched rows, build `b12969-74e7f4465`, Q8 K/V, batch 2048, ubatch 64, lazy mode `auto`, flash attention and 8,192-token / 900-second limits were used. The C1 total context was 65,536 and the C2 total was 131,072; the server reported 65,536 per slot and `kv_unified=false`. MTP was off and template reasoning stayed at its default high setting.
+
+The earlier `--n-cpu-moe 0` rows below were an all-expert-on-GPU configuration on this 16 GB card, not a real-fit placement. They remain for the side-by-side comparison. VRAM stayed near 16,033 MiB, C1 median decode was 7.652 t/s, and millions of minor and thousands of major faults were recorded. **Inferred:** the model likely paged weights through shared memory or another host-memory path under that placement. The measurement does not directly trace which pages moved.
 
 ## Real coding agents
 
@@ -53,11 +57,47 @@ The two C1 failures were requests that exhausted the 8,192-token output cap. The
 
 **Observed:** for Caveling, more busy GPU time did not produce more accepted work. Queueing and prefill interference grew much faster than the small aggregate decode gain.
 
-## Qwen4 real coding agents
+## Qwen4 real-fit rerun
 
-**Sandbox caveat:** These runs made verifier-only files readable to agent tools. There is no evidence that a model read them, but the coding-agent results may need a rerun.
+The real-fit rows used `--n-cpu-moe 16`, the first passing placement in the required upward search. The fixed task order, three attempts per task, 8,192-token cap, 900-second timeout, MTP off and default template reasoning matched the earlier run. No attempt failed from a harness start error.
 
-The Qwen4 rows use the same columns as the Caveling table above. Wilson intervals remain attempt-based and optimistic because the three attempts on a task are correlated.
+**Sandbox caveat:** these rows ran while the tool sandbox mounted the whole verifier folder read-only ([#43](https://github.com/gambtho/localgauge/issues/43)). The retained agent event logs cover all 48 attempts and 421 tool-execution starts; none called a tool under that mounted path. A later row on the fixed sandbox is still needed before treating the result as unaffected by the exposure. The sandbox implementation is not changed here.
+
+| Slots | Pass rate · 95% Wilson | Accepted tasks/hour | Per-task wall median / max | Failure categories |
+|---:|---:|---:|---:|---|
+| 1 | 23/24 · 79.8–99.3% | **18.132** measured | 84.150 / 900.499 s | timeout 1 |
+| 2 | 22/24 · 74.2–97.7% | **33.170** measured and counted; 91.67% is inside C1's interval | 87.537 / 900.478 s | timeout 1; out of tokens 1 |
+| 4 | not run | not counted | not run | failed fit gate: 17.296 t/s warm decode and major faults grew by 60 |
+
+**Measured:** the second slot raised quality-qualified accepted tasks/hour from 18.132 to 33.170, an 82.9% increase in this run. The primary metric uses the same pass-quality guard as before: C2 counts because its point pass rate is inside C1's Wilson interval. This is one matched sample on one card; the interval is optimistic because attempts on the same task are correlated.
+
+**Sensitivity:** the headline is sensitive to `go-alphametics`'s unusually long C1 attempts. An illustrative counterfactual removes C1's 900.499-second timeout and discounts the C1 accepted attempt containing the 502, including 241.309 seconds for the failed request: `(22 × 3600) / (4,566.515 - 900.499 - 241.309) = 23.126` tasks/hour at C1, so C2's unchanged 33.170/hour is 43.4% higher. This is a sensitivity calculation, not a rerun: the 502-affected attempt still counts as accepted in the measured 23/24 row because its final independent verification passed; the 502 is counted as one failed request within that accepted attempt.
+
+The side-by-side comparison keeps each configuration's own C1 denominator and quality guard. The `--n-cpu-moe 0` values are historical and raw-placement warnings, not a setting recommendation.
+
+| Placement | Slots | Pass rate · 95% Wilson | Accepted tasks/hour | Per-request decode median | VRAM median / peak | Counted |
+|---|---:|---:|---:|---:|---:|---|
+| Real-fit `--n-cpu-moe 16` | 1 | 23/24 · 79.8–99.3% | **18.132** | 33.233 t/s | 14,799 / 14,861 MiB | yes |
+| Real-fit `--n-cpu-moe 16` | 2 | 22/24 · 74.2–97.7% | **33.170** | 24.622 t/s per request | 15,969 / 16,031 MiB | yes |
+| Earlier `--n-cpu-moe 0` | 1 | 21/24 · 69.0–95.7% | **6.844** | 7.652 t/s | 16,033 / 16,067 MiB | yes |
+| Earlier `--n-cpu-moe 0` | 2 | 19/24 · 59.5–90.8% | **10.352** | 4.881 t/s per request | 16,042 / 16,068 MiB | yes under that C1 interval |
+
+For this 16 GB card and these settings, **use `--n-cpu-moe 16`, not 0, for Qwen4 C1/C2**. That sentence states the measured engine configuration only; it is not a hardware recommendation. Do not infer that four slots are useful from a load-only result. The 4 × 64K fit probe failed both the decode threshold and the flat-major-fault condition.
+
+| Slots | TTFT proxy median / max | Per-request decode t/s median / min / max | Aggregate decode t/s across active streams | Host CPU mean / max | GPU mean / max | VRAM median / peak | Server RSS peak / process swap peak |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0.733 / 17.110 s | 33.233 / 29.973 / 35.345 | 33.065 | 37.701% / 66.961% | 55.328% / 99% | 14,799 / 14,861 MiB | 20,554,168 KiB / 0 KiB |
+| 2 | 1.707 / 28.309 s | 24.622 / 3.531 / 34.046 | 33.700 | 36.338% / 68.065% | 57.240% / 99% | 15,969 / 16,031 MiB | 21,290,796 KiB / 0 KiB |
+
+The aggregate decode values use completed server-timing intervals published in each suite record: the sum of disjoint `predicted_ms` intervals for C1, and the union of C2 decode intervals reconstructed from exact llama.cpp timing timestamps. Major-fault growth over the full coding rows was 32,479 and 27,023; the fit gate's flat-fault requirement applied to the short cold/warm probe, not to hours of agent activity.
+
+At C2 and `--n-cpu-moe 16`, the short 192-token control completed in 6.225 s at 34.495 decode t/s. Barrier-started with a 20,042-token peer, it completed in 31.701 s at 6.760 decode t/s, an 80.4% rate reduction. The peer prefill took 26.613 s at 759.718 t/s. **Observed:** a long peer prefill materially extended the short request. **Inferred:** the synchronized peer caused the stall in this one-off probe, which does not isolate queueing from shared-compute effects.
+
+## Earlier Qwen4 real coding agents
+
+These earlier `--n-cpu-moe 0` rows also ran while the whole verifier folder was mounted read-only ([#43](https://github.com/gambtho/localgauge/issues/43)). Their event logs were not retained, so the mounted path cannot be audited for those attempts. Mark these rows **affected and superseded** by the real-fit rerun; a replication on the fixed sandbox is planned.
+
+These earlier `--n-cpu-moe 0` rows use the same columns as the Caveling table above. Wilson intervals remain attempt-based and optimistic because the three attempts on a task are correlated.
 
 | Slots | Context / slot | Pass rate · 95% Wilson | Accepted tasks/hour | Per-task wall median / max | Failure categories |
 |---:|---:|---:|---:|---:|---|
@@ -65,7 +105,7 @@ The Qwen4 rows use the same columns as the Caveling table above. Wilson interval
 | 2 | 65,536 | 19/24 · 59.5–90.8% | **10.352** measured and counted; 79.17% is inside C1's interval | 526.787 / 900.476 s | timeout 5 |
 | 4 | 65,536 | 16/24 · 46.7–82.0% | 11.344 raw; **not counted** because 66.67% is below C1's interval | 713.565 / 900.499 s | timeout 8 |
 
-**Measured:** two slots increased quality-qualified accepted tasks/hour from 6.844 to 10.352, a 51.3% gain, on this oversubscribed sample. Four slots had higher raw throughput but failed the pass-quality guard. In the one-slot row, 7.652 median decode t/s was about 4.6× slower than the 35.35 t/s 5K measurement at `--n-cpu-moe 14`; its 6.844 accepted tasks/hour was also far below the earlier 22.60/h standard-limit Qwen4 run, which used a different 10-task set. This is a model- and placement-specific result, not an explanation or a hardware recommendation. **Not tested:** the faster `--n-cpu-moe 14` placement still needs a matched concurrency rerun before the two-slot gain is shown there.
+**Measured:** two slots increased quality-qualified accepted tasks/hour from 6.844 to 10.352, a 51.3% gain, on this oversubscribed sample. Four slots had higher raw throughput but failed the pass-quality guard. In the one-slot row, 7.652 median decode t/s was about 4.6× slower than the 35.35 t/s 5K measurement at `--n-cpu-moe 14`; its 6.844 accepted tasks/hour was also far below the earlier 22.60/h standard-limit Qwen4 run, which used a different 10-task set. The real-fit C1/C2 rerun above resolves the missing matched comparison: `--n-cpu-moe 14` failed its 2 × 64K gate, while 16 produced the 18.132/33.170 tasks/hour result. This is a model- and placement-specific result, not an explanation or a hardware recommendation.
 
 | Slots | TTFT proxy median / max | Decode t/s per request median / min / max | Aggregate decode t/s across active streams | Host CPU mean / max | GPU mean / max | VRAM median / peak | Server RSS peak / process swap peak |
 |---:|---:|---:|---:|---:|---:|---:|---:|
@@ -107,10 +147,14 @@ For Qwen4 at C2 with `--n-cpu-moe 0`, the short 192-token stream alone completed
 - [Caveling one-slot suite](../results/reference/20261205T034812Z-caveling-64k-c1-concurrency-suite.json)
 - [Caveling two-slot suite](../results/reference/20261205T043144Z-caveling-64k-c2-concurrency-suite.json)
 - [Caveling four-slot suite](../results/reference/20261205T054116Z-caveling-64k-c4-concurrency-suite.json)
-- [Qwen4 fit and restoration](../results/reference/20261206T000745Z-qwen4-35b-a3b-q4-k-m-concurrency-fit.json)
-- [Qwen4 one-slot suite](../results/reference/20261206T013647Z-qwen4-35b-a3b-q4-k-m-c1-concurrency-suite.json)
-- [Qwen4 two-slot suite](../results/reference/20261206T044338Z-qwen4-35b-a3b-q4-k-m-c2-concurrency-suite.json)
-- [Qwen4 four-slot suite](../results/reference/20261206T063456Z-qwen4-35b-a3b-q4-k-m-c4-concurrency-suite.json)
-- [Qwen4 prefill interference](../results/reference/20261206T083000Z-qwen4-35b-a3b-q4-k-m-prefill-interference.json)
+- [Qwen4 real-fit search and restoration](../results/reference/20261206T143557Z-qwen4-35b-a3b-q4-k-m-real-fit.json)
+- [Qwen4 real-fit one-slot suite](../results/reference/20261206T144025Z-qwen4-35b-a3b-q4-k-m-c1-n16-concurrency-suite.json)
+- [Qwen4 real-fit two-slot suite](../results/reference/20261206T155743Z-qwen4-35b-a3b-q4-k-m-c2-n16-concurrency-suite.json)
+- [Qwen4 real-fit prefill interference](../results/reference/20261206T164200Z-qwen4-35b-a3b-q4-k-m-prefill-interference-n16.json)
+- [Earlier Qwen4 oversubscribed fit](../results/reference/20261206T000745Z-qwen4-35b-a3b-q4-k-m-concurrency-fit.json)
+- [Earlier Qwen4 one-slot suite](../results/reference/20261206T013647Z-qwen4-35b-a3b-q4-k-m-c1-concurrency-suite.json)
+- [Earlier Qwen4 two-slot suite](../results/reference/20261206T044338Z-qwen4-35b-a3b-q4-k-m-c2-concurrency-suite.json)
+- [Earlier Qwen4 four-slot suite](../results/reference/20261206T063456Z-qwen4-35b-a3b-q4-k-m-c4-concurrency-suite.json)
+- [Earlier Qwen4 prefill interference](../results/reference/20261206T083000Z-qwen4-35b-a3b-q4-k-m-prefill-interference.json)
 
-Limits: one GPU card; Caveling-2-Mini Q4_K_M and Qwen4-35B-A3B Q4_K_M; one engine build for each model's agent run; 8 tasks; one Caveling attempt and three Qwen4 attempts per task; no MTP; no cost or purchase model; and one-off interference probes. No outside tester's data was used in either table.
+Limits: one GPU card; Caveling-2-Mini Q4_K_M and Qwen4-35B-A3B Q4_K_M; one engine build for each model's agent run; 8 tasks; one Caveling attempt and three Qwen4 attempts per task; no MTP; no cost or purchase model; and one-off interference probes. No outside tester's data was used in these measurements.
