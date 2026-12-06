@@ -6,7 +6,7 @@
   "required": ["schema_version", "id", "order", "roles", "hosted_request_budget"],
   "properties": {
     "schema_version": {"type": "integer", "const": 1},
-    "id": {"type": "string", "enum": ["plan-implement", "implement-review-fix"]},
+    "id": {"type": "string", "enum": ["plan-implement", "implement-review-fix", "implement"]},
     "order": {"type": "array", "items": {"type": "string"}},
     "roles": {"type": "object"},
     "hosted_request_budget": {"$ref": "#/$defs/positive_integer"}
@@ -40,6 +40,17 @@
           "additionalProperties": false
         }
       }
+    },
+    {
+      "properties": {
+        "id": {"const": "implement"},
+        "order": {"const": ["executor"]},
+        "roles": {
+          "required": ["executor"],
+          "properties": {"executor": {"$ref": "#/$defs/executor_role"}},
+          "additionalProperties": false
+        }
+      }
     }
   ],
   "if": {"properties": {"roles": {"properties": {"executor": {
@@ -56,7 +67,7 @@
       "required": ["profile", "model", "tool_mode", "timeout_seconds", "max_tokens", "max_requests", "credential_ref"],
       "properties": {
         "profile": {"const": "pi-hosted-executor"},
-        "model": {"const": "localgauge-responses/example-model"},
+        "model": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}/[A-Za-z0-9][A-Za-z0-9._-]{0,127}(?![\\s\\S])", "description": "The built-in model or an externally approved target."},
         "tool_mode": {"const": "sandboxed"},
         "timeout_seconds": {"$ref": "#/$defs/positive_integer"},
         "max_tokens": {"$ref": "#/$defs/positive_integer"},

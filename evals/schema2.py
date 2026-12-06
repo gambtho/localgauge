@@ -464,7 +464,7 @@ def _adapt_attempts(source: Mapping[str, Any], run_id: str, token_source: str | 
             for index, row in enumerate(source["runs"], 1)
             if isinstance(row, Mapping)
         ]
-    elif source.get("frontier_model") and isinstance(source.get("tasks"), list):
+    elif _record_type(source) == "hybrid_comparison" and isinstance(source.get("tasks"), list):
         rows = [
             {
                 "attempt": index,

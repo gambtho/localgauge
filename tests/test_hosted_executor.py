@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import re
@@ -14,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
-from evals import run_hybrid
+from evals import run_hybrid, run_task
 from evals.delegate import DelegationRequest, _safe_diff, delegate
 from evals.hosted_executor import (
     PRELOAD, HostedExecutor, _host_environment, budget_environment, prepare_hosted_executor, run_hosted_worker, strict_budget,
@@ -25,9 +26,16 @@ from evals.schema2 import build_setup
 from tests.test_eval_sandbox import SANDBOX_INTEGRATION_MISSING
 
 ROOT = ROUTES_DIR.parents[1]
+EXTERNAL_MODEL = "imaginary-lab/moon-marmot-v7"
+PUBLIC_ALIAS = "public-example/paper-rocket"
 TOKENS = ["fixture-bearer-" + letter * 24 for letter in "ab"]
 ZERO_BUDGET = {"requests": 0, "blocked_attempts": 0, "connection_failures": 0, "connection_failure": False,
                "roles": {"executor": 0, "planner": 0, "reviewer": 0}}
+
+
+def external_entry(**overrides):
+    return {"role": "executor", "profile": HOSTED_EXECUTOR_PROFILE, "model": EXTERNAL_MODEL,
+            "max_requests": 2, **overrides}
 
 
 def manifest(mode="plan-implement"):
@@ -118,6 +126,80 @@ class HostedRouteTests(unittest.TestCase):
             prepare.assert_not_called()
         self.assertFalse((self.root / "out").exists())
 
+    def test_external_approval_fails_before_preparation_or_resolution_without_echoing_contents(self):
+        document = manifest()
+        document["roles"]["executor"]["model"] = EXTERNAL_MODEL
+        self.route.write_text(json.dumps(document))
+        path = self.root / "approved.json"
+        no_cap = external_entry()
+        del no_cap["max_requests"]
+        cases = [
+            None, b'{"fictional-private-value":oops}', b'\xff',
+            json.dumps([external_entry(), external_entry()]).encode(),
+            *[json.dumps([entry]).encode() for entry in (
+                no_cap, external_entry(max_requests=0), external_entry(max_requests=True),
+                external_entry(max_requests=2**53), external_entry(role="planner"), external_entry(profile="pi-local"),
+                external_entry(model=HOSTED_EXECUTOR_MODEL), external_entry(model="https://example.invalid/responses"),
+                external_entry(public_alias=EXTERNAL_MODEL), external_entry(hosted_request_budget=500),
+            )],
+        ]
+        with mock.patch.dict(os.environ, {"LOCALGAUGE_APPROVED_TARGETS": str(path)}), \
+             mock.patch.object(run_hybrid, "_prepare_task") as prepare, \
+             mock.patch.object(run_hybrid, "prepare_hosted_executor") as resolver:
+            for case in cases:
+                with self.subTest(case=case):
+                    if case is not None:
+                        path.write_bytes(case)
+                    with self.assertRaisesRegex(ValueError, "LOCALGAUGE_APPROVED_TARGETS") as error:
+                        run_hybrid.run(self.run_args())
+                    for private in (str(path), EXTERNAL_MODEL, "fictional-private-value"):
+                        self.assertNotIn(private, str(error.exception))
+            def unreadable(file):
+                if file == path:
+                    raise PermissionError("fictional-private-value")
+                with file.open("rb") as stream:
+                    return stream.read()
+
+            with mock.patch.object(Path, "read_bytes", autospec=True, side_effect=unreadable):
+                with self.assertRaisesRegex(ValueError, "LOCALGAUGE_APPROVED_TARGETS") as error:
+                    run_hybrid.run(self.run_args())
+                self.assertNotIn("fictional-private-value", str(error.exception))
+            path.unlink()
+            path.symlink_to(ROUTES_DIR / "implement.json")
+            with self.assertRaisesRegex(ValueError, "outside the checkout"):
+                run_hybrid.run(self.run_args())
+            del os.environ["LOCALGAUGE_APPROVED_TARGETS"]
+            with self.assertRaisesRegex(ValueError, r"roles\.executor\.model"):
+                run_hybrid.run(self.run_args())
+        prepare.assert_not_called()
+        resolver.assert_not_called()
+
+    def test_list_applies_only_to_the_hosted_executor_and_cannot_skip_manifest_caps(self):
+        path = self.root / "approvals.json"
+        with mock.patch.dict(os.environ, {"LOCALGAUGE_APPROVED_TARGETS": str(path)}):
+            local = load_route(ROUTES_DIR / "plan-implement.json")
+            self.assertIsNone(local.external_approval)
+            self.assertEqual(local.roles["executor"].profile, "pi-local")
+            self.assertEqual(local.roles["planner"].profile, "pi-frontier")
+            with self.assertRaisesRegex(ValueError, "LOCALGAUGE_APPROVED_TARGETS"):
+                load_route(ROUTES_DIR / "implement.json")
+            path.write_text(json.dumps([external_entry()]))
+            builtin = load_route(ROUTES_DIR / "implement.json")
+            self.assertEqual(builtin.roles["executor"].model, HOSTED_EXECUTOR_MODEL)
+            self.assertIsNone(builtin.external_approval)
+            document = manifest()
+            document["roles"]["executor"]["model"] = "imaginary-lab/unlisted-model"
+            self.route.write_text(json.dumps(document))
+            with self.assertRaisesRegex(ValueError, r"roles\.executor\.model"):
+                load_route(self.route)
+            document["roles"]["executor"]["model"] = EXTERNAL_MODEL
+            for name in ("executor", "planner"):
+                missing = json.loads(json.dumps(document))
+                del missing["roles"][name]["max_requests"]
+                self.route.write_text(json.dumps(missing))
+                with self.assertRaisesRegex(ValueError, "max_requests"):
+                    load_route(self.route)
+
     def test_host_environment_passes_only_the_pi_release_override(self):
         release = str(self.root / "custom-pi-release")
         with mock.patch.dict(os.environ, {
@@ -183,7 +265,7 @@ const request = () => fetch("https://provider.invalid/responses", { method: "POS
     def hosted_fixture(self, denylist=None):
         return HostedExecutor(self.budget, 10, 4, denylist, {
             "binding": {"token": TOKENS[0], "endpoint": "https://fixture.invalid/responses"},
-            "credential_ref": "ref:benchmark", "resolver": str(self.root / "resolver"),
+            "credential_ref": "ref:benchmark", "resolver": str(self.root / "resolver"), "model": HOSTED_EXECUTOR_MODEL,
         }, {})
 
     def test_worker_rejects_settled_run_after_reservation_failure(self):
@@ -267,11 +349,25 @@ const request = () => fetch("https://provider.invalid/responses", { method: "POS
                 with mock.patch("evals.delegate.run_hosted_worker", side_effect=worker), \
                      mock.patch("evals.delegate._safe_diff", side_effect=render), \
                      mock.patch("evals.delegate._independent_tests") as verify:
-                    result = delegate(request, hosted_executor=self.hosted_fixture())
+                    with self.assertRaisesRegex(PrivacyRefusal, "binary diff refused"):
+                        delegate(request, hosted_executor=self.hosted_fixture())
                 verify.assert_not_called()
-                self.assertEqual(result["status"], "error")
-                self.assertEqual(result["diff"], "")
-                self.assertIn("binary diff refused", result["error"])
+
+    def test_delegate_scans_error_records_and_propagates_privacy_refusals(self):
+        from dataclasses import replace
+
+        request = DelegationRequest(repo=self.root, task="task", allowed_paths=("sample",), test_command=("true",),
+                                    profile=HOSTED_EXECUTOR_PROFILE, model=HOSTED_EXECUTOR_MODEL,
+                                    timeout_seconds=2, scratch_dir=self.root)
+        hosted = self.hosted_fixture()
+        for stage in ("_validate_request", "prepare_repository"):
+            with self.subTest(stage=stage), mock.patch(f"evals.delegate.{stage}", side_effect=ValueError(TOKENS[0])):
+                with self.assertRaisesRegex(PrivacyRefusal, "private binding data refused"):
+                    delegate(request, hosted_executor=hosted)
+        with mock.patch.object(HostedExecutor, "check_record", autospec=True) as scan:
+            delegate(replace(request, task=""), hosted_executor=hosted)
+            delegate(replace(request, profile="unsupported"), hosted_executor=hosted)
+            self.assertEqual(scan.call_count, 2)
 
     def test_correction_privacy_refusal_in_baseline_context_keeps_request_accounting(self):
         self.route = self.root / "implement-review-fix.json"
@@ -526,11 +622,11 @@ class ResponsesTransportTests(unittest.TestCase):
 
         self.addCleanup(stop)
 
-    def write_resolver(self, *, initial_expiry, refresh_expiry, refresh="ok"):
+    def write_resolver(self, *, initial_expiry, refresh_expiry, refresh="ok", model=HOSTED_EXECUTOR_MODEL):
         # Construct fake tokens in process; the executable itself contains neither token.
         self.resolver.write_text(f"""#!{sys.executable}
 import json, pathlib, sys
-assert json.load(sys.stdin) == {{'credential_ref': 'ref:benchmark', 'model': {HOSTED_EXECUTOR_MODEL!r}}}
+assert json.load(sys.stdin) == {{'credential_ref': 'ref:benchmark', 'model': {model!r}}}
 count_path = pathlib.Path({str(self.calls)!r})
 count = int(count_path.read_text()) + 1 if count_path.exists() else 1
 count_path.write_text(str(count))
@@ -612,6 +708,201 @@ const transport = createTransport(config, { now, budget, fetch: (...args) => {
             self.assertNotIn(value, result.stdout + result.stderr)
             self.assertTrue(all(value.encode() not in body for _, body, _ in self.received))
         return result.stdout.splitlines()
+
+    def run_implement(self, *, route_cap=4, list_cap=4, total=4, alias=None, turns=1, change="good",
+                      model=EXTERNAL_MODEL, tool_name=""):
+        self.received.clear()
+        self.budget.write_text(json.dumps(ZERO_BUDGET))
+        self.write_resolver(initial_expiry=int(time.time()) + 500, refresh_expiry=int(time.time()) + 1000,
+                            model=model)
+        route = self.root / "implement.json"
+        document = manifest("implement")
+        document["roles"]["executor"].update(model=model, max_requests=route_cap)
+        document["hosted_request_budget"] = total
+        route.write_text(json.dumps(document))
+        approvals = self.root / "approvals.json"
+        entry = external_entry(model=EXTERNAL_MODEL if model == HOSTED_EXECUTOR_MODEL else model, max_requests=list_cap)
+        if alias is not None:
+            entry["public_alias"] = alias
+        approvals.write_text(json.dumps([entry]) + "\n")
+        fixture = self.root / "fixture"
+        fixture.mkdir(exist_ok=True)
+        (fixture / "TASK.md").write_text("Change the fixture to say good.\n")
+        (fixture / "answer").write_text("bad\n")
+        (fixture / "test.py").write_text("from pathlib import Path\nassert Path('answer').read_text().strip() == 'good'\n")
+        (fixture / "acceptance.json").write_text(json.dumps({
+            "name": "sample", "language": "python", "allowed_paths": ["answer"], "test_paths": ["test.py"],
+            "test_command": [sys.executable, "test.py"],
+        }))
+        launcher = self.root / "pi"
+        launcher.write_text('''#!/usr/bin/env node
+const { readFileSync, writeFileSync } = require('node:fs');
+const arg = (flag) => process.argv[process.argv.indexOf(flag) + 1];
+const model = arg('--model');
+const registered = JSON.parse(readFileSync(arg('--agent-dir') + '/models.json')).providers[arg('--provider')].models;
+if (registered[0].id !== model) process.exit(1);
+(async () => {
+  for (let i = 0; i < TURNS; i++) {
+    const response = await fetch('https://localgauge.invalid/v1/responses', {
+      method: 'POST', body: JSON.stringify({model, stream: true, input: 'fake Pi input'}),
+    });
+    await response.text();
+  }
+  writeFileSync('answer', CHANGE);
+  if (TOOL_NAME) console.log(JSON.stringify({type: 'tool_execution_start', toolName: TOOL_NAME}));
+  console.log(JSON.stringify({type: 'agent_settled', aborted: false}));
+})().catch(() => { process.exitCode = 1; });
+'''.replace("TURNS", str(turns)).replace("CHANGE", json.dumps(change + "\n")).replace("TOOL_NAME", json.dumps(tool_name)))
+        launcher.chmod(0o700)
+        output = Path(tempfile.mkdtemp(dir=self.root))
+        args = run_hybrid.parser().parse_args([
+            "--route", str(route), "--cache-dir", str(self.root), "--scratch-dir", str(self.root),
+            "--budget-file", str(self.budget), "--output-dir", str(output),
+        ])
+        with mock.patch.dict(os.environ, {
+            "LOCALGAUGE_HOSTED_RESOLVER": str(self.resolver), "LOCALGAUGE_APPROVED_TARGETS": str(approvals),
+            "NODE_EXTRA_CA_CERTS": str(self.cert), "PATH": str(self.root) + os.pathsep + os.environ["PATH"],
+        }), mock.patch.object(run_hybrid, "load_frontier_subset", return_value=[fixture]), \
+             mock.patch.object(run_hybrid, "_run_hosted_phase") as hosted_phase, \
+             mock.patch("evals.delegate._independent_tests", return_value={"passed": False}), \
+             mock.patch.object(run_task, "SandboxPaths"), \
+             mock.patch.object(run_task, "build_bwrap_command", side_effect=lambda *a, **kw: kw["inner_command"]), \
+             mock.patch("builtins.print"):
+            status = run_hybrid.run(args)
+        hosted_phase.assert_not_called()
+        path, = output.glob("*.json")
+        record = json.loads(path.read_text())
+        self.assertEqual(record["setup"]["route"], {"id": "implement", "sha256": hashlib.sha256(route.read_bytes()).hexdigest()})
+        if model == HOSTED_EXECUTOR_MODEL:
+            self.assertNotIn("external_approved_targets", record)
+            self.assertNotIn("external_approved_targets", record["tasks"][0]["executor"])
+        else:
+            self.assertEqual(record["external_approved_targets"], {
+                "sha256": hashlib.sha256(approvals.read_bytes()).hexdigest(), "public_alias": alias,
+            })
+        self.assertTrue(all(json.loads(body)["model"] == model.split("/")[1] for _, body, _ in self.received))
+        return status, record, fixture
+
+    def test_implement_and_run_task_have_the_same_acceptance_and_distinct_setups(self):
+        for change, passed in (("good", True), ("wrong", False)):
+            with self.subTest(change=change):
+                status, record, fixture = self.run_implement(change=change)
+                self.assertEqual(status, 0)
+                row, = record["tasks"]
+                self.assertFalse(row["executor"]["independent_tests"]["passed"])
+                self.assertIsNone(row["hosted"])
+                normalized, = record["attempts"]
+                self.assertEqual((normalized["attempt"], normalized["pass"], normalized["comparison"]), (1, passed, row))
+                self.assertNotIn("frontier_model", record)
+                self.assertEqual(len(self.received), 1)
+                args = run_task.parser().parse_args([
+                    "--fixture", str(fixture), "--scratch-dir", str(self.root), "--output-dir", str(self.root / change),
+                    "--model", EXTERNAL_MODEL, "--attempts", "1", "--context-window", "4096", "--max-tokens", "256",
+                ])
+                args._skip_slot_check = True
+
+                def local_pi(_token, build_command, **_kwargs):
+                    attempt = Path(build_command(3))
+                    (attempt / "answer").write_text(change + "\n")
+                    return mock.Mock(returncode=0, communicate=mock.Mock(return_value=("", "")))
+
+                def sandbox(_paths, *, task_dir, inner_command, task_read_only=False, **_kwargs):
+                    return inner_command if task_read_only else str(task_dir)
+
+                with mock.patch.object(run_task, "SandboxPaths"), \
+                     mock.patch.object(run_task, "server_metadata", return_value={"n_ctx": 4096}), \
+                     mock.patch.object(run_task, "_popen_with_proxy_token", side_effect=local_pi), \
+                     mock.patch.object(run_task, "build_bwrap_command", side_effect=sandbox), \
+                     mock.patch.object(run_task, "_stop_process"), mock.patch("builtins.print"):
+                    self.assertEqual(run_task.evaluate(args), 0)
+                path, = (self.root / change).glob("*.json")
+                local = json.loads(path.read_text())
+                attempt, = local["attempts"]
+                self.assertEqual((row["pass"], attempt["pass"]), (passed, passed))
+                self.assertEqual(row["verification"]["failing_criteria"], attempt["failing_criteria"])
+                self.assertEqual(record["setup"]["model"], local["setup"]["model"])
+                self.assertNotIn("route", local["setup"])
+                self.assertNotEqual(record["setup"]["id"], local["setup"]["id"])
+
+    def test_external_cap_tightens_but_never_raises_role_or_total_limit(self):
+        for route_cap, list_cap, total in ((3, 1, 4), (1, 8, 4), (3, 8, 1)):
+            with self.subTest(route_cap=route_cap, list_cap=list_cap, total=total):
+                status, record, _ = self.run_implement(route_cap=route_cap, list_cap=list_cap, total=total, turns=2)
+                self.assertEqual(status, 2)
+                self.assertEqual(len(self.received), 1)
+                self.assertEqual(record["hosted_requests_used"], 1)
+                self.assertIn("budget reservation failed", record["aborted"])
+                state = strict_budget(self.budget, "executor")
+                self.assertEqual((state["requests"], state["roles"]["executor"], state["blocked_attempts"]), (1, 1, 1))
+
+    def test_reference_publication_requires_an_applied_alias_even_without_a_matching_denylist_term(self):
+        status, private, _ = self.run_implement()
+        self.assertEqual(status, 0)
+        self.assertEqual(private["model"], EXTERNAL_MODEL)
+        status, public, _ = self.run_implement(alias=PUBLIC_ALIAS)
+        self.assertEqual(status, 0)
+        self.assertEqual(public["model"], PUBLIC_ALIAS)
+        for name in (EXTERNAL_MODEL, EXTERNAL_MODEL.split("/")[1], self.endpoint, *TOKENS):
+            self.assertNotIn(name, json.dumps(public))
+        self.assertNotEqual(public["setup"]["id"], private["setup"]["id"])
+
+        repo = self.root / "checkout"
+        ref = repo / "results" / "reference" / "example.json"
+        ref.parent.mkdir(parents=True)
+        denylist = self.root / "publish-denylist"
+        denylist.write_text("unrelated-denied-value\n")
+        subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+        mismatched = json.loads(json.dumps(public))
+        mismatched["tasks"][0]["executor"]["setup"]["roles"]["executor"]["model"] = EXTERNAL_MODEL
+        builtin_status, builtin, _ = self.run_implement(model=HOSTED_EXECUTOR_MODEL)
+        self.assertEqual(builtin_status, 0)
+        for record, code in ((private, 1), (mismatched, 1), (public, 0), (builtin, 0)):
+            ref.write_text(json.dumps(record))
+            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                            "commit", "--no-gpg-sign", "-qm", "fixture"], cwd=repo, check=True)
+            checked = subprocess.run([sys.executable, ROOT / "scripts/check_private_terms.py", denylist, "HEAD"],
+                                     cwd=repo, capture_output=True, text=True, check=False)
+            self.assertEqual(checked.returncode, code, checked.stderr)
+            self.assertNotIn(EXTERNAL_MODEL, checked.stderr)
+            if code:
+                self.assertIn("lacks a recorded public model alias", checked.stderr)
+
+    def test_private_id_can_equal_a_schema_key_but_not_an_evidence_key(self):
+        model = "imaginary-lab/model"
+        status, record, _ = self.run_implement(model=model, alias=PUBLIC_ALIAS)
+        self.assertEqual(status, 0)
+        self.assertTrue(record["tasks"][0]["pass"])
+        self.assertEqual(record["model"], PUBLIC_ALIAS)
+        self.assertEqual(record["hosted_requests_used"], 1)
+
+        for source in ("worker", "verification"):
+            with self.subTest(source=source):
+                verification = mock.Mock(wraps=run_hybrid._verify)
+                if source == "verification":
+                    verification.return_value = {"pass": True, "category": {"commands_on_mutants": {"MoDeL": []}}}
+                with mock.patch.object(run_hybrid, "_verify", verification):
+                    status, record, _ = self.run_implement(model=model, alias=PUBLIC_ALIAS,
+                                                           tool_name="MoDeL" if source == "worker" else "")
+                self.assertEqual(status, 2)
+                self.assertEqual(record["hosted_requests_used"], 1)
+                self.assertNotIn("MoDeL", json.dumps(record))
+                self.assertIn("privacy check", record["aborted"])
+
+    def test_result_privacy_preflight_refuses_unrecordable_run_before_requests(self):
+        with mock.patch.object(run_hybrid, "_prepare_task") as prepare:
+            with self.assertRaisesRegex(PrivacyRefusal, "result metadata failed privacy preflight"):
+                self.run_implement(model="imaginary-lab/privacy", alias=PUBLIC_ALIAS)
+        prepare.assert_not_called()
+        self.assertEqual(self.received, [])
+        self.assertEqual(strict_budget(self.budget, "executor"), ZERO_BUDGET)
+
+    def test_private_name_in_aliased_evidence_is_refused_not_rewritten(self):
+        status, record, _ = self.run_implement(alias=PUBLIC_ALIAS, change=EXTERNAL_MODEL.upper())
+        self.assertEqual(status, 2)
+        self.assertEqual(record["hosted_requests_used"], 1)
+        self.assertEqual(record["aborted"], "hosted evidence refused by privacy check")
+        self.assertNotIn(EXTERNAL_MODEL.split("/")[1], json.dumps(record).casefold())
 
     def test_response_completed_followed_by_eof_needs_no_done_sentinel(self):
         stream = sse()
