@@ -16,12 +16,12 @@ from pathlib import Path
 from unittest import mock
 
 from evals import run_hybrid, run_task
-from evals.delegate import DelegationRequest, _safe_diff, delegate
+from evals.delegate import DelegationRequest, _git_environment, _safe_diff, delegate
 from evals.hosted_executor import (
     PRELOAD, HostedExecutor, _host_environment, budget_environment, prepare_hosted_executor, run_hosted_worker, strict_budget,
 )
 from evals.hosted_privacy import PrivacyRefusal
-from evals.routes import HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE, ROUTES_DIR, load_route
+from evals.routes import HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE, MAX_REQUESTS, ROUTES_DIR, load_route
 from evals.schema2 import build_setup
 from tests.test_eval_sandbox import SANDBOX_INTEGRATION_MISSING
 
@@ -79,6 +79,32 @@ class HostedRouteTests(unittest.TestCase):
                 result = delegate(DelegationRequest(**request, profile=profile, model=model))
                 self.assertEqual(result["status"], "error")
             prepare.assert_not_called()
+
+    def test_schema_and_loader_share_request_cap_bounds(self):
+        schema = json.loads((ROOT / "schemas/route.schema.json").read_text())
+        cap_schema = schema["$defs"]["request_cap"]
+        self.assertEqual((cap_schema["type"], cap_schema["minimum"], cap_schema["maximum"]), ("integer", 1, MAX_REQUESTS))
+        for rule in (schema["properties"]["hosted_request_budget"],
+                     schema["$defs"]["hosted_role"]["properties"]["max_requests"],
+                     schema["$defs"]["hosted_executor_role"]["properties"]["max_requests"]):
+            self.assertEqual(rule["$ref"], "#/$defs/request_cap")
+        for literal, accepted in (("1", 1), (str(MAX_REQUESTS), MAX_REQUESTS), ("0", None),
+                                  (str(MAX_REQUESTS + 1), None), ("1.0", 1), ("1e1", 10),
+                                  ("1.00000000000000001", None), ("true", None)):
+            for role in (None, "planner", "executor"):
+                with self.subTest(role=role, literal=literal):
+                    data = manifest()
+                    field = "max_requests" if role else "hosted_request_budget"
+                    (data["roles"][role] if role else data)[field] = "request-cap-test-value"
+                    self.route.write_text(json.dumps(data).replace('"request-cap-test-value"', literal))
+                    if accepted is None:
+                        with self.assertRaisesRegex(ValueError, field):
+                            load_route(self.route)
+                    else:
+                        route = load_route(self.route)
+                        cap = getattr(route.roles[role] if role else route, field)
+                        self.assertIs(type(cap), int)
+                        self.assertEqual(cap, accepted)
 
     def test_schema_and_loader_agree_on_labels_without_echoing_rejected_values(self):
         schema = json.loads((ROOT / "schemas/route.schema.json").read_text())
@@ -268,36 +294,56 @@ const request = () => fetch("https://provider.invalid/responses", { method: "POS
             "credential_ref": "ref:benchmark", "resolver": str(self.root / "resolver"), "model": HOSTED_EXECUTOR_MODEL,
         }, {})
 
+    def test_binding_handoff_has_its_own_limit_before_launch(self):
+        hosted = self.hosted_fixture()
+        hosted.config["binding"]["token"] = "x" * 4000
+        self.assertLess(len(json.dumps(hosted.config["binding"])), 4096)
+        attempt = self.root / "attempt"
+        attempt.mkdir()
+        with mock.patch("evals.hosted_executor._popen_with_proxy_token") as spawn, \
+             self.assertRaisesRegex(ValueError, "hosted binding handoff exceeds size limit"):
+            run_hosted_worker(attempt, "Task", hosted=hosted, timeout_seconds=10, max_tokens=256)
+        spawn.assert_not_called()
+        self.assertEqual(strict_budget(self.budget, "executor"), ZERO_BUDGET)
+
     def test_worker_rejects_settled_run_after_reservation_failure(self):
-        self.assert_settled_worker_cleanup(reservation_failure=True)
+        self.assert_settled_worker_cleanup("hosted budget reservation failed", error="hosted budget reservation failed")
 
     def test_worker_kills_group_even_after_pi_exits(self):
-        self.assert_settled_worker_cleanup(reservation_failure=False)
+        self.assert_settled_worker_cleanup("hosted Responses request completed")
 
-    def assert_settled_worker_cleanup(self, *, reservation_failure):
+    def test_worker_rejects_a_reservation_without_terminal_ack(self):
+        self.assert_settled_worker_cleanup("", error="did not complete a Responses request")
+
+    def assert_settled_worker_cleanup(self, diagnostic, *, error=None):
         attempt = self.root / "attempt"
         attempt.mkdir()
         process = mock.Mock(pid=123456, returncode=0)
         process.poll.return_value = 0
 
-        def communicate(*, timeout):
+        def communicate(*, input, timeout):
+            self.assertEqual(input, "Task:\nPrivate fixture prompt")
             self.budget.write_text(json.dumps({
                 **ZERO_BUDGET, "requests": 1, "roles": {**ZERO_BUDGET["roles"], "executor": 1},
             }))
-            return '{"type":"agent_settled","aborted":false}\n', "hosted budget reservation failed\n" if reservation_failure else ""
+            return '{"type":"agent_settled","aborted":false}\n', diagnostic + "\n"
 
         process.communicate.side_effect = communicate
-        with mock.patch("evals.hosted_executor._popen_with_proxy_token", return_value=process), \
+        with mock.patch("evals.hosted_executor._popen_with_proxy_token", return_value=process) as spawn, \
              mock.patch("evals.hosted_executor.os.killpg") as kill:
             def run_worker():
-                return run_hosted_worker(attempt, "Task", hosted=self.hosted_fixture(), timeout_seconds=10, max_tokens=256)
+                return run_hosted_worker(attempt, "Private fixture prompt", hosted=self.hosted_fixture(),
+                                         timeout_seconds=10, max_tokens=256)
 
-            if reservation_failure:
-                with self.assertRaisesRegex(RuntimeError, "hosted budget reservation failed"):
+            if error:
+                with self.assertRaisesRegex(RuntimeError, error):
                     run_worker()
             else:
                 self.assertTrue(run_worker()["agent_settled"])
                 kill.assert_called_once_with(process.pid, signal.SIGKILL)
+            self.assertNotIn("Private fixture prompt", " ".join(spawn.call_args.args[1](3)))
+            self.assertNotIn("Private fixture prompt", spawn.call_args.args[0])
+            self.assertEqual(spawn.call_args.kwargs["stdin"], subprocess.PIPE)
         process.communicate.assert_called_once()
 
     def run_args(self, *, denylist=None):
@@ -326,11 +372,16 @@ const request = () => fetch("https://provider.invalid/responses", { method: "POS
     def test_delegate_refuses_both_binary_patch_encodings_before_verifying(self):
         repo = self.root / "repo"
         repo.mkdir()
-        subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
-        (repo / "README").write_text("fixture\n")
-        subprocess.run(["git", "add", "README"], cwd=repo, check=True)
-        subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
-                        "commit", "--no-gpg-sign", "-qm", "baseline"], cwd=repo, check=True)
+        # A caller's Git config must not affect how the fixture is created.
+        ambient = self.root / "git-config"
+        ambient.write_text("[core]\n\tbare = true\n")
+        with mock.patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": str(ambient), "GIT_WORK_TREE": str(self.root / "wrong")}):
+            env = _git_environment()
+            subprocess.run(["git", "init", "-q"], cwd=repo, env=env, check=True)
+            (repo / "README").write_text("fixture\n")
+            subprocess.run(["git", "add", "README"], cwd=repo, env=env, check=True)
+            subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                            "commit", "--no-gpg-sign", "-qm", "baseline"], cwd=repo, env=env, check=True)
         request = DelegationRequest(repo=repo, task="task", allowed_paths=("sample",), test_command=("true",),
                                     profile=HOSTED_EXECUTOR_PROFILE, model=HOSTED_EXECUTOR_MODEL,
                                     timeout_seconds=2, scratch_dir=self.root)
@@ -557,10 +608,19 @@ def response_events(item):
     ]
 
 
-def sse(item=None):
+def event_stream(events):
+    return "".join(f"event: {event['type']}\ndata: {json.dumps(event)}\n\n" for event in events).encode()
+
+
+def sse(item=None, *, usage=...):
     item = item or {"id": "msg_fixture", "type": "message", "role": "assistant", "status": "completed",
                     "content": [{"type": "output_text", "text": "Done.", "annotations": []}]}
-    return "".join(f"event: {event['type']}\ndata: {json.dumps(event)}\n\n" for event in response_events(item)).encode()
+    events = response_events(item)
+    if usage is None:
+        del events[-1]["response"]["usage"]
+    elif usage is not ...:
+        events[-1]["response"]["usage"] = usage
+    return event_stream(events)
 
 
 @unittest.skipUnless(shutil.which("node") and shutil.which("openssl"), "Node and OpenSSL are required")
@@ -593,12 +653,19 @@ class ResponsesTransportTests(unittest.TestCase):
                 fixture.received.append((self.path, body, self.headers["authorization"]))
                 if fixture.stall_response:
                     fixture.stall.wait(timeout=10)
-                status, response = fixture.replies[min(len(fixture.received), len(fixture.replies)) - 1]
+                status, response, *headers = fixture.replies[min(len(fixture.received), len(fixture.replies)) - 1]
+                if status is None:
+                    self.close_connection = True
+                    return
                 self.send_response(status)
+                if headers:
+                    for name, value in headers[0].items():
+                        self.send_header(name, value)
                 if 300 <= status < 400:
                     self.send_header("Location", fixture.endpoint.replace("/responses", "/redirected/responses"))
                 self.send_header("Content-Type", "text/event-stream")
-                self.send_header("Content-Length", str(len(response)))
+                if not headers or "Content-Length" not in headers[0]:
+                    self.send_header("Content-Length", str(len(response)))
                 self.end_headers()
                 try:
                     self.wfile.write(response)
@@ -647,7 +714,7 @@ print(json.dumps({{'endpoint': endpoint, 'token': a if count == 1 else b,
         self.resolver.chmod(0o700)
 
     def transport(self, steps, *, role_cap=5, total_cap=10, refresh="ok", deadline_ms=9000, denylist=None,
-                  fail_latch_write=False, reserve_delay=None):
+                  fail_latch_write=False, reserve_delay=None, chunk_size=None):
         self.write_resolver(initial_expiry=1500, refresh_expiry=1900, refresh=refresh)
         script = """
 const fs = require('node:fs');
@@ -678,18 +745,36 @@ budget.reserveRequest = () => {
   if (config.reserve_delay === 'deadline') config.deadline_ms = Date.now();
   if (config.reserve_delay === 'expiry') clock = 1900;
 };
-const transport = createTransport(config, { now, budget, fetch: (...args) => {
+const transport = createTransport(config, { now, budget, fetch: async (...args) => {
   if (config.reserve_delay) console.log('fetch invoked');
-  return fetch(...args);
+  const response = await fetch(...args);
+  if (config.chunk_size === null) return response;
+  // Make read boundaries deterministic independently of TLS packetization.
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const size = config.chunk_size || bytes.length;
+  const body = new ReadableStream({start(controller) {
+    for (let i = 0; i < bytes.length; i += size) controller.enqueue(bytes.subarray(i, i + size));
+    controller.close();
+  }});
+  return new Response(body, {status: response.status, headers: response.headers});
 } });
 (async () => {
   for (const step of config.steps) {
     clock = step.clock;
     try {
-      const response = await transport(DUMMY_BASE + '/responses', {method:'POST', body: JSON.stringify({
-        model: 'example-model', stream: true, input: step.input || 'safe input',
+      const request = () => transport(DUMMY_BASE + '/responses', {method: step.method || 'POST', body: JSON.stringify({
+        model: step.model || 'example-model', stream: true, input: step.input || 'safe input',
       })});
-      await response.text();
+      const response = await request();
+      if (step.overlap) {
+        try { await request(); } catch (error) { console.log(error.message); }
+      }
+      const reader = response.body.getReader();
+      for (;;) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        if (step.observe) console.log(Buffer.from(value).toString('utf8').replaceAll('\\n', ' '));
+      }
       console.log('ok');
     } catch (error) { console.log(error.message); }
   }
@@ -702,7 +787,7 @@ const transport = createTransport(config, { now, budget, fetch: (...args) => {
             "resolver": str(self.resolver), "model": HOSTED_EXECUTOR_MODEL, "credential_ref": "ref:benchmark",
             "max_tokens": 256, "steps": steps, "python": sys.executable, "denylist": str(denylist) if denylist else None,
             "fail_latch_write": fail_latch_write, "privacy_script": str(ROOT / "evals/hosted_privacy.py"), "deadline_ms": deadline_ms,
-            "reserve_delay": reserve_delay,
+            "reserve_delay": reserve_delay, "chunk_size": chunk_size,
         }))
         for value in [*TOKENS, self.endpoint, "ref:benchmark"]:
             self.assertNotIn(value, result.stdout + result.stderr)
@@ -710,7 +795,7 @@ const transport = createTransport(config, { now, budget, fetch: (...args) => {
         return result.stdout.splitlines()
 
     def run_implement(self, *, route_cap=4, list_cap=4, total=4, alias=None, turns=1, change="good",
-                      model=EXTERNAL_MODEL, tool_name=""):
+                      model=EXTERNAL_MODEL, tool_name="", denylist=None):
         self.received.clear()
         self.budget.write_text(json.dumps(ZERO_BUDGET))
         self.write_resolver(initial_expiry=int(time.time()) + 500, refresh_expiry=int(time.time()) + 1000,
@@ -751,7 +836,7 @@ if (registered[0].id !== model) process.exit(1);
   writeFileSync('answer', CHANGE);
   if (TOOL_NAME) console.log(JSON.stringify({type: 'tool_execution_start', toolName: TOOL_NAME}));
   console.log(JSON.stringify({type: 'agent_settled', aborted: false}));
-})().catch(() => { process.exitCode = 1; });
+})().catch(() => console.log(JSON.stringify({type: 'agent_settled', aborted: false})));
 '''.replace("TURNS", str(turns)).replace("CHANGE", json.dumps(change + "\n")).replace("TOOL_NAME", json.dumps(tool_name)))
         launcher.chmod(0o700)
         output = Path(tempfile.mkdtemp(dir=self.root))
@@ -759,6 +844,7 @@ if (registered[0].id !== model) process.exit(1);
             "--route", str(route), "--cache-dir", str(self.root), "--scratch-dir", str(self.root),
             "--budget-file", str(self.budget), "--output-dir", str(output),
         ])
+        args.denylist = denylist
         with mock.patch.dict(os.environ, {
             "LOCALGAUGE_HOSTED_RESOLVER": str(self.resolver), "LOCALGAUGE_APPROVED_TARGETS": str(approvals),
             "NODE_EXTRA_CA_CERTS": str(self.cert), "PATH": str(self.root) + os.pathsep + os.environ["PATH"],
@@ -897,6 +983,35 @@ if (registered[0].id !== model) process.exit(1);
         self.assertEqual(self.received, [])
         self.assertEqual(strict_budget(self.budget, "executor"), ZERO_BUDGET)
 
+    def test_denylist_matching_fixed_refusal_stops_before_requests(self):
+        denylist = self.root / "denylist"
+        denylist.write_text("hosted evidence refused by privacy check\n")
+        with mock.patch.object(run_hybrid, "_prepare_task") as prepare:
+            with self.assertRaisesRegex(PrivacyRefusal, "result metadata failed privacy preflight"):
+                self.run_implement(denylist=denylist)
+        prepare.assert_not_called()
+        self.assertEqual(self.received, [])
+        self.assertEqual(strict_budget(self.budget, "executor"), ZERO_BUDGET)
+
+    def test_completion_timestamp_can_match_aliased_model_but_evidence_cannot(self):
+        from datetime import datetime, timezone
+
+        start = datetime(2031, 1, 2, tzinfo=timezone.utc)
+        end = datetime(2032, 3, 4, tzinfo=timezone.utc)
+        with mock.patch.object(run_hybrid, "datetime") as clock:
+            clock.now.side_effect = [start, start, end]
+            status, record, _ = self.run_implement(model="imaginary-lab/2032-03-04", alias=PUBLIC_ALIAS)
+        self.assertEqual(status, 0)
+        self.assertEqual(record["finished_at"], end.isoformat())
+        self.assertEqual(record["hosted_requests_used"], 1)
+        with mock.patch.object(run_hybrid, "datetime") as clock:
+            clock.now.side_effect = [start, start, end]
+            status, record, _ = self.run_implement(model="imaginary-lab/2032-03-04", alias=PUBLIC_ALIAS,
+                                                   change=end.isoformat())
+        self.assertEqual(status, 2)
+        self.assertIn("privacy check", record["aborted"])
+        self.assertEqual(record["hosted_requests_used"], 1)
+
     def test_private_name_in_aliased_evidence_is_refused_not_rewritten(self):
         status, record, _ = self.run_implement(alias=PUBLIC_ALIAS, change=EXTERNAL_MODEL.upper())
         self.assertEqual(status, 2)
@@ -940,20 +1055,22 @@ if (registered[0].id !== model) process.exit(1);
                 self.replies = [(status, TOKENS[0].encode())]
                 log = self.transport([{"clock": t} for t in (1100, 1150)])
                 self.assertEqual(len(self.received), 1)
-                self.assertEqual(log, ["hosted Responses transport stopped"] * 2)
+                reason = "hosted provider rejected authentication" if status == 401 else "hosted Responses transport stopped"
+                self.assertEqual(log, [reason] * 2)
                 state = strict_budget(self.budget, "executor")
                 self.assertTrue(state["connection_failure"])
                 self.assertEqual(state["connection_failures"], 1)
 
     def test_latch_write_failure_stops_transport_even_if_storage_recovers(self):
-        for reply in ((401, b""), (200, b"")):  # HTTP rejection and a stream without a terminal event.
+        for reply in ((401, b""), (200, b": cut short\n\n", {"Content-Length": "100"})):
             with self.subTest(status=reply[0]):
                 self.received.clear()
                 self.calls.unlink(missing_ok=True)
                 self.budget.write_text(json.dumps(ZERO_BUDGET))
                 self.replies = [reply, (200, sse())]
                 log = self.transport([{"clock": 1100}, {"clock": 1150}], fail_latch_write=True)
-                self.assertEqual(log, ["injected ledger write failure", "hosted Responses transport stopped"])
+                reason = "hosted provider rejected authentication" if reply[0] == 401 else "hosted Responses transport stopped"
+                self.assertEqual(log, ["injected ledger write failure", reason])
                 self.assertEqual(len(self.received), 1)
                 self.assertEqual(strict_budget(self.budget, "executor"), {
                     **ZERO_BUDGET, "requests": 1, "roles": {**ZERO_BUDGET["roles"], "executor": 1},
@@ -1000,6 +1117,322 @@ if (registered[0].id !== model) process.exit(1);
         self.assertEqual(log, ["hosted Responses transport stopped"] * 2)
         self.assertTrue(strict_budget(self.budget, "executor")["connection_failure"])
 
+    def test_invalid_requests_do_not_latch_other_roles(self):
+        for step, arrivals in (({"method": "PUT"}, 0), ({"model": "wrong"}, 0), ({"overlap": True}, 1)):
+            with self.subTest(step=step):
+                self.received.clear()
+                self.calls.unlink(missing_ok=True)
+                self.budget.write_text(json.dumps(ZERO_BUDGET))
+                log = self.transport([{"clock": 1100, **step}, {"clock": 1101}])
+                self.assertEqual(log.count("hosted executor rejected an invalid request"), 2)
+                self.assertEqual(len(self.received), arrivals)
+                state = strict_budget(self.budget, "executor")
+                self.assertEqual((state["requests"], state["connection_failure"], state["connection_failures"]),
+                                 (arrivals, False, 0))
+                self.assertEqual(self.transport([{"clock": 1100}]), ["ok"])
+
+    def test_complete_sse_frames_support_multiline_data_and_line_endings(self):
+        for eol in (b"\n", b"\r", b"\r\n"):
+            with self.subTest(eol=eol):
+                body = ('event: response.completed\ndata: {"type":\n'
+                        'data: "response.completed", "response": {"metadata": "café"}}\n\n').encode()
+                self.replies = [(200, body.replace(b"\n", eol))]
+                self.assertEqual(self.transport([{"clock": 1100}], chunk_size=1), ["ok"])
+
+    def test_refuses_private_assembled_text_and_encoded_partial_arguments(self):
+        token = TOKENS[0]
+        for item, deltas, parts in (
+            ({"type": "message"}, "output_text", [token[:15], token[15:]]),
+            ({"type": "function_call", "arguments": '{"command":"' + token[:7]}, "function_call_arguments",
+             [r"\u00", "2d" + token[8:]]),
+        ):
+            with self.subTest(deltas=deltas):
+                self.received.clear()
+                self.calls.unlink(missing_ok=True)
+                self.budget.write_text(json.dumps(ZERO_BUDGET))
+                self.replies = [(200, event_stream([
+                    {"type": "response.output_item.added", "output_index": 0, "item": item},
+                    *({"type": f"response.{deltas}.delta", "output_index": 0, "delta": part} for part in parts),
+                    {"type": "response.completed"},
+                ]))]
+                log = self.transport([{"clock": 1100, "observe": True}])
+                self.assertEqual(log[-1], "hosted executor response refused by privacy check")
+                self.assertFalse(any(parts[-1] in line for line in log))
+                self.assertFalse(strict_budget(self.budget, "executor")["connection_failure"])
+
+    def test_reservation_failure_retains_usage_of_completed_requests(self):
+        self.replies = [(200, sse())]
+        status, record, _ = self.run_implement(route_cap=1, turns=2)
+        self.assertEqual(status, 2)
+        self.assertEqual(len(self.received), 1)
+        self.assertEqual(record["hosted_requests_used"], 1)
+        self.assertFalse(record["connection_failure_latched"])
+        row, = record["tasks"]
+        self.assertIn("hosted budget reservation failed", row["aborted"])
+        self.assertNotIn("verification", row)
+        tokens = row["executor"]["tokens"]
+        self.assertEqual((tokens["requests"], tokens["input_tokens"], tokens["output_tokens"]), (1, 8, 4))
+        self.assertTrue(tokens["usage_partial"])
+        attempt, = record["attempts"]
+        self.assertTrue(attempt["metrics"]["usage_partial"])
+        self.assertEqual(attempt["metrics"]["input_tokens"], 8)
+
+    def test_unterminated_terminal_event_is_not_acknowledged(self):
+        self.replies = [(200, sse().rstrip(b"\n") + b"\n")]
+        self.assertEqual(self.transport([{"clock": 1100}]), ["hosted executor rejected an invalid Responses stream"])
+        self.assertFalse(strict_budget(self.budget, "executor")["connection_failure"])
+
+    def test_malformed_provider_output_saves_a_typed_local_stop(self):
+        private = "fixture-untrusted-provider-text"
+        added = {"type": "response.output_item.added", "output_index": 0}
+        opened = {**added, "item": {"type": "function_call", "arguments": ""}}
+        delta = {"type": "response.function_call_arguments.delta", "output_index": 0}
+        done = {"type": "response.function_call_arguments.done", "output_index": 0}
+        examples = (
+            [added],
+            [{**added, "item": {"arguments": private}}],
+            [opened, delta],
+            [opened, {**delta, "delta": {"data": private}}],
+            [opened, {**delta, "delta": '{"command":'}, {**done, "arguments": '{"command":' + private}],
+            # The contents are JSON, but the guard's message-content iteration throws.
+            [{"type": "response.output_item.done", "item": {"type": "message", "content": {"text": private}}}],
+        )
+        for index, events in enumerate(examples):
+            with self.subTest(index=index):
+                self.replies = [(200, event_stream(events) + sse()), (200, sse())]
+                status, record, _ = self.run_implement(turns=2)
+                self.assertEqual(status, 2)
+                self.assertEqual(len(self.received), 1)
+                self.assertEqual(record["hosted_requests_used"], 1)
+                self.assertFalse(record["connection_failure_latched"])
+                row, = record["tasks"]
+                attempt, = record["attempts"]
+                for item in (record, row):
+                    self.assertEqual(item["transport_failure"], "protocol_error")
+                    self.assertFalse(item["retryable_later"])
+                    self.assertNotIn("http_status", item)
+                self.assertIsNone(attempt["pass"])
+                self.assertIsNone(attempt["failure_category"])
+                self.assertTrue(attempt["metrics"]["usage_partial"])
+                self.assertNotIn(private, json.dumps(record))
+                self.assertNotIn("verification", row)
+                # A fresh transport can still use the same ledger.
+                self.assertEqual(self.transport([{"clock": 1100}]), ["ok"])
+                self.assertEqual(len(self.received), 2)
+
+    def test_http_body_read_failure_still_latches_and_is_typed(self):
+        self.replies = [(200, b": cut short\n\n", {"Content-Length": "100"}), (200, sse())]
+        status, record, _ = self.run_implement(turns=2)
+        self.assertEqual(status, 2)
+        self.assertEqual(len(self.received), 1)
+        self.assertEqual(record["transport_failure"], "connection_failure")
+        self.assertTrue(record["connection_failure_latched"])
+        self.assertNotIn("http_status", record)
+        self.assertIsNone(record["attempts"][0]["pass"])
+
+    def test_invalid_terminal_frames_stop_locally(self):
+        terminal = event_stream([{"type": "response.completed", "response": {}}])
+        malformed = (event_stream([{"type": "response.completed"}]),
+                     event_stream([{"type": "response.incomplete", "response": []}]), terminal * 2)
+        for body in malformed:
+            with self.subTest(body=body):
+                self.received.clear()
+                self.budget.write_text(json.dumps(ZERO_BUDGET))
+                self.replies = [(200, body), (200, terminal)]
+                reason = "hosted executor rejected an invalid Responses stream"
+                self.assertEqual(self.transport([{"clock": 1100}] * 2), [reason, reason])
+                self.assertEqual(len(self.received), 1)
+                self.assertFalse(strict_budget(self.budget, "executor")["connection_failure"])
+                self.assertEqual(self.transport([{"clock": 1100}]), ["ok"])
+
+    def test_inconsistent_usage_keeps_totals_without_inventing_subsets(self):
+        self.replies = [(200, sse(usage={"input_tokens": 4, "output_tokens": 2,
+                                         "input_tokens_details": {"cached_tokens": 5},
+                                         "output_tokens_details": {"reasoning_tokens": 3}}))]
+        status, record, _ = self.run_implement()
+        self.assertEqual(status, 0)
+        row, = record["tasks"]
+        tokens = row["executor"]["tokens"]
+        self.assertEqual((tokens["total_prompt"], tokens["output_tokens"]), (4, 2))
+        self.assertTrue(tokens["usage_partial"])
+        for field in ("input_tokens", "new_prompt", "cache_read_tokens", "reasoning_tokens"):
+            self.assertIsNone(tokens[field])
+
+    def test_hosted_usage_sums_requests_and_keeps_cache_and_reasoning_breakdowns(self):
+        self.replies = [(200, sse(usage={"input_tokens": 21, "output_tokens": 10,
+                                         "input_tokens_details": {"cached_tokens": 8},
+                                         "output_tokens_details": {"reasoning_tokens": 4}})),
+                        (200, sse(usage={"input_tokens": 9, "output_tokens": 0,
+                                         "input_tokens_details": {"cached_tokens": 2},
+                                         "output_tokens_details": {"reasoning_tokens": 0}}))]
+        status, record, _ = self.run_implement(turns=2)
+        self.assertEqual(status, 0)
+        row, = record["tasks"]
+        attempt, = record["attempts"]
+        tokens = row["executor"]["tokens"]
+        self.assertEqual(tokens["requests"], 2)
+        self.assertEqual((tokens["total_prompt"], tokens["cached_prompt"], tokens["new_prompt"], tokens["generated"]),
+                         (30, 10, 20, 10))
+        first, second = tokens["usage_by_request"]
+        self.assertEqual((first["input_tokens"], first["output_tokens"], first["reasoning_tokens"],
+                          first["cache_read_tokens"]), (13, 10, 4, 8))
+        self.assertEqual((second["input_tokens"], second["output_tokens"], second["reasoning_tokens"],
+                          second["cache_read_tokens"]), (7, 0, 0, 2))
+        metrics = attempt["metrics"]
+        self.assertEqual(metrics, row["metrics"])
+        self.assertEqual((metrics["input_tokens"], metrics["output_tokens"], metrics["reasoning_tokens"],
+                          metrics["cache_read_tokens"]), (20, 10, 4, 10))
+        self.assertEqual(metrics["tokens_by_role"]["executor"]["usage_by_request"], tokens["usage_by_request"])
+        self.assertFalse(metrics["usage_partial"])
+        self.assertNotIn("token_unknown_reason", attempt)
+
+    def test_hosted_usage_missing_or_invalid_counters_stay_null(self):
+        self.replies = [(200, sse(usage=None)), (200, sse(usage={"input_tokens": "not a counter",
+                                                                 "output_tokens": False,
+                                                                 "input_tokens_details": {"cached_tokens": -1}}))]
+        status, record, _ = self.run_implement(turns=2)
+        self.assertEqual(status, 0)
+        attempt, = record["attempts"]
+        self.assertIn("token_unknown_reason", attempt)
+        metrics = attempt["metrics"]
+        self.assertTrue(metrics["usage_partial"])
+        tokens = metrics["tokens_by_role"]["executor"]
+        self.assertEqual(tokens["requests"], 2)
+        self.assertEqual(len(tokens["usage_by_request"]), 2)
+        for request in tokens["usage_by_request"]:
+            self.assertTrue(all(value is None for value in request.values()))
+        self.assertIsNone(metrics["input_tokens"])
+        self.assertIsNone(metrics["output_tokens"])
+        self.assertNotIn("not a counter", json.dumps(record))
+
+    def test_in_stream_error_keeps_prior_and_reported_usage_as_partial(self):
+        for failed_usage in (None, {"input_tokens": 5, "output_tokens_details": {"reasoning_tokens": 2}}):
+            with self.subTest(failed_usage=failed_usage):
+                self.received.clear()
+                self.replies = [(200, sse()), (200, event_stream([{"type": "response.failed", "response": {
+                    "error": {"code": "rate_limit_exceeded", "message": TOKENS[0]}, "usage": failed_usage,
+                }}]))]
+                status, record, _ = self.run_implement(turns=3)
+                self.assertEqual(status, 2)
+                self.assertEqual(len(self.received), 2)
+                self.assertEqual(record["hosted_requests_used"], 2)
+                self.assertFalse(record["connection_failure_latched"])
+                self.assertNotIn(TOKENS[0], json.dumps(record))
+                attempt, = record["attempts"]
+                self.assertIsNone(attempt["pass"])
+                metrics = attempt["metrics"]
+                tokens = metrics["tokens_by_role"]["executor"]
+                self.assertTrue(metrics["usage_partial"])
+                self.assertEqual(tokens["requests"], 2)
+                first, stopped = tokens["usage_by_request"]
+                self.assertEqual(first["input_tokens"], 8)
+                self.assertIsNone(stopped["output_tokens"])
+                self.assertEqual(metrics["input_tokens"], 8 if failed_usage is None else 13)
+                self.assertEqual(metrics["output_tokens"], 4)
+                self.assertEqual(metrics["reasoning_tokens"], None if failed_usage is None else 2)
+
+    def test_http_status_failures_save_only_fixed_reason_and_status(self):
+        examples = (
+            (401, None, "auth_rejected", True),
+            (403, None, "auth_rejected", True),
+            (429, None, "rate_limited", False),
+            (429, "13729", "rate_limited", False),
+            (503, "13729", "rate_limited", False),
+            (503, None, "provider_error", False),
+            (400, None, "provider_error", False),
+            (500, "13729", "provider_error", False),
+            (None, None, "connection_failure", True),
+        )
+        for code, retry_after, kind, latched in examples:
+            with self.subTest(code=code, retry_after=retry_after):
+                headers = {"X-Fixture-Private": "fixture-private-header"}
+                if retry_after is not None:
+                    headers["Retry-After"] = retry_after
+                self.replies = [(code, b"fixture-private-body", headers), (200, sse())]
+                status, record, _ = self.run_implement()
+                self.assertEqual(status, 2)
+                self.assertEqual(record["hosted_requests_used"], 1)
+                self.assertEqual(record["connection_failure_latched"], latched)
+                row, = record["tasks"]
+                attempt, = record["attempts"]
+                for item in (record, row, attempt["comparison"]):
+                    self.assertEqual(item["transport_failure"], kind)
+                    self.assertIs(item["retryable_later"], kind == "rate_limited")
+                    if code is None:
+                        self.assertNotIn("http_status", item)
+                    else:
+                        self.assertIs(type(item["http_status"]), int)
+                        self.assertEqual(item["http_status"], code)
+                self.assertIsNone(row["pass"])
+                self.assertIsNone(attempt["pass"])
+                self.assertIsNone(attempt["failure_category"])
+                self.assertNotIn("verification", row)
+                for private in ("fixture-private-body", "fixture-private-header", "retry-after", "13729"):
+                    self.assertNotIn(private, json.dumps(record).lower())
+                self.assertEqual(len(self.received), 1)
+                self.received.clear()
+                self.budget.write_text(json.dumps(ZERO_BUDGET))
+                self.assertEqual(self.transport([{"clock": 1100}, {"clock": 1101}]), [record["aborted"]] * 2)
+                self.assertEqual(len(self.received), 1)
+                state = strict_budget(self.budget, "executor")
+                self.assertEqual(state["connection_failures"], int(latched))
+
+    def test_complete_provider_error_wins_over_invalid_utf8_in_the_same_read(self):
+        self.replies = [(200, event_stream([{"type": "error", "code": "rate_limit_exceeded"}]) + b"\xff\n\n")]
+        for chunk_size in (0, 1):  # coalesced and split, respectively
+            with self.subTest(chunk_size=chunk_size):
+                self.received.clear()
+                self.budget.write_text(json.dumps(ZERO_BUDGET))
+                self.assertEqual(self.transport([{"clock": 1100}] * 2, chunk_size=chunk_size),
+                                 ["hosted provider rate limited; retry later"] * 2)
+                self.assertEqual(len(self.received), 1)
+                self.assertFalse(strict_budget(self.budget, "executor")["connection_failure"])
+
+    def test_in_stream_provider_failure_stops_fetches_and_saves_no_task_verdict(self):
+        examples = (
+            (b'event: error\ndata: {"message":"token rate limit exceeded"}\n\n', "rate_limited"),
+            (event_stream([{"type": "response.failed", "response": {"error": {"code": "InsufficientQuota"}}}]),
+             "rate_limited"),
+            (event_stream([{"type": "error", "error": {"code": 429}}]), "rate_limited"),
+            (event_stream([{"type": "error", "code": "rate_limit_exceeded"}]) + b"\xff\n\n", "rate_limited"),
+            (f'data: {json.dumps({"error": {"code": "server_error", "message": TOKENS[0]}})}\n\n'.encode(),
+             "provider_error"),
+            (event_stream([{"type": "error", "code": "invalid_input", "message": "rate limit exceeded"}]), "provider_error"),
+            (event_stream([{"type": "error", "message": "This is not a quota error"}]), "provider_error"),
+            (event_stream([{"type": "response.failed", "response": {"error": {
+                "code": "DeploymentNotFound", "message": TOKENS[0]}}}]), "provider_error"),
+            (b'event: error\ndata: {"message":\ndata: "internal server error"}\n\n', "provider_error"),
+        )
+        for index, (body, kind) in enumerate(examples):
+            with self.subTest(kind=kind, fixture=index):
+                self.replies = [(200, body), (200, sse())]
+                status, record, _ = self.run_implement()
+                self.assertEqual(status, 2)
+                self.assertEqual(len(self.received), 1)
+                row, = record["tasks"]
+                attempt, = record["attempts"]
+                self.assertEqual(record["transport_failure"], kind)
+                self.assertEqual(row["transport_failure"], kind)
+                self.assertNotIn("http_status", record)
+                self.assertNotIn("http_status", row)
+                self.assertEqual(record["retryable_later"], kind == "rate_limited")
+                self.assertIsNone(row["pass"])
+                self.assertIsNone(attempt["pass"])
+                self.assertIsNone(attempt["failure_category"])
+                self.assertNotIn("verification", row)
+                self.assertIsNotNone(record["finished_at"])
+                self.assertEqual(record["hosted_requests_used"], 1)
+                self.assertFalse(record["connection_failure_latched"])
+                self.assertNotIn("DeploymentNotFound", json.dumps(record))
+                self.assertNotIn(TOKENS[0], json.dumps(record))
+                self.received.clear()
+                self.calls.unlink()
+                self.budget.write_text(json.dumps(ZERO_BUDGET))
+                log = self.transport([{"clock": 1100}, {"clock": 1101}])
+                self.assertEqual(log, [record["aborted"]] * 2)
+                self.assertEqual(len(self.received), 1)
+                self.assertEqual(strict_budget(self.budget, "executor")["connection_failures"], 0)
+
     def test_provider_reflection_is_refused_before_it_reaches_pi(self):
         reflected = sse().replace(b"Done.", TOKENS[0].replace("-", r"\u002d").encode())
         self.replies = [(200, reflected)]
@@ -1035,6 +1468,23 @@ if (registered[0].id !== model) process.exit(1);
                 self.assertEqual(strict_budget(self.budget, "reviewer")["roles"]["reviewer"], 1)
 
     @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies are required")
+    def test_pi_worker_stops_after_an_in_stream_rate_limit(self):
+        self.write_resolver(initial_expiry=int(time.time()) + 500, refresh_expiry=int(time.time()) + 1000)
+        attempt = self.root / "attempt"
+        attempt.mkdir()
+        self.replies = [(200, event_stream([{"type": "error", "code": "rate_limit_exceeded"}])), (200, sse())]
+        with mock.patch.dict(os.environ, {"LOCALGAUGE_HOSTED_RESOLVER": str(self.resolver), "NODE_EXTRA_CA_CERTS": str(self.cert)}):
+            hosted = prepare_hosted_executor(model=HOSTED_EXECUTOR_MODEL, credential_ref="ref:benchmark", max_requests=4,
+                                             budget_file=self.budget, budget_limit=5, denylist=None)
+        with self.assertRaises(run_hybrid.HostedProviderFailure) as stopped:
+            run_hosted_worker(attempt, "Fixture task", hosted=hosted, timeout_seconds=20, max_tokens=256)
+        self.assertEqual(stopped.exception.kind, "rate_limited")
+        self.assertEqual(len(self.received), 1)
+        self.assertEqual(strict_budget(self.budget, "executor"), {
+            **ZERO_BUDGET, "requests": 1, "roles": {**ZERO_BUDGET["roles"], "executor": 1},
+        })
+
+    @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies are required")
     def test_hosted_worker_reports_privacy_refusal_after_a_successful_request(self):
         self.write_resolver(initial_expiry=int(time.time()) + 500, refresh_expiry=int(time.time()) + 1000)
         attempt = self.root / "attempt"
@@ -1061,7 +1511,11 @@ if (registered[0].id !== model) process.exit(1);
     def test_hybrid_review_fix_restores_deleted_allowed_file_from_baseline_context(self):
         self.assert_hybrid_review_fix(initial_deletion=True)
 
-    def assert_hybrid_review_fix(self, *, initial_deletion):
+    @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies are required")
+    def test_stopped_fix_retains_usage_from_initial_executor_and_reviewer(self):
+        self.assert_hybrid_review_fix(initial_deletion=False, stop_fix=True)
+
+    def assert_hybrid_review_fix(self, *, initial_deletion, stop_fix=False):
         def write_tool(content, suffix):
             return sse({"id": f"fc_{suffix}", "type": "function_call", "name": "write", "call_id": f"call_{suffix}",
                         "arguments": json.dumps({"path": "octal.go", "content": content}), "status": "completed"})
@@ -1081,7 +1535,9 @@ func ParseOctal(input string) (int64, error) {
         first = sse({"id": "fc_delete", "type": "function_call", "name": "bash", "call_id": "call_delete",
                      "arguments": json.dumps({"command": "rm -- octal.go"}), "status": "completed"}) \
             if initial_deletion else write_tool(proposal, "initial")
-        self.replies = [(200, first), (200, sse()), (200, write_tool(correction, "fix")), (200, sse())]
+        fix_reply = event_stream([{"type": "error", "message": "fixture provider error", "usage": {"input_tokens": 3}}]) \
+            if stop_fix else write_tool(correction, "fix")
+        self.replies = [(200, first), (200, sse()), (200, fix_reply), (200, sse())]
         self.write_resolver(initial_expiry=int(time.time()) + 500, refresh_expiry=int(time.time()) + 1000)
         route = self.root / "implement-review-fix.json"
         route.write_text(json.dumps(manifest("implement-review-fix")))
@@ -1107,15 +1563,28 @@ func ParseOctal(input string) (int64, error) {
             text = json.dumps({"schema_version": 1, "findings": [{
                 "path": "octal.go", "line": 2, "why": "Always returns zero", "suggested_fix": "Implement octal conversion",
             }]})
-            return run_hybrid.HostedPhase("review", text, {}, 0.0, 1, None)
+            return run_hybrid.HostedPhase("review", text, {"input_tokens": 10, "output_tokens": 2}, 0.0, 1, None)
 
         with mock.patch.dict(os.environ, {"LOCALGAUGE_HOSTED_RESOLVER": str(self.resolver), "NODE_EXTRA_CA_CERTS": str(self.cert)}), \
              mock.patch.object(run_hybrid, "_run_hosted_phase", side_effect=review) as reviewer, mock.patch("builtins.print"):
-            self.assertEqual(run_hybrid.run(args), 0)
+            self.assertEqual(run_hybrid.run(args), 2 if stop_fix else 0)
         reviewer.assert_called_once()
         record_path, = (self.root / "out").glob("*.json")
         record = json.loads(record_path.read_text())
         row, = record["tasks"]
+        if stop_fix:
+            self.assertEqual(len(self.received), 3)
+            self.assertEqual(record["hosted_requests_used"], 4)
+            self.assertIsNone(row["pass"])
+            self.assertEqual(row["executor"]["tokens"]["input_tokens"], 16)
+            self.assertEqual(row["fix"]["tokens"]["input_tokens"], 3)
+            metrics = record["attempts"][0]["metrics"]
+            self.assertEqual(metrics["tokens_by_role"]["executor"]["input_tokens"], 19)
+            self.assertEqual(metrics["tokens_by_role"]["reviewer"]["input_tokens"], 10)
+            self.assertEqual(metrics["input_tokens"], 29)
+            self.assertTrue(metrics["usage_partial"])
+            self.assertNotIn("fixture provider error", record_path.read_text())
+            return
         self.assertTrue(row["pass"], row)
         self.assertEqual(row["executor"]["files_changed"], ["octal.go"])
         self.assertEqual(row["fix"]["files_changed"], ["octal.go"])
@@ -1124,6 +1593,11 @@ func ParseOctal(input string) (int64, error) {
         self.assertEqual(record["setup"]["route"]["sha256"], load_route(route).sha256)
         self.assertNotIn("local_model", record)
         self.assertEqual(record["hosted_requests_used"], 5)
+        metrics = record["attempts"][0]["metrics"]
+        executor_tokens = metrics["tokens_by_role"]["executor"]
+        self.assertEqual((executor_tokens["requests"], executor_tokens["input_tokens"], executor_tokens["output_tokens"]),
+                         (4, 32, 16))
+        self.assertEqual(len(executor_tokens["usage_by_request"]), 4)
         self.assertEqual(strict_budget(self.budget, "executor")["roles"]["executor"], 4)
         self.assertEqual(len(self.received), 4)
         if initial_deletion:
@@ -1165,6 +1639,8 @@ func ParseOctal(input string) (int64, error) {
                             data = (process / name).read_bytes()
                             if any(token.encode() in data for token in TOKENS):
                                 leaks.append((process.name, name))
+                            if b"Run a harmless command." in data:
+                                leaks.append((process.name, name))
                             if b"PI_HOSTED_AGENT_DIR=" in data and os.fsencode(self.root) in data:
                                 seen.add("pi")
                             if b"sandbox-ok" in data:
@@ -1187,6 +1663,7 @@ func ParseOctal(input string) (int64, error) {
         self.assertTrue(result["agent_settled"])
         self.assertEqual(len(self.received), 2)
         self.assertIn(b"sandbox-ok", self.received[1][1])
+        self.assertIn(b"Run a harmless command.", self.received[0][1])
         self.assertTrue(all(auth == "Bearer " + TOKENS[1] for _, _, auth in self.received))
         self.assertEqual(json.loads((self.root / "hosted-agent/settings.json").read_text())["httpIdleTimeoutMs"], 0)
         self.assertFalse(any(path.suffix in {".jsonl", ".log"} for path in self.root.rglob("*")))

@@ -28,7 +28,10 @@ from evals.delegate import (
     _safe_diff,
     delegate,
 )
-from evals.hosted_executor import HostedExecutor, budget_environment, positive_limit, prepare_hosted_executor, strict_budget
+from evals.hosted_executor import (
+    PROVIDER_STOPS, TOKEN_FIELDS, HostedExecutor, HostedProviderFailure, budget_environment, positive_limit,
+    prepare_hosted_executor, strict_budget, sum_token_fields,
+)
 from evals.hosted_privacy import PrivacyRefusal, _denylist_terms, _privacy_check, scan_document
 from evals.real_tasks import (
     RealTaskManifest,
@@ -311,6 +314,8 @@ def _run_hosted_phase(
     state_dir = state_parent / f"frontier-state-{role}"
     state_dir.mkdir(parents=True)
     environment = os.environ.copy()
+    for key in ("LOCALGAUGE_HOSTED_BUDGET_ROLE", "LOCALGAUGE_HOSTED_ROLE_LIMIT"):
+        environment.pop(key, None)
     environment.update({
         "PI_FRONTIER_STATE_DIR": str(state_dir),
         "PI_FRONTIER_MODEL": target.model,
@@ -483,10 +488,47 @@ def _phase_result(phase: HostedPhase) -> dict[str, Any]:
         "output_tokens": metrics.get("output_tokens"),
         "reasoning_tokens": metrics.get("reasoning_tokens"),
         "cache_read_tokens": metrics.get("cache_read_tokens"),
+        "usage_partial": bool(phase.aborted) or metrics.get("usage_partial", False) or
+                         ("requests" in metrics and (metrics["requests"] or 0) != phase.requests_used),
         "tool_calls": metrics.get("tool_calls"),
         "tool_errors": metrics.get("tool_errors"),
         "aborted": phase.aborted,
     }
+
+
+def _hosted_token_metrics(phases: list[tuple[str, dict[str, Any]]]) -> dict[str, Any]:
+    by_role: dict[str, Any] = {}
+    for role in dict.fromkeys(role for role, _ in phases):
+        parts = [tokens for name, tokens in phases if name == role]
+        by_role[role] = {**sum_token_fields(parts, (*TOKEN_FIELDS, "requests")),
+                         "usage_partial": any(part["usage_partial"] for part in parts)}
+        if any("usage_by_request" in part for part in parts):
+            by_role[role]["usage_by_request"] = [usage for part in parts for usage in part.get("usage_by_request", ())]
+    return {**sum_token_fields(list(by_role.values())), "tokens_by_role": by_role,
+            "usage_partial": any(tokens["usage_partial"] for tokens in by_role.values())}
+
+
+def _phase_tokens(phase: dict[str, Any]) -> dict[str, Any]:
+    return {**{field: phase[field] for field in TOKEN_FIELDS}, "requests": phase["requests_used"],
+            "usage_partial": phase["usage_partial"] or any(phase[field] is None
+                                                          for field in ("input_tokens", "output_tokens"))}
+
+
+def _attach_hosted_token_metrics(row: dict[str, Any]) -> None:
+    phases = []
+    if hosted := row.get("hosted"):
+        role = "planner" if hosted["role"] == "plan" else "reviewer"
+        phases.append((role, _phase_tokens(hosted)))
+    for key in ("executor", "fix"):
+        execution = row.get(key) or {}
+        tokens = execution.get("tokens") or {}
+        if "usage_by_request" in tokens:
+            phases.append(("executor", tokens))
+        elif execution.get("status") == "error":
+            phases.append(("executor", {**sum_token_fields([]), "requests": tokens.get("requests"),
+                                       "usage_partial": True}))
+    if phases:
+        row["metrics"] = _hosted_token_metrics(phases)
 
 
 def _run_mode_a(
@@ -542,16 +584,21 @@ def _execute_once(
     task: HybridTask, run_root: Path, *, mode: str, plan: HostedPhase | None, scratch_dir: Path,
     timeout_seconds: int | None, target: RouteRole, hosted_executor: HostedExecutor | None,
 ) -> dict[str, Any]:
-    execution = _local_delegate(
-        task,
-        source_root=task.root,
-        task_text=_task_prompt(task),
-        plan=plan.final_text if plan else None,
-        scratch_dir=scratch_dir,
-        timeout_seconds=timeout_seconds,
-        target=target,
-        hosted_executor=hosted_executor,
-    )
+    try:
+        execution = _local_delegate(
+            task,
+            source_root=task.root,
+            task_text=_task_prompt(task),
+            plan=plan.final_text if plan else None,
+            scratch_dir=scratch_dir,
+            timeout_seconds=timeout_seconds,
+            target=target,
+            hosted_executor=hosted_executor,
+        )
+    except HostedProviderFailure as error:
+        if plan:
+            error.previous_phases.append(("planner", _phase_tokens(_phase_result(plan))))
+        raise
     executor_key = "executor" if hosted_executor is not None else "local"
     hosted = _phase_result(plan) if plan else None
     if hosted_executor is not None and execution.get("status") == "error":
@@ -690,16 +737,21 @@ def _run_mode_b(
         "Apply at most one bounded correction pass.\n\n"
         + json.dumps(findings, indent=2, sort_keys=True)
     )
-    fix = _local_delegate(
-        task,
-        source_root=initial_root,
-        task_text=fix_prompt,
-        plan=None,
-        scratch_dir=scratch_dir,
-        timeout_seconds=timeout_seconds,
-        target=fix_target,
-        hosted_executor=hosted_executor,
-    )
+    try:
+        fix = _local_delegate(
+            task,
+            source_root=initial_root,
+            task_text=fix_prompt,
+            plan=None,
+            scratch_dir=scratch_dir,
+            timeout_seconds=timeout_seconds,
+            target=fix_target,
+            hosted_executor=hosted_executor,
+        )
+    except HostedProviderFailure as error:
+        error.previous_phases.extend((("executor", initial["tokens"]), ("reviewer", _phase_tokens(_phase_result(review)))))
+        error.in_fix = True
+        raise
     if hosted_executor is not None and fix.get("status") == "error":
         return {"mode": "B", "pass": False, executor_key: initial, "hosted": _phase_result(review),
                 "fix": fix, "aborted": fix["error"]}
@@ -803,7 +855,7 @@ def run(args: argparse.Namespace) -> int:
             machine_id=getattr(args, "machine_id", None), use_reference_launch=hosted_executor is None,
         )
         if hosted_executor is not None:
-            hosted_executor.check_record(record)
+            hosted_executor.check_record(record, writer_timestamps=True)
         return record
 
     def save() -> None:
@@ -814,15 +866,42 @@ def run(args: argparse.Namespace) -> int:
         return {"task": f"task-{index + 1}", "mode": route.mode, "pass": False,
                 "aborted": "hosted evidence refused by privacy check"}
 
+    def transport_fields(error: HostedProviderFailure) -> dict[str, Any]:
+        fields = {"transport_failure": error.kind, "retryable_later": error.retryable_later}
+        if error.http_status is not None:
+            fields["http_status"] = error.http_status
+        return fields
+
+    def provider_row(index: int, error: HostedProviderFailure) -> dict[str, Any]:
+        prior = dict(error.previous_phases)
+        executor_tokens = prior["executor"] if error.in_fix else error.tokens
+        return {"task": f"task-{index + 1}", "mode": route.mode, "pass": None, "aborted": str(error),
+                **transport_fields(error),
+                "executor": {"tokens": executor_tokens}, **({"fix": {"tokens": error.tokens}} if error.in_fix else {}),
+                "metrics": _hosted_token_metrics([*error.previous_phases, ("executor", error.tokens)])}
+
     if hosted_executor is not None:
-        # Verify that we can publish the mandatory metadata even if every piece
-        # of task evidence must be discarded. Do this before spending requests.
-        fallback = refused_row(0)
+        # Check fixed terminal records before spending requests, with the same scan as save().
+        # A policy that forbids required metadata (including a fixed refusal diagnostic)
+        # must stop before any work; do not exempt matching text from the privacy policy.
+        metadata = {**document, "finished_at": document["started_at"],
+                    "hosted_requests_after": initial_requests, "hosted_requests_used": 0,
+                    "connection_failure_latched": False}
+        rows = [refused_row(i) for i in range(len(fixtures))]
         try:
-            checked_record({**document, "tasks": [refused_row(i) for i in range(len(fixtures))],
-                            "aborted": fallback["aborted"], "finished_at": document["started_at"],
-                            "hosted_requests_after": initial_requests, "hosted_requests_used": 0,
-                            "connection_failure_latched": False})
+            checked_record({**metadata, "tasks": rows, "aborted": rows[0]["aborted"]})
+            for kind in PROVIDER_STOPS:
+                status = {"rate_limited": 429, "auth_rejected": 401, "provider_error": 500}.get(kind)
+                error = HostedProviderFailure(kind, http_status=status)
+                failure = provider_row(0, error)
+                if phase_role:
+                    role = "planner" if route.mode == "A" else "reviewer"
+                    failure["metrics"]["tokens_by_role"][role] = sum_token_fields([])
+                if route.mode == "B":
+                    # A stopped fix can publish usage from both executor passes.
+                    failure["fix"] = failure["executor"]
+                checked_record({**metadata, "tasks": [failure], "aborted": failure["aborted"],
+                                **transport_fields(error)})
         except PrivacyRefusal:
             raise PrivacyRefusal("hosted result metadata failed privacy preflight") from None
 
@@ -847,12 +926,17 @@ def run(args: argparse.Namespace) -> int:
                     verification = row.get("verification") or {}
                     if _opaque_diff(verification.get("portable_diff") or ""):
                         raise PrivacyRefusal("binary diff refused for hosted privacy review")
+                    _attach_hosted_token_metrics(row)
                     # Mutant labels come from the task, not the verification schema.
                     category = verification.get("category") or {}
                     hosted_executor.check_model_name(list(category.get("commands_on_mutants") or {}))
                 row["task"] = task.spec.name
                 document["tasks"].append(row)
                 save()
+            except HostedProviderFailure as error:
+                row = provider_row(row_index, error)
+                document["tasks"].append(row)
+                document.update(transport_fields(error))
             except PrivacyRefusal:
                 if hosted_executor is None:
                     raise

@@ -9,7 +9,7 @@
     "id": {"type": "string", "enum": ["plan-implement", "implement-review-fix", "implement"]},
     "order": {"type": "array", "items": {"type": "string"}},
     "roles": {"type": "object"},
-    "hosted_request_budget": {"$ref": "#/$defs/positive_integer"}
+    "hosted_request_budget": {"$ref": "#/$defs/request_cap"}
   },
   "additionalProperties": false,
   "oneOf": [
@@ -71,12 +71,13 @@
         "tool_mode": {"const": "sandboxed"},
         "timeout_seconds": {"$ref": "#/$defs/positive_integer"},
         "max_tokens": {"$ref": "#/$defs/positive_integer"},
-        "max_requests": {"$ref": "#/$defs/positive_integer"},
+        "max_requests": {"$ref": "#/$defs/request_cap"},
         "credential_ref": {"type": "string", "pattern": "^ref:(?!(?:sk|pk|key|token|ghp|gho|github|xoxb|akia)(?:-|$))[a-z]{2,12}(?:-[a-z]{2,10})?(?![\\s\\S])"}
       },
       "additionalProperties": false
     },
     "positive_integer": {"type": "integer", "minimum": 1},
+    "request_cap": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
     "hosted_role": {
       "type": "object",
       "required": ["profile", "model", "tool_mode", "timeout_seconds"],
@@ -85,7 +86,7 @@
         "model": {"const": "github-copilot/gpt-6.1-sol"},
         "tool_mode": {"const": "none"},
         "timeout_seconds": {"$ref": "#/$defs/positive_integer"},
-        "max_requests": {"$ref": "#/$defs/positive_integer"}
+        "max_requests": {"$ref": "#/$defs/request_cap"}
       },
       "additionalProperties": false
     },

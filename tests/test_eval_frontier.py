@@ -120,6 +120,18 @@ class FrontierMetricsTests(unittest.TestCase):
         self.assertEqual(metrics["wall_seconds"], 2.345)
         self.assertFalse(metrics["needed_intervention"])
 
+    def test_compaction_usage_counts_and_missing_compaction_usage_marks_partial(self):
+        events = [{"type": "message_end", "message": {"role": "assistant", "usage": {"input": 5, "output": 2}}},
+                  {"type": "compaction_end", "result": {"usage": {"input": 7, "output": 4, "cacheRead": 3}}}]
+        metrics = extract_pi_metrics(events, elapsed_wall_seconds=1)
+        self.assertEqual((metrics["requests"], metrics["input_tokens"], metrics["output_tokens"], metrics["cache_read_tokens"]),
+                         (2, 12, 6, 3))
+        self.assertFalse(metrics["usage_partial"])
+        events[-1]["result"] = None
+        metrics = extract_pi_metrics(events, elapsed_wall_seconds=1)
+        self.assertEqual((metrics["requests"], metrics["input_tokens"], metrics["output_tokens"]), (2, 5, 2))
+        self.assertTrue(metrics["usage_partial"])
+
     def test_normalizes_jsonl_strings_before_counting_retries_and_errors(self):
         metrics = extract_pi_metrics([
             '{"type":"auto_retry_start","attempt":1}',

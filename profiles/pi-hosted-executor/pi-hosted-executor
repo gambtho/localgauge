@@ -15,7 +15,7 @@ exec pi \
   --agent-dir "$PI_HOSTED_AGENT_DIR" \
   --offline \
   --provider localgauge-responses \
-  --model "${2:-example-model}" \
+  --model "${1:-example-model}" \
   --no-extensions \
   --extension "$profile_dir/../pi-frontier/sandbox-tools.ts" \
   --no-builtin-tools \
@@ -26,4 +26,4 @@ exec pi \
   --no-context-files \
   --no-session \
   --no-approve \
-  --mode json -p -- "$1"
+  --mode json -p
