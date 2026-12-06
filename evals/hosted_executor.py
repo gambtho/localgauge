@@ -74,14 +74,16 @@ class HostedExecutor:
 
     @property
     def record_model(self) -> str:
-        target = self.approval.target if self.approval else None
-        return (target.public_alias if target else None) or self.model
+        return (self.approval.target.public_alias if self.approval else None) or self.model
 
     def check_record(self, value: Any) -> None:
         self.check_output(value)
-        if self.approval and self.approval.target and self.approval.target.public_alias:
-            # Evidence is not rewritten: a patch or tool transcript mentioning the ID is refused.
-            scan_document(value, None, private_terms=(self.model.split("/", 1)[1],))
+        # Record keys are writer-owned. Scan variable keys as evidence at their source.
+        self.check_model_name(value, scan_keys=False)
+
+    def check_model_name(self, evidence: Any, *, scan_keys: bool = True) -> None:
+        if self.approval and self.approval.target.public_alias:
+            scan_document(evidence, None, private_terms=(self.model.split("/", 1)[1],), scan_keys=scan_keys)
 
     def check_output(self, value: Any) -> None:
         binding = self.config["binding"]
@@ -215,6 +217,7 @@ def run_hosted_worker(
         raise RuntimeError("hosted executor did not finish normally")
     # No raw stdout, stderr, saved requests or sessions. Only verification evidence leaves the host worker.
     hosted.check_output(events)
+    hosted.check_model_name(events["tool_calls_by_name"])
     return {
         "tool_errors": events["tool_errors"], "tool_executions": events["tool_executions"],
         "agent_settled": events["agent_settled"], "intervention_reasons": events["intervention_reasons"],

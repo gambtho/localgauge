@@ -796,15 +796,35 @@ def run(args: argparse.Namespace) -> int:
     name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + f"-{uuid.uuid4().hex[:8]}-hybrid-{route.mode.lower()}"
     output_path = output_dir / f"{name}.json"
 
-    def save() -> None:
+    def checked_record(source: Mapping[str, Any]) -> dict[str, Any]:
         record = adapt_result(
-            document, output_path, evidence="measured", route=route_identity, roles=roles,
+            source, output_path, evidence="measured", route=route_identity, roles=roles,
             server_command=getattr(args, "server_command", None) if hosted_executor is None else None,
             machine_id=getattr(args, "machine_id", None), use_reference_launch=hosted_executor is None,
         )
         if hosted_executor is not None:
             hosted_executor.check_record(record)
-        _durable_write_json(output_path, record)
+        return record
+
+    def save() -> None:
+        _durable_write_json(output_path, checked_record(document))
+
+    def refused_row(index: int) -> dict[str, Any]:
+        # The original task name may itself have failed the scan.
+        return {"task": f"task-{index + 1}", "mode": route.mode, "pass": False,
+                "aborted": "hosted evidence refused by privacy check"}
+
+    if hosted_executor is not None:
+        # Verify that we can publish the mandatory metadata even if every piece
+        # of task evidence must be discarded. Do this before spending requests.
+        fallback = refused_row(0)
+        try:
+            checked_record({**document, "tasks": [refused_row(i) for i in range(len(fixtures))],
+                            "aborted": fallback["aborted"], "finished_at": document["started_at"],
+                            "hosted_requests_after": initial_requests, "hosted_requests_used": 0,
+                            "connection_failure_latched": False})
+        except PrivacyRefusal:
+            raise PrivacyRefusal("hosted result metadata failed privacy preflight") from None
 
     run_route = {"A": _run_mode_a, "B": _run_mode_b, "implement": _run_implement}[route.mode]
     for fixture in fixtures:
@@ -824,19 +844,19 @@ def run(args: argparse.Namespace) -> int:
             try:
                 row = run_route(task, run_root, **common)
                 if hosted_executor is not None:
-                    patch = (row.get("verification") or {}).get("portable_diff") or ""
-                    if _opaque_diff(patch):
+                    verification = row.get("verification") or {}
+                    if _opaque_diff(verification.get("portable_diff") or ""):
                         raise PrivacyRefusal("binary diff refused for hosted privacy review")
-                    hosted_executor.check_record(row)
+                    # Mutant labels come from the task, not the verification schema.
+                    category = verification.get("category") or {}
+                    hosted_executor.check_model_name(list(category.get("commands_on_mutants") or {}))
                 row["task"] = task.spec.name
                 document["tasks"].append(row)
                 save()
             except PrivacyRefusal:
                 if hosted_executor is None:
                     raise
-                # The task name may itself have failed the scan; use its run-local ordinal instead.
-                row = {"task": f"task-{row_index + 1}", "mode": route.mode, "pass": False,
-                       "aborted": "hosted evidence refused by privacy check"}
+                row = refused_row(row_index)
                 document["tasks"][row_index:] = [row]
                 save()
             if row.get("aborted"):

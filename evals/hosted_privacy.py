@@ -37,7 +37,7 @@ def _scan_text(text: str, terms: tuple[str, ...]) -> None:
 
 def scan_document(
     value: Any, denylist_path: Path | None, *, text_only: bool = False, private_markers: tuple[str, ...] = (),
-    private_terms: tuple[str, ...] = (),
+    private_terms: tuple[str, ...] = (), scan_keys: bool = True,
 ) -> None:
     terms = _normalized_terms(denylist_path) + tuple(unicodedata.normalize("NFKC", term).casefold() for term in private_terms)
 
@@ -50,7 +50,8 @@ def scan_document(
             if text_only and item.get("type") in ("input_image", "input_file"):
                 raise PrivacyRefusal("non-text hosted context refused")
             for key, child in item.items():
-                walk(key)
+                if scan_keys:
+                    walk(key)
                 walk(child)
         elif isinstance(item, (tuple, list)):
             for child in item:

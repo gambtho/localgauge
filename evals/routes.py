@@ -51,10 +51,10 @@ class ExternalTarget:
 @dataclass(frozen=True)
 class ExternalApproval:
     sha256: str
-    target: ExternalTarget | None
+    target: ExternalTarget
 
     def provenance(self) -> dict[str, str | None]:
-        return {"sha256": self.sha256, "public_alias": self.target.public_alias if self.target else None}
+        return {"sha256": self.sha256, "public_alias": self.target.public_alias}
 
 
 @dataclass(frozen=True)
@@ -153,7 +153,8 @@ def _external_approval(model: Any) -> ExternalApproval | None:
         # Don't let aliases expose any of the private model IDs listed in this file.
         if any(name.split("/", 1)[1].casefold() in alias for name in targets for alias in aliases):
             raise ValueError
-        return ExternalApproval(hashlib.sha256(raw).hexdigest(), targets.get(model) if isinstance(model, str) else None)
+        target = targets.get(model) if isinstance(model, str) else None
+        return ExternalApproval(hashlib.sha256(raw).hexdigest(), target) if target is not None else None
     except (OSError, ValueError, RuntimeError):
         raise ValueError("LOCALGAUGE_APPROVED_TARGETS must name a valid approval file outside the checkout") from None
 

@@ -186,8 +186,7 @@ class HostedRouteTests(unittest.TestCase):
             path.write_text(json.dumps([external_entry()]))
             builtin = load_route(ROUTES_DIR / "implement.json")
             self.assertEqual(builtin.roles["executor"].model, HOSTED_EXECUTOR_MODEL)
-            self.assertIsNotNone(builtin.external_approval)
-            self.assertIsNone(builtin.external_approval.target)
+            self.assertIsNone(builtin.external_approval)
             document = manifest()
             document["roles"]["executor"]["model"] = "imaginary-lab/unlisted-model"
             self.route.write_text(json.dumps(document))
@@ -350,11 +349,25 @@ const request = () => fetch("https://provider.invalid/responses", { method: "POS
                 with mock.patch("evals.delegate.run_hosted_worker", side_effect=worker), \
                      mock.patch("evals.delegate._safe_diff", side_effect=render), \
                      mock.patch("evals.delegate._independent_tests") as verify:
-                    result = delegate(request, hosted_executor=self.hosted_fixture())
+                    with self.assertRaisesRegex(PrivacyRefusal, "binary diff refused"):
+                        delegate(request, hosted_executor=self.hosted_fixture())
                 verify.assert_not_called()
-                self.assertEqual(result["status"], "error")
-                self.assertEqual(result["diff"], "")
-                self.assertIn("binary diff refused", result["error"])
+
+    def test_delegate_scans_error_records_and_propagates_privacy_refusals(self):
+        from dataclasses import replace
+
+        request = DelegationRequest(repo=self.root, task="task", allowed_paths=("sample",), test_command=("true",),
+                                    profile=HOSTED_EXECUTOR_PROFILE, model=HOSTED_EXECUTOR_MODEL,
+                                    timeout_seconds=2, scratch_dir=self.root)
+        hosted = self.hosted_fixture()
+        for stage in ("_validate_request", "prepare_repository"):
+            with self.subTest(stage=stage), mock.patch(f"evals.delegate.{stage}", side_effect=ValueError(TOKENS[0])):
+                with self.assertRaisesRegex(PrivacyRefusal, "private binding data refused"):
+                    delegate(request, hosted_executor=hosted)
+        with mock.patch.object(HostedExecutor, "check_record", autospec=True) as scan:
+            delegate(replace(request, task=""), hosted_executor=hosted)
+            delegate(replace(request, profile="unsupported"), hosted_executor=hosted)
+            self.assertEqual(scan.call_count, 2)
 
     def test_correction_privacy_refusal_in_baseline_context_keeps_request_accounting(self):
         self.route = self.root / "implement-review-fix.json"
@@ -696,18 +709,19 @@ const transport = createTransport(config, { now, budget, fetch: (...args) => {
             self.assertTrue(all(value.encode() not in body for _, body, _ in self.received))
         return result.stdout.splitlines()
 
-    def run_implement(self, *, route_cap=4, list_cap=4, total=4, alias=None, turns=1, change="good"):
+    def run_implement(self, *, route_cap=4, list_cap=4, total=4, alias=None, turns=1, change="good",
+                      model=EXTERNAL_MODEL, tool_name=""):
         self.received.clear()
         self.budget.write_text(json.dumps(ZERO_BUDGET))
         self.write_resolver(initial_expiry=int(time.time()) + 500, refresh_expiry=int(time.time()) + 1000,
-                            model=EXTERNAL_MODEL)
+                            model=model)
         route = self.root / "implement.json"
         document = manifest("implement")
-        document["roles"]["executor"].update(model=EXTERNAL_MODEL, max_requests=route_cap)
+        document["roles"]["executor"].update(model=model, max_requests=route_cap)
         document["hosted_request_budget"] = total
         route.write_text(json.dumps(document))
         approvals = self.root / "approvals.json"
-        entry = external_entry(max_requests=list_cap)
+        entry = external_entry(model=EXTERNAL_MODEL if model == HOSTED_EXECUTOR_MODEL else model, max_requests=list_cap)
         if alias is not None:
             entry["public_alias"] = alias
         approvals.write_text(json.dumps([entry]) + "\n")
@@ -735,9 +749,10 @@ if (registered[0].id !== model) process.exit(1);
     await response.text();
   }
   writeFileSync('answer', CHANGE);
+  if (TOOL_NAME) console.log(JSON.stringify({type: 'tool_execution_start', toolName: TOOL_NAME}));
   console.log(JSON.stringify({type: 'agent_settled', aborted: false}));
 })().catch(() => { process.exitCode = 1; });
-'''.replace("TURNS", str(turns)).replace("CHANGE", json.dumps(change + "\n")))
+'''.replace("TURNS", str(turns)).replace("CHANGE", json.dumps(change + "\n")).replace("TOOL_NAME", json.dumps(tool_name)))
         launcher.chmod(0o700)
         output = Path(tempfile.mkdtemp(dir=self.root))
         args = run_hybrid.parser().parse_args([
@@ -758,10 +773,14 @@ if (registered[0].id !== model) process.exit(1);
         path, = output.glob("*.json")
         record = json.loads(path.read_text())
         self.assertEqual(record["setup"]["route"], {"id": "implement", "sha256": hashlib.sha256(route.read_bytes()).hexdigest()})
-        self.assertEqual(record["external_approved_targets"], {
-            "sha256": hashlib.sha256(approvals.read_bytes()).hexdigest(), "public_alias": alias,
-        })
-        self.assertTrue(all(json.loads(body)["model"] == EXTERNAL_MODEL.split("/")[1] for _, body, _ in self.received))
+        if model == HOSTED_EXECUTOR_MODEL:
+            self.assertNotIn("external_approved_targets", record)
+            self.assertNotIn("external_approved_targets", record["tasks"][0]["executor"])
+        else:
+            self.assertEqual(record["external_approved_targets"], {
+                "sha256": hashlib.sha256(approvals.read_bytes()).hexdigest(), "public_alias": alias,
+            })
+        self.assertTrue(all(json.loads(body)["model"] == model.split("/")[1] for _, body, _ in self.received))
         return status, record, fixture
 
     def test_implement_and_run_task_have_the_same_acceptance_and_distinct_setups(self):
@@ -772,6 +791,9 @@ if (registered[0].id !== model) process.exit(1);
                 row, = record["tasks"]
                 self.assertFalse(row["executor"]["independent_tests"]["passed"])
                 self.assertIsNone(row["hosted"])
+                normalized, = record["attempts"]
+                self.assertEqual((normalized["attempt"], normalized["pass"], normalized["comparison"]), (1, passed, row))
+                self.assertNotIn("frontier_model", record)
                 self.assertEqual(len(self.received), 1)
                 args = run_task.parser().parse_args([
                     "--fixture", str(fixture), "--scratch-dir", str(self.root), "--output-dir", str(self.root / change),
@@ -832,7 +854,9 @@ if (registered[0].id !== model) process.exit(1);
         subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
         mismatched = json.loads(json.dumps(public))
         mismatched["tasks"][0]["executor"]["setup"]["roles"]["executor"]["model"] = EXTERNAL_MODEL
-        for record, code in ((private, 1), (mismatched, 1), (public, 0)):
+        builtin_status, builtin, _ = self.run_implement(model=HOSTED_EXECUTOR_MODEL)
+        self.assertEqual(builtin_status, 0)
+        for record, code in ((private, 1), (mismatched, 1), (public, 0), (builtin, 0)):
             ref.write_text(json.dumps(record))
             subprocess.run(["git", "add", "."], cwd=repo, check=True)
             subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
@@ -844,11 +868,40 @@ if (registered[0].id !== model) process.exit(1);
             if code:
                 self.assertIn("lacks a recorded public model alias", checked.stderr)
 
+    def test_private_id_can_equal_a_schema_key_but_not_an_evidence_key(self):
+        model = "imaginary-lab/model"
+        status, record, _ = self.run_implement(model=model, alias=PUBLIC_ALIAS)
+        self.assertEqual(status, 0)
+        self.assertTrue(record["tasks"][0]["pass"])
+        self.assertEqual(record["model"], PUBLIC_ALIAS)
+        self.assertEqual(record["hosted_requests_used"], 1)
+
+        for source in ("worker", "verification"):
+            with self.subTest(source=source):
+                verification = mock.Mock(wraps=run_hybrid._verify)
+                if source == "verification":
+                    verification.return_value = {"pass": True, "category": {"commands_on_mutants": {"MoDeL": []}}}
+                with mock.patch.object(run_hybrid, "_verify", verification):
+                    status, record, _ = self.run_implement(model=model, alias=PUBLIC_ALIAS,
+                                                           tool_name="MoDeL" if source == "worker" else "")
+                self.assertEqual(status, 2)
+                self.assertEqual(record["hosted_requests_used"], 1)
+                self.assertNotIn("MoDeL", json.dumps(record))
+                self.assertIn("privacy check", record["aborted"])
+
+    def test_result_privacy_preflight_refuses_unrecordable_run_before_requests(self):
+        with mock.patch.object(run_hybrid, "_prepare_task") as prepare:
+            with self.assertRaisesRegex(PrivacyRefusal, "result metadata failed privacy preflight"):
+                self.run_implement(model="imaginary-lab/privacy", alias=PUBLIC_ALIAS)
+        prepare.assert_not_called()
+        self.assertEqual(self.received, [])
+        self.assertEqual(strict_budget(self.budget, "executor"), ZERO_BUDGET)
+
     def test_private_name_in_aliased_evidence_is_refused_not_rewritten(self):
         status, record, _ = self.run_implement(alias=PUBLIC_ALIAS, change=EXTERNAL_MODEL.upper())
         self.assertEqual(status, 2)
         self.assertEqual(record["hosted_requests_used"], 1)
-        self.assertIn("privacy scan", record["aborted"])
+        self.assertEqual(record["aborted"], "hosted evidence refused by privacy check")
         self.assertNotIn(EXTERNAL_MODEL.split("/")[1], json.dumps(record).casefold())
 
     def test_response_completed_followed_by_eof_needs_no_done_sentinel(self):

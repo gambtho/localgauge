@@ -688,14 +688,16 @@ def _delegation_result(
             "metrics": {"tokens": document.get("tokens") or {}},
             "failure_category": "out_of_scope" if not (document.get("scope") or {}).get("within_allowed_paths", True) else None,
         })
+    record_hosted = hosted if request.profile == HOSTED_EXECUTOR_PROFILE else None
     source = {
         **document,
         "schema_version": 2,
         "attempts": attempts,
         "record_type": "delegation_result",
-        "model": hosted.record_model if hosted else request.model,
+        "model": record_hosted.record_model if record_hosted else request.model,
         "profile": request.profile,
-        **({"external_approved_targets": hosted.approval.provenance()} if hosted and hosted.approval else {}),
+        **({"external_approved_targets": record_hosted.approval.provenance()}
+           if record_hosted and record_hosted.approval else {}),
         "server": document.get("server") or {},
         "settings": {
             "temperature": 0,
@@ -703,7 +705,7 @@ def _delegation_result(
             "timeout_seconds": request.timeout_seconds,
         },
     }
-    return adapt_result(
+    result = adapt_result(
         source,
         f"{run_id}.json",
         evidence="measured",
@@ -713,8 +715,11 @@ def _delegation_result(
         machine_id=request.machine_id,
         roles={"executor": {"endpoint_class": "hosted", "model": source["model"]}}
         if request.profile == HOSTED_EXECUTOR_PROFILE and (hosted or request.model == HOSTED_EXECUTOR_MODEL) else None,
-        use_reference_launch=not (hosted and hosted.approval),
+        use_reference_launch=not (record_hosted and record_hosted.approval),
     )
+    if hosted is not None:
+        hosted.check_record(result)
+    return result
 
 
 def delegate(
@@ -737,7 +742,7 @@ def delegate(
             "tokens": {},
             "wall_time_seconds": 0.0,
             "scope": {"within_allowed_paths": False, "out_of_scope_paths": []},
-        }, run_id)
+        }, run_id, hosted=hosted_executor)
     try:
         request = _validate_request(request)
         if request.profile == HOSTED_EXECUTOR_PROFILE:
@@ -753,7 +758,7 @@ def delegate(
             "tool_errors": 0, "tokens": {},
             "wall_time_seconds": 0.0,
             "scope": {"within_allowed_paths": False, "out_of_scope_paths": []},
-        }, run_id, hosted=hosted_executor if request.profile == HOSTED_EXECUTOR_PROFILE else None)
+        }, run_id, hosted=hosted_executor)
 
     started = time.monotonic()
     run_root: Path | None = None
@@ -784,6 +789,8 @@ def delegate(
         try:
             _copy_submission_overlay(attempt_root, verification_root, baseline_root, request.allowed_paths)
             independent = _independent_tests(verification_root, run_root / "verification-state", request)
+        except PrivacyRefusal:
+            raise
         except (OSError, RuntimeError, TimeoutError, ValueError, subprocess.SubprocessError) as error:
             independent = {
                 "passed": False,
@@ -795,7 +802,7 @@ def delegate(
             }
         scope_ok = not out_of_scope
         passed = bool(independent["passed"]) and scope_ok and not bool(worker.get("timed_out"))
-        result = _delegation_result(request, {
+        return _delegation_result(request, {
             "schema_version": 2,
             "status": "passed" if passed else "failed",
             "repo": str(request.repo),
@@ -821,9 +828,8 @@ def delegate(
                 "out_of_scope_paths": out_of_scope,
             },
         }, run_id, hosted=hosted_executor)
-        if hosted_executor is not None:
-            hosted_executor.check_record(result)
-        return result
+    except PrivacyRefusal:
+        raise
     except (
         FileNotFoundError,
         OSError,
