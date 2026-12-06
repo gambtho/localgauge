@@ -24,6 +24,7 @@ PROVIDER_STOPS = {
     "provider_error": "hosted provider failed",
     "auth_rejected": "hosted provider rejected authentication",
     "connection_failure": "hosted Responses transport stopped",
+    "protocol_error": "hosted executor rejected an invalid Responses stream",
 }
 
 
@@ -298,7 +299,6 @@ def run_hosted_worker(
     diagnostics = stderr.splitlines()
     for reason in ("hosted budget ledger could not record connection failure",
                    "hosted executor rejected an invalid request",
-                   "hosted executor rejected an invalid Responses stream",
                    "hosted executor request refused by privacy check",
                    "hosted executor response refused by privacy check"):
         if reason in diagnostics:

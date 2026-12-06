@@ -58,7 +58,8 @@ Hosted executor stops recorded as `transport_failure` have no task verdict. If a
 | HTTP 429, HTTP 503 with `Retry-After`, or an in-stream rate-limit/quota error | `rate_limited` | `true` | No |
 | HTTP 401 or 403 | `auth_rejected` | `false` | Yes |
 | Other HTTP 4xx/5xx or other in-stream provider errors | `provider_error` | `false` | No |
-| Connection failure before receiving an HTTP response | `connection_failure` | `false` | Yes |
+| Malformed Responses stream (including clean EOF without a terminal frame) | `protocol_error` | `false` | No |
+| Connection failure before the response or while reading its body | `connection_failure` | `false` | Yes |
 
 These stops never retry automatically. Redirects are refused, not followed.
 

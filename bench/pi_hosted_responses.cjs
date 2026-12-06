@@ -101,6 +101,7 @@ function outputGuard(markers) {
   const tail = (text) => keep ? text.slice(-keep) : "";
   const slots = new Map();
   function append(slot, field, text) {
+    if (typeof text !== "string") throw new ResponseProtocolError();
     const joined = (slot[field] || "") + text;
     checkPrivate(joined, markers);
     slot[field] = tail(joined);
@@ -119,8 +120,12 @@ function outputGuard(markers) {
     slot.escape = carry;
     append(slot, "decoded", decoded);
   }
+  function checkItem(item) {
+    if (!isObject(item) || typeof item.type !== "string" || !item.type) throw new ResponseProtocolError();
+  }
   function fullItem(item) {
-    if (item?.type === "function_call" && item.arguments) {
+    checkItem(item);
+    if (item.type === "function_call" && item.arguments !== undefined && item.arguments !== "") {
       args({}, item.arguments);
       checkedJson(item.arguments, markers);
     }
@@ -139,8 +144,9 @@ function outputGuard(markers) {
     const slot = slots.get(index);
     switch (event.type) {
       case "response.output_item.added": {
+        checkItem(item);
         const next = { type: item.type };
-        if (item.type === "function_call" && item.arguments) args(next, item.arguments);
+        if (item.type === "function_call" && item.arguments !== undefined) args(next, item.arguments);
         if (item.type === "custom_tool_call" && item.input) append(next, "text", item.input);
         if (item.type === "function_call" || item.type === "custom_tool_call") {
           checkPrivate(`${item.call_id}|${item.id}`, markers);
@@ -160,16 +166,16 @@ function outputGuard(markers) {
         }
         break;
       case "response.function_call_arguments.delta":
+        if (typeof event.delta !== "string") throw new ResponseProtocolError();
         if (slot?.type === "function_call") args(slot, event.delta);
         break;
-      case "response.function_call_arguments.done":
-        if (event.arguments) {
-          const next = { type: "function_call" };
-          args(next, event.arguments);
-          checkedJson(event.arguments, markers);
-          if (slot?.type === next.type) slots.set(index, next);
-        }
+      case "response.function_call_arguments.done": {
+        const next = { type: "function_call" };
+        args(next, event.arguments);
+        checkedJson(event.arguments, markers);
+        if (slot?.type === next.type) slots.set(index, next);
         break;
+      }
       case "response.custom_tool_call_input.delta":
         if (slot?.type === "custom_tool_call") append(slot, "text", event.delta);
         break;
@@ -272,7 +278,10 @@ function guardedStream(body, markers, finish, fail, refuse, stop, complete, repo
     async pull(controller) {
       try {
         for (;;) {
-          const { done, value } = await reader.read();
+          let chunk;
+          try { chunk = await reader.read(); }
+          catch { throw new HostedProviderFailure(CONNECTION_FAILURE); }
+          const { done, value } = chunk;
           if (canceled) return;
           let ready = "";
           if (value?.length) {
@@ -294,7 +303,7 @@ function guardedStream(body, markers, finish, fail, refuse, stop, complete, repo
           if (done) {
             // Validate leftover bytes but never dispatch an unterminated frame.
             decodeLine();
-            if (!terminal) throw new Error("hosted stream ended prematurely");
+            if (!terminal) throw new ResponseProtocolError();
             reportUsage(usage);
             complete();
             finish();
@@ -307,9 +316,18 @@ function guardedStream(body, markers, finish, fail, refuse, stop, complete, repo
         if (canceled) return;
         finish();
         void reader.cancel().catch(() => {});
-        if (error instanceof HostedProviderFailure) reportUsage(usage ?? responseUsage());
-        controller.error(error instanceof PrivacyRefusal ? refuse("response") :
-          error instanceof HostedProviderFailure || error instanceof ResponseProtocolError ? stop(error) : fail());
+        if (error instanceof PrivacyRefusal) {
+          controller.error(refuse("response"));
+          return;
+        }
+        reportUsage(usage ?? responseUsage());
+        // Only a failed HTTP read reaches the connection latch here. Never
+        // propagate parser/guard exceptions, which can quote the provider data.
+        if (error instanceof HostedProviderFailure) {
+          controller.error(error.message === CONNECTION_FAILURE ? fail(error) : stop(error));
+        } else {
+          controller.error(stop(new ResponseProtocolError()));
+        }
       }
     },
     cancel() { canceled = true; finish(); return reader.cancel(); },

@@ -664,7 +664,8 @@ class ResponsesTransportTests(unittest.TestCase):
                 if 300 <= status < 400:
                     self.send_header("Location", fixture.endpoint.replace("/responses", "/redirected/responses"))
                 self.send_header("Content-Type", "text/event-stream")
-                self.send_header("Content-Length", str(len(response)))
+                if not headers or "Content-Length" not in headers[0]:
+                    self.send_header("Content-Length", str(len(response)))
                 self.end_headers()
                 try:
                     self.wfile.write(response)
@@ -1061,7 +1062,7 @@ if (registered[0].id !== model) process.exit(1);
                 self.assertEqual(state["connection_failures"], 1)
 
     def test_latch_write_failure_stops_transport_even_if_storage_recovers(self):
-        for reply in ((401, b""), (200, b"")):  # HTTP rejection and a stream without a terminal event.
+        for reply in ((401, b""), (200, b": cut short\n\n", {"Content-Length": "100"})):
             with self.subTest(status=reply[0]):
                 self.received.clear()
                 self.calls.unlink(missing_ok=True)
@@ -1178,8 +1179,56 @@ if (registered[0].id !== model) process.exit(1);
 
     def test_unterminated_terminal_event_is_not_acknowledged(self):
         self.replies = [(200, sse().rstrip(b"\n") + b"\n")]
-        self.assertEqual(self.transport([{"clock": 1100}]), ["hosted Responses transport stopped"])
-        self.assertTrue(strict_budget(self.budget, "executor")["connection_failure"])
+        self.assertEqual(self.transport([{"clock": 1100}]), ["hosted executor rejected an invalid Responses stream"])
+        self.assertFalse(strict_budget(self.budget, "executor")["connection_failure"])
+
+    def test_malformed_provider_output_saves_a_typed_local_stop(self):
+        private = "fixture-untrusted-provider-text"
+        added = {"type": "response.output_item.added", "output_index": 0}
+        opened = {**added, "item": {"type": "function_call", "arguments": ""}}
+        delta = {"type": "response.function_call_arguments.delta", "output_index": 0}
+        done = {"type": "response.function_call_arguments.done", "output_index": 0}
+        examples = (
+            [added],
+            [{**added, "item": {"arguments": private}}],
+            [opened, delta],
+            [opened, {**delta, "delta": {"data": private}}],
+            [opened, {**delta, "delta": '{"command":'}, {**done, "arguments": '{"command":' + private}],
+            # The contents are JSON, but the guard's message-content iteration throws.
+            [{"type": "response.output_item.done", "item": {"type": "message", "content": {"text": private}}}],
+        )
+        for index, events in enumerate(examples):
+            with self.subTest(index=index):
+                self.replies = [(200, event_stream(events) + sse()), (200, sse())]
+                status, record, _ = self.run_implement(turns=2)
+                self.assertEqual(status, 2)
+                self.assertEqual(len(self.received), 1)
+                self.assertEqual(record["hosted_requests_used"], 1)
+                self.assertFalse(record["connection_failure_latched"])
+                row, = record["tasks"]
+                attempt, = record["attempts"]
+                for item in (record, row):
+                    self.assertEqual(item["transport_failure"], "protocol_error")
+                    self.assertFalse(item["retryable_later"])
+                    self.assertNotIn("http_status", item)
+                self.assertIsNone(attempt["pass"])
+                self.assertIsNone(attempt["failure_category"])
+                self.assertTrue(attempt["metrics"]["usage_partial"])
+                self.assertNotIn(private, json.dumps(record))
+                self.assertNotIn("verification", row)
+                # A fresh transport can still use the same ledger.
+                self.assertEqual(self.transport([{"clock": 1100}]), ["ok"])
+                self.assertEqual(len(self.received), 2)
+
+    def test_http_body_read_failure_still_latches_and_is_typed(self):
+        self.replies = [(200, b": cut short\n\n", {"Content-Length": "100"}), (200, sse())]
+        status, record, _ = self.run_implement(turns=2)
+        self.assertEqual(status, 2)
+        self.assertEqual(len(self.received), 1)
+        self.assertEqual(record["transport_failure"], "connection_failure")
+        self.assertTrue(record["connection_failure_latched"])
+        self.assertNotIn("http_status", record)
+        self.assertIsNone(record["attempts"][0]["pass"])
 
     def test_invalid_terminal_frames_stop_locally(self):
         terminal = event_stream([{"type": "response.completed", "response": {}}])
