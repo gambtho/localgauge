@@ -7,7 +7,7 @@ from pathlib import Path
 from evals.schema2 import adapt_result
 from evals.verdicts import detect_resident_setup
 from evals.viewer import ViewerIndex, ViewerLookupError, timing_breakdown
-from evals.viewer_html import render_attempt, render_bench, render_compare, render_overview
+from evals.viewer_html import _interval_strip, render_attempt, render_bench, render_compare, render_overview
 
 
 class ViewerIndexTests(unittest.TestCase):
@@ -438,7 +438,7 @@ class ViewerIndexTests(unittest.TestCase):
 
         for row in page["rows"]:
             self.assertIn(row["label"], html)
-        self.assertIn("Pass rate:", html)
+        self.assertIn("Pass rate: B is", html)
         self.assertIn("Speed:", html)
         self.assertNotIn("indistinguishable", html)
         self.assertNotIn("a_better", html)
@@ -473,12 +473,34 @@ class ViewerIndexTests(unittest.TestCase):
 
         self.assertIn('data-preset="polyglot-10"', html)
         self.assertIn('data-confirm-preset="polyglot-10"', html)
+        self.assertIn('data-resident-id="', html)
         self.assertIn('data-remove="queued-run"', html)
         self.assertIn('data-confirm-remove="queued-run"', html)
         self.assertIn("Queue Polyglot 10", html)
         self.assertIn("Remove Polyglot 10", html)
         self.assertNotIn("if(preset){{post('/queue_run'", html)
         self.assertNotIn("if(remove){{post('/remove_run'", html)
+        self.assertNotIn('data-confirm-stop=', html)
+        self.assertIn("confirmPreset.disabled=true", html)
+        self.assertIn("fetch('/bench.json')", html)
+        self.assertIn("closest('.inline-confirm').hidden=true", html)
+
+    def test_interval_strip_covers_full_paired_range_and_zero(self):
+        strip = _interval_strip({"low": -1, "high": 1}, 1, ruler=True)
+
+        self.assertIn('left:0.00%;width:100.00%', strip)
+        self.assertIn('left:100.00%', strip)
+        self.assertIn("+100 pts", strip)
+        self.assertIn("<b>0</b>", strip)
+
+    def test_overview_preserves_token_order_inside_comparison_groups(self):
+        page = self.index.overview("polyglot-10", sort="tokens")
+        expected = [row["label"] for row in page["rows"] if row.get("comparison_group") == "not_separated"]
+
+        html = render_overview(self.index, page, "set=polyglot-10&sort=tokens")
+        positions = [html.index(label) for label in expected]
+
+        self.assertEqual(positions, sorted(positions))
 
     def test_attempt_collapses_logs_marks_current_and_states_token_limit(self):
         record = next(iter(self.index.task_runs.values()))
@@ -492,7 +514,7 @@ class ViewerIndexTests(unittest.TestCase):
         html = render_attempt(self.index, page, "")
 
         self.assertNotIn("<details open>", html)
-        self.assertIn("Tokens generated 7,341 of 8,192", html)
+        self.assertIn("Tokens generated 7,341 total; 8,192 max per request", html)
         self.assertIn('class="btn current"', html)
         self.assertIn("overflow-wrap:anywhere", html)
 
