@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run one approved GitHub Copilot coding evaluation through pi-frontier."""
+"""Run one GitHub Copilot coding evaluation through pi-frontier."""
 
 from __future__ import annotations
 
@@ -26,12 +26,14 @@ from evals.run_task import (
     _failure_category,
     _failure_modes,
     _read_events,
+    load_runner_task,
     make_result_portable,
     parse_pi_events,
 )
 from evals.sandbox import SandboxPaths, build_bwrap_command
 from evals.schema2 import adapt_result
-from evals.task import FixtureSpec, load_fixture_spec, prepare_attempt, verify_attempt
+from evals.task import FixtureSpec, prepare_attempt, verify_attempt
+from evals.task_sets import load_task_set
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SUBSET_PATH = REPO_ROOT / "evals" / "tasks" / "frontier-subset.json"
@@ -45,18 +47,20 @@ def load_frontier_subset(path: Path = SUBSET_PATH) -> tuple[str, ...]:
     return tuple(tasks)
 
 
-def validate_frontier_fixture(path: Path | str) -> Path:
+def validate_frontier_fixture(path: Path | str, *, fixtures: Iterable[Path] | None = None) -> Path:
     fixture = Path(path)
     if not fixture.is_absolute():
         fixture = REPO_ROOT / fixture
     fixture = fixture.resolve()
-    for relative in load_frontier_subset():
-        approved = (REPO_ROOT / relative).resolve()
+    allowed = load_frontier_subset() if fixtures is None else fixtures
+    for entry in allowed:
+        approved = (REPO_ROOT / entry).resolve()
         if fixture == approved:
             return approved
         if approved.name == "task.json" and fixture == approved.parent:
             return approved
-    raise ValueError(f"fixture is outside the approved frontier subset: {fixture}")
+    label = "approved frontier subset" if fixtures is None else "selected task set"
+    raise ValueError(f"fixture is outside the {label}: {fixture}")
 
 
 def _number(value: Any) -> int | float | None:
@@ -166,13 +170,6 @@ def extract_pi_metrics(events: Iterable[Any], *, elapsed_wall_seconds: float) ->
     }
 
 
-def _load_task(path: Path) -> FixtureSpec | RealTaskManifest:
-    if path.name == "task.json" or (path.is_dir() and (path / "task.json").is_file()):
-        manifest_path = path if path.name == "task.json" else path / "task.json"
-        return RealTaskManifest.load(manifest_path)
-    return load_fixture_spec(path)
-
-
 def _prepare_task(
     fixture: Path,
     spec: FixtureSpec | RealTaskManifest,
@@ -272,8 +269,16 @@ def _stop_process(process: subprocess.Popen[str] | None) -> None:
 
 
 def run_one(args: argparse.Namespace) -> int:
-    fixture = validate_frontier_fixture(args.fixture)
-    spec = _load_task(fixture)
+    task_set_path = getattr(args, "task_set", None)
+    task_set = load_task_set(task_set_path, REPO_ROOT) if task_set_path is not None else None
+    task_name = getattr(args, "task", None)
+    if task_name is not None:
+        if task_set is None:
+            raise ValueError("--task requires --task-set; use --fixture for the default subset")
+        fixture = task_set.select(task_name)
+    else:
+        fixture = validate_frontier_fixture(args.fixture, fixtures=task_set.fixtures if task_set is not None else None)
+    spec = load_runner_task(fixture)
     output_dir = Path(args.output_dir)
     if not output_dir.is_absolute():
         output_dir = REPO_ROOT / output_dir
@@ -402,6 +407,7 @@ def run_one(args: argparse.Namespace) -> int:
             json_path,
             repo_root=REPO_ROOT,
             evidence="measured",
+            task_set=task_set.identity if task_set is not None else None,
             machine_id=getattr(args, "machine_id", None),
         )
         try:
@@ -418,7 +424,10 @@ def run_one(args: argparse.Namespace) -> int:
 
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
-    result.add_argument("--fixture", required=True)
+    task = result.add_mutually_exclusive_group(required=True)
+    task.add_argument("--fixture", help="Path to a task in the selected set")
+    task.add_argument("--task", help="Task name from an explicit --task-set")
+    result.add_argument("--task-set", type=Path, help="Path to a named task set (default: fixed frontier subset)")
     result.add_argument("--model", required=True)
     result.add_argument("--timeout-seconds", type=int, default=900)
     result.add_argument("--scratch-dir", required=True, type=Path)

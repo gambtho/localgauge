@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the fixed local/hosted hybrid workflows through verified task workspaces."""
+"""Run hosted and hybrid workflows through verified task workspaces."""
 
 from __future__ import annotations
 
@@ -48,6 +48,7 @@ from evals.run_frontier_task import (
 from evals.run_task import load_runner_task, verify_submission
 from evals.schema2 import adapt_result
 from evals.task import FixtureSpec, prepare_attempt
+from evals.task_sets import load_task_set
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SUBSET_PATH = REPO_ROOT / "evals" / "tasks" / "frontier-subset.json"
@@ -878,11 +879,16 @@ def run(args: argparse.Namespace) -> int:
         raise ValueError("--local-model is not applicable to the hosted executor" if local_model is None
                          else f"local model must be {local_model}")
     budget_limit = args.budget_limit if args.budget_limit is not None else route.hosted_request_budget
-    fixtures = [Path(path) for path in load_frontier_subset(SUBSET_PATH)]
-    if args.task:
-        fixtures = [fixture for fixture in fixtures if fixture.name == args.task or fixture.parent.name == args.task]
-        if len(fixtures) != 1:
-            raise ValueError(f"task is not in the approved fixed subset: {args.task}")
+    task_set_path = getattr(args, "task_set", None)
+    task_set = load_task_set(task_set_path, REPO_ROOT) if task_set_path is not None else None
+    if task_set is not None:
+        fixtures = (task_set.select(args.task),) if args.task is not None else task_set.fixtures
+    else:
+        fixtures = [Path(path) for path in load_frontier_subset(SUBSET_PATH)]
+        if args.task:
+            fixtures = [fixture for fixture in fixtures if fixture.name == args.task or fixture.parent.name == args.task]
+            if len(fixtures) != 1:
+                raise ValueError(f"task is not in the approved fixed subset: {args.task}")
     output_dir = args.output_dir.resolve()
     scratch_dir = args.scratch_dir.resolve()
     scratch_dir.mkdir(parents=True, exist_ok=True)
@@ -943,6 +949,7 @@ def run(args: argparse.Namespace) -> int:
     def checked_record(source: Mapping[str, Any]) -> dict[str, Any]:
         record = adapt_result(
             source, output_path, evidence="measured", route=route_identity, roles=roles,
+            task_set=task_set.identity if task_set is not None else None,
             server_command=getattr(args, "server_command", None) if hosted_executor is None else None,
             machine_id=getattr(args, "machine_id", None), use_reference_launch=hosted_executor is None,
         )
@@ -1071,7 +1078,8 @@ def parser() -> argparse.ArgumentParser:
     route = result.add_mutually_exclusive_group(required=True)
     route.add_argument("--mode", choices=ROUTE_SELECTORS)
     route.add_argument("--route", type=Path, help="Path to a version 1 route manifest")
-    result.add_argument("--task", help="One approved subset task name for a bounded probe")
+    result.add_argument("--task-set", type=Path, help="Path to a named task set (default: fixed frontier subset)")
+    result.add_argument("--task", help="Run only this task name from the selected set")
     result.add_argument("--cache-dir", type=Path, required=True)
     result.add_argument("--scratch-dir", type=Path, required=True)
     result.add_argument("--output-dir", type=Path, default=REPO_ROOT / "results")

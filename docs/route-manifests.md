@@ -10,6 +10,14 @@ Version 1 supports only the three built-in orders. A and B default to tool-free 
 
 New hybrid records include `setup.route` with the manifest `id` and the lowercase `sha256` of its exact file bytes, including whitespace, and `setup.roles` with each role's `endpoint_class` and recorded `model` ID. Both contribute to `setup.id`. A letter alias and its route ID select the same manifest and contribute the same route identity. Existing records keep their setup IDs. The viewer matches a resident local server using server configuration, not the benchmark route or hosted role.
 
+## Select a task set
+
+Without `--task-set`, `evals.run_hybrid` uses the fixed eight-task subset. Pass `--task-set evals/tasks/hosted-calibration.json --task python-pig-latin` to select one task from the calibration set. This works with `--mode implement`, either hybrid mode, or an explicit `--route`. If you omit `--task`, the runner tries the tasks in file order, within the route's existing limits.
+
+`evals.run_frontier_task` also accepts `--task-set PATH` with one `--task NAME` or the existing `--fixture PATH` selector. Without `--task-set`, use `--fixture` as before.
+
+To make your own set, copy the [calibration set](../evals/tasks/hosted-calibration.json) and follow the [task-set schema](../schemas/task_set.schema.json). Give the set a stable lowercase kebab-case `id` and explain its purpose in `selection_reason`. List existing task paths relative to the repository root: fixture directories or `evals/tasks/real/<name>/task.json`. Use the directory name with `--task`. The runner checks every listed task before requesting a model, even when you select only one. The set does not approve a provider or the task content for that provider. Review the task and its tool-visible files as usual.
+
 ## Hosted executor
 
 Pass `--route` instead of `--mode` to use an explicit manifest, such as the [hosted executor example](../examples/hosted-executor/plan-implement.json). The example's executor model is deliberately fictional. A manifest can only select an approved model. It cannot override an endpoint or provide a token. `--local-model` does not apply to a hosted executor.
