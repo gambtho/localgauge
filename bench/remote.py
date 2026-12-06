@@ -118,19 +118,33 @@ def _validate_runtime(document: dict[str, Any]) -> None:
 
 def _validate_model(document: dict[str, Any]) -> None:
     value = _mapping(document["model"], "model")
-    _keys(value, "model", ("repository", "revision", "file", "sha256"))
+    _keys(value, "model", ("repository", "revision", "files"))
     repository = _text(value["repository"], "model.repository")
     if repository.startswith("/") or ".." in Path(repository).parts:
         raise RemotePlanError("model.repository must be a public repository name")
     revision = _text(value["revision"], "model.revision")
     if not _HEX_40.fullmatch(revision):
         raise RemotePlanError("model.revision must be a full immutable revision")
-    filename = Path(_text(value["file"], "model.file"))
-    if filename.is_absolute() or ".." in filename.parts or len(filename.parts) != 1:
-        raise RemotePlanError("model.file must be a public relative filename")
-    checksum = _text(value["sha256"], "model.sha256")
-    if not _HEX_64.fullmatch(checksum):
-        raise RemotePlanError("model.sha256 must be 64 lowercase hex characters")
+    files = value["files"]
+    if not isinstance(files, list) or not files:
+        raise RemotePlanError("model.files must be a nonempty list")
+    paths: set[str] = set()
+    total = 0
+    for index, item in enumerate(files):
+        file_record = _mapping(item, f"model.files[{index}]")
+        _keys(file_record, f"model.files[{index}]", ("path", "sha256", "size_bytes"))
+        relative = _text(file_record["path"], f"model.files[{index}].path", maximum=500)
+        filename = Path(relative)
+        if filename.is_absolute() or ".." in filename.parts or not filename.parts or relative in paths:
+            raise RemotePlanError(f"model.files[{index}].path must be a unique public relative path")
+        paths.add(relative)
+        checksum = _text(file_record["sha256"], f"model.files[{index}].sha256")
+        if not _HEX_64.fullmatch(checksum):
+            raise RemotePlanError(f"model.files[{index}].sha256 must be 64 lowercase hex characters")
+        size = _integer(file_record["size_bytes"], f"model.files[{index}].size_bytes")
+        total += size
+    if total > 20 * 1024 ** 3 and document["machine"]["backend"] == "mlx":
+        raise RemotePlanError("MLX model files must be no larger than 20 GiB")
 
 
 def _validate_server(document: dict[str, Any]) -> None:

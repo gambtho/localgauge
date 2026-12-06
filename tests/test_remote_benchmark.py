@@ -43,8 +43,11 @@ def plan_document():
         "model": {
             "repository": "public/Qwen4",
             "revision": "2" * 40,
-            "file": "Qwen4-Q4_K_M.gguf",
-            "sha256": "3" * 64,
+            "files": [{
+                "path": "Qwen4-Q4_K_M.gguf",
+                "sha256": "3" * 64,
+                "size_bytes": 12345678,
+            }],
         },
         "server": {
             "port": 8080,
@@ -128,7 +131,7 @@ class RemotePlanTests(unittest.TestCase):
             ("runtime", "sha256", "1" * 63),
             ("model", "revision", "latest"),
             ("model", "sha256", "short"),
-            ("model", "file", "/external/model.gguf"),
+            ("model", "files", [{"path": "/external/model.gguf", "sha256": "3" * 64, "size_bytes": 1}]),
         )
         for section, field, value in mutations:
             with self.subTest(section=section, field=field), tempfile.TemporaryDirectory() as root:
