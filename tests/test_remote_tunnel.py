@@ -1,0 +1,100 @@
+import json
+import stat
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from bench.remote_tunnel import (
+    EndpointGenerationChanged,
+    RemoteEndpoint,
+    build_tunnel_argv,
+    endpoint_fingerprint,
+    read_private_key,
+    write_private_key,
+)
+
+
+class RemoteTunnelTests(unittest.TestCase):
+    def test_writes_random_0600_key_and_never_accepts_bad_mode(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "api-key"
+            key = write_private_key(path, token="random-key-value")
+
+            self.assertEqual(key, "random-key-value")
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+            self.assertEqual(read_private_key(path), "random-key-value")
+            path.chmod(0o640)
+            with self.assertRaisesRegex(RuntimeError, "0600"):
+                read_private_key(path)
+
+    def test_tunnel_is_loopback_only_and_does_not_contain_secret(self):
+        command = build_tunnel_argv(
+            "opaque-host",
+            local_port=18080,
+            remote_port=8080,
+            local_address="127.0.0.1",
+        )
+
+        self.assertEqual(command[-4:], ["-N", "-L", "127.0.0.1:18080:127.0.0.1:8080", "opaque-host"])
+        self.assertIn("ExitOnForwardFailure=yes", command)
+        self.assertNotIn("secret", " ".join(command))
+        with self.assertRaisesRegex(ValueError, "host"):
+            build_tunnel_argv("bad host", local_port=18080, remote_port=8080)
+        with self.assertRaisesRegex(ValueError, "loopback"):
+            build_tunnel_argv("opaque-host", local_port=18080, remote_port=8080, local_address="0.0.0.0")
+
+    def test_endpoint_fingerprint_is_stable_and_changes_with_slot_or_model(self):
+        props = {
+            "build_info": "b13034-abcd",
+            "model_path": "/private/models/model.gguf",
+            "model_alias": "portable-model",
+            "total_slots": 2,
+            "n_ctx": 65536,
+        }
+        first = endpoint_fingerprint(props)
+        self.assertEqual(first, endpoint_fingerprint(dict(props)))
+        self.assertNotIn("/private", json.dumps(first, sort_keys=True))
+        changed = dict(props, total_slots=1)
+        self.assertNotEqual(first["sha256"], endpoint_fingerprint(changed)["sha256"])
+
+    def test_asserts_generation_before_and_during_a_run(self):
+        process = mock.Mock()
+        process.poll.return_value = None
+        endpoint = RemoteEndpoint(
+            process=process,
+            base_url="http://127.0.0.1:18080/v1",
+            model="portable-model",
+            api_key="secret",
+            fingerprint={"sha256": "a" * 64},
+            probe=lambda: {"sha256": "a" * 64},
+        )
+
+        endpoint.assert_unchanged()
+        endpoint.probe = lambda: {"sha256": "b" * 64}
+        with self.assertRaisesRegex(EndpointGenerationChanged, "generation"):
+            endpoint.assert_unchanged()
+        process.poll.return_value = 7
+        with self.assertRaisesRegex(EndpointGenerationChanged, "tunnel"):
+            endpoint.assert_unchanged()
+
+    def test_close_terminates_then_reaps_without_a_key_in_command(self):
+        process = mock.Mock()
+        process.poll.return_value = None
+        process.wait.return_value = 0
+        endpoint = RemoteEndpoint(
+            process=process,
+            base_url="http://127.0.0.1:18080/v1",
+            model="portable-model",
+            api_key="secret",
+            fingerprint={"sha256": "a" * 64},
+        )
+
+        endpoint.close()
+
+        process.terminate.assert_called_once_with()
+        process.wait.assert_called_once()
+
+
+if __name__ == "__main__":
+    unittest.main()

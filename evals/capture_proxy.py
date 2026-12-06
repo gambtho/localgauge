@@ -15,6 +15,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from bench.http import validate_api_key, validate_endpoint_transport
+
 MAX_CAPTURE_BYTES = 4 * 1024 * 1024
 
 
@@ -31,9 +33,12 @@ class RecordingProxy:
         capture_path: Path,
         *,
         expected_token: str | None = None,
+        upstream_api_key: str | None = None,
         socket_path: Path | None = None,
     ):
         self.upstream_base_url = upstream_base_url.rstrip("/") + "/chat/completions"
+        self.upstream_api_key = validate_api_key(upstream_api_key)
+        validate_endpoint_transport(self.upstream_base_url, self.upstream_api_key)
         self.capture_path = capture_path
         self.expected_token = expected_token
         self.socket_path = socket_path
@@ -99,14 +104,17 @@ class RecordingProxy:
                     path = upstream.path or "/"
                     if upstream.query:
                         path += "?" + upstream.query
+                    upstream_headers = {
+                        "Accept": "text/event-stream",
+                        "Content-Type": self.headers.get("Content-Type", "application/json"),
+                    }
+                    if recorder.upstream_api_key:
+                        upstream_headers["Authorization"] = f"Bearer {recorder.upstream_api_key}"
                     connection.request(
                         "POST",
                         path,
                         body=body,
-                        headers={
-                            "Accept": "text/event-stream",
-                            "Content-Type": self.headers.get("Content-Type", "application/json"),
-                        },
+                        headers=upstream_headers,
                     )
                     upstream_socket[0] = connection.sock
                     response = connection.getresponse()
