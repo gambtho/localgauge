@@ -214,15 +214,37 @@ def _kind(record: Mapping[str, Any]) -> str:
     return "local"
 
 
-def _record_with_task_settings(record: Mapping[str, Any], task_runs: Mapping[str, Mapping[str, Any]]) -> Mapping[str, Any]:
+def _record_with_task_settings(
+    record: Mapping[str, Any],
+    task_runs: Mapping[str, Mapping[str, Any]],
+    *,
+    repo_root: Path | None = None,
+    source_paths: Mapping[int, Path] | None = None,
+    records_by_source: Mapping[Path, Mapping[str, Any]] | None = None,
+) -> Mapping[str, Any]:
     settings = dict(record.get("settings") or {})
+    source = (source_paths or {}).get(id(record))
     for key in ("max_tokens", "timeout_seconds"):
         if settings.get(key) is not None:
             continue
         for task in record.get("tasks") or []:
             if not isinstance(task, Mapping):
                 continue
-            member = task_runs.get(Path(str(task.get("result") or "")).stem)
+            linked = Path(str(task.get("result") or ""))
+            member = None
+            if source is not None and records_by_source is not None:
+                candidates = [linked.resolve()] if linked.is_absolute() else [
+                    ((repo_root / linked).resolve() if repo_root else linked.resolve()),
+                    (source.resolve().parent / linked).resolve(),
+                ]
+                matches = []
+                for candidate in candidates:
+                    match = records_by_source.get(candidate)
+                    if match is not None and all(match is not existing for existing in matches):
+                        matches.append(match)
+                member = matches[0] if len(matches) == 1 else None
+            if member is None:
+                member = task_runs.get(linked.stem)
             value = (member or {}).get("settings", {}).get(key)
             if value is not None:
                 settings[key] = value
@@ -242,6 +264,7 @@ class ViewerIndex:
         repo_root: Path,
         resident_setup_id: str | None = None,
         resident_status: str = "not checked",
+        source_paths: Mapping[int, Path] | None = None,
     ) -> None:
         self.records = list(records)
         self.coverage = dict(coverage)
@@ -249,6 +272,18 @@ class ViewerIndex:
         self.repo_root = repo_root
         self.resident_setup_id = resident_setup_id
         self.resident_status = resident_status
+        self.source_paths = dict(source_paths or {})
+        self.records_by_source = {
+            path.resolve(): record
+            for record_id, path in self.source_paths.items()
+            for record in self.records
+            if id(record) == record_id
+        }
+        self.records_by_run_id = {
+            str(record.get("run_id")): record
+            for record in self.records
+            if record.get("run_id")
+        }
         self.suites = {
             str(record["run_id"]): record
             for record in self.records
@@ -260,29 +295,61 @@ class ViewerIndex:
             if record.get("record_type") == "task_run" and record.get("attempts")
         }
         provisional_labels: dict[str, str] = {}
-        label_identities: dict[str, set[tuple[str, str]]] = {}
+        label_contexts: dict[str, tuple[str, str, str]] = {}
+        label_identities: dict[tuple[str, str, str], set[tuple[str, str]]] = {}
         for record in self.records:
             if record.get("record_type") != "suite_summary":
                 continue
             run_id = str(record.get("run_id") or "")
             if run_id in provisional_labels:
                 continue
-            display_record = _record_with_task_settings(record, self.task_runs)
+            display_record = _record_with_task_settings(
+                record,
+                self.task_runs,
+                repo_root=self.repo_root,
+                source_paths=self.source_paths,
+                records_by_source=self.records_by_source,
+            )
             provisional = _display_label(display_record)
             provisional_labels[run_id] = provisional
+            task_set = record.get("task_set") or {}
+            context = (provisional, str(task_set.get("id") or ""), str(task_set.get("version") or ""))
+            label_contexts[run_id] = context
             setup_id = str((record.get("setup") or {}).get("id") or "")
             machine_id = str(record.get("machine_id") or "")
-            label_identities.setdefault(provisional, set()).add((setup_id, machine_id))
+            label_identities.setdefault(context, set()).add((setup_id, machine_id))
         self.display_labels = {}
         for run_id, label in provisional_labels.items():
-            record = next((item for item in self.records if item.get("run_id") == run_id), {})
+            record = self.records_by_run_id.get(run_id, {})
             run_id_lower = str(record.get("run_id") or "").lower()
             named_variant = next((f"{marker} run" for marker in ("standard", "long") if f"-{marker}-" in run_id_lower), None)
-            if len(label_identities[label]) == 1:
+            if len(label_identities[label_contexts[run_id]]) == 1:
                 self.display_labels[run_id] = f"{label} · {named_variant}" if named_variant else label
                 continue
             variant = named_variant or _run_variant(record)
             self.display_labels[run_id] = f"{label} · {variant}" if variant else label
+        labels_by_context: dict[tuple[str, str, str], dict[str, list[str]]] = {}
+        for run_id, label in self.display_labels.items():
+            by_value = labels_by_context.setdefault(label_contexts[run_id], {})
+            by_value.setdefault(label, []).append(run_id)
+        for context_values in labels_by_context.values():
+            for label, run_ids in context_values.items():
+                if len(run_ids) < 2:
+                    continue
+                for run_id in run_ids:
+                    record = self.records_by_run_id.get(run_id, {})
+                    machine = machine_label(record.get("machine_id"))
+                    self.display_labels[run_id] = f"{label} · {machine}"
+        final_by_context: dict[tuple[str, str, str], dict[str, list[str]]] = {}
+        for run_id, label in self.display_labels.items():
+            by_value = final_by_context.setdefault(label_contexts[run_id], {})
+            by_value.setdefault(label, []).append(run_id)
+        for context_values in final_by_context.values():
+            for label, run_ids in context_values.items():
+                if len(run_ids) < 2:
+                    continue
+                for run_id in run_ids:
+                    self.display_labels[run_id] = f"{label} · run {run_id}"
 
     @classmethod
     def from_paths(
@@ -350,6 +417,7 @@ class ViewerIndex:
             "by_record_type": dict(sorted(by_type.items())),
             "files": details,
         }
+        source_map = {id(record): path for record, _detail, path in successful}
         return cls(
             records,
             coverage,
@@ -357,6 +425,7 @@ class ViewerIndex:
             repo_root=root,
             resident_setup_id=resident_setup_id,
             resident_status=resident_status,
+            source_paths=source_map,
         )
 
     def task_sets(self) -> list[dict[str, Any]]:
@@ -409,7 +478,13 @@ class ViewerIndex:
             "low": None, "high": None, "method": "unavailable"
         }
         setup = dict(record.get("setup") or {})
-        display_record = _record_with_task_settings(record, self.task_runs)
+        display_record = _record_with_task_settings(
+            record,
+            self.task_runs,
+            repo_root=self.repo_root,
+            source_paths=self.source_paths,
+            records_by_source=self.records_by_source,
+        )
         return {
             "setup_id": setup.get("id"),
             "setup_slug": _display_slug(display_record),
@@ -431,6 +506,7 @@ class ViewerIndex:
             "failure_categories": dict(sorted(failure_categories.items())),
             "failure_categories_display": _display_failures(failure_categories),
             "display_settings": dict(display_record.get("settings") or {}),
+            "reasoning_budget": _reasoning_budget(display_record),
             "tasks": tasks,
             "record": record,
         }
@@ -732,8 +808,23 @@ class ViewerIndex:
         }
 
     def suites_index(self) -> dict[str, Any]:
-        rows = [self._suite_row(record) for record in self.suites.values()]
-        rows.sort(key=lambda row: (_record_order(row["record"])[0], str(row["run_id"])), reverse=True)
+        rows = []
+        for record in self.suites.values():
+            tasks = [task for task in record.get("tasks", []) if isinstance(task, Mapping)]
+            passes = sum(int(task.get("passes") or 0) for task in tasks)
+            attempts = sum(int(task.get("attempts") or 0) for task in tasks)
+            rows.append({
+                "status": "ok",
+                "run_id": record.get("run_id"),
+                "label": self.display_labels.get(str(record.get("run_id")), _display_label(record)),
+                "machine_label": machine_label(record.get("machine_id")),
+                "task_set": dict(record.get("task_set") or {}),
+                "finished_at": record.get("finished_at"),
+                "passes": passes,
+                "attempts": attempts,
+                "rate": passes / attempts if attempts else None,
+            })
+        rows.sort(key=lambda row: (str(row.get("finished_at") or ""), str(row.get("run_id") or "")), reverse=True)
         return {"status": "ok", "rows": rows, "coverage": self.coverage}
 
     def machines_index(self) -> dict[str, Any]:

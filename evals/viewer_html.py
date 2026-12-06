@@ -109,7 +109,9 @@ def _interval_strip(interval: Mapping[str, Any], point: object = 0, *, ruler: bo
     ruler_class = " ruler" if ruler else ""
     band_class = "interval-band one-attempt" if one_attempt else "interval-band"
     labels = '<div class="strip-ruler"><span>−100</span><span>−75</span><span>−50</span><span>−25</span><b>0</b><span>+25</span><span>+50 pts</span></div>' if ruler else ""
-    return f'<div class="interval{ruler_class}" aria-hidden="true"><span class="interval-zero"></span><span class="{band_class}" style="left:{left:.2f}%;width:{max(1.0, right-left):.2f}%"></span><i class="interval-point" style="left:{point_left:.2f}%"></i></div>{labels}'
+    clipped_values = [value for value in (low, high, point) if isinstance(value, (int, float)) and (value < -1 or value > 0.5)]
+    clipping = "" if not clipped_values else f'<span class="hint">chart clipped at +50 pts; values: {", ".join(_signed_points(value) for value in clipped_values)}</span>'
+    return f'<div class="interval{ruler_class}" aria-hidden="true"><span class="interval-zero"></span><span class="{band_class}" style="left:{left:.2f}%;width:{max(1.0, right-left):.2f}%"></span><i class="interval-point" style="left:{point_left:.2f}%"></i></div>{labels}{clipping}'
 
 
 def _plain_direction(direction: object) -> str:
@@ -162,6 +164,12 @@ def _overview_setup_name(row: Mapping[str, Any]) -> str:
     return model
 
 
+def _compact_count(value: object) -> str:
+    if not isinstance(value, int) or isinstance(value, bool):
+        return str(value)
+    return f"{value // 1024}K" if value and value % 1024 == 0 else str(value)
+
+
 def _overview_chips(row: Mapping[str, Any], *, resident: bool) -> str:
     setup = row.get("setup") or {}
     context = setup.get("context")
@@ -185,9 +193,20 @@ def _overview_chips(row: Mapping[str, Any], *, resident: bool) -> str:
     if isinstance(max_tokens, int) and not isinstance(max_tokens, bool):
         max_label = f"{max_tokens // 1024}K" if max_tokens % 1024 == 0 else str(max_tokens)
         chips.append(f"max {max_label}")
-    if "reasoning budget" in str(row.get("label") or ""):
+    budget = row.get("reasoning_budget") or ((row.get("record") or {}).get("server", {}).get("launch") or {}).get("reasoning_budget")
+    if budget is None and "reasoning budget" in str(row.get("label") or ""):
+        match = re.search(r"reasoning budget (\d+)", str(row.get("label") or ""))
+        budget = int(match.group(1)) if match else None
+    if isinstance(budget, int) and not isinstance(budget, bool) and budget > 0:
         differs = resident and not row.get("is_resident")
-        chips.append(f'reason 4K<span class="sr-only"> reasoning budget{(" (differs from resident)" if differs else "")}</span>')
+        chips.append(f'reason {_compact_count(budget)}<span class="sr-only"> reasoning budget{(" (differs from resident)" if differs else "")}</span>')
+    launch = ((row.get("record") or {}).get("server") or {}).get("launch") or {}
+    slots = launch.get("slots")
+    concurrency = (row.get("display_settings") or {}).get("concurrency") or ((row.get("record") or {}).get("settings") or {}).get("concurrency")
+    if isinstance(slots, int) and not isinstance(slots, bool) and slots > 1:
+        chips.append(f"{slots} slots")
+    if isinstance(concurrency, int) and not isinstance(concurrency, bool) and concurrency > 1:
+        chips.append(f"conc {concurrency}")
     return "".join(f'<span class="chip-compact{(" differs" if resident and "reasoning budget" in chip else "")}">{chip}</span>' for chip in chips)
 
 
@@ -236,9 +255,11 @@ def render_overview(index: ViewerIndex, data: Mapping[str, Any], query: str) -> 
                 for row in compared_rows
                 if row.get("verdict") in faster
             }
+            faster_rows = [row for row in compared_rows if row.get("verdict") in faster]
             qwen_only = len(faster_names) == len(faster) and all(name.startswith("Qwen4") for name in faster_names)
+            rates_not_separated = all((row.get("verdict") or {}).get("direction") == "indistinguishable" for row in faster_rows)
             subject = ("The two Qwen4 setups" if len(faster) == 2 else f"The {len(faster)} Qwen4 setups") if qwen_only else f"{len(faster)} setup{'s' if len(faster) != 1 else ''}"
-            verb = "score about the same and finish" if qwen_only else "finish"
+            verb = "score about the same and finish" if qwen_only and rates_not_separated else "finish"
             headline += f" {subject} {verb} each shared task about {saved} sooner."
         elif open_count:
             headline += f" {open_count} setup{'s remain' if open_count != 1 else ' remains'} not separated yet."
@@ -308,7 +329,9 @@ def render_overview(index: ViewerIndex, data: Mapping[str, Any], query: str) -> 
                 width = max(0.8, max(0.0, min(100.0, (float(high) + 1) / 1.5 * 100)) - left)
                 point = max(0.0, min(100.0, (float(verdict.get("point", 0)) + 1) / 1.5 * 100))
                 chart = f'<div class="axis-phone" aria-hidden="true"><span style="left:0">−100</span><span style="left:33.333%">−50</span><span style="left:66.667%">0</span><span style="left:100%">+50</span></div><div class="paired-axis" aria-hidden="true"><span class="paired-zero"></span><span class="paired-band{one_band}{separated}" style="left:{left:.2f}%;width:{width:.2f}%"></span><span class="paired-point" style="left:{point:.2f}%"></span></div>'
-                comparison = chart + f'<span class="paired-copy">{_signed_points(verdict.get("point"))} <span class="hint">({_signed_points(low)} to {_signed_points(high)})</span></span><span class="paired-word">{esc(_plain_direction(verdict.get("direction")))}{f" · on {int(verdict.get('shared_tasks') or 0)} shared tasks" if verdict.get("shared_tasks") else ""}</span>'
+                clipped = float(low) < -1 or float(high) > 0.5 or float(verdict.get("point", 0)) > 0.5
+                clip_note = f'<span class="paired-word">chart clipped at +50 pts; full value {_signed_points(verdict.get("point"))}</span>' if clipped else ""
+                comparison = chart + f'<span class="paired-copy">{_signed_points(verdict.get("point"))} <span class="hint">({_signed_points(low)} to {_signed_points(high)})</span></span><span class="paired-word">{esc(_plain_direction(verdict.get("direction")))}{f" · on {int(verdict.get('shared_tasks') or 0)} shared tasks" if verdict.get("shared_tasks") else ""}</span>{clip_note}'
             except (TypeError, ValueError):
                 comparison = '<span class="no-comparison">not compared</span>'
             if speed.get("estimate") is None:
@@ -318,8 +341,14 @@ def render_overview(index: ViewerIndex, data: Mapping[str, Any], query: str) -> 
                 saved_word = "faster" if saved < 0 else "slower" if saved > 0 else "same time"
                 interval_high, interval_low = speed.get("high"), speed.get("low")
                 separated_speed = isinstance(interval_high, (int, float)) and isinstance(interval_low, (int, float)) and (interval_high < 0 or interval_low > 0)
-                speed_bounds = sorted(abs(float(bound)) for bound in (interval_low or 0, interval_high or 0))
-                time_html = f'<div class="speed-value">{abs(saved):.0f} s <span class="hint">({speed_bounds[0]:.0f} to {speed_bounds[1]:.0f})</span></div><div class="speed-note"><strong>{saved_word if separated_speed else "no clear gap"}</strong> · {int(speed.get("shared_passed_tasks") or 0)} shared passed</div>'
+                low_bound = float(interval_low or 0)
+                high_bound = float(interval_high or 0)
+                if separated_speed:
+                    speed_bounds = sorted(abs(bound) for bound in (low_bound, high_bound))
+                    interval_text = f"{speed_bounds[0]:.0f} to {speed_bounds[1]:.0f}"
+                else:
+                    interval_text = f"{low_bound:+.0f} to {high_bound:+.0f}"
+                time_html = f'<div class="speed-value">{abs(saved):.0f} s <span class="hint">({interval_text})</span></div><div class="speed-note"><strong>{saved_word if separated_speed else "no clear gap"}</strong> · {int(speed.get("shared_passed_tasks") or 0)} shared passed</div>'
         else:
             reason = f'{esc(row.get("comparison_unknown_reason") or ("different hardware" if resident else "resident unavailable"))}'
             comparison = f'<div class="no-comparison">not compared · {reason}</div>'
@@ -330,7 +359,8 @@ def render_overview(index: ViewerIndex, data: Mapping[str, Any], query: str) -> 
         settings = row.get("display_settings") or (row.get("record") or {}).get("settings") or {}
         timeout = settings.get("timeout_seconds")
         compare_query = urlencode({"a": (resident or {}).get("row_id", ""), "b": row.get("row_id", ""), "set": task_set.get("id", ""), "version": task_set.get("version", "")})
-        compare_link = "" if row.get("is_resident") or not verdict else f'<a class="hint" href="/compare?{esc(compare_query)}" aria-label="Compare {_overview_setup_name(row)} with resident">⇄</a>'
+        compare_label = esc(f"Compare {_overview_setup_name(row)} with resident")
+        compare_link = "" if row.get("is_resident") or not verdict else f'<a class="hint" href="/compare?{esc(compare_query)}" aria-label="{compare_label}">⇄</a>'
         grouped.append(f'''<tr class="{('resident-overview-row' if row.get('is_resident') else '')}"><th class="setup-column" scope="row"><div class="setup-cell"><span class="setup-kind {esc(row.get('kind'))}" aria-hidden="true"></span><div><div class="setup-name-row"><a href="/suites/{esc(row.get('run_id'))}">{esc(_overview_setup_name(row))}</a>{compare_link}</div><div class="setup-chips">{_overview_chips(row, resident=bool(resident))}</div><div class="setup-meta"><span>{esc(row.get('machine_label'))}</span><span>{int(row.get('task_count') or 0)} × {attempts_each}</span>{'<span>1×</span>' if one_attempt else ''}{f'<span>{esc(finished)}</span>' if finished else ''}{f'<span>{esc(timeout)} s limit</span>' if timeout else ''}</div></div></div></th><td class="rate-column"><div class="rate-line"><strong>{pct(row.get('rate'))}</strong> · {int(row.get('passes') or 0)}/{int(row.get('attempts') or 0)}</div><div class="rate-interval">{pct((row.get('rate_interval') or {}).get('low'))}–{pct((row.get('rate_interval') or {}).get('high'))}</div></td><td class="paired-column" data-mobile-label="Paired difference vs resident, pts">{comparison}</td><td class="speed-column" data-mobile-label="Time saved">{time_html}</td><td class="tokens-column" data-mobile-label="Tokens"><span class="token-total">{tokens}</span></td><td class="failures-column" data-mobile-label="Failures"><div class="failure-cell">{esc(failure_text)}</div><div class="speed-note">{int(row.get('tool_errors') or 0)} tool errors</div></td></tr>''')
 
     options = "".join(f'<option value="{esc(item.get("id"))}"{(" selected" if item.get("id") == task_set.get("id") else "")}>{esc(item.get("id"))} · {item.get("record_count")} records</option>' for item in index.task_sets() if item.get("id") not in {"speed-probe", "fit-probe"})
@@ -632,8 +662,7 @@ def render_compare(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
 def render_suites_index(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str:
     rows = []
     for row in data.get("rows", []):
-        rate = row.get("rate_interval") or {}
-        rows.append(f'''<article class="panel index-row"><div><h2><a href="/suites/{esc(row.get('run_id'))}">{esc(row.get('label'))}</a></h2><p>{esc(row.get('machine_label'))} · {esc((row.get('task_set') or {}).get('id'))}</p></div><p class="index-meta">{pct(row.get('rate'))} · {int(row.get('passes') or 0)}/{int(row.get('attempts') or 0)} · {pct(rate.get('low'))}–{pct(rate.get('high'))}</p><p class="index-meta">{esc(str((row.get('record') or {}).get('finished_at') or row.get('run_id') or '')[:10])}</p></article>''')
+        rows.append(f'''<article class="panel index-row"><div><h2><a href="/suites/{esc(row.get('run_id'))}">{esc(row.get('label'))}</a></h2><p>{esc(row.get('machine_label'))} · {esc((row.get('task_set') or {}).get('id'))}</p></div><p class="index-meta">{pct(row.get('rate'))} · {int(row.get('passes') or 0)}/{int(row.get('attempts') or 0)}</p><p class="index-meta">{esc(str(row.get('finished_at') or row.get('run_id') or '')[:10])}</p></article>''')
     body = f'<header><p class="label">Suites</p><h1 class="h1">Committed suite results</h1><p class="sub">Latest and historical normalized suite summaries. Open one suite for exact task and attempt evidence.</p></header><section class="index-list">{"".join(rows) or "<p>No suite results.</p>"}</section>'
     return shell(index, "suite", "Localgauge suites", body, json_url="/suites.json")
 

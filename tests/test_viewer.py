@@ -54,18 +54,19 @@ class ViewerIndexTests(unittest.TestCase):
                 "record_type": "task_run",
                 "run_id": "member",
                 "task": "same-task",
-                "settings": {},
                 "attempts": [{"attempt": 1, "pass": True}],
             }
             (first / "member.json").write_text(json.dumps({
                 **common,
                 "model": "first/model",
                 "server": {"alias": "first"},
+                "settings": {"max_tokens": 100, "timeout_seconds": 10},
             }))
             (second / "member.json").write_text(json.dumps({
                 **common,
                 "model": "second/model",
                 "server": {"alias": "second"},
+                "settings": {"max_tokens": 200, "timeout_seconds": 20},
             }))
             (first / "suite.json").write_text(json.dumps({
                 "record_type": "suite_summary",
@@ -82,6 +83,7 @@ class ViewerIndexTests(unittest.TestCase):
             index = ViewerIndex.from_paths([first, second], repo_root=root)
 
             self.assertEqual(index.suites["suite"]["setup"]["model"], "first/model")
+            self.assertIn("max 100 · 10 s", index.suite("suite")["label"])
 
     def test_provider_launch_gaps_do_not_make_viewer_coverage_partial(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -496,6 +498,48 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertIn("body.dataset.queueSignature=signature", html)
         self.assertIn("panel.hidden=true;return refresh()", html)
 
+    def test_overview_escapes_compare_aria_labels(self):
+        page = copy.deepcopy(self.index.overview("polyglot-10"))
+        row = next(row for row in page["rows"] if row.get("verdict"))
+        row["setup"]["model"] = 'Qwen" onfocus="alert(1)'
+
+        html = render_overview(self.index, page, "set=polyglot-10")
+
+        self.assertIn('aria-label="Compare Qwen&quot; onfocus=&quot;alert(1) with resident"', html)
+        self.assertNotIn('aria-label="Compare Qwen" onfocus=', html)
+
+    def test_overview_preserves_speed_interval_signs_and_marks_clipping(self):
+        page = self.index.overview("polyglot-10")
+        crossing = next(row for row in page["rows"] if "IQ4_XS" in row["label"])
+        html = render_overview(self.index, page, "set=polyglot-10")
+
+        self.assertIn("(-158 to +123)", html)
+        strip = _interval_strip({"low": 0.5, "high": 1.0}, 1.0, ruler=True)
+        self.assertIn("chart clipped at +50 pts", strip)
+        self.assertIn("+100 pts", strip)
+
+    def test_overview_renders_reasoning_budget_and_concurrency_chips(self):
+        page = copy.deepcopy(self.index.overview("polyglot-10"))
+        row = next(row for row in page["rows"] if "budget4096" in row["run_id"])
+        row["reasoning_budget"] = 8192
+        row["record"]["server"]["launch"].update({"reasoning_budget": 8192, "slots": 2})
+        row["display_settings"]["concurrency"] = 2
+
+        html = render_overview(self.index, page, "set=polyglot-10")
+
+        self.assertIn("reason 8K", html)
+        self.assertIn("2 slots", html)
+        self.assertIn("conc 2", html)
+
+    def test_overview_headline_does_not_infer_equal_rates_from_speed(self):
+        page = copy.deepcopy(self.index.overview("polyglot-10"))
+        qwen = next(row for row in page["rows"] if "Qwen4" in row["label"])
+        qwen["verdict"]["direction"] = "a_better"
+
+        html = render_overview(self.index, page, "set=polyglot-10")
+
+        self.assertNotIn("Qwen4 setups score about the same", html)
+
     def test_reference_differences_report_the_shared_task_count(self):
         page = self.index.overview("polyglot-10")
         dirk = next(row for row in page["rows"] if "Dirk-Qwen3.8" in row["label"])
@@ -569,6 +613,7 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertEqual(len(page["rows"]), 2)
         self.assertEqual({row["machine_id"] for row in page["rows"]}, {record["machine_id"] for record in records})
         self.assertNotEqual(page["rows"][0]["setup_slug"], page["rows"][1]["setup_slug"])
+        self.assertNotEqual(page["rows"][0]["label"], page["rows"][1]["label"])
 
     def test_overview_does_not_compare_without_five_shared_tasks(self):
         records = []

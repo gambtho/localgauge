@@ -129,7 +129,7 @@ New runs under `results/` are ignored by Git. Committed measurements live in `re
 Run the reduced Pi profile directly:
 
 ```bash
-profiles/pi-local/pi-local -p \
+PI_LOCAL_MODEL='caveman-so/caveling-2-mini-GGUF:Q4_K_M' profiles/pi-local/pi-local -p \
   "What is the difference between a Go slice and an array? Answer in three sentences."
 ```
 
@@ -146,6 +146,7 @@ A model run can reuse the validated cache:
 
 ```bash
 python3 -m evals.run_task \
+  --model 'caveman-so/caveling-2-mini-GGUF:Q4_K_M' \
   --fixture evals/tasks/real/bugfix-intelligence-json/task.json \
   --cache-dir /path/to/scratch \
   --cache-only
