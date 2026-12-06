@@ -31,6 +31,8 @@ Across the 30-attempt Caveling 64K baseline suite captures, the largest single r
 
 For Qwen4, the lowest tested `--n-cpu-moe` value that loaded 2 × 64K and completed a 5K probe was 0. The same value, build `b12969-74e7f4465`, Q8 K/V, batch 2048, ubatch 64, lazy mode `auto`, flash attention and 8,192-token / 900-second limits were used at 1, 2 and 4 slots. The two-slot total context was 131,072 and the four-slot total was 262,144; the server reported 65,536 per slot and `kv_unified=false`. MTP was off and template reasoning stayed at its default high setting. Because C2 passed the quality guard and beat C1, the optional four-slot row was run; it loaded at the same CPU-MoE value.
 
+These 1/2/4 Qwen4 rows are the all-expert-on-GPU configuration on a 16 GB card, not the faster CPU-offload placement measured earlier. VRAM stayed near 16,033 MiB against 16,380 MiB total, one-slot median decode was 7.652 t/s, and millions of minor faults were recorded. **Inferred:** the model likely paged weights through shared memory or another host-memory path under this oversubscribed placement. The measurement does not directly trace which pages moved.
+
 ## Real coding agents
 
 | Slots | Context / slot | Pass rate · 95% Wilson | Accepted tasks/hour | Per-task wall median / max | Failure categories |
@@ -61,7 +63,7 @@ The Qwen4 rows use the same columns as the Caveling table above. Wilson interval
 | 2 | 65,536 | 19/24 · 59.5–90.8% | **10.352** measured and counted; 79.17% is inside C1's interval | 526.787 / 900.476 s | timeout 5 |
 | 4 | 65,536 | 16/24 · 46.7–82.0% | 11.344 raw; **not counted** because 66.67% is below C1's interval | 713.565 / 900.499 s | timeout 8 |
 
-**Measured:** two slots increased quality-qualified accepted tasks/hour from 6.844 to 10.352, a 51.3% gain, on this sample. Four slots had higher raw throughput but failed the pass-quality guard. This is a model-specific result, not an explanation or a hardware recommendation.
+**Measured:** two slots increased quality-qualified accepted tasks/hour from 6.844 to 10.352, a 51.3% gain, on this oversubscribed sample. Four slots had higher raw throughput but failed the pass-quality guard. In the one-slot row, 7.652 median decode t/s was about 4.6× slower than the 35.35 t/s 5K measurement at `--n-cpu-moe 14`; its 6.844 accepted tasks/hour was also far below the earlier 22.60/h standard-limit Qwen4 run, which used a different 10-task set. This is a model- and placement-specific result, not an explanation or a hardware recommendation. **Not tested:** the faster `--n-cpu-moe 14` placement still needs a matched concurrency rerun before the two-slot gain is shown there.
 
 | Slots | TTFT proxy median / max | Decode t/s per request median / min / max | Aggregate decode t/s across active streams | Host CPU mean / max | GPU mean / max | VRAM median / peak | Server RSS peak / process swap peak |
 |---:|---:|---:|---:|---:|---:|---:|---:|
