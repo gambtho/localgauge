@@ -19,6 +19,19 @@ from evals.run_task import _popen_with_proxy_token, parse_pi_events
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PRELOAD = REPO_ROOT / "bench" / "pi_hosted_responses.cjs"
+PROVIDER_STOPS = {
+    "rate_limited": "hosted provider rate limited; retry later",
+    "provider_error": "hosted provider failed",
+}
+
+
+class HostedProviderFailure(RuntimeError):
+    """A provider reported a failure, not a task verdict or a broken connection."""
+
+    def __init__(self, kind: str):
+        super().__init__(PROVIDER_STOPS[kind])
+        self.kind = kind
+        self.retryable_later = kind == "rate_limited"
 
 
 def positive_limit(value: Any) -> bool:
@@ -76,10 +89,13 @@ class HostedExecutor:
     def record_model(self) -> str:
         return (self.approval.target.public_alias if self.approval else None) or self.model
 
-    def check_record(self, value: Any) -> None:
+    def check_record(self, value: dict[str, Any], *, writer_timestamps: bool = False) -> None:
         self.check_output(value)
         # Record keys are writer-owned. Scan variable keys as evidence at their source.
-        self.check_model_name(value, scan_keys=False)
+        # Only this writer's top-level clock values are exempt from the model-name scan.
+        model_evidence = ({key: child for key, child in value.items() if key not in {"started_at", "finished_at"}}
+                          if writer_timestamps else value)
+        self.check_model_name(model_evidence, scan_keys=False)
 
     def check_model_name(self, evidence: Any, *, scan_keys: bool = True) -> None:
         if self.approval and self.approval.target.public_alias:
@@ -178,39 +194,48 @@ def run_hosted_worker(
 
     def command(fd: int) -> list[str]:
         environment["PI_BENCH_TOKEN_FD"] = str(fd)
-        return [str(REPO_ROOT / "profiles" / HOSTED_EXECUTOR_PROFILE / HOSTED_EXECUTOR_PROFILE), "Task:\n" + prompt, model]
+        return [str(REPO_ROOT / "profiles" / HOSTED_EXECUTOR_PROFILE / HOSTED_EXECUTOR_PROFILE), model]
 
     started = time.monotonic()
     process = _popen_with_proxy_token(
         envelope, command, env=environment, cwd=attempt, start_new_session=True,
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace",
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace",
     )
+    timed_out = False
     try:
-        stdout, stderr = process.communicate(timeout=max(0, timeout_seconds - (time.monotonic() - started)))
+        stdout, stderr = process.communicate(input="Task:\n" + prompt,
+                                             timeout=max(0, timeout_seconds - (time.monotonic() - started)))
     except subprocess.TimeoutExpired:
-        raise RuntimeError("hosted executor deadline elapsed") from None
+        timed_out = True
     finally:
         try:
             os.killpg(process.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
-        if process.poll() is None:
-            process.communicate(timeout=5)
+        if timed_out or process.poll() is None:
+            stdout, stderr = process.communicate(timeout=5)
     # Read only fixed stop reasons from the host hook, never surface raw stderr.
     diagnostics = stderr.splitlines()
+    for kind, reason in PROVIDER_STOPS.items():
+        if reason in diagnostics:
+            raise HostedProviderFailure(kind)
     for reason in ("hosted budget ledger could not record connection failure",
+                   "hosted executor rejected an invalid request",
                    "hosted budget reservation failed",
                    "hosted executor request refused by privacy check",
                    "hosted executor response refused by privacy check"):
         if reason in diagnostics:
             raise RuntimeError(reason)
+    if timed_out:
+        raise RuntimeError("hosted executor deadline elapsed")
     after = strict_budget(hosted.budget_file, "executor")
     if after["connection_failure"]:
         raise RuntimeError("hosted executor stopped by the connection failure latch")
     if after["blocked_attempts"] > before["blocked_attempts"]:
         raise RuntimeError("hosted executor request budget exhausted")
     requests = after["roles"]["executor"] - before["roles"]["executor"]
-    if process.returncode != 0 or requests < 1:
+    completed = diagnostics.count("hosted Responses request completed")
+    if process.returncode != 0 or requests < 1 or completed != requests:
         raise RuntimeError("hosted executor did not complete a Responses request")
     events = parse_pi_events(stdout.splitlines(), returncode=process.returncode)
     if events["invalid_json_events"] or events["agent_settled"] is not True:

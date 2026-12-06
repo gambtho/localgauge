@@ -41,6 +41,20 @@ function resolveBinding(config, now, timeout = RESOLVER_TIMEOUT_MS) {
 
 class PrivacyRefusal extends Error {}
 
+class HostedProviderFailure extends Error {
+  constructor(retryableLater) {
+    super(retryableLater ? "hosted provider rate limited; retry later" : "hosted provider failed");
+    this.retryableLater = retryableLater;
+  }
+}
+
+function providerFailure(event) {
+  const errors = [event, event?.error, event?.response?.error];
+  return new HostedProviderFailure(errors.some((error) =>
+    [error, error?.code, error?.message, error?.status, error?.status_code, error?.type].some((value) =>
+      value === 429 || (typeof value === "string" && /rate[\s_-]*limit|quota|too[\s_-]*many[\s_-]*requests|\b429\b/i.test(value)))));
+}
+
 function checkPrivate(text, markers) {
   if (markers.some((value) => text.includes(value))) throw new PrivacyRefusal("private binding data refused");
 }
@@ -54,66 +68,216 @@ function checkedJson(text, markers) {
   });
 }
 
-function guardedStream(body, markers, finish, fail, refuse) {
+function outputGuard(markers) {
+  // Pi assembles blocks by output_index, not item_id or content_index. Keep only
+  // the suffix that could match a marker after the next delta.
+  const keep = Math.max(...markers.map((marker) => marker.length)) - 1;
+  const tail = (text) => keep ? text.slice(-keep) : "";
+  const slots = new Map();
+  function append(slot, field, text) {
+    const joined = (slot[field] || "") + text;
+    checkPrivate(joined, markers);
+    slot[field] = tail(joined);
+  }
+  function args(slot, text) {
+    append(slot, "raw", text);
+    // Decode one level of JSON escapes, even in an incomplete argument string.
+    // Pi can expose partial arguments before either of the .done events arrives.
+    let carry = "";
+    const decoded = ((slot.escape || "") + text).replace(
+      /\\(?:u[\da-fA-F]{4}|["\\/bfnrt])|\\(?:u[\da-fA-F]{0,3})?$|\\[\s\S]/g, (escape) => {
+        if (escape === "\\" || /^\\u[\da-fA-F]{0,3}$/.test(escape)) { carry = escape; return ""; }
+        // Pi's partial parser keeps invalid escapes as literal text.
+        return /^\\(?:u[\da-fA-F]{4}|["\\/bfnrt])$/.test(escape) ? JSON.parse('"' + escape + '"') : escape;
+      });
+    slot.escape = carry;
+    append(slot, "decoded", decoded);
+  }
+  function fullItem(item) {
+    if (item?.type === "function_call" && item.arguments) {
+      args({}, item.arguments);
+      checkedJson(item.arguments, markers);
+    }
+    if (item?.type === "message") {
+      checkPrivate((item.content || []).map((part) => part.type === "output_text" ? part.text : part.refusal).join(""), markers);
+    }
+    if (item?.type === "reasoning") {
+      for (const parts of [item.summary, item.content]) {
+        checkPrivate((parts || []).map((part) => part.text).join("\n\n"), markers);
+      }
+    }
+  }
+  return (event) => {
+    const index = event.output_index;
+    const item = event.item;
+    const slot = slots.get(index);
+    switch (event.type) {
+      case "response.output_item.added": {
+        const next = { type: item.type };
+        if (item.type === "function_call" && item.arguments) args(next, item.arguments);
+        if (item.type === "custom_tool_call" && item.input) append(next, "text", item.input);
+        if (item.type === "function_call" || item.type === "custom_tool_call") {
+          checkPrivate(`${item.call_id}|${item.id}`, markers);
+        }
+        if (["function_call", "custom_tool_call", "message", "reasoning"].includes(item.type)) slots.set(index, next);
+        break;
+      }
+      case "response.output_text.delta":
+      case "response.refusal.delta":
+        if (slot?.type === "message") append(slot, "text", event.delta);
+        break;
+      case "response.reasoning_summary_text.delta":
+      case "response.reasoning_text.delta":
+      case "response.reasoning_summary_part.done":
+        if (slot?.type === "reasoning") {
+          append(slot, "text", event.type === "response.reasoning_summary_part.done" ? "\n\n" : event.delta);
+        }
+        break;
+      case "response.function_call_arguments.delta":
+        if (slot?.type === "function_call") args(slot, event.delta);
+        break;
+      case "response.function_call_arguments.done":
+        if (event.arguments) {
+          const next = { type: "function_call" };
+          args(next, event.arguments);
+          checkedJson(event.arguments, markers);
+          if (slot?.type === next.type) slots.set(index, next);
+        }
+        break;
+      case "response.custom_tool_call_input.delta":
+        if (slot?.type === "custom_tool_call") append(slot, "text", event.delta);
+        break;
+      case "response.custom_tool_call_input.done":
+        if (slot?.type === "custom_tool_call" && typeof event.input === "string") slot.text = tail(event.input);
+        break;
+      case "response.output_item.done":
+        fullItem(item);
+        if (item.type === "function_call" || item.type === "custom_tool_call") {
+          checkPrivate(`${item.call_id}|${item.id}`, markers);
+        }
+        if (slot?.type === item.type) slots.delete(index);
+        break;
+      case "response.completed":
+      case "response.incomplete":
+        for (const output of event.response?.output || []) fullItem(output);
+        break;
+    }
+  };
+}
+
+function guardedStream(body, markers, finish, fail, refuse, stop, complete) {
   const reader = body.getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
   const encoder = new TextEncoder();
-  let pending = "";
-  let terminal = false;
+  const checkOutput = outputGuard(markers);
+  let line = "", skipLf = false, size = 0, terminal = false, canceled = false;
+  let frame = [], data = [], name;
+
+  function flush() {
+    const raw = frame.join("\n");
+    const payload = data.join("\n");
+    frame = []; data = []; size = 0;
+    const namedFailure = name === "error" || name === "response.failed";
+    name = undefined;
+    let event;
+    if (payload && payload !== "[DONE]") {
+      try { event = JSON.parse(payload); }
+      catch (error) {
+        if (namedFailure) throw providerFailure({ message: payload });
+        checkPrivate(raw, markers);
+        throw error;
+      }
+    }
+    // Error payloads may contain private details. Drop the whole frame and
+    // expose only the fixed error, not its fields or even its provider code.
+    if (namedFailure || event?.type === "error" || event?.type === "response.failed") throw providerFailure(event);
+    checkPrivate(raw, markers);
+    if (event !== undefined) {
+      event = checkedJson(payload, markers);
+      checkOutput(event);
+      if (event.type === "response.completed" || event.type === "response.incomplete") terminal = true;
+    }
+    // Do not let a sentinel make the consumer stop before we have checked EOF.
+    return raw && payload !== "[DONE]" ? raw + "\n\n" : "";
+  }
+
+  function acceptLine(text) {
+    if (text === "") return flush();
+    frame.push(text);
+    const colon = text.indexOf(":");
+    const field = colon < 0 ? text : text.slice(0, colon);
+    const value = colon < 0 ? "" : text.slice(colon + 1).replace(/^ /, "");
+    if (field === "data") data.push(value);
+    if (field === "event") name = value;
+    return "";
+  }
+
   return new ReadableStream({
     async pull(controller) {
       try {
         for (;;) {
           const { done, value } = await reader.read();
-          pending += decoder.decode(value, { stream: !done });
-          if (pending.length > MAX_BODY) throw new Error("hosted stream event too large");
-          const end = done ? pending.length : pending.lastIndexOf("\n") + 1;
-          const lines = pending.slice(0, end);
-          pending = pending.slice(end);
-          checkPrivate(lines, markers);
-          for (const line of lines.split("\n")) {
-            if (!line.startsWith("data:")) continue;
-            const data = line.slice(5).trim();
-            if (data && data !== "[DONE]") {
-              // Catch JSON-escaped reflections before Pi can log or use them as tool arguments.
-              const event = checkedJson(data, markers);
-              if (event.type === "response.failed" || event.type === "error") throw new Error("hosted stream failed");
-              if (event.type === "response.completed" || event.type === "response.incomplete") terminal = true;
-              if (event.type === "response.output_item.done" && event.item?.type === "function_call") {
-                checkedJson(event.item.arguments, markers);
-              }
+          if (canceled) return;
+          const text = decoder.decode(value, { stream: !done });
+          let ready = "";
+          let start = skipLf && text.startsWith("\n") ? 1 : 0;
+          if (text) skipLf = false;
+          for (let i = start; i < text.length; i++) {
+            if (text[i] !== "\r" && text[i] !== "\n") continue;
+            size += i - start + 1;
+            if (size > MAX_BODY) throw new Error("hosted stream frame too large");
+            ready += acceptLine(line + text.slice(start, i));
+            line = "";
+            if (text[i] === "\r") {
+              if (i + 1 === text.length) skipLf = true;
+              else if (text[i + 1] === "\n") i++;
             }
+            start = i + 1;
           }
-          if (done && !terminal) throw new Error("hosted stream ended prematurely");
-          if (lines) controller.enqueue(encoder.encode(lines));
-          if (done) { finish(); controller.close(); }
-          if (lines || done) return;
+          size += text.length - start;
+          if (size > MAX_BODY) throw new Error("hosted stream frame too large");
+          line += text.slice(start);
+          if (done) {
+            if (line) acceptLine(line);
+            ready += flush();
+            if (!terminal) throw new Error("hosted stream ended prematurely");
+            complete();
+            finish();
+          }
+          if (ready) controller.enqueue(encoder.encode(ready));
+          if (done) controller.close();
+          if (ready || done) return;
         }
       } catch (error) {
+        if (canceled) return;
         finish();
         void reader.cancel().catch(() => {});
-        controller.error(error instanceof PrivacyRefusal ? refuse("response") : fail());
+        controller.error(error instanceof PrivacyRefusal ? refuse("response") :
+          error instanceof HostedProviderFailure ? stop(error) : fail());
       }
     },
-    cancel() { finish(); return reader.cancel(); },
+    cancel() { canceled = true; finish(); return reader.cancel(); },
   });
 }
 
 function createTransport(config, { now = () => Date.now() / 1000, fetch = globalThis.fetch,
   budget, remaining = () => config.deadline_ms - Date.now(), resolve = resolveBinding, reportStop = () => {},
+  reportComplete = () => {},
 } = {}) {
   // A binding reused by a later fix phase may already need refreshing.
   let binding = validateBinding(config.binding, 0);
   const markers = [binding.endpoint, binding.token, config.credential_ref, config.resolver];
   let busy = false;
   let stopped;
-  function refuse(direction) {
+  function stop(error) {
     if (!stopped) {
-      stopped = new Error(`hosted executor ${direction} refused by privacy check`);
+      stopped = error;
       reportStop(stopped.message);
     }
     return stopped;
   }
+  const refuse = (direction) => stop(new PrivacyRefusal(`hosted executor ${direction} refused by privacy check`));
+  const protocol = () => stop(new Error("hosted executor rejected an invalid request"));
   function fail() {
     if (stopped) return stopped;
     stopped = new Error("hosted Responses transport stopped");
@@ -128,21 +292,27 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
   }
   return async function hostedFetch(input, init) {
     if (stopped) throw stopped;
-    const request = new Request(input, init);
-    if (request.method !== "POST" || request.url !== `${DUMMY_BASE}/responses` || busy) throw fail();
+    let request;
+    try { request = new Request(input, init); } catch { throw protocol(); }
+    if (request.method !== "POST" || request.url !== `${DUMMY_BASE}/responses` || busy) throw protocol();
     let state;
     try { state = budget.readState(); } catch { throw fail(); }
     if (state.connection_failure) throw new Error("hosted connection failure already latched");
     busy = true;
     const finish = () => { busy = false; };
-    let body;
+    let body, payload;
+    try {
+      body = await request.text();
+      if (stopped) throw stopped;
+      if (body.length > MAX_BODY) throw protocol();
+      payload = checkedJson(body, markers);
+      if (payload?.model !== config.model.split("/")[1] || payload.stream !== true) throw protocol();
+    } catch (error) {
+      finish();
+      throw error instanceof PrivacyRefusal ? refuse("request") : protocol();
+    }
     try {
       if (remaining() < 1) throw new Error("hosted deadline elapsed");
-      body = await request.text();
-      if (stopped) throw stopped; // Another call may have stopped the transport while we read the body.
-      if (body.length > MAX_BODY) throw new Error("hosted request too large");
-      const payload = checkedJson(body, markers);
-      if (payload.model !== config.model.split("/")[1] || payload.stream !== true) throw new Error("unapproved hosted request");
       payload.max_output_tokens = config.max_tokens;
       payload.store = false;
       body = JSON.stringify(payload);
@@ -185,7 +355,7 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
         void response.body?.cancel().catch(() => {});
         throw new Error("hosted response refused");
       }
-      return new Response(guardedStream(response.body, [...markers], finish, fail, refuse), {
+      return new Response(guardedStream(response.body, [...markers], finish, fail, refuse, stop, reportComplete), {
         status: response.status, headers: { "content-type": "text/event-stream" },
       });
     } catch {
@@ -214,7 +384,10 @@ if (require.main === module) {
     const budget = require("./pi_frontier_budget.cjs");
     budget.readState();
     // Pi's JSON mode can settle with exit code 0 after a fetch error. Send only fixed reasons to the host.
-    const fetch = createTransport(config, { budget, reportStop: (reason) => fs.writeSync(2, reason + "\n") });
+    const fetch = createTransport(config, {
+      budget, reportStop: (reason) => fs.writeSync(2, reason + "\n"),
+      reportComplete: () => fs.writeSync(2, "hosted Responses request completed\n"),
+    });
     // Guard this boundary even if Pi assigns a provider fetch implementation.
     Object.defineProperty(globalThis, "fetch", { get: () => fetch, set() {} });
   } catch {

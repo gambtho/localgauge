@@ -270,6 +270,24 @@ class HybridHostedPhaseTests(unittest.TestCase):
         command = popen.call_args.args[0]
         self.assertIn("--no-context-files", command)
 
+    def test_uncapped_phase_clears_inherited_role_budget(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = Path(temporary)
+            state = workspace / "budget.json"
+            state.write_text(json.dumps({"requests": 0, "blocked_attempts": 0, "connection_failure": False}))
+            process = mock.Mock(returncode=0)
+            process.communicate.return_value = ("", "")
+            inherited = {"LOCALGAUGE_HOSTED_BUDGET_ROLE": "executor", "LOCALGAUGE_HOSTED_ROLE_LIMIT": "1"}
+            with mock.patch.dict(os.environ, inherited), \
+                 mock.patch("evals.run_hybrid.subprocess.Popen", return_value=process) as popen:
+                _run_hosted_phase(
+                    role="plan", prompt="plan", workspace=workspace, state_parent=workspace,
+                    budget_file=state, budget_limit=4, timeout_seconds=10, target=load_builtin_route("A").roles["planner"],
+                )
+            environment = popen.call_args.kwargs["env"]
+            self.assertFalse(inherited.keys() & environment.keys())
+            self.assertEqual(environment["LOCALGAUGE_FRONTIER_BUDGET_LIMIT"], "4")
+
     def test_budget_exhaustion_returns_structured_abort_without_launch(self):
         with tempfile.TemporaryDirectory() as temporary:
             state = Path(temporary) / "budget.json"

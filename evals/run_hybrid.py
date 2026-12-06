@@ -28,7 +28,10 @@ from evals.delegate import (
     _safe_diff,
     delegate,
 )
-from evals.hosted_executor import HostedExecutor, budget_environment, positive_limit, prepare_hosted_executor, strict_budget
+from evals.hosted_executor import (
+    PROVIDER_STOPS, HostedExecutor, HostedProviderFailure, budget_environment, positive_limit, prepare_hosted_executor,
+    strict_budget,
+)
 from evals.hosted_privacy import PrivacyRefusal, _denylist_terms, _privacy_check, scan_document
 from evals.real_tasks import (
     RealTaskManifest,
@@ -311,6 +314,8 @@ def _run_hosted_phase(
     state_dir = state_parent / f"frontier-state-{role}"
     state_dir.mkdir(parents=True)
     environment = os.environ.copy()
+    for key in ("LOCALGAUGE_HOSTED_BUDGET_ROLE", "LOCALGAUGE_HOSTED_ROLE_LIMIT"):
+        environment.pop(key, None)
     environment.update({
         "PI_FRONTIER_STATE_DIR": str(state_dir),
         "PI_FRONTIER_MODEL": target.model,
@@ -803,7 +808,7 @@ def run(args: argparse.Namespace) -> int:
             machine_id=getattr(args, "machine_id", None), use_reference_launch=hosted_executor is None,
         )
         if hosted_executor is not None:
-            hosted_executor.check_record(record)
+            hosted_executor.check_record(record, writer_timestamps=True)
         return record
 
     def save() -> None:
@@ -814,15 +819,24 @@ def run(args: argparse.Namespace) -> int:
         return {"task": f"task-{index + 1}", "mode": route.mode, "pass": False,
                 "aborted": "hosted evidence refused by privacy check"}
 
+    def provider_row(index: int, error: HostedProviderFailure) -> dict[str, Any]:
+        return {"task": f"task-{index + 1}", "mode": route.mode, "pass": None, "aborted": str(error),
+                "transport_failure": error.kind, "retryable_later": error.retryable_later}
+
     if hosted_executor is not None:
-        # Verify that we can publish the mandatory metadata even if every piece
-        # of task evidence must be discarded. Do this before spending requests.
-        fallback = refused_row(0)
+        # Check fixed terminal records before spending requests, with the same scan as save().
+        # A policy that forbids required metadata (including a fixed refusal diagnostic)
+        # must stop before any work; do not exempt matching text from the privacy policy.
+        metadata = {**document, "finished_at": document["started_at"],
+                    "hosted_requests_after": initial_requests, "hosted_requests_used": 0,
+                    "connection_failure_latched": False}
+        rows = [refused_row(i) for i in range(len(fixtures))]
         try:
-            checked_record({**document, "tasks": [refused_row(i) for i in range(len(fixtures))],
-                            "aborted": fallback["aborted"], "finished_at": document["started_at"],
-                            "hosted_requests_after": initial_requests, "hosted_requests_used": 0,
-                            "connection_failure_latched": False})
+            checked_record({**metadata, "tasks": rows, "aborted": rows[0]["aborted"]})
+            for kind in PROVIDER_STOPS:
+                failure = provider_row(0, HostedProviderFailure(kind))
+                checked_record({**metadata, "tasks": [failure], "aborted": failure["aborted"],
+                                "transport_failure": kind, "retryable_later": failure["retryable_later"]})
         except PrivacyRefusal:
             raise PrivacyRefusal("hosted result metadata failed privacy preflight") from None
 
@@ -853,6 +867,10 @@ def run(args: argparse.Namespace) -> int:
                 row["task"] = task.spec.name
                 document["tasks"].append(row)
                 save()
+            except HostedProviderFailure as error:
+                row = provider_row(row_index, error)
+                document["tasks"].append(row)
+                document.update(transport_failure=error.kind, retryable_later=error.retryable_later)
             except PrivacyRefusal:
                 if hosted_executor is None:
                     raise

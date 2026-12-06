@@ -427,10 +427,10 @@ def _task_set(source: Mapping[str, Any], record_type: str, repo_root: Path) -> d
 def _token_source(source: Mapping[str, Any]) -> str | None:
     setup = source.get("setup")
     profile = source.get("profile") or (setup.get("profile") if isinstance(setup, Mapping) else None)
-    if source.get("provider") or profile in ("pi-frontier", "pi-hosted-executor"):
-        return "provider"
     if source.get("frontier_model") and source.get("local_model"):
         return None
+    if source.get("provider") or profile in ("pi-frontier", "pi-hosted-executor"):
+        return "provider"
     if source.get("models") or source.get("fixed_subset"):
         return None
     return "llama.cpp"
