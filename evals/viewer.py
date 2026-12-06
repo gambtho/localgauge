@@ -381,6 +381,7 @@ class ViewerIndex:
         return {
             "setup_id": setup.get("id"),
             "setup_slug": _display_slug(record),
+            "row_id": _display_slug(record),
             "label": self.display_labels.get(str(record.get("run_id")), _display_label(record)),
             "setup": setup,
             "machine_id": record.get("machine_id"),
@@ -413,12 +414,12 @@ class ViewerIndex:
             for record in matching
             if version is None or (record.get("task_set") or {}).get("version") == version
         ]
-        latest: dict[str, dict[str, Any]] = {}
+        latest: dict[tuple[str, str], dict[str, Any]] = {}
         for candidate in candidates:
-            setup_id = str(candidate["setup_id"])
-            previous = latest.get(setup_id)
+            identity = (str(candidate["setup_id"]), str(candidate.get("machine_id") or ""))
+            previous = latest.get(identity)
             if previous is None or _record_order(candidate["record"]) > _record_order(previous["record"]):
-                latest[setup_id] = candidate
+                latest[identity] = candidate
         return list(latest.values())
 
     def overview(
@@ -432,15 +433,18 @@ class ViewerIndex:
         rows = self._rows_for_set(task_set_id, version)
         if kind:
             rows = [row for row in rows if row["kind"] == kind]
-        resident = next(
-            (row for row in rows if row["setup_id"] == self.resident_setup_id),
-            None,
-        )
+        resident_rows = [row for row in rows if row["setup_id"] == self.resident_setup_id]
+        resident = resident_rows[0] if len(resident_rows) == 1 else None
         comparison_machine_id = resident.get("machine_id") if resident else None
         for row in rows:
-            row["is_resident"] = row["setup_id"] == self.resident_setup_id
+            row["is_resident"] = row is resident
             row["same_machine"] = bool(comparison_machine_id) and row.get("machine_id") == comparison_machine_id
-            if resident and not row["is_resident"] and row["same_machine"]:
+            row["comparison_unknown_reason"] = None
+            shared_tasks = (
+                {task["task"] for task in resident["tasks"]} & {task["task"] for task in row["tasks"]}
+                if resident else set()
+            )
+            if resident and not row["is_resident"] and row["same_machine"] and len(shared_tasks) >= 5:
                 row["verdict"] = compare_setups(resident["tasks"], row["tasks"])
                 direction = row["verdict"].get("direction")
                 row["verdict_display"] = {
@@ -458,10 +462,12 @@ class ViewerIndex:
                 row["verdict_display"] = "resident reference" if row["is_resident"] else "not compared"
                 row["comparison_group"] = (
                     "resident" if row["is_resident"] else
-                    "other_machines" if comparison_machine_id else "not_compared"
+                    "other_machines" if comparison_machine_id and not row["same_machine"] else "not_compared"
                 )
+                if resident and not row["is_resident"] and row["same_machine"]:
+                    row["comparison_unknown_reason"] = "fewer than five shared tasks"
         if sort == "tokens":
-            rows.sort(key=lambda row: sum(float(task.get("generated_tokens") or 0) for task in row["tasks"]))
+            rows.sort(key=lambda row: row.get("mean_generated_tokens") if row.get("mean_generated_tokens") is not None else float("inf"))
         else:
             rows.sort(key=lambda row: (not row["is_resident"], row["label"]))
         task_set_item = next(
@@ -472,7 +478,11 @@ class ViewerIndex:
             **task_set_item,
             "version": rows[0]["task_set"].get("version") if rows else version or task_set_item["version"],
         }
-        status = "ok" if rows and resident else "resident_missing" if rows else "no_results"
+        status = (
+            "ok" if rows and resident else
+            "resident_ambiguous" if rows and len(resident_rows) > 1 else
+            "resident_missing" if rows else "no_results"
+        )
         return {
             "status": status,
             "task_set": task_set,
@@ -651,10 +661,9 @@ class ViewerIndex:
         *,
         version: str | None = None,
     ) -> dict[str, Any]:
-        rows = {
-            str(row["setup_id"]): row
-            for row in self._rows_for_set(task_set_id, version)
-        }
+        candidates = self._rows_for_set(task_set_id, version)
+        rows = {str(row["row_id"]): row for row in candidates}
+        rows_by_setup = {str(row["setup_id"]): row for row in candidates}
         if not rows:
             return {
                 "status": "no_results",
@@ -664,11 +673,11 @@ class ViewerIndex:
                 "tasks": [],
                 "verdict": None,
             }
-        left = rows.get(a)
-        right = rows.get(b)
+        left = rows.get(a) or rows_by_setup.get(a)
+        right = rows.get(b) or rows_by_setup.get(b)
         if left is None or right is None:
             raise ViewerLookupError("one or both setups have no run in this task set")
-        if a == b:
+        if left is right:
             return {"status": "same_setup", "a": left, "b": right, "tasks": [], "verdict": None}
         left_tasks = {task["task"]: task for task in left["tasks"]}
         right_tasks = {task["task"]: task for task in right["tasks"]}

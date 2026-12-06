@@ -523,6 +523,120 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertIn('class="btn current"', html)
         self.assertIn("overflow-wrap:anywhere", html)
 
+    def test_overview_keeps_same_setup_on_different_machines(self):
+        records = []
+        for machine_id, finished_at in (
+            ("personal-4060ti", "2026-01-01T00:00:00Z"),
+            ("apple-m6-mac-mini-24gb", "2026-01-02T00:00:00Z"),
+        ):
+            records.append(adapt_result({
+                "record_type": "suite_summary",
+                "run_id": machine_id,
+                "model": "same/model:Q4_K_M",
+                "machine_id": machine_id,
+                "server": {"alias": "same", "n_ctx": 8192, "total_slots": 1},
+                "settings": {"max_tokens": 100, "timeout_seconds": 10},
+                "started_at": finished_at,
+                "finished_at": finished_at,
+                "tasks": [{"task": f"task-{number}", "passes": 1, "attempts": 1} for number in range(5)],
+                "task_set": {"id": "two-machines", "version": "v1"},
+            }, f"{machine_id}.json", machine_id=machine_id))
+        index = ViewerIndex(
+            records,
+            {"failed": 0, "files": []},
+            machines={},
+            repo_root=Path("."),
+            resident_setup_id=records[0]["setup"]["id"],
+        )
+
+        page = index.overview("two-machines")
+
+        self.assertEqual(page["status"], "resident_ambiguous")
+        self.assertIsNone(page["resident"])
+        self.assertEqual(len(page["rows"]), 2)
+        self.assertEqual({row["machine_id"] for row in page["rows"]}, {record["machine_id"] for record in records})
+        self.assertNotEqual(page["rows"][0]["setup_slug"], page["rows"][1]["setup_slug"])
+
+    def test_overview_does_not_compare_without_five_shared_tasks(self):
+        records = []
+        task_names = (("a", "b", "c", "d", "e"), ("a", "b", "c", "d", "f"))
+        for number, (model, names) in enumerate(zip(("resident/model", "other/model"), task_names)):
+            records.append(adapt_result({
+                "record_type": "suite_summary",
+                "run_id": f"coverage-{number}",
+                "model": model,
+                "machine_id": "personal-4060ti",
+                "server": {"alias": model, "n_ctx": 8192, "total_slots": 1},
+                "settings": {"max_tokens": 100, "timeout_seconds": 10},
+                "tasks": [{"task": task, "passes": 1, "attempts": 1} for task in names],
+                "task_set": {"id": "coverage", "version": "v1"},
+            }, f"coverage-{number}.json"))
+        index = ViewerIndex(
+            records,
+            {"failed": 0, "files": []},
+            machines={},
+            repo_root=Path("."),
+            resident_setup_id=records[0]["setup"]["id"],
+        )
+
+        page = index.overview("coverage")
+        other = next(row for row in page["rows"] if not row["is_resident"])
+
+        self.assertIsNone(other["verdict"])
+        self.assertEqual(other["comparison_group"], "not_compared")
+        self.assertEqual(other["comparison_unknown_reason"], "fewer than five shared tasks")
+
+        disjoint = []
+        for number, names in enumerate((("x", "y"), ("m", "n"))):
+            disjoint.append(adapt_result({
+                "record_type": "suite_summary",
+                "run_id": f"disjoint-{number}",
+                "model": f"model-{number}",
+                "machine_id": "personal-4060ti",
+                "server": {"alias": f"model-{number}", "n_ctx": 8192, "total_slots": 1},
+                "settings": {"max_tokens": 100, "timeout_seconds": 10},
+                "tasks": [{"task": task, "passes": 1, "attempts": 1} for task in names],
+                "task_set": {"id": "disjoint", "version": "v1"},
+            }, f"disjoint-{number}.json"))
+        disjoint_index = ViewerIndex(
+            disjoint,
+            {"failed": 0, "files": []},
+            machines={},
+            repo_root=Path("."),
+            resident_setup_id=disjoint[0]["setup"]["id"],
+        )
+
+        disjoint_page = disjoint_index.overview("disjoint")
+        self.assertTrue(all(row["verdict"] is None for row in disjoint_page["rows"]))
+
+    def test_overview_token_sort_uses_displayed_mean(self):
+        records = []
+        for number, (model, generated_tokens, attempts) in enumerate((
+            ("higher-mean/model", 20, 1),
+            ("higher-total/model", 40, 3),
+        )):
+            records.append(adapt_result({
+                "record_type": "suite_summary",
+                "run_id": f"token-order-{number}",
+                "model": model,
+                "machine_id": "personal-4060ti",
+                "server": {"alias": model, "n_ctx": 8192, "total_slots": 1},
+                "settings": {"max_tokens": 100, "timeout_seconds": 10},
+                "tasks": [{"task": f"task-{task}", "passes": 1, "attempts": attempts, "generated_tokens": generated_tokens} for task in range(5)],
+                "task_set": {"id": "token-order", "version": "v1"},
+            }, f"token-order-{number}.json"))
+        index = ViewerIndex(
+            records,
+            {"failed": 0, "files": []},
+            machines={},
+            repo_root=Path("."),
+            resident_setup_id=records[0]["setup"]["id"],
+        )
+
+        rows = index.overview("token-order", sort="tokens")["rows"]
+
+        self.assertEqual([row["mean_generated_tokens"] for row in rows], [13, 20])
+
     def test_overview_and_compare_do_not_mix_task_set_versions(self):
         records = []
         for run_id, model, version in (
