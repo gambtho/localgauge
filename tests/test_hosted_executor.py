@@ -18,10 +18,11 @@ from unittest import mock
 from evals import run_hybrid, run_task
 from evals.delegate import DelegationRequest, _git_environment, _safe_diff, delegate
 from evals.hosted_executor import (
-    PRELOAD, HostedExecutor, _host_environment, budget_environment, prepare_hosted_executor, run_hosted_worker, strict_budget,
+    PRELOAD, HostedExecutor, HostedWorkerStop, _host_environment, budget_environment, prepare_hosted_executor, run_hosted_text,
+    run_hosted_worker, strict_budget,
 )
 from evals.hosted_privacy import PrivacyRefusal
-from evals.routes import HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE, MAX_REQUESTS, ROUTES_DIR, load_route
+from evals.routes import HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE, HOSTED_TEXT_PROFILE, MAX_REQUESTS, ROUTES_DIR, load_route
 from evals.schema2 import build_setup
 from tests.test_eval_sandbox import SANDBOX_INTEGRATION_MISSING
 
@@ -85,7 +86,8 @@ class HostedRouteTests(unittest.TestCase):
         cap_schema = schema["$defs"]["request_cap"]
         self.assertEqual((cap_schema["type"], cap_schema["minimum"], cap_schema["maximum"]), ("integer", 1, MAX_REQUESTS))
         for rule in (schema["properties"]["hosted_request_budget"],
-                     schema["$defs"]["hosted_role"]["properties"]["max_requests"],
+                     schema["$defs"]["frontier_role"]["properties"]["max_requests"],
+                     schema["$defs"]["hosted_text_role"]["properties"]["max_requests"],
                      schema["$defs"]["hosted_executor_role"]["properties"]["max_requests"]):
             self.assertEqual(rule["$ref"], "#/$defs/request_cap")
         for literal, accepted in (("1", 1), (str(MAX_REQUESTS), MAX_REQUESTS), ("0", None),
@@ -1545,7 +1547,161 @@ if (registered[0].id !== model) process.exit(1);
     def test_stopped_fix_retains_usage_from_initial_executor_and_reviewer(self):
         self.assert_hybrid_review_fix(initial_deletion=False, stop_fix=True)
 
-    def assert_hybrid_review_fix(self, *, initial_deletion, stop_fix=False):
+    def all_hosted_route(self, mode, *, refresh_token=None):
+        stage = "planner" if mode == "plan-implement" else "reviewer"
+        models = {stage: "imaginary-lab/cloud-quokka", "executor": EXTERNAL_MODEL}
+        aliases = {stage: "public-example/blue-kite", "executor": PUBLIC_ALIAS}
+        labels = {stage: "ref:editorial", "executor": "ref:benchmark"}
+        tokens = {stage: "fixture-bearer-" + "c" * 24, "executor": TOKENS[0]}
+        document = manifest(mode)
+        document["roles"][stage].update(profile=HOSTED_TEXT_PROFILE, model=models[stage], credential_ref=labels[stage],
+                                        max_tokens=512, max_requests=2)
+        document["roles"]["executor"]["model"] = models["executor"]
+        approvals = self.root / "approvals.json"
+        entries = [external_entry(role=role, profile=document["roles"][role]["profile"], model=model,
+                                  public_alias=aliases[role], max_requests=4 if role == "executor" else 1)
+                   for role, model in models.items()]
+        approvals.write_text(json.dumps(entries))
+        bindings = {(labels[role], model): tokens[role] for role, model in models.items()}
+        self.resolver.write_text(f'''#!{sys.executable}
+import json, sys, time
+from pathlib import Path
+value = json.load(sys.stdin)
+key = value['credential_ref'], value['model']
+assert set(value) == {{'credential_ref', 'model'}}
+token = {bindings!r}[key]
+lifetime = 500
+if {refresh_token!r} and key[1] == {models[stage]!r}:
+    seen = Path({str(self.calls)!r})
+    if seen.exists():
+        token = {refresh_token!r}
+    else:
+        seen.touch()
+        lifetime = 90
+print(json.dumps(dict(endpoint={self.endpoint!r}, token=token, expires_at=int(time.time()) + lifetime)))
+''')
+        self.resolver.chmod(0o700)
+        environment = {"LOCALGAUGE_HOSTED_RESOLVER": str(self.resolver), "LOCALGAUGE_APPROVED_TARGETS": str(approvals),
+                       "NODE_EXTRA_CA_CERTS": str(self.cert)}
+        return document, entries, approvals, environment, models, aliases, tokens
+
+    def test_hosted_text_validation_precedes_task_and_egress(self):
+        try:
+            from jsonschema import Draft202012Validator
+        except ImportError:
+            validator = None  # CI uses only the standard library.
+        else:
+            validator = Draft202012Validator(json.loads((ROOT / "schemas/route.schema.json").read_text()))
+        for mode, stage in (("plan-implement", "planner"), ("implement-review-fix", "reviewer")):
+            route = self.root / (mode + ".json")
+            for role, key, value, structural in (
+                (stage, "tool_mode", "sandboxed", True), (stage, "tools", ["bash"], True),
+                (stage, "timeout_seconds", 86401, True), (stage, "max_tokens", 65537, True),
+                (stage, "model", "imaginary-lab/other", False), ("executor", "model", "imaginary-lab/other", False),
+                (stage, "credential_ref", "ref:unbound", False), ("executor", "credential_ref", "ref:unbound", False),
+            ):
+                with self.subTest(mode=mode, role=role, key=key):
+                    document, _, _, environment, _, _, _ = self.all_hosted_route(mode)
+                    document["roles"][role][key] = value
+                    if validator is not None:
+                        self.assertEqual(validator.is_valid(document), not structural)
+                    route.write_text(json.dumps(document))
+                    args = run_hybrid.parser().parse_args([
+                        "--route", str(route), "--cache-dir", str(self.root), "--scratch-dir", str(self.root),
+                        "--budget-file", str(self.budget),
+                    ])
+                    with mock.patch.dict(os.environ, environment), mock.patch.object(run_hybrid, "_prepare_task") as prepare:
+                        with self.assertRaises(ValueError):
+                            run_hybrid.run(args)
+                    prepare.assert_not_called()
+                    self.assertEqual(self.received, [])
+                    self.assertEqual(strict_budget(self.budget), ZERO_BUDGET)
+
+    def test_hosted_planner_retains_typed_stops_and_refuses_tool_calls(self):
+        cases = [(429, b"fixture detail", "rate_limited", False),
+                 (200, sse({"id": "fc_fixture", "type": "function_call", "name": "bash", "arguments": "{}"}),
+                  "protocol_error", False),
+                 (200, sse({"type": "message", "role": "assistant", "content": [{"type": "refusal", "refusal": "no"}]}),
+                  None, False),
+                 (200, sse({"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": TOKENS[0]}]}),
+                  None, False),
+                 (401, b"fixture detail", "auth_rejected", True), (200, sse(), "timeout", False)]
+        for status, reply, kind, latched in cases:
+            with self.subTest(status=status, kind=kind):
+                self.received.clear()
+                self.budget.write_text(json.dumps(ZERO_BUDGET))
+                self.replies = [(status, reply)]
+                self.stall_response = kind == "timeout"
+                document, _, _, environment, models, _, tokens = self.all_hosted_route("plan-implement")
+                if self.stall_response:
+                    document["roles"]["planner"]["timeout_seconds"] = 2
+                route = self.root / "plan-implement.json"
+                route.write_text(json.dumps(document))
+                output = Path(tempfile.mkdtemp(dir=self.root))
+                args = run_hybrid.parser().parse_args([
+                    "--route", str(route), "--task", "go-octal", "--cache-dir", str(self.root), "--scratch-dir", str(self.root),
+                    "--budget-file", str(self.budget), "--output-dir", str(output),
+                ])
+                with mock.patch.dict(os.environ, environment), mock.patch.object(run_hybrid, "_local_delegate") as execute, \
+                     mock.patch("builtins.print"):
+                    self.assertEqual(run_hybrid.run(args), 2)
+                execute.assert_not_called()
+                path, = output.glob("*.json")
+                record = json.loads(path.read_text())
+                row, = record["tasks"]
+                self.assertEqual(record["hosted_requests_used"], 1)
+                self.assertEqual(record["connection_failure_latched"], latched)
+                if kind:
+                    self.assertEqual(row["stop"]["kind"], kind)
+                    self.assertEqual((row["stop"]["role"], row["stop"]["stage"]), ("planner", "plan"))
+                    self.assertGreater(row["stages"]["plan"]["wall_seconds"], 0)
+                else:
+                    self.assertEqual(row["aborted"], "hosted evidence refused by privacy check")
+                _, raw, authorization = self.received[0]
+                body = json.loads(raw)
+                self.assertEqual(body["tools"], [])
+                self.assertEqual(body["max_output_tokens"], 512)
+                self.assertEqual(body["model"], models["planner"].split("/")[1])
+                self.assertEqual(authorization, "Bearer " + tokens["planner"])
+                self.assertNotIn(tokens["executor"], path.read_text())
+                self.assertNotIn("fixture detail", path.read_text())
+
+    def test_text_refresh_shares_private_marker_with_later_roles(self):
+        refreshed = "fixture-bearer-" + "r" * 24
+        document, _, _, environment, models, _, tokens = self.all_hosted_route("plan-implement", refresh_token=refreshed)
+        route = self.root / "plan-implement.json"
+        route.write_text(json.dumps(document))
+        markers = set()
+        bindings = {}
+        with mock.patch.dict(os.environ, environment):
+            approvals = load_route(route).external_approvals
+            for role, model in models.items():
+                bindings[role] = prepare_hosted_executor(
+                    model=model, role=role, credential_ref=document["roles"][role]["credential_ref"],
+                    max_requests=3, budget_limit=4, budget_file=self.budget, denylist=None,
+                    approval=approvals[role], shared_markers=markers,
+                )
+        self.assertNotIn(refreshed, markers)
+        self.assertEqual(run_hosted_text("Please plan.", hosted=bindings["planner"], timeout_seconds=10,
+                                         max_tokens=512)["final_text"], "Done.")
+        self.assertEqual(self.received[0][2], "Bearer " + refreshed)
+        for marker in (refreshed, tokens["planner"]):
+            with self.assertRaises(PrivacyRefusal):
+                bindings["executor"].check_output({"plan": marker})
+        # The approval tightens the route's cap, without touching the executor's counter.
+        with self.assertRaises(HostedWorkerStop) as stop:
+            run_hosted_text("Please plan again.", hosted=bindings["planner"], timeout_seconds=10, max_tokens=512)
+        self.assertEqual((stop.exception.kind, stop.exception.tokens["requests"]), ("request_cap", 0))
+        self.assertEqual(len(self.received), 1)
+        self.assertEqual(strict_budget(self.budget)["roles"], {**ZERO_BUDGET["roles"], "planner": 1})
+
+    @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies required")
+    def test_all_hosted_plan_and_review_fix(self):
+        for mode in ("plan-implement", "implement-review-fix", "review-stop"):
+            with self.subTest(mode=mode):
+                self.assert_hybrid_review_fix(initial_deletion=False, all_hosted=mode)
+
+    def assert_hybrid_review_fix(self, *, initial_deletion, stop_fix=False, all_hosted=None):
         def write_tool(content, suffix):
             return sse({"id": f"fc_{suffix}", "type": "function_call", "name": "write", "call_id": f"call_{suffix}",
                         "arguments": json.dumps({"path": "octal.go", "content": content}), "status": "completed"})
@@ -1569,11 +1725,30 @@ func ParseOctal(input string) (int64, error) {
             if stop_fix else write_tool(correction, "fix")
         self.replies = [(200, first), (200, sse()), (200, fix_reply), (200, sse())]
         self.write_resolver(initial_expiry=int(time.time()) + 500, refresh_expiry=int(time.time()) + 1000)
-        route = self.root / "implement-review-fix.json"
-        route.write_text(json.dumps(manifest("implement-review-fix")))
+        mode = "plan-implement" if all_hosted == "plan-implement" else "implement-review-fix"
+        route = self.root / (mode + ".json")
+        environment = {"LOCALGAUGE_HOSTED_RESOLVER": str(self.resolver), "NODE_EXTRA_CA_CERTS": str(self.cert)}
+        document = manifest(mode)
+        if all_hosted:
+            self.budget.write_text(json.dumps(ZERO_BUDGET))
+            self.received.clear()
+            document, _, _, environment, models, aliases, tokens = self.all_hosted_route(mode)
+            def text_reply(text):
+                return (200, sse({"id": "msg_text", "type": "message", "role": "assistant", "status": "completed",
+                                 "content": [{"type": "output_text", "text": text}]}))
+            if mode == "plan-implement":
+                self.replies = [text_reply("Implement the octal conversion."), (200, write_tool(correction, "plan")), (200, sse())]
+            elif all_hosted == "review-stop":
+                self.replies.insert(2, (503, b"fixture detail"))
+            else:
+                self.replies.insert(2, text_reply(json.dumps({"schema_version": 1, "findings": [{
+                    "path": "octal.go", "line": 2, "why": "Always returns zero", "suggested_fix": "Implement octal conversion",
+                }]})))
+        route.write_text(json.dumps(document))
+        output = Path(tempfile.mkdtemp(dir=self.root))
         args = run_hybrid.parser().parse_args([
             "--route", str(route), "--task", "go-octal", "--cache-dir", str(self.root), "--scratch-dir", str(self.root),
-            "--budget-file", str(self.budget), "--output-dir", str(self.root / "out"),
+            "--budget-file", str(self.budget), "--output-dir", str(output),
         ])
 
         def review(**kwargs):
@@ -1595,13 +1770,45 @@ func ParseOctal(input string) (int64, error) {
             }]})
             return run_hybrid.HostedPhase("review", text, {"input_tokens": 10, "output_tokens": 2}, 0.0, 1, None)
 
-        with mock.patch.dict(os.environ, {"LOCALGAUGE_HOSTED_RESOLVER": str(self.resolver), "NODE_EXTRA_CA_CERTS": str(self.cert)}), \
+        with mock.patch.dict(os.environ, environment), \
              mock.patch.object(run_hybrid, "_run_hosted_phase", side_effect=review) as reviewer, mock.patch("builtins.print"):
-            self.assertEqual(run_hybrid.run(args), 2 if stop_fix else 0)
-        reviewer.assert_called_once()
-        record_path, = (self.root / "out").glob("*.json")
+            self.assertEqual(run_hybrid.run(args), 2 if stop_fix or all_hosted == "review-stop" else 0)
+        record_path, = output.glob("*.json")
         record = json.loads(record_path.read_text())
         row, = record["tasks"]
+        if all_hosted:
+            reviewer.assert_not_called()
+            stage, role, index = ("plan", "planner", 0) if mode == "plan-implement" else ("review", "reviewer", 2)
+            expected = [role, "executor", "executor"] if stage == "plan" else ["executor", "executor", role]
+            if all_hosted == "implement-review-fix":
+                expected += ["executor", "executor"]
+            self.assertEqual(record["hosted_requests_used"], len(expected))
+            self.assertEqual(len(self.received), len(expected))
+            for (_, raw, authorization), owner in zip(self.received, expected, strict=True):
+                self.assertEqual(json.loads(raw)["model"], models[owner].split("/")[1])
+                self.assertEqual(authorization, "Bearer " + tokens[owner])
+            self.assertEqual(json.loads(self.received[index][1])["tools"], [])
+            self.assertEqual(record["external_approved_targets"]["roles"], aliases)
+            for owner, alias in aliases.items():
+                self.assertEqual(record["setup"]["roles"][owner], {"endpoint_class": "hosted", "model": alias})
+            for phase in row["stages"].values():
+                self.assertGreater(phase["wall_seconds"], 0)
+            metrics = record["attempts"][0]["metrics"]["tokens_by_role"]
+            self.assertEqual(metrics["executor"]["input_tokens"], 8 * expected.count("executor"))
+            if all_hosted == "review-stop":
+                self.assertEqual(set(row["stages"]), {"execute", "review"})
+                self.assertEqual((row["stop"]["role"], row["stop"]["stage"], row["stop"]["http_status"]),
+                                 ("reviewer", "review", 503))
+                self.assertIsNone(metrics[role]["input_tokens"])
+            else:
+                self.assertEqual(set(row["stages"]), {"plan", "execute"} if stage == "plan" else {"execute", "review", "fix"})
+                self.assertTrue(row["pass"], row)
+                self.assertEqual(metrics[role]["input_tokens"], 8)
+                self.assertEqual(metrics[role]["output_tokens"], 4)
+            for private in [*tokens.values(), *models.values(), self.endpoint, "ref:editorial", "ref:benchmark"]:
+                self.assertNotIn(private, record_path.read_text())
+            return
+        reviewer.assert_called_once()
         self.assertEqual(set(row["stages"]), {"execute", "review", "fix"})
         self.assertGreater(row["stages"]["execute"]["wall_seconds"], 0)
         self.assertEqual(row["stages"]["review"]["wall_seconds"], 0.0)

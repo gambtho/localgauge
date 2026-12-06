@@ -63,6 +63,17 @@ def scan_document(
 if __name__ == "__main__":
     # Called by the in-process fetch hook. Never echo the request or the denylist.
     try:
-        scan_document(json.load(sys.stdin), Path(sys.argv[1]) if sys.argv[1:] else None, text_only=True)
+        arguments = sys.argv[1:]
+        scoped = bool(arguments and arguments[0] == "--scoped")
+        if scoped:
+            arguments = arguments[1:]
+        denylist = Path(arguments[0]) if arguments else None
+        document = json.load(sys.stdin)
+        scan_document(document, denylist, text_only=True)
+        if scoped:
+            # The transport has already validated the required wire model. Scan
+            # everything else for aliased model names before sending it.
+            payload = {key: value for key, value in document["payload"].items() if key != "model"}
+            scan_document(payload, None, private_terms=tuple(document["private_model_names"]))
     except (OSError, ValueError, TypeError, RecursionError):
         raise SystemExit(1) from None

@@ -23,10 +23,14 @@ _CONTRACTS = {
 _ALIASES = {mode: route_id for route_id, (mode, _) in _CONTRACTS.items() if mode != route_id}
 ROUTE_SELECTORS = (*_ALIASES, *_CONTRACTS)
 HOSTED_EXECUTOR_PROFILE = "pi-hosted-executor"
+HOSTED_TEXT_PROFILE = "hosted-responses"
+RESPONSES_PROFILES = {HOSTED_EXECUTOR_PROFILE, HOSTED_TEXT_PROFILE}
 HOSTED_EXECUTOR_MODEL = "localgauge-responses/example-model"
 _HOSTED_MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}/[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 _PUBLIC_ALIAS = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,191}")
 MAX_REQUESTS = 2**53 - 1
+MAX_TEXT_TIMEOUT = 86_400
+MAX_TEXT_TOKENS = 65_536
 # Short labels, not addresses, filenames, or common key prefixes.
 _CREDENTIAL_REF = re.compile(r"ref:(?!(?:sk|pk|key|token|ghp|gho|github|xoxb|akia)(?:-|$))[a-z]{2,12}(?:-[a-z]{2,10})?")
 
@@ -47,6 +51,7 @@ class ExternalTarget:
     model: str
     max_requests: int
     public_alias: str | None
+    role: str
 
 
 @dataclass(frozen=True)
@@ -81,7 +86,19 @@ class Route:
     order: tuple[str, ...]
     roles: Mapping[str, RouteRole]
     hosted_request_budget: int
-    external_approval: ExternalApproval | None = None
+    external_approvals: Mapping[str, ExternalApproval]
+
+    @property
+    def external_approval(self) -> ExternalApproval | None:
+        return self.external_approvals.get("executor")
+
+    def approval_provenance(self) -> dict[str, Any] | None:
+        if not self.external_approvals:
+            return None
+        if set(self.external_approvals) == {"executor"}:
+            return self.external_approvals["executor"].provenance()
+        return {"sha256": next(iter(self.external_approvals.values())).sha256,
+                "roles": {role: approval.target.public_alias for role, approval in self.external_approvals.items()}}
 
     @property
     def steps(self) -> tuple[RouteRole, ...]:
@@ -106,12 +123,12 @@ def _positive_int(value: Any, field: str) -> int:
     return value
 
 
-def _request_cap(value: Any, field: str) -> int:
+def _request_cap(value: Any, field: str, maximum: int = MAX_REQUESTS) -> int:
     # JSON Schema's integer type includes exact integral decimals and exponents.
-    if type(value) is Decimal and 1 <= value <= MAX_REQUESTS and value == value.to_integral_value():
+    if type(value) is Decimal and 1 <= value <= maximum and value == value.to_integral_value():
         return int(value)
-    if type(value) is not int or not 1 <= value <= MAX_REQUESTS:
-        raise ValueError(f"{field} must be an integer from 1 to {MAX_REQUESTS}")
+    if type(value) is not int or not 1 <= value <= maximum:
+        raise ValueError(f"{field} must be an integer from 1 to {maximum}")
     return value
 
 
@@ -124,10 +141,10 @@ def _unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
-def _external_approval(model: Any) -> ExternalApproval | None:
+def _read_approvals() -> dict[tuple[str, str], ExternalApproval]:
     filename = os.environ.get("LOCALGAUGE_APPROVED_TARGETS")
     if filename is None:
-        return None
+        return {}
     try:
         path = Path(filename)
         resolved = path.resolve(strict=True)
@@ -139,17 +156,20 @@ def _external_approval(model: Any) -> ExternalApproval | None:
         entries = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_keys)
         if not isinstance(entries, list) or not entries:
             raise ValueError
-        targets: dict[str, ExternalTarget] = {}
+        targets: dict[tuple[str, str], ExternalTarget] = {}
         aliases: set[str] = set()
         for entry in entries:
             fields = {"role", "profile", "model", "max_requests"}
             if isinstance(entry, dict) and "public_alias" in entry:
                 fields.add("public_alias")
             item = _object(entry, "approved target", fields)
-            if item["role"] != "executor" or item["profile"] != HOSTED_EXECUTOR_PROFILE:
+            role, profile = item["role"], item["profile"]
+            if (role, profile) not in (("executor", HOSTED_EXECUTOR_PROFILE), ("planner", HOSTED_TEXT_PROFILE),
+                                      ("reviewer", HOSTED_TEXT_PROFILE)):
                 raise ValueError
             name = item["model"]
-            if not isinstance(name, str) or not _HOSTED_MODEL.fullmatch(name) or name == HOSTED_EXECUTOR_MODEL or name in targets:
+            if (not isinstance(name, str) or not _HOSTED_MODEL.fullmatch(name) or
+                    name == HOSTED_EXECUTOR_MODEL or (role, name) in targets):
                 raise ValueError
             cap = _positive_int(item["max_requests"], "max_requests")
             if cap > MAX_REQUESTS:
@@ -159,12 +179,12 @@ def _external_approval(model: Any) -> ExternalApproval | None:
                 if not isinstance(alias, str) or not _PUBLIC_ALIAS.fullmatch(alias) or alias.casefold() in aliases:
                     raise ValueError
                 aliases.add(alias.casefold())
-            targets[name] = ExternalTarget(name, cap, alias)
+            targets[role, name] = ExternalTarget(name, cap, alias, role)
         # Don't let aliases expose any of the private model IDs listed in this file.
-        if any(name.split("/", 1)[1].casefold() in alias for name in targets for alias in aliases):
+        if any(name.split("/", 1)[1].casefold() in alias for _, name in targets for alias in aliases):
             raise ValueError
-        target = targets.get(model) if isinstance(model, str) else None
-        return ExternalApproval(hashlib.sha256(raw).hexdigest(), target) if target is not None else None
+        digest = hashlib.sha256(raw).hexdigest()
+        return {key: ExternalApproval(digest, target) for key, target in targets.items()}
     except (OSError, ValueError, RuntimeError):
         raise ValueError("LOCALGAUGE_APPROVED_TARGETS must name a valid approval file outside the checkout") from None
 
@@ -174,28 +194,39 @@ def _load_role(value: Any, name: str, approval: ExternalApproval | None) -> Rout
     executor = name == "executor"
     fields = value if isinstance(value, dict) else {}
     hosted_executor = executor and fields.get("profile") == HOSTED_EXECUTOR_PROFILE
+    hosted_text = not executor and fields.get("profile") == HOSTED_TEXT_PROFILE
     required = {"profile", "model", "tool_mode", "timeout_seconds"}
     target = _TARGETS[name]
-    if executor:
+    if executor or hosted_text:
         required.add("max_tokens")
-    if hosted_executor:
-        approved = approval.target if approval else None
-        target = (HOSTED_EXECUTOR_PROFILE, approved.model if approved else HOSTED_EXECUTOR_MODEL, "sandboxed")
+    if hosted_executor or hosted_text:
         required.update({"credential_ref", "max_requests"})
+        if hosted_executor:
+            target = (HOSTED_EXECUTOR_PROFILE, approval.target.model if approval else HOSTED_EXECUTOR_MODEL, "sandboxed")
+        else:
+            target = (HOSTED_TEXT_PROFILE, approval.target.model if approval else None, "none")
     elif not executor and "max_requests" in fields:
         required.add("max_requests")
     role = _object(value, field, required)
     for key, expected in zip(("profile", "model", "tool_mode"), target, strict=True):
+        if key == "model" and hosted_text and approval is None:
+            raise ValueError(f"{field}.model must be an externally approved target for {name}")
         if role[key] != expected:
             raise ValueError(f"{field}.{key} must be {expected}")
-    if hosted_executor and not valid_credential_ref(role["credential_ref"]):
+    if (hosted_executor or hosted_text) and not valid_credential_ref(role["credential_ref"]):
         raise ValueError(f"{field}.credential_ref must be a short ref: label")
+    limits = {"timeout_seconds": MAX_TEXT_TIMEOUT, "max_tokens": MAX_TEXT_TOKENS}
+
+    def limit(key: str) -> int:
+        return (_request_cap(role[key], f"{field}.{key}", limits[key]) if hosted_text else
+                _positive_int(role[key], f"{field}.{key}"))
+
     return RouteRole(
         profile=role["profile"],
         model=role["model"],
         tool_mode=role["tool_mode"],
-        timeout_seconds=_positive_int(role["timeout_seconds"], f"{field}.timeout_seconds"),
-        max_tokens=_positive_int(role["max_tokens"], f"{field}.max_tokens") if executor else None,
+        timeout_seconds=limit("timeout_seconds"),
+        max_tokens=limit("max_tokens") if "max_tokens" in required else None,
         max_requests=_request_cap(role["max_requests"], f"{field}.max_requests") if "max_requests" in role else None,
         credential_ref=role.get("credential_ref"),
     )
@@ -219,11 +250,12 @@ def load_route(path: Path) -> Route:
             raise ValueError(f"order for {route_id} must be {', '.join(expected_order)}")
         order = tuple(route["order"])
         raw_roles = _object(route["roles"], "roles", set(order))
-        executor = raw_roles["executor"]
-        approval = None
-        if isinstance(executor, dict) and executor.get("profile") == HOSTED_EXECUTOR_PROFILE:
-            approval = _external_approval(executor.get("model"))
-        roles = {name: _load_role(role, name, approval) for name, role in raw_roles.items()}
+        responses_roles = {name: role for name, role in raw_roles.items() if isinstance(role, dict) and
+                           role.get("profile") == (HOSTED_EXECUTOR_PROFILE if name == "executor" else HOSTED_TEXT_PROFILE)}
+        registry = _read_approvals() if responses_roles else {}
+        approvals = {name: approval for name, role in responses_roles.items() if isinstance(role.get("model"), str)
+                     and (approval := registry.get((name, role["model"]))) is not None}
+        roles = {name: _load_role(role, name, approvals.get(name)) for name, role in raw_roles.items()}
         if roles["executor"].profile == HOSTED_EXECUTOR_PROFILE:
             for name, role in roles.items():
                 if role.max_requests is None:
@@ -235,7 +267,7 @@ def load_route(path: Path) -> Route:
             order=order,
             roles=MappingProxyType(roles),
             hosted_request_budget=_request_cap(route["hosted_request_budget"], "hosted_request_budget"),
-            external_approval=approval,
+            external_approvals=MappingProxyType(approvals),
         )
     except InvalidOperation:
         raise ValueError(f"route {path}: invalid JSON number") from None

@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "id": "plan-implement",
+  "order": ["planner", "executor"],
+  "hosted_request_budget": 5,
+  "roles": {
+    "planner": {
+      "profile": "hosted-responses",
+      "model": "imaginary-lab/cloud-quokka",
+      "tool_mode": "none",
+      "timeout_seconds": 90,
+      "max_tokens": 1024,
+      "max_requests": 1,
+      "credential_ref": "ref:editorial"
+    },
+    "executor": {
+      "profile": "pi-hosted-executor",
+      "model": "imaginary-lab/moon-marmot-v7",
+      "tool_mode": "sandboxed",
+      "timeout_seconds": 900,
+      "max_tokens": 4096,
+      "max_requests": 4,
+      "credential_ref": "ref:benchmark"
+    }
+  }
+}

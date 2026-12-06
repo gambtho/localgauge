@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "id": "implement-review-fix",
+  "order": ["executor", "reviewer", "executor"],
+  "hosted_request_budget": 9,
+  "roles": {
+    "executor": {
+      "profile": "pi-hosted-executor",
+      "model": "imaginary-lab/moon-marmot-v7",
+      "tool_mode": "sandboxed",
+      "timeout_seconds": 900,
+      "max_tokens": 4096,
+      "max_requests": 8,
+      "credential_ref": "ref:benchmark"
+    },
+    "reviewer": {
+      "profile": "hosted-responses",
+      "model": "imaginary-lab/cloud-quokka",
+      "tool_mode": "none",
+      "timeout_seconds": 90,
+      "max_tokens": 1024,
+      "max_requests": 1,
+      "credential_ref": "ref:editorial"
+    }
+  }
+}

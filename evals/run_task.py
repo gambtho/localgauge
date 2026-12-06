@@ -220,7 +220,7 @@ def _cleanup_proxy_socket(socket_path: Path, run_root: Path) -> None:
         pass
 
 
-def _popen_with_proxy_token(token: str, command_builder, *, popen=None, **kwargs):
+def _popen_with_proxy_token(token: str, command_builder, *, popen=None, pass_fds=(), **kwargs):
     read_fd = write_fd = None
     try:
         read_fd, write_fd = os.pipe()
@@ -229,7 +229,7 @@ def _popen_with_proxy_token(token: str, command_builder, *, popen=None, **kwargs
         write_fd = None
         command = command_builder(read_fd)
         starter = popen or subprocess.Popen
-        return starter(command, pass_fds=(read_fd,), **kwargs)
+        return starter(command, pass_fds=(read_fd, *pass_fds), **kwargs)
     finally:
         for descriptor in (write_fd, read_fd):
             if descriptor is not None:

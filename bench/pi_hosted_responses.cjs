@@ -7,6 +7,8 @@ const DUMMY_BASE = "https://localgauge.invalid/v1";
 const RESOLVER_TIMEOUT_MS = 10_000;
 const REFRESH_SECONDS = 120;
 const MAX_BODY = 8 * 1024 * 1024;
+const MAX_MARKER_BYTES = 32 * 1024;
+const MAX_MARKERS = 64;
 const invalidBinding = () => new Error("hosted resolver returned no valid binding");
 
 function validateBinding(value, now) {
@@ -26,7 +28,7 @@ function validateBinding(value, now) {
 function resolveBinding(config, now, timeout = RESOLVER_TIMEOUT_MS) {
   try {
     const env = { ...process.env };
-    for (const key of ["NODE_OPTIONS", "PI_BENCH_TOKEN_FD"]) delete env[key];
+    for (const key of ["NODE_OPTIONS", "PI_BENCH_TOKEN_FD", "LOCALGAUGE_MARKER_FD"]) delete env[key];
     const reply = spawnSync(config.resolver, [], {
       cwd: path.dirname(config.resolver), env, stdio: ["pipe", "pipe", "ignore"],
       input: JSON.stringify({ credential_ref: config.credential_ref, model: config.model }) + "\n",
@@ -55,6 +57,7 @@ const RATE_LIMITED = "hosted provider rate limited; retry later";
 const PROVIDER_ERROR = "hosted provider failed";
 const AUTH_REJECTED = "hosted provider rejected authentication";
 const CONNECTION_FAILURE = "hosted Responses transport stopped";
+const DEADLINE = "hosted text role deadline elapsed";
 
 function httpFailure(response) {
   const { status } = response;
@@ -203,7 +206,7 @@ function responseUsage(usage) {
     usage?.input_tokens_details?.cached_tokens].map((value) => Number.isSafeInteger(value) && value >= 0 ? value : null);
 }
 
-function guardedStream(body, markers, finish, fail, refuse, stop, complete, reportUsage) {
+function guardedStream(body, markers, finish, fail, refuse, stop, complete, reportUsage, inspect, readFailure) {
   const reader = body.getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
   const encoder = new TextEncoder();
@@ -241,6 +244,7 @@ function guardedStream(body, markers, finish, fail, refuse, stop, complete, repo
         terminal = true;
         usage = responseUsage(event.response.usage);
       }
+      inspect(event);
       checkOutput(event);
     }
     // Do not let a sentinel make the consumer stop before we have checked EOF.
@@ -280,7 +284,7 @@ function guardedStream(body, markers, finish, fail, refuse, stop, complete, repo
         for (;;) {
           let chunk;
           try { chunk = await reader.read(); }
-          catch { throw new HostedProviderFailure(CONNECTION_FAILURE); }
+          catch { throw readFailure(); }
           const { done, value } = chunk;
           if (canceled) return;
           let ready = "";
@@ -336,11 +340,13 @@ function guardedStream(body, markers, finish, fail, refuse, stop, complete, repo
 
 function createTransport(config, { now = () => Date.now() / 1000, fetch = globalThis.fetch,
   budget, remaining = () => config.deadline_ms - Date.now(), resolve = resolveBinding, reportStop = () => {},
-  reportComplete = () => {}, reportUsage = () => {},
+  reportComplete = () => {}, reportUsage = () => {}, inspect = () => {},
+  markerChannel, toolFree = false,
 } = {}) {
   // A binding reused by a later fix phase may already need refreshing.
   let binding = validateBinding(config.binding, 0);
-  const markers = [binding.endpoint, binding.token, config.credential_ref, config.resolver];
+  const markers = [...new Set([binding.endpoint, binding.token, config.credential_ref, config.resolver,
+    ...(markerChannel?.markers || [])])];
   let busy = false;
   let stopped;
   const report = (error) => reportStop(error.status === undefined ? error.message : `${error.message}: ${error.status}`);
@@ -388,27 +394,36 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
       finish();
       throw error instanceof PrivacyRefusal ? refuse("request") : protocol();
     }
+    const deadlineError = () => new HostedProviderFailure(DEADLINE);
     try {
-      if (remaining() < 1) throw new Error("hosted deadline elapsed");
+      if (remaining() < 1) throw deadlineError();
       payload.max_output_tokens = config.max_tokens;
       payload.store = false;
       body = JSON.stringify(payload);
-      const checked = spawnSync(config.python, [config.privacy_script, ...(config.denylist ? [config.denylist] : [])], {
-        input: body, stdio: ["pipe", "ignore", "ignore"], timeout: Math.max(1, Math.floor(remaining())), killSignal: "SIGKILL",
+      const scoped = config.private_model_names?.length > 0;
+      const privacyArgs = [config.privacy_script, ...(scoped ? ["--scoped"] : []), ...(config.denylist ? [config.denylist] : [])];
+      const checked = spawnSync(config.python, privacyArgs, {
+        input: scoped ? JSON.stringify({ payload, private_model_names: config.private_model_names }) : body,
+        stdio: ["pipe", "ignore", "ignore"], timeout: Math.max(1, Math.floor(remaining())), killSignal: "SIGKILL",
       });
+      if (toolFree && remaining() < 1) throw deadlineError();
       if (checked.error || checked.status !== 0) throw new PrivacyRefusal("hosted request failed privacy scan");
       if (binding.expires_at - now() <= REFRESH_SECONDS) {
-        if (remaining() < 1) throw new Error("hosted deadline elapsed");
+        if (remaining() < 1) throw deadlineError();
         const next = resolve(config, now, Math.min(RESOLVER_TIMEOUT_MS, Math.max(1, Math.floor(remaining()))));
         if (next.endpoint !== binding.endpoint) throw invalidBinding();
         binding = next;
-        markers.push(binding.token);
+        if (!markers.includes(binding.token)) {
+          markerChannel?.add(binding.token);
+          markers.push(binding.token);
+        }
         checkedJson(body, markers);
       }
-      if (remaining() < 1) throw new Error("hosted deadline elapsed");
+      if (remaining() < 1) throw deadlineError();
     } catch (error) {
       finish();
-      throw error instanceof PrivacyRefusal ? refuse("request") : fail();
+      if (error instanceof PrivacyRefusal) throw refuse("request");
+      throw toolFree && (error.message === DEADLINE || remaining() < 1) ? stop(deadlineError()) : fail();
     }
     try {
       budget.reserveRequest();
@@ -420,8 +435,10 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
     }
     try {
       const timeLeft = Math.floor(remaining());
-      if (timeLeft < 1) throw new Error("hosted deadline elapsed");
-      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(timeLeft)]);
+      if (timeLeft < 1) throw toolFree ? deadlineError() : new Error("hosted deadline elapsed");
+      const timer = AbortSignal.timeout(timeLeft);
+      const signal = AbortSignal.any([request.signal, timer]);
+      const readFailure = () => toolFree && timer.aborted ? deadlineError() : new HostedProviderFailure(CONNECTION_FAILURE);
       if (binding.expires_at <= now()) throw invalidBinding();
       let response;
       try {
@@ -431,7 +448,7 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
           headers: { authorization: `Bearer ${binding.token}`, "content-type": "application/json", accept: "text/event-stream" },
         });
       } catch {
-        throw new HostedProviderFailure(CONNECTION_FAILURE);
+        throw readFailure();
       }
       const rejection = httpFailure(response);
       if (rejection) {
@@ -443,7 +460,8 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
         void response.body?.cancel().catch(() => {});
         throw new Error("hosted response refused");
       }
-      return new Response(guardedStream(response.body, [...markers], finish, fail, refuse, stop, reportComplete, reportUsage), {
+      return new Response(guardedStream(response.body, [...markers], finish, fail, refuse, stop, reportComplete, reportUsage,
+        inspect, readFailure), {
         status: response.status, headers: { "content-type": "text/event-stream" },
       });
     } catch (error) {
@@ -457,7 +475,43 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
   };
 }
 
-module.exports = { createTransport, DUMMY_BASE, resolveBinding };
+function workerConfig() {
+  const fd = Number(process.env.PI_BENCH_TOKEN_FD);
+  if (!Number.isSafeInteger(fd) || fd < 3) throw invalidBinding();
+  let config;
+  try { config = JSON.parse(fs.readFileSync(fd, "utf8")); }
+  finally { fs.closeSync(fd); delete process.env.PI_BENCH_TOKEN_FD; }
+  return config;
+}
+
+function workerTransport(config, inspect) {
+  let markerChannel;
+  if (process.env.LOCALGAUGE_MARKER_FD !== undefined) {
+    const fd = Number(process.env.LOCALGAUGE_MARKER_FD);
+    delete process.env.LOCALGAUGE_MARKER_FD;
+    if (!Number.isSafeInteger(fd) || fd < 3) throw invalidBinding();
+    const markers = JSON.parse(fs.readFileSync(fd, "utf8"));
+    if (!Array.isArray(markers) || markers.some((marker) => typeof marker !== "string" || !marker)) throw invalidBinding();
+    markerChannel = { markers, add(token) {
+      markers.push(token);
+      if (markers.length > MAX_MARKERS || Buffer.byteLength(JSON.stringify(markers)) > MAX_MARKER_BYTES) throw invalidBinding();
+      const update = JSON.stringify(token) + "\n";
+      if (fs.writeSync(fd, update) !== update.length) throw invalidBinding();
+    } };
+  }
+  // Suppress the frontier fetch wrapper; this transport owns all reservations.
+  process.env.LOCALGAUGE_HOSTED_TRANSPORT = "1";
+  const budget = require("./pi_frontier_budget.cjs");
+  budget.readState();
+  return createTransport(config, {
+    budget, inspect, markerChannel, toolFree: inspect !== undefined, reportStop: (reason) => fs.writeSync(2, reason + "\n"),
+    reportComplete: () => fs.writeSync(2, "hosted Responses request completed\n"),
+    reportUsage: (usage) => fs.writeSync(2, "hosted Responses usage " + JSON.stringify(usage) + "\n"),
+  });
+}
+
+module.exports = { createTransport, DUMMY_BASE, resolveBinding, workerConfig, workerTransport,
+  PrivacyRefusal, ResponseProtocolError };
 
 if (require.main === module) {
   try {
@@ -468,19 +522,7 @@ if (require.main === module) {
   }
 } else if (process.env.LOCALGAUGE_HOSTED_TRANSPORT === "1") {
   try {
-    const fd = Number(process.env.PI_BENCH_TOKEN_FD);
-    if (!Number.isSafeInteger(fd) || fd < 3) throw invalidBinding();
-    let config;
-    try { config = JSON.parse(fs.readFileSync(fd, "utf8")); }
-    finally { fs.closeSync(fd); delete process.env.PI_BENCH_TOKEN_FD; }
-    const budget = require("./pi_frontier_budget.cjs");
-    budget.readState();
-    // Pi's JSON mode can settle with exit code 0 after a fetch error. Send only fixed reasons and validated numeric metadata to the host.
-    const fetch = createTransport(config, {
-      budget, reportStop: (reason) => fs.writeSync(2, reason + "\n"),
-      reportComplete: () => fs.writeSync(2, "hosted Responses request completed\n"),
-      reportUsage: (usage) => fs.writeSync(2, "hosted Responses usage " + JSON.stringify(usage) + "\n"),
-    });
+    const fetch = workerTransport(workerConfig());
     // Guard this boundary even if Pi assigns a provider fetch implementation.
     Object.defineProperty(globalThis, "fetch", { get: () => fetch, set() {} });
   } catch {
