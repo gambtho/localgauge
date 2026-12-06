@@ -144,7 +144,7 @@ class ServeTests(unittest.TestCase):
             data = json.load(response)
 
         self.assertEqual(data["a"]["setup_id"], resident["setup_id"])
-        self.assertEqual(data["a"]["label"], "caveling-2-mini-GGUF Q4_K_M 64K · RTX 4060 Ti · max 8K")
+        self.assertEqual(data["a"]["label"], "caveling-2-mini-GGUF Q4_K_M 64K · max 8K · 900 s")
 
     def test_resident_probe_matches_the_stub_without_contacting_another_endpoint(self):
         requested = []
@@ -204,6 +204,8 @@ class ServeTests(unittest.TestCase):
             (f"/runs/{self.run_record['run_id']}/attempts/1", b"Localgauge attempt"),
             (compare, b"Localgauge compare"),
             ("/machines/personal-4060ti", b"Localgauge machine"),
+            ("/suites", b"Localgauge suites"),
+            ("/machines", b"Localgauge machines"),
         ]
         for path, marker in pages:
             with self.subTest(path=path):
@@ -280,8 +282,9 @@ class ServeTests(unittest.TestCase):
     def test_overview_places_evidence_before_comparison_summary(self):
         _, _, body = self.get("/overview?set=polyglot-10")
         text = body.decode()
-        self.assertIn("Pass rate · passes/attempts · 95% interval", text)
-        self.assertIn("median per-task gap", text)
+        self.assertIn("Pass rate", text)
+        self.assertIn('class="evidence measured">measured</span>', text)
+        self.assertIn("median per shared passed task", text)
         self.assertIn("Mean generated tokens", text)
         self.assertIn("1×", text)
 
@@ -305,7 +308,7 @@ class ServeTests(unittest.TestCase):
         status, headers, body = self.get("/overview", accept="application/json")
         self.assertEqual(status, 200)
         self.assertIn("application/json", headers["Content-Type"])
-        self.assertEqual(headers["Content-Security-Policy"], "default-src 'self'; connect-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'")
+        self.assertEqual(headers["Content-Security-Policy"], "default-src 'self'; connect-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; object-src 'none'")
         json.loads(body)
 
     def test_html_serves_no_external_links_fonts_or_scripts(self):
@@ -313,6 +316,25 @@ class ServeTests(unittest.TestCase):
         parser = _ExternalAttributeParser()
         parser.feed(body.decode())
         self.assertEqual(parser.external, [])
+        self.assertIn('/assets/fonts/PlexSansVar.woff2', body.decode())
+
+    def test_bundled_fonts_and_license_are_served_same_origin(self):
+        for path, content_type, marker in (
+            ("/assets/fonts/PlexSansVar.woff2", "font/woff2", b"wOF2"),
+            ("/assets/fonts/OFL.txt", "text/plain", b"SIL OPEN FONT LICENSE"),
+        ):
+            with self.subTest(path=path):
+                status, headers, body = self.get(path)
+                self.assertEqual(status, 200)
+                self.assertIn(content_type, headers["Content-Type"])
+                self.assertIn(marker, body)
+
+    def test_navigation_targets_index_pages(self):
+        _, _, body = self.get("/overview?set=polyglot-10")
+        text = body.decode()
+        self.assertIn('href="/suites"', text)
+        self.assertIn('href="/machines"', text)
+        self.assertNotIn('href="/overview?set=polyglot-10" aria-current="page"', text)
 
     def test_read_only_server_rejects_writes(self):
         request = Request(self.base + "/overview", method="POST")

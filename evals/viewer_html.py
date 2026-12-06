@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-from evals.viewer import ViewerIndex
+from evals.viewer import ViewerIndex, setup_label
 
 
 def esc(value: object) -> str:
@@ -40,30 +40,49 @@ html.light{color-scheme:light;--bg:oklch(97% .003 265);--surface:oklch(98.8% .00
 """
 
 
+CSS = CSS + """
+@font-face{font-family:"IBM Plex Sans";src:url("/assets/fonts/PlexSansVar.woff2") format("woff2");font-weight:100 700;font-display:swap}
+@font-face{font-family:"IBM Plex Sans Condensed";src:url("/assets/fonts/IBMPlexSansCondensed-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"IBM Plex Sans Condensed";src:url("/assets/fonts/IBMPlexSansCondensed-SemiBold.woff2") format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("/assets/fonts/IBMPlexMono-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("/assets/fonts/IBMPlexMono-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("/assets/fonts/IBMPlexMono-SemiBold.woff2") format("woff2");font-weight:600;font-display:swap}
+:root{--bg:oklch(16.5% .007 245);--well:oklch(14.6% .007 245);--surface:oklch(20.7% .010 248);--raise:oklch(23.6% .012 248);--chip:oklch(25.7% .014 248);--line:oklch(29.5% .014 252);--graticule:oklch(27.5% .012 252);--highlight:oklch(100% 0 0 / .045);--ink:oklch(93.9% .005 248);--ink2:oklch(80.5% .014 252);--muted:oklch(66.6% .019 253);--local:oklch(75.9% .106 264);--local-pale:oklch(75.9% .106 264 / .34);--frontier:oklch(78% .106 57);--hybrid:oklch(80.5% .014 252);--pass:oklch(75.6% .107 161);--fail:oklch(73.7% .120 26);--caution:oklch(79.4% .110 84);--resident-row:oklch(22.6% .022 262);--sans:"IBM Plex Sans",system-ui,sans-serif;--cond:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+html.light{--bg:oklch(95.8% .005 85);--well:oklch(93.6% .006 85);--surface:oklch(98.8% .003 85);--raise:oklch(96.6% .005 85);--chip:oklch(92.6% .007 85);--line:oklch(84% .010 80);--graticule:oklch(88.5% .010 80);--highlight:oklch(100% 0 0 / .8);--ink:oklch(21% .012 260);--ink2:oklch(35.5% .018 260);--muted:oklch(46.5% .02 258);--local:oklch(48.9% .189 263);--local-pale:oklch(48.9% .189 263 / .3);--frontier:oklch(49.4% .133 46);--hybrid:oklch(44% .026 259);--pass:oklch(46.8% .102 159);--fail:oklch(47.7% .172 29);--caution:oklch(47.8% .101 75);--resident-row:oklch(94.2% .009 85)}
+html{-webkit-text-size-adjust:100%}body{font:16px/1.6 var(--sans);background:var(--bg)}main>section,.grid,.verdict,.overview-reading{min-width:0}.table-wrap,.panel.table-wrap{width:100%;max-width:100%;min-width:0;overflow-x:auto}a{color:var(--ink);text-decoration-color:var(--ctl)}button,select,input{font-family:var(--sans)}.mono,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}.label{font:600 11.5px/1.2 var(--cond);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}.shell-header{background:var(--surface);box-shadow:inset 0 -1px 0 var(--highlight)}.shell-header>div{max-width:1360px;min-height:52px;padding:0 28px;gap:26px;flex-wrap:nowrap}.brand{display:flex;align-items:center;gap:9px;font:600 16px/1 var(--sans);letter-spacing:-.01em}.brand-glyph{width:22px;height:16px}.nav{height:52px;flex-wrap:nowrap}.nav a{display:flex;align-items:center;padding:0 11px;border-radius:0;border-bottom:2px solid transparent;color:var(--ink2);font-weight:500;white-space:nowrap}.nav a[aria-current=page]{background:transparent;border-bottom-color:var(--ink);color:var(--ink);font-weight:600}.header-meta{gap:8px;flex-wrap:nowrap}.resident-chip{display:inline-flex;gap:8px;max-width:320px;overflow:hidden;text-overflow:ellipsis}.theme{display:grid;place-items:center;width:34px;min-width:34px;height:34px;padding:0}.theme svg{width:16px;height:16px}.theme .sun{display:none}html.light .theme .sun{display:block}html.light .theme .moon{display:none}main{max-width:1360px;padding:30px 28px 72px;gap:0}h1,h2,h3,p{margin-top:0}.h1{font-size:28px;line-height:1.15;letter-spacing:-.015em}.h2{font-size:20px;line-height:1.25}.sub,.hint,.note{color:var(--muted)}.sub{max-width:72ch}.panel{border-color:var(--line);box-shadow:inset 0 1px 0 var(--highlight)}.tag{background:var(--chip);font-family:var(--mono);white-space:nowrap}.resident{border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--highlight);background:var(--well)}.btn{min-height:34px;padding:0 12px;background:var(--raise);box-shadow:inset 0 1px 0 var(--highlight)}.evidence{display:inline-block;font:500 11px/16px var(--mono);padding:0 5px;border-radius:3px;color:var(--muted);vertical-align:1px;white-space:nowrap}.evidence.measured{border:1px solid var(--ctl)}.evidence.derived{border:1px dashed var(--ctl)}.evidence.inferred{border:1px dotted var(--ctl);font-style:italic}.well{background:var(--well);border:1px solid var(--line);border-radius:6px;box-shadow:inset 0 1px 2px oklch(0% 0 0 / .24)}.skip-link{position:absolute;left:12px;top:-40px;background:var(--surface);border:1px solid var(--line);padding:6px 10px;z-index:10}.skip-link:focus{top:10px}
+.overview-head{display:flex;flex-direction:column;gap:20px;padding-bottom:22px;border-bottom:1px solid var(--line)}.overview-head .crumb{margin:0 0 8px}.overview-head h1{margin:0;font:600 28px/1.15 var(--sans)}.overview-head h1 .on{color:var(--muted);font-weight:400}.overview-controls{display:flex;gap:20px;align-items:end;flex-wrap:wrap}.overview-controls .field{min-width:190px}.overview-reading{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(340px,1fr);gap:40px;padding:28px 0 30px;border-bottom:1px solid var(--line)}.overview-reading h2{font:600 24px/1.28 var(--sans);letter-spacing:-.01em;max-width:36ch;text-wrap:balance;margin:6px 0 18px}.reading-list{display:grid;margin:0;border-top:1px solid var(--line)}.reading-list>div{display:grid;grid-template-columns:118px 46px minmax(0,1fr);gap:14px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line-soft,var(--line))}.reading-list dt{font:600 11.5px/1.3 var(--cond);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}.reading-list dd{margin:0}.reading-number{font:500 20px/1 var(--mono);text-align:center;padding:5px 0;border-radius:5px;background:var(--well);border:1px solid var(--line)}.resident-plate{display:flex;flex-direction:column;gap:14px;padding:16px 18px;background:transparent}.resident-plate-top{display:flex;justify-content:space-between;gap:12px}.resident-plate dl{margin:0;padding:4px 12px}.resident-plate dl>div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}.resident-plate dl>div:last-child{border:0}.resident-plate dt{font:600 11px/1.3 var(--cond);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}.resident-plate dd{margin:0;font:13px/1.45 var(--mono);color:var(--ink2)}.section-heading{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:34px 0 12px;flex-wrap:wrap}.section-heading h2{font:600 18px/1.3 var(--sans);margin:0}.section-heading p{margin:0;color:var(--muted);font-size:13.5px}.overview-table-shell{border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow-x:auto;box-shadow:inset 0 1px 0 var(--highlight)}.overview-a-table{width:100%;min-width:1180px;border-collapse:separate;border-spacing:0;font-size:13px}.overview-a-table thead th{background:var(--raise);padding:12px 14px 10px;border-bottom:1px solid var(--line);font:600 11.5px/1.3 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap;text-align:left;vertical-align:bottom}.overview-a-table td{padding:9px 14px;border-bottom:1px solid var(--line);vertical-align:top}.overview-a-table .setup-column{position:sticky;left:0;z-index:1;width:250px;background:var(--surface);box-shadow:inset -1px 0 0 var(--line)}.overview-a-table thead .setup-column{z-index:2;background:var(--raise)}.overview-a-table .resident-overview-row td,.overview-a-table .resident-overview-row .setup-column{background:var(--resident-row)}.overview-a-table tbody tr:last-child td{border-bottom:0}.overview-a-table .group-row th{background:var(--bg);padding:9px 14px 8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);text-transform:none;font:inherit}.group-copy{display:flex;gap:10px;align-items:baseline;position:sticky;left:14px}.group-copy .label{color:var(--ink)}.group-copy span:not(.label){font:12px var(--mono);color:var(--muted)}.setup-cell{display:flex;gap:9px;min-height:48px}.setup-kind{flex:none;width:9px;height:9px;margin-top:6px;background:var(--local)}.setup-kind.frontier{background:var(--frontier);transform:rotate(45deg)}.setup-kind.hybrid{background:transparent;border:1px dashed var(--hybrid);border-radius:50%}.setup-name-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.setup-name-row a{font-weight:600}.setup-chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.chip-compact{font:500 11.5px/17px var(--mono);padding:0 6px;border-radius:4px;background:var(--chip);color:var(--ink2);white-space:nowrap}.chip-compact.differs{background:transparent;box-shadow:inset 0 0 0 1px var(--local);color:var(--ink)}.setup-meta{font:12px/1.4 var(--mono);color:var(--muted);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}.rate-line{font-family:var(--mono);white-space:nowrap}.rate-line strong{font-size:17px;font-weight:500}.rate-interval{font:12px/1.4 var(--mono);color:var(--muted);white-space:nowrap}.paired-column{width:350px}.paired-axis{position:relative;height:18px;margin:5px 0 7px;background:linear-gradient(var(--graticule),var(--graticule)) 0 50%/100% 1px no-repeat,repeating-linear-gradient(90deg,var(--graticule) 0 1px,transparent 1px 16.667%) 0 0/100% 100%}.paired-zero{position:absolute;left:66.667%;top:-14px;bottom:-14px;width:1px;background:var(--ink2);opacity:.65}.paired-band{position:absolute;top:3px;bottom:3px;background:var(--local-pale);border:1px solid var(--local);border-radius:2px}.paired-band.one-attempt{border-style:dashed}.paired-band.separated{border-width:2px}.paired-point{position:absolute;top:4px;width:10px;height:10px;margin-left:-5px;background:var(--local);box-shadow:0 0 0 2px var(--surface)}.paired-reference{position:absolute;top:2px;width:14px;height:14px;margin-left:-7px;border:2px solid var(--ink);background:var(--resident-row)}.paired-copy{font:13px/1.4 var(--mono);white-space:nowrap}.paired-word{font:500 12.5px/1.4 var(--sans);color:var(--ink2);display:block}.paired-word strong{color:var(--ink)}.speed-value{font:13px/1.45 var(--mono);white-space:nowrap}.speed-note{font-size:12.5px;color:var(--muted);margin-top:2px}.speed-note strong{color:var(--pass)}.token-total,.failure-cell{font:12.5px/1.45 var(--mono)}.overview-legend{display:flex;justify-content:space-between;gap:14px 22px;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-size:12.5px}.overview-legend-group{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center}.axis-phone{display:none}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.interval-zero{left:66.667%}.overview-a-table .setup-column{width:290px}.overview-a-table td{padding-top:6px;padding-bottom:6px}.setup-chips{gap:3px}.chip-compact{font-size:10.8px;line-height:16px}.setup-meta{font-size:11.5px;line-height:1.25;gap:6px}.no-comparison{padding:4px 0;color:var(--muted)}.index-list{display:grid;gap:12px}.index-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(180px,1fr) minmax(150px,auto);gap:16px;align-items:center;padding:16px 18px}.index-row h2{font-size:17px;margin:0 0 5px}.index-row p{margin:0}.index-meta{font-family:var(--mono);color:var(--muted)}
+@media(max-width:1100px){.overview-reading{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.shell-header>div{padding:0 14px;gap:10px 12px;height:auto;min-height:52px;flex-wrap:wrap}.brand{margin-top:9px}.nav{order:3;width:100%;height:40px;overflow-x:auto}.header-meta{margin-left:auto}.resident-chip{display:none}main{padding:22px 14px 56px}.tag{max-width:100%;white-space:normal;overflow-wrap:anywhere}.overview-head h1{font-size:23px}.overview-reading h2{font-size:20px}.reading-list>div{grid-template-columns:48px minmax(0,1fr);gap:5px 12px}.reading-list dt{grid-column:1/-1}.overview-a-table,.overview-a-table tbody,.overview-a-table tr,.overview-a-table td,.overview-a-table th{display:block;min-width:0;width:auto}.overview-a-table{min-width:0}.overview-a-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.overview-a-table tbody tr:not(.group-row){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 14px;padding:14px;border-bottom:1px solid var(--line)}.overview-a-table tbody tr:not(.group-row) td{padding:0;border:0;background:transparent!important}.overview-a-table .setup-column{position:static;box-shadow:none;width:auto;grid-column:1}.overview-a-table .rate-column{grid-column:2;grid-row:1;text-align:right}.overview-a-table .paired-column,.overview-a-table .speed-column,.overview-a-table .tokens-column,.overview-a-table .failures-column{grid-column:1/-1;width:auto;padding-top:4px!important}.overview-a-table .speed-column,.overview-a-table .tokens-column,.overview-a-table .failures-column{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px}.overview-a-table .speed-column>*,.overview-a-table .failures-column>*{grid-column:2}.overview-a-table td[data-mobile-label]::before{content:attr(data-mobile-label);font:600 11px/1.6 var(--cond);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}.overview-a-table .paired-column::before{display:block;margin-bottom:3px}.axis-phone{display:block;position:relative;height:13px;font:500 10.5px/1 var(--mono);color:var(--muted)}.axis-phone span{position:absolute;transform:translateX(-50%)}.axis-phone span:first-child{transform:none}.axis-phone span:last-child{transform:translateX(-100%)}.overview-table-shell{overflow:visible}.group-row th{padding:10px 14px}.index-row{grid-template-columns:1fr;gap:8px}.theme .moon,.theme .sun{width:16px}.overview-legend{display:block}.overview-legend-group{margin-bottom:7px}}
+@media(prefers-reduced-motion:no-preference){a,.btn,.nav a,.theme{transition:color .15s ease-out,border-color .15s ease-out,background-color .15s ease-out}}
+"""
+
 def shell(index: ViewerIndex, page: str, title: str, body: str, *, json_url: str, run_summary: str | None = None) -> str:
     resident = index.resident_setup_id or "unrecognised setup"
-    if resident and index.resident_setup_id:
-        match = next((record.get("setup") for record in index.records if (record.get("setup") or {}).get("id") == resident), None)
+    if index.resident_setup_id:
+        match = next((record.get("setup") for record in index.records if (record.get("setup") or {}).get("id") == index.resident_setup_id), None)
         if match:
             from evals.viewer import setup_label
             resident = setup_label(match)
     navigation = [
         ("Overview", "/overview", "overview"),
-        ("Suites", "/overview?set=polyglot-10", "suite"),
+        ("Suites", "/suites", "suite"),
         ("Compare", "/compare?set=polyglot-10", "compare"),
         ("Bench", "/bench", "bench"),
-        ("Machines", "/machines/personal-4060ti", "machine"),
+        ("Machines", "/machines", "machine"),
     ]
     nav = "".join(
         f'<a href="{esc(url)}"{(" aria-current=\"page\"" if key == page else "")}>{esc(label)}</a>'
         for label, url, key in navigation
     )
     running = f'<a href="/bench" class="tag">{esc(run_summary)}</a>' if run_summary else ""
+    gauge = '<svg class="brand-glyph" viewBox="0 0 22 16" aria-hidden="true"><path d="M2 14a9 9 0 0 1 18 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M11 14l4.2-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="11" cy="14" r="1.6" fill="currentColor"/></svg>'
+    theme_icons = '<svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><svg class="sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9L13 13M3 13l1.1-1.1M11.9 4.1L13 3" stroke="currentColor" stroke-width="1.4"/></svg>'
+    theme_script = """try{document.documentElement.classList.toggle('light',localStorage.getItem('localgauge-theme')==='light')}catch(e){}document.getElementById('theme').addEventListener('click',function(){var on=!document.documentElement.classList.contains('light');document.documentElement.classList.toggle('light',on);try{localStorage.setItem('localgauge-theme',on?'light':'dark')}catch(e){}})"""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)}</title><style>{CSS}</style></head>
-<body><header class="shell-header"><div><a class="brand" href="/overview">Localgauge</a><nav class="nav" aria-label="Main">{nav}</nav><div class="header-meta">{running}<span class="tag resident">Resident: {esc(resident)}</span><button class="theme" id="theme" type="button" aria-label="Toggle light and dark theme">Light / dark</button></div></div></header>
-<main>{body}<p class="hint">As JSON: <a class="mono json-link" href="{esc(json_url)}">{esc(json_url)}</a></p></main>
-<script>try{{document.documentElement.classList.toggle('light',localStorage.getItem('localgauge-theme')==='light')}}catch(e){{}}document.getElementById('theme').addEventListener('click',function(){{var on=!document.documentElement.classList.contains('light');document.documentElement.classList.toggle('light',on);try{{localStorage.setItem('localgauge-theme',on?'light':'dark')}}catch(e){{}}}})</script></body></html>"""
+<body><a class="skip-link" href="#main">Skip to results</a><header class="shell-header"><div><a class="brand" href="/overview" aria-label="Localgauge overview">{gauge}Localgauge</a><nav class="nav" aria-label="Main">{nav}</nav><div class="header-meta">{running}<span class="tag resident resident-chip">Resident: {esc(resident)}</span><button class="theme" id="theme" type="button" aria-label="Switch to light or dark theme">{theme_icons}</button></div></div></header>
+<main id="main">{body}<p class="hint">As JSON: <a class="mono json-link" href="{esc(json_url)}">{esc(json_url)}</a></p></main>
+<script>{theme_script}</script></body></html>"""
 
 
 def _rate_text(row: Mapping[str, Any]) -> str:
@@ -78,18 +97,19 @@ def _signed_points(value: object) -> str:
     return f"{points:+.0f} pts".replace("+0 pts", "0 pts")
 
 
-def _interval_strip(interval: Mapping[str, Any], point: object = 0, *, ruler: bool = False) -> str:
+def _interval_strip(interval: Mapping[str, Any], point: object = 0, *, ruler: bool = False, one_attempt: bool = False) -> str:
     low = interval.get("low")
     high = interval.get("high")
     if not isinstance(low, (int, float)) or not isinstance(high, (int, float)):
         return '<span class="hint">not compared</span>'
-    scale = lambda value: max(0.0, min(100.0, (float(value) + 1) * 50))
+    scale = lambda value: max(0.0, min(100.0, (float(value) + 1) / 1.5 * 100))
     left = scale(low)
     right = scale(high)
     point_left = scale(point) if isinstance(point, (int, float)) and not isinstance(point, bool) else scale(0)
     ruler_class = " ruler" if ruler else ""
-    labels = '<div class="strip-ruler"><span>−100</span><span>−50</span><b>0</b><span>+50</span><span>+100 pts</span></div>' if ruler else ""
-    return f'<div class="interval{ruler_class}" aria-hidden="true"><span class="interval-zero"></span><span class="interval-band" style="left:{left:.2f}%;width:{max(1.0, right-left):.2f}%"></span><i class="interval-point" style="left:{point_left:.2f}%"></i></div>{labels}'
+    band_class = "interval-band one-attempt" if one_attempt else "interval-band"
+    labels = '<div class="strip-ruler"><span>−100</span><span>−75</span><span>−50</span><span>−25</span><b>0</b><span>+25</span><span>+50 pts</span></div>' if ruler else ""
+    return f'<div class="interval{ruler_class}" aria-hidden="true"><span class="interval-zero"></span><span class="{band_class}" style="left:{left:.2f}%;width:{max(1.0, right-left):.2f}%"></span><i class="interval-point" style="left:{point_left:.2f}%"></i></div>{labels}'
 
 
 def _plain_direction(direction: object) -> str:
@@ -123,82 +143,199 @@ def _failure_text(categories: Mapping[str, Any]) -> str:
     return ", ".join(f"{name} ×{count}" for name, count in sorted(counts.items())) or "none"
 
 
+def _overview_setup_name(row: Mapping[str, Any]) -> str:
+    setup = row.get("setup") or {}
+    model = str(setup.get("model") or "Unknown setup").rsplit("/", 1)[-1]
+    if ":UD-" in model:
+        model = model.split(":UD-", 1)[0]
+    elif "-UD-" in model:
+        model = model.split("-UD-", 1)[0]
+    elif ":" in model:
+        model = model.split(":", 1)[0]
+    model = model.removesuffix("-GGUF")
+    if model.startswith("caveling-"):
+        model = "C" + model[1:]
+    label = str(row.get("label") or "")
+    for variant in ("standard run", "long run"):
+        if variant in label:
+            return f"{model} · {variant}"
+    return model
+
+
+def _overview_chips(row: Mapping[str, Any], *, resident: bool) -> str:
+    setup = row.get("setup") or {}
+    context = setup.get("context")
+    sampling = setup.get("sampling") or {}
+    settings = row.get("display_settings") or (row.get("record") or {}).get("settings") or {}
+    max_tokens = sampling.get("max_tokens") or settings.get("max_tokens")
+    chips = []
+    quant = setup.get("quant")
+    model = str(setup.get("model") or "")
+    if not quant and ":UD-" in model:
+        quant = f"UD-{model.split(':UD-', 1)[1]}"
+    elif not quant and "-UD-" in model:
+        quant = f"UD-{model.split('-UD-', 1)[1]}"
+    elif not quant and ":" in model:
+        quant = model.rsplit(":", 1)[-1]
+    if quant:
+        chips.append(esc(quant))
+    if isinstance(context, int) and not isinstance(context, bool):
+        context_label = f"{context // 1024}K" if context % 1024 == 0 else str(context)
+        chips.append(f"ctx {context_label}")
+    if isinstance(max_tokens, int) and not isinstance(max_tokens, bool):
+        max_label = f"{max_tokens // 1024}K" if max_tokens % 1024 == 0 else str(max_tokens)
+        chips.append(f"max {max_label}")
+    if "reasoning budget" in str(row.get("label") or ""):
+        differs = resident and not row.get("is_resident")
+        chips.append(f'reason 4K<span class="sr-only"> reasoning budget{(" (differs from resident)" if differs else "")}</span>')
+    return "".join(f'<span class="chip-compact{(" differs" if resident and "reasoning budget" in chip else "")}">{chip}</span>' for chip in chips)
+
+
+def _median(values: Sequence[float]) -> float | None:
+    ordered = sorted(values)
+    if not ordered:
+        return None
+    midpoint = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[midpoint]
+    return (ordered[midpoint - 1] + ordered[midpoint]) / 2
+
+
+def _half_minutes(seconds: float) -> str:
+    halves = round(seconds / 30) / 2
+    whole = int(halves)
+    half = "½" if halves - whole else ""
+    return f"{whole}{half} minute{'s' if halves != 1 else ''}"
+
+
 def render_overview(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str:
     task_set = data.get("task_set") or {}
     resident = data.get("resident")
     rows = list(data.get("rows", []))
-    group_order = {"resident": 0, "above": 1, "not_separated": 2, "below": 3, "other_machines": 4, "not_compared": 5}
-    rows.sort(key=lambda row: group_order.get(row.get("comparison_group"), 9))
-    headings = {
-        "resident": "Resident",
-        "above": "Above the resident",
-        "not_separated": "Not yet separated",
-        "below": "Below the resident",
-        "other_machines": "Other machines",
-        "not_compared": "Uncompared results",
-    }
-    grouped: list[str] = []
-    present_groups = {str(row.get("comparison_group") or "not_compared") for row in rows}
-    if resident:
-        for empty_group in ("resident", "above", "not_separated", "below"):
-            if empty_group not in present_groups:
-                rows.append({"empty_group": empty_group})
-                present_groups.add(empty_group)
-    rows.sort(key=lambda row: group_order.get(row.get("comparison_group") or row.get("empty_group"), 9))
-    last_group = None
-    for row in rows:
-        if row.get("empty_group"):
-            group = str(row["empty_group"])
-            grouped.append(f'<tr class="group-row"><th colspan="8" scope="rowgroup">{esc(headings[group])} <span class="hint">· none</span></th></tr>')
-            last_group = group
-            continue
-        verdict = row.get("verdict") or {}
-        difference = verdict.get("interval") or {}
-        speed = verdict.get("speed_gap_seconds") or {}
-        group = str(row.get("comparison_group") or "not_compared")
-        if group != last_group:
-            grouped.append(f'<tr class="group-row"><th colspan="8" scope="rowgroup">{esc(headings.get(group, group))}</th></tr>')
-            last_group = group
-        if row.get("is_resident"):
-            comparison = '<b>resident reference</b>'
-            time_text = '<span class="hint">the reference</span>'
-        elif not verdict:
-            reason = (
-                f'Not compared across hardware: {esc(row.get("machine_label"))} versus {esc((resident or {}).get("machine_label"))}.'
-                if resident else "Not compared because the resident is not recognised."
-            )
-            comparison = f'<span class="hint">{reason}</span>'
-            time_text = '<span class="hint">not compared</span>'
-        else:
-            comparison = f'{_interval_strip(difference, verdict.get("point"), ruler=True)}<span class="mono">{_signed_points(difference.get("low"))} to {_signed_points(difference.get("high"))}</span> · {esc(_plain_direction(verdict.get("direction")))}'
-            shared = int(speed.get("shared_passed_tasks") or 0)
-            if speed.get("estimate") is None:
-                time_text = f'<span class="tag caution">too few tasks</span><br><span class="hint">{esc(speed.get("unknown_reason") or "not reported")} · on {shared} shared tasks</span>'
-            else:
-                time_text = f'<span class="mono no-wrap">{speed.get("estimate"):+.0f} s</span> <span class="hint no-wrap">({speed.get("low"):+.0f} to {speed.get("high"):+.0f})</span><br><span class="hint">median per-task gap · on {shared} shared tasks</span>'
-        attempts_each = row.get("attempts") // row.get("task_count", 1) if row.get("task_count") else 0
-        failure_text = ", ".join(f"{name} ×{count}" for name, count in (row.get("failure_categories_display") or {}).items()) or "none"
-        tokens_text = f"{row['mean_generated_tokens']:,}" if isinstance(row.get("mean_generated_tokens"), int) else "not reported"
-        compare_link = "" if row.get("is_resident") or not verdict else f'<br><a class="hint" href="/compare?{urlencode({"a": (resident or {}).get("row_id", index.resident_setup_id or ""), "b": row["row_id"], "set": task_set.get("id", ""), "version": task_set.get("version", "")})}">Compare with resident</a>'
-        difference_marker = '<br><span class="tag setting-difference">differs from resident · reasoning budget 4096</span>' if "reasoning budget 4096" in row.get("label", "") and not row.get("is_resident") else ""
-        grouped.append(f"""<tr><th scope="row"><a href="/suites/{esc(row['run_id'])}">{esc(row['label'])}</a><span class="machine-line">{esc(row.get('machine_label'))}</span>{difference_marker}{compare_link}</th><td class="mono">{_rate_text(row)}</td><td>{comparison}</td><td class="r mono">{row.get('task_count')} × {attempts_each}{' <span class="tag">1×</span>' if attempts_each == 1 else ''}</td><td>{time_text}</td><td class="r mono">{tokens_text}</td><td class="r mono">{row.get('tool_errors', 0)}</td><td>{esc(failure_text)}</td></tr>""")
-    comparisons = [row.get("verdict") or {} for row in rows if row.get("verdict")]
+    compared_rows = [row for row in rows if row.get("verdict")]
+    comparisons = [row.get("verdict") or {} for row in compared_rows]
     above = sum(item.get("direction") == "b_better" for item in comparisons)
     below = sum(item.get("direction") == "a_better" for item in comparisons)
     open_count = sum(item.get("direction") == "indistinguishable" for item in comparisons)
+    faster = [
+        item for item in comparisons
+        if isinstance((item.get("speed_gap_seconds") or {}).get("estimate"), (int, float))
+        and isinstance((item.get("speed_gap_seconds") or {}).get("high"), (int, float))
+        and (item.get("speed_gap_seconds") or {}).get("estimate") < 0
+        and (item.get("speed_gap_seconds") or {}).get("high") < 0
+    ]
     if resident:
-        summary = f"No setup is clearly above the resident in this view; {below} below it and {open_count} not yet separated."
         if above:
-            summary = f"{above} setup{'s are' if above != 1 else ' is'} clearly above the resident in this view; {below} below it and {open_count} not yet separated."
+            headline = f"{above} setup{'s score' if above != 1 else ' scores'} clearly better than the resident in this view."
+        else:
+            headline = "Nothing scores clearly better than the resident."
+        if faster:
+            saved = _half_minutes(abs(sum(float((item["speed_gap_seconds"] or {}).get("estimate") or 0) for item in faster) / len(faster)))
+            faster_names = {
+                _overview_setup_name(row)
+                for row in compared_rows
+                if row.get("verdict") in faster
+            }
+            qwen_only = len(faster_names) == len(faster) and all(name.startswith("Qwen4") for name in faster_names)
+            subject = ("The two Qwen4 setups" if len(faster) == 2 else f"The {len(faster)} Qwen4 setups") if qwen_only else f"{len(faster)} setup{'s' if len(faster) != 1 else ''}"
+            verb = "score about the same and finish" if qwen_only else "finish"
+            headline += f" {subject} {verb} each shared task about {saved} sooner."
+        elif open_count:
+            headline += f" {open_count} setup{'s remain' if open_count != 1 else ' remains'} not separated yet."
     elif data.get("status") == "resident_ambiguous":
-        summary = "Resident setup matches more than one machine: results stay readable, with no comparison."
+        headline = "The resident matches more than one setup. Results stay readable, with no comparison."
     else:
-        summary = "Resident not recognised or unreachable: results stay readable, with no comparison."
-    missing = "" if data.get("status") == "ok" else f'<p class="panel pad caution">{esc("resident setup matches multiple machines" if data.get("status") == "resident_ambiguous" else "resident status: " + str(data.get("resident_status")) if data.get("status") == "resident_missing" else str(data.get("status")).replace("_", " "))}</p>'
+        headline = "Resident not recognised or unreachable. Results stay readable, with no comparison."
+
+    missing = "" if data.get("status") == "ok" else f'<p class="panel pad caution">{esc(str(data.get("resident_status") or data.get("status")).replace("_", " "))}</p>'
     skipped = sum(1 for item in data.get("coverage", {}).get("files", []) if item.get("coverage") == "failed")
     skipped_html = "" if not skipped else f'<p class="panel pad caution">{skipped} result file(s) could not be read; they are omitted from every number.</p>'
+    resident_record = (resident or {}).get("record") or {}
+    resident_tasks = (resident or {}).get("tasks") or []
+    resident_median = _median([float(task.get("mean_seconds")) for task in resident_tasks if isinstance(task.get("mean_seconds"), (int, float)) and task.get("passes", 0) > 0])
+    if resident:
+        resident_setup = resident.get("setup") or {}
+        resident_settings = (resident or {}).get("display_settings") or resident_record.get("settings") or {}
+        resident_limits = resident_settings.get("max_tokens") or (resident_setup.get("sampling") or {}).get("max_tokens")
+        resident_limit_label = f"max {int(resident_limits // 1024)}K" if isinstance(resident_limits, int) and resident_limits % 1024 == 0 else f"max {resident_limits}" if resident_limits else "max tokens not reported"
+        resident_failures = _failure_text((resident.get("failure_categories") or {}))
+        resident_panel = f'''<aside class="panel resident-plate" aria-labelledby="resident-title"><div class="resident-plate-top"><div><p class="label">Resident · current comparison reference</p><h2 id="resident-title">{esc(_overview_setup_name(resident))}</h2></div><p class="mono"><span class="good">●</span> {esc(data.get("resident_status") or "not checked")}</p></div><dl class="well"><div><dt>Pass rate</dt><dd><strong>{pct(resident.get("rate"))}</strong> · {int(resident.get("passes") or 0)}/{int(resident.get("attempts") or 0)} · {pct((resident.get("rate_interval") or {}).get("low"))}–{pct((resident.get("rate_interval") or {}).get("high"))} <span class="evidence derived">derived</span></dd></div><div><dt>Task time</dt><dd><strong>{f"{resident_median:.0f} s" if resident_median is not None else "not reported"}</strong> median over passed tasks</dd></div><div><dt>Limits</dt><dd>{esc(resident_limit_label)} · {esc(resident_settings.get("timeout_seconds") or "timeout not reported")} s</dd></div><div><dt>Failures</dt><dd>{esc(resident_failures)}</dd></div></dl><div class="action-buttons"><a class="btn" href="/suites/{esc(resident.get("run_id"))}">Open its suite</a><a class="btn" href="/bench">Queue a run</a></div></aside>'''
+    else:
+        resident_panel = '<aside class="panel resident-plate"><p class="label">Resident</p><h2>Not recognised</h2><p class="hint">Pairing is withheld until the resident is identified. Every measured row remains readable.</p><a class="btn" href="/bench">Open Bench</a></aside>'
+
+    if resident:
+        reading_rows = [
+            ("Above", above, f"{above} setup{'s' if above != 1 else ''} have the whole interval to the right of zero."),
+            ("Not separated", open_count, f"Each interval reaches zero. These results need more paired tasks, not a rank."),
+            ("Below", below, f"{below} setup{' has' if below == 1 else 's have'} the whole interval to the left of zero."),
+            ("Faster", len(faster), f"{len(faster)} setup{'s save' if len(faster) != 1 else ' saves'} time by a clear interval."),
+            ("Resident failures", sum((resident.get("failure_categories") or {}).values()), _failure_text(resident.get("failure_categories") or {})),
+        ]
+    else:
+        reading_rows = [("Comparisons", 0, "No resident identity means no paired pass-rate or time claim."), ("Measured rows", len(rows), "Rates, attempts and intervals still come from committed records.")]
+    reading_html = "".join(f'<div><dt>{esc(label)}</dt><dd class="reading-number">{count}</dd><dd class="hint">{esc(text)}</dd></div>' for label, count, text in reading_rows)
+
+    group_order = {"resident": 0, "above": 1, "not_separated": 2, "below": 3, "other_machines": 4, "not_compared": 5}
+    headings = {"resident": "Resident", "above": "Above the resident", "not_separated": "Not yet separated", "below": "Below the resident", "other_machines": "Other machines", "not_compared": "Uncompared results"}
+    descriptions = {"resident": "the reference every row is paired with", "above": "whole interval right of zero", "not_separated": "interval reaches zero; more tasks could settle it", "below": "whole interval left of zero", "other_machines": "listed without a cross-hardware verdict", "not_compared": "too few shared tasks or no resident"}
+    ordered_rows = sorted(rows, key=lambda row: group_order.get(str(row.get("comparison_group") or "not_compared"), 9))
+    grouped: list[str] = []
+    present_groups = {str(row.get("comparison_group") or "not_compared") for row in ordered_rows}
+    last_group = None
+    for row in ordered_rows:
+        group = str(row.get("comparison_group") or "not_compared")
+        if last_group == "resident" and "above" not in present_groups:
+            grouped.append('<tr class="group-row"><th colspan="6" scope="rowgroup"><div class="group-copy"><span class="label">Above the resident</span><span>0</span><span>none yet</span></div></th></tr>')
+            last_group = "above"
+        if group != last_group:
+            count = sum(1 for item in ordered_rows if item.get("comparison_group") == group)
+            grouped.append(f'<tr class="group-row"><th colspan="6" scope="rowgroup"><div class="group-copy"><span class="label">{esc(headings.get(group, group))}</span><span>{count}</span><span>{esc(descriptions.get(group, ""))}</span></div></th></tr>')
+            last_group = group
+        verdict = row.get("verdict") or {}
+        interval = verdict.get("interval") or {}
+        speed = verdict.get("speed_gap_seconds") or {}
+        attempts_each = row.get("attempts") // row.get("task_count", 1) if row.get("task_count") else 0
+        one_attempt = attempts_each == 1
+        if row.get("is_resident"):
+            comparison = f'<div class="paired-axis" aria-hidden="true"><span class="paired-zero"></span><span class="paired-reference" style="left:66.667%"></span></div><span class="paired-copy">the reference</span>'
+            time_html = f'<div class="speed-value">{f"{resident_median:.0f} s" if resident_median is not None else "not reported"}</div><div class="speed-note">median over passed tasks</div>'
+        elif verdict:
+            low, high = interval.get("low"), interval.get("high")
+            try:
+                one_band = " one-attempt" if one_attempt else ""
+                separated = " separated" if verdict.get("distinguishable") else ""
+                left = max(0.0, min(100.0, (float(low) + 1) / 1.5 * 100))
+                width = max(0.8, max(0.0, min(100.0, (float(high) + 1) / 1.5 * 100)) - left)
+                point = max(0.0, min(100.0, (float(verdict.get("point", 0)) + 1) / 1.5 * 100))
+                chart = f'<div class="axis-phone" aria-hidden="true"><span style="left:0">−100</span><span style="left:33.333%">−50</span><span style="left:66.667%">0</span><span style="left:100%">+50</span></div><div class="paired-axis" aria-hidden="true"><span class="paired-zero"></span><span class="paired-band{one_band}{separated}" style="left:{left:.2f}%;width:{width:.2f}%"></span><span class="paired-point" style="left:{point:.2f}%"></span></div>'
+                comparison = chart + f'<span class="paired-copy">{_signed_points(verdict.get("point"))} <span class="hint">({_signed_points(low)} to {_signed_points(high)})</span></span><span class="paired-word">{esc(_plain_direction(verdict.get("direction")))}{f" · on {int(verdict.get('shared_tasks') or 0)} shared tasks" if verdict.get("shared_tasks") else ""}</span>'
+            except (TypeError, ValueError):
+                comparison = '<span class="no-comparison">not compared</span>'
+            if speed.get("estimate") is None:
+                time_html = f'<div class="speed-value"><span class="tag caution">▲ too few tasks</span></div><div class="speed-note">{esc(speed.get("unknown_reason") or "not reported")} · {int(speed.get("shared_passed_tasks") or 0)} shared passed</div>'
+            else:
+                saved = float(speed.get("estimate") or 0)
+                saved_word = "faster" if saved < 0 else "slower" if saved > 0 else "same time"
+                interval_high, interval_low = speed.get("high"), speed.get("low")
+                separated_speed = isinstance(interval_high, (int, float)) and isinstance(interval_low, (int, float)) and (interval_high < 0 or interval_low > 0)
+                speed_bounds = sorted(abs(float(bound)) for bound in (interval_low or 0, interval_high or 0))
+                time_html = f'<div class="speed-value">{abs(saved):.0f} s <span class="hint">({speed_bounds[0]:.0f} to {speed_bounds[1]:.0f})</span></div><div class="speed-note"><strong>{saved_word if separated_speed else "no clear gap"}</strong> · {int(speed.get("shared_passed_tasks") or 0)} shared passed</div>'
+        else:
+            reason = f'{esc(row.get("comparison_unknown_reason") or ("different hardware" if resident else "resident unavailable"))}'
+            comparison = f'<div class="no-comparison">not compared · {reason}</div>'
+            time_html = '<div class="speed-note">not compared</div>'
+        failure_text = ", ".join(f"{name} ×{count}" for name, count in (row.get("failure_categories_display") or {}).items()) or "none"
+        tokens = f"{row['mean_generated_tokens']:,}" if isinstance(row.get("mean_generated_tokens"), int) else "not reported"
+        finished = str((row.get("record") or {}).get("finished_at") or "")[:10]
+        settings = row.get("display_settings") or (row.get("record") or {}).get("settings") or {}
+        timeout = settings.get("timeout_seconds")
+        compare_query = urlencode({"a": (resident or {}).get("row_id", ""), "b": row.get("row_id", ""), "set": task_set.get("id", ""), "version": task_set.get("version", "")})
+        compare_link = "" if row.get("is_resident") or not verdict else f'<a class="hint" href="/compare?{esc(compare_query)}" aria-label="Compare {_overview_setup_name(row)} with resident">⇄</a>'
+        grouped.append(f'''<tr class="{('resident-overview-row' if row.get('is_resident') else '')}"><th class="setup-column" scope="row"><div class="setup-cell"><span class="setup-kind {esc(row.get('kind'))}" aria-hidden="true"></span><div><div class="setup-name-row"><a href="/suites/{esc(row.get('run_id'))}">{esc(_overview_setup_name(row))}</a>{compare_link}</div><div class="setup-chips">{_overview_chips(row, resident=bool(resident))}</div><div class="setup-meta"><span>{esc(row.get('machine_label'))}</span><span>{int(row.get('task_count') or 0)} × {attempts_each}</span>{'<span>1×</span>' if one_attempt else ''}{f'<span>{esc(finished)}</span>' if finished else ''}{f'<span>{esc(timeout)} s limit</span>' if timeout else ''}</div></div></div></th><td class="rate-column"><div class="rate-line"><strong>{pct(row.get('rate'))}</strong> · {int(row.get('passes') or 0)}/{int(row.get('attempts') or 0)}</div><div class="rate-interval">{pct((row.get('rate_interval') or {}).get('low'))}–{pct((row.get('rate_interval') or {}).get('high'))}</div></td><td class="paired-column" data-mobile-label="Paired difference vs resident, pts">{comparison}</td><td class="speed-column" data-mobile-label="Time saved">{time_html}</td><td class="tokens-column" data-mobile-label="Tokens"><span class="token-total">{tokens}</span></td><td class="failures-column" data-mobile-label="Failures"><div class="failure-cell">{esc(failure_text)}</div><div class="speed-note">{int(row.get('tool_errors') or 0)} tool errors</div></td></tr>''')
+
     options = "".join(f'<option value="{esc(item.get("id"))}"{(" selected" if item.get("id") == task_set.get("id") else "")}>{esc(item.get("id"))} · {item.get("record_count")} records</option>' for item in index.task_sets() if item.get("id") not in {"speed-probe", "fit-probe"})
-    body = f"""<header><h1 class="h1">Localgauge overview: {esc(task_set.get('id'))}</h1><p class="sub">Evidence before summary: every row gives the measured rate and count, then its derived 95% interval and paired comparison.</p></header><form class="controls" method="get" action="/overview"><label class="field">Task set<select name="set">{options}</select></label><input type="hidden" name="version" value="{esc(task_set.get('version') or '')}"><label class="field">Kind<select name="kind"><option value="">All kinds</option><option value="local">Local</option><option value="frontier">Frontier</option><option value="hybrid">Hybrid</option></select></label><label class="field">Sort<select name="sort"><option value="">Comparison group</option><option value="tokens">Mean generated tokens</option></select></label><button class="btn" type="submit">Show</button></form>{missing}{skipped_html}<section class="verdict"><div><h2 class="h2">{esc(summary)}</h2><p class="sub">Only rows from the resident machine enter this summary. Other machines remain listed without a model verdict.</p></div><div class="panel pad"><span class="hint">Resident setup</span><h2>{esc((data.get('resident') or {}).get('label') or 'not recognised')}</h2><p class="hint">Status: {esc(data.get('resident_status'))}. Results stay readable if the endpoint is unavailable.</p></div></section><section class="panel"><div class="table-wrap"><table class="data overview-table"><caption class="hint">Rows on the resident machine are grouped by paired evidence; other hardware is listed separately.</caption><thead><tr><th>Setup and machine</th><th>Pass rate · passes/attempts · 95% interval</th><th>Paired difference vs resident</th><th class="r">Tasks × attempts</th><th>Time vs resident<br><span class="hint">median per-task gap</span></th><th class="r">Mean generated tokens</th><th class="r">Tool errors</th><th>Failures</th></tr></thead><tbody>{''.join(grouped) or '<tr><td colspan="8">No results for this task set.</td></tr>'}</tbody></table></div></section><details><summary>How these numbers are made</summary><div class="grid"><p class="note"><b>Pass rate.</b> 3× setups resample whole tasks; 1× setups use Wilson intervals. A task is the unit, not each correlated attempt.</p><p class="note"><b>Paired difference.</b> B minus the resident on the same tasks and hardware. Touching zero remains not yet separated.</p><p class="note"><b>Time.</b> The median per-task gap over tasks both setups passed, with a fixed-seed 95% bootstrap; fewer than five shared passed tasks is too few.</p></div></details>"""
+    machine_name = (resident or {}).get("machine_label") if resident else "all recorded hardware"
+    body = f'''<header class="overview-head"><div><p class="crumb label">Overview</p><h1>{esc(task_set.get("id") or "Results")} <span class="on">on</span> {esc(machine_name or "recorded hardware")}</h1><p class="sub">Each setup is paired with the resident on tasks both ran, on the same machine. Every rate carries its sample and 95% interval.</p></div><form class="overview-controls" method="get" action="/overview"><label class="field">Task set<select name="set">{options}</select></label><input type="hidden" name="version" value="{esc(task_set.get("version") or "")}"><label class="field">Kind<select name="kind"><option value="">All kinds</option><option value="local">Local</option><option value="frontier">Frontier</option><option value="hybrid">Hybrid</option></select></label><label class="field">Sort<select name="sort"><option value="">Comparison group</option><option value="tokens">Mean generated tokens</option></select></label><button class="btn" type="submit">Show</button></form></header>{missing}{skipped_html}<section class="overview-reading" aria-labelledby="reading-title"><div><p class="label">Reading <span class="evidence derived">derived</span></p><h2 id="reading-title">{esc(headline)}</h2><dl class="reading-list">{reading_html}</dl></div>{resident_panel}</section><div class="section-heading"><h2 id="results-title">Each setup against the resident</h2><p>Grouped by paired evidence, not ranked.</p></div><div class="overview-table-shell" role="region" aria-labelledby="results-title"><table class="overview-a-table"><caption class="sr-only">Each setup on {esc(task_set.get("id") or "the selected task set")}, grouped by paired difference</caption><thead><tr><th class="setup-column" scope="col">Setup<span class="hint" style="display:block;text-transform:none;letter-spacing:0">machine · tasks × attempts · run date</span></th><th scope="col">Pass rate <span class="evidence measured">measured</span><span class="hint" style="display:block;text-transform:none;letter-spacing:0">95% by task</span></th><th class="paired-column" scope="col">Paired difference vs resident, pts <span class="evidence derived">derived</span><div class="strip-ruler" aria-hidden="true"><span>−100</span><span>−75</span><span>−50</span><span>−25</span><b>0</b><span>+25</span><span>+50</span></div></th><th scope="col">Time saved vs resident<span class="hint" style="display:block;text-transform:none;letter-spacing:0">median per shared passed task</span></th><th scope="col">Tokens<span class="hint" style="display:block;text-transform:none;letter-spacing:0">per attempt</span></th><th scope="col">Failures<span class="hint" style="display:block;text-transform:none;letter-spacing:0">and tool errors</span></th></tr></thead><tbody>{''.join(grouped) or '<tr><td colspan="6">No results for this task set.</td></tr>'}</tbody></table></div><div class="overview-legend"><div class="overview-legend-group"><span>■ local</span><span>point = paired difference</span><span>solid band = 3 attempts</span><span>dashed band = 1 attempt</span><span>bold zero = same as resident</span></div><span>Not paired here, other hardware: {len(data.get('other_machine_rows') or [])} setup(s)</span></div><details style="margin-top:30px"><summary>How these numbers are made</summary><div class="grid"><p class="note"><b>Pass rate.</b> Repeated-attempt setups resample whole tasks; 1× setups use Wilson intervals. The task is the unit.</p><p class="note"><b>Paired difference.</b> The setup minus the resident on shared tasks and the same hardware. Touching zero remains not separated yet.</p><p class="note"><b>Time.</b> Median B-minus-resident gap on tasks both passed, with fewer than five shared passed tasks marked too few.</p><p class="note"><b>Evidence.</b> <span class="evidence measured">measured</span> from result files, <span class="evidence derived">derived</span> from them, <span class="evidence inferred">inferred</span> under stated assumptions.</p></div></details>'''
     return shell(index, "overview", "Localgauge overview", body, json_url=f"/overview.json?{query}" if query else "/overview.json")
 
 
@@ -368,7 +505,7 @@ def render_suite(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str
     setup = record.get("setup") or {}
     machine_id = record.get("machine_id")
     machine_link = f'<a href="/machines/{esc(machine_id)}">{esc(machine_id)}</a>' if machine_id else "not reported"
-    body = f"""<nav class="hint"><a href="/overview?set={esc((record.get('task_set') or {}).get('id'))}">Overview</a> / Suites / {esc(data['run_id'])}</nav><header><h1 class="h1">Localgauge suite: {esc(data.get('run_id'))}</h1><p class="sub">{esc(setup.get('model'))} · {esc((record.get('task_set') or {}).get('id'))} · {machine_link} · finished evidence in schema 2</p><div><span class="tag">{len(data['tasks'])} tasks</span> <span class="tag">{data.get('attempts')} attempts</span> <span class="tag">run {esc(data['run_id'])}</span></div></header><section class="grid"><div class="panel pad"><span class="hint">Pass rate</span><h2 class="mono">{_rate_text(data)}</h2><p class="hint">Measured passes and attempts; 95% interval derived by task.</p></div><div class="panel pad"><span class="hint">Time</span><h2 class="mono">{seconds((record.get('overall') or {}).get('mean_wall_seconds'))}</h2><p class="hint">Mean wall time per attempt, including failures.</p></div><div class="panel pad"><span class="hint">Failures</span><h2>{esc(failure_text)}</h2></div></section><section><h2 class="h2">By language</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>Language</th><th>Pass rate</th><th class="r">Mean time</th><th class="r">Tool errors</th></tr></thead><tbody>{''.join(languages) or '<tr><td colspan="4">No language summary reported.</td></tr>'}</tbody></table></div></section><section><h2 class="h2">Per task</h2><div class="panel table-wrap"><table class="data"><caption class="hint">Worst pass counts first. Each P/F badge opens that exact attempt.</caption><thead><tr><th>Task</th><th>Language</th><th>Attempts</th><th>Passed</th><th class="r">Mean time</th><th class="r">Generated tokens</th><th class="r">Tool errors</th><th>Failures</th></tr></thead><tbody>{''.join(task_rows)}</tbody></table></div></section><details><summary>Missing attempt state</summary><p class="note">A missing linked record appears as “?” and contributes no attempt evidence; it is not shown as a failure.</p></details>"""
+    body = f"""<nav class="hint"><a href="/overview?set={esc((record.get('task_set') or {}).get('id'))}">Overview</a> / Suites / {esc(data['run_id'])}</nav><header><h1 class="h1">Localgauge suite: {esc(data.get('run_id'))}</h1><p class="sub">{esc(setup.get('model'))} · {esc((record.get('task_set') or {}).get('id'))} · {machine_link} · finished evidence in schema 2</p><div><span class="tag">{len(data['tasks'])} tasks</span> <span class="tag">{data.get('attempts')} attempts</span> <span class="tag">run {esc(data['run_id'])}</span></div></header><section class="grid"><div class="panel pad"><span class="hint">Pass rate</span> <span class="evidence derived">derived</span><h2 class="mono">{_rate_text(data)}</h2><p class="hint">Measured passes and attempts; 95% interval derived by task.</p></div><div class="panel pad"><span class="hint">Time</span> <span class="evidence measured">measured</span><h2 class="mono">{seconds((record.get('overall') or {}).get('mean_wall_seconds'))}</h2><p class="hint">Mean wall time per attempt, including failures.</p></div><div class="panel pad"><span class="hint">Failures</span> <span class="evidence measured">measured</span><h2>{esc(failure_text)}</h2></div></section><section><h2 class="h2">By language</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>Language</th><th>Pass rate</th><th class="r">Mean time</th><th class="r">Tool errors</th></tr></thead><tbody>{''.join(languages) or '<tr><td colspan="4">No language summary reported.</td></tr>'}</tbody></table></div></section><section><h2 class="h2">Per task</h2><div class="panel table-wrap"><table class="data"><caption class="hint">Worst pass counts first. Each P/F badge opens that exact attempt.</caption><thead><tr><th>Task</th><th>Language</th><th>Attempts</th><th>Passed</th><th class="r">Mean time</th><th class="r">Generated tokens</th><th class="r">Tool errors</th><th>Failures</th></tr></thead><tbody>{''.join(task_rows)}</tbody></table></div></section><details><summary>Missing attempt state</summary><p class="note">A missing linked record appears as “?” and contributes no attempt evidence; it is not shown as a failure.</p></details>"""
     return shell(index, "suite", "Localgauge suite", body, json_url=f"/suites/{esc(data['run_id'])}.json")
 
 
@@ -419,7 +556,7 @@ def render_attempt(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
     if isinstance(generated_tokens, (int, float)) and isinstance(max_tokens, (int, float)):
         token_note = f'<p class="token-note">Tokens generated {int(generated_tokens):,} total; {int(max_tokens):,} max per request</p>'
     failure_chip = _plain_failure(attempt.get("failure_category")) if attempt.get("failure_category") else ""
-    body = f"""<nav class="hint"><a href="{suite_link}">Suite</a> / {esc(record.get('task'))} / attempt {attempt.get('attempt')}</nav><header><div class="controls"><div><h1 class="h1">Localgauge attempt: <span class="mono">{esc(record.get('task'))}</span></h1><p class="sub">{esc(record.get('setup', {}).get('model'))} · attempt {attempt.get('attempt')} of {len(attempts)} · {seconds(attempt.get('elapsed_wall_seconds'))}</p>{token_note}</div><span class="tag {('good' if attempt.get('pass') else 'bad')}">{'✓ pass' if attempt.get('pass') else '✕ fail'}{(' · ' + esc(failure_chip)) if failure_chip else ''}</span></div><nav class="controls" aria-label="Attempts">{attempt_nav}</nav></header><section class="verdict"><div class="panel pad"><h2 class="h2">Evidence and verdict</h2><dl class="mono">{verdict_html}</dl><p class="note">The normalized category follows the fixed precedence in the recorded evidence; the 5xx of an interrupted timed-out request remains a timeout.</p></div><div class="panel pad"><h2 class="h2">Per-request timing</h2>{timing_html}</div></section><section><h2 class="h2">Independent verification</h2>{''.join(test_blocks)}</section><section><h2 class="h2">Diff</h2><pre class="panel pad mono">{esc(diff)}</pre></section><section><h2 class="h2">Tool calls</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>Tool</th><th class="r">Calls</th></tr></thead><tbody>{tool_rows or '<tr><td colspan="2">No tool calls reported.</td></tr>'}</tbody></table></div><p class="hint">{attempt.get('tool_errors', 0)} recorded tool errors. Per-call arguments are not inferred when absent.</p></section><section><h2 class="h2">Model requests</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>#</th><th>Status</th><th class="r">Wall</th><th class="r">TTFT</th><th class="r">Prompt ms</th><th class="r">Predicted ms</th></tr></thead><tbody>{''.join(request_rows) or '<tr><td colspan="6">No request timings reported.</td></tr>'}</tbody></table></div></section><aside class="panel pad"><h2 class="h3">Produced on</h2><p class="mono">{esc(machine.get('gpu') or machine.get('name') or record.get('machine_id') or 'not reported')}</p></aside>"""
+    body = f"""<nav class="hint"><a href="{suite_link}">Suite</a> / {esc(record.get('task'))} / attempt {attempt.get('attempt')}</nav><header><div class="controls"><div><h1 class="h1">Localgauge attempt: <span class="mono">{esc(record.get('task'))}</span></h1><p class="sub">{esc(record.get('setup', {}).get('model'))} · attempt {attempt.get('attempt')} of {len(attempts)} · {seconds(attempt.get('elapsed_wall_seconds'))}</p>{token_note}</div><span class="tag {('good' if attempt.get('pass') else 'bad')}">{'✓ pass' if attempt.get('pass') else '✕ fail'}{(' · ' + esc(failure_chip)) if failure_chip else ''}</span></div><nav class="controls" aria-label="Attempts">{attempt_nav}</nav></header><section class="verdict"><div class="panel pad"><h2 class="h2">Evidence and verdict <span class="evidence measured">measured</span></h2><dl class="mono">{verdict_html}</dl><p class="note">The normalized category follows the fixed precedence in the recorded evidence; the 5xx of an interrupted timed-out request remains a timeout.</p></div><div class="panel pad"><h2 class="h2">Per-request timing</h2>{timing_html}</div></section><section><h2 class="h2">Independent verification</h2>{''.join(test_blocks)}</section><section><h2 class="h2">Diff</h2><pre class="panel pad mono">{esc(diff)}</pre></section><section><h2 class="h2">Tool calls</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>Tool</th><th class="r">Calls</th></tr></thead><tbody>{tool_rows or '<tr><td colspan="2">No tool calls reported.</td></tr>'}</tbody></table></div><p class="hint">{attempt.get('tool_errors', 0)} recorded tool errors. Per-call arguments are not inferred when absent.</p></section><section><h2 class="h2">Model requests</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>#</th><th>Status</th><th class="r">Wall</th><th class="r">TTFT</th><th class="r">Prompt ms</th><th class="r">Predicted ms</th></tr></thead><tbody>{''.join(request_rows) or '<tr><td colspan="6">No request timings reported.</td></tr>'}</tbody></table></div></section><aside class="panel pad"><h2 class="h3">Produced on</h2><p class="mono">{esc(machine.get('gpu') or machine.get('name') or record.get('machine_id') or 'not reported')}</p></aside>"""
     return shell(index, "suite", "Localgauge attempt", body, json_url=f"/runs/{esc(record['run_id'])}/attempts/{attempt.get('attempt')}.json")
 
 
@@ -488,8 +625,26 @@ def render_compare(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
     settings = "".join(f"<tr><td>{esc(label)}</td><td class=\"mono\">{esc(a)}</td><td class=\"mono\">{esc(b)}</td></tr>" for label, a, b in differences if a != b)
     task_version = (data.get("task_set") or {}).get("version")
     swap = urlencode({"a": right.get("row_id", ""), "b": left.get("row_id", ""), "set": task_set_id, "version": task_version or ""})
-    body = f"""<header><h1 class="h1">Localgauge compare</h1><p class="sub">Paired over tasks both setups ran. This is a comparison, never a ranking.</p></header><form class="controls" method="get"><label class="field">Setup A<select name="a">{left_options}</select></label><a class="btn" href="/compare?{esc(swap)}" aria-label="Swap setups">⇄ Swap</a><label class="field">Setup B<select name="b">{right_options}</select></label><label class="field">Task set<select name="set"><option value="{esc(task_set_id)}">{esc(task_set_id)}</option></select></label><input type="hidden" name="version" value="{esc(task_version or '')}"><button class="btn" type="submit"{(' disabled' if left.get('row_id') == right.get('row_id') else '')}>Compare</button></form><section class="verdict"><div><h2 class="h2">{esc(headline)}</h2>{_interval_strip(interval, verdict.get('point'), ruler=True) if verdict else ''}<p>{speed_text}</p><p class="hint">Clearly above or below means the whole paired 95% interval is on one side of zero.</p></div><div><p><span class="tag">A · {esc(left.get('kind'))}</span> <b>{esc(left.get('label'))}</b><br>{_rate_text(left)}</p><p><span class="tag">B · {esc(right.get('kind'))}</span> <b>{esc(right.get('label'))}</b><br>{_rate_text(right)}</p></div></section><section><h2 class="h2">Per task</h2><div class="panel table-wrap"><table class="data compare-table"><caption class="hint">Tasks where pass rates differ come first; P/F links open exact attempts.</caption><thead><tr><th>Task</th><th>Source</th><th>A attempts</th><th class="r">A mean</th><th>B attempts</th><th class="r">B mean</th><th>Difference</th></tr></thead><tbody>{''.join(tasks) or '<tr><td colspan="7">No paired task rows.</td></tr>'}</tbody></table></div></section><section><h2 class="h2">Settings that differ</h2><div class="panel table-wrap"><table class="data compare-table"><thead><tr><th>Setting</th><th>A</th><th>B</th></tr></thead><tbody>{settings or '<tr><td colspan="3">No setup fields differ in the normalized record.</td></tr>'}</tbody></table></div></section><details><summary>Comparison states and methods</summary><p class="note">Fewer than five shared tasks shows the rows but no verdict. One-attempt rates use Wilson-based intervals; repeated-attempt paired rates use the fixed-seed task bootstrap. Speed excludes tasks where either setup did not pass and marks fewer than five shared passed tasks too few.</p></details>"""
+    body = f"""<header><h1 class="h1">Localgauge compare</h1><p class="sub">Paired over tasks both setups ran. This is a comparison, never a ranking.</p></header><form class="controls" method="get"><label class="field">Setup A<select name="a">{left_options}</select></label><a class="btn" href="/compare?{esc(swap)}" aria-label="Swap setups">⇄ Swap</a><label class="field">Setup B<select name="b">{right_options}</select></label><label class="field">Task set<select name="set"><option value="{esc(task_set_id)}">{esc(task_set_id)}</option></select></label><input type="hidden" name="version" value="{esc(task_version or '')}"><button class="btn" type="submit"{(' disabled' if left.get('row_id') == right.get('row_id') else '')}>Compare</button></form><section class="verdict"><div><h2 class="h2">{esc(headline)} <span class="evidence derived">derived</span></h2>{_interval_strip(interval, verdict.get('point'), ruler=True) if verdict else ''}<p>{speed_text}</p><p class="hint">Clearly above or below means the whole paired 95% interval is on one side of zero.</p></div><div><p><span class="tag">A · {esc(left.get('kind'))}</span> <b>{esc(left.get('label'))}</b><br>{_rate_text(left)}</p><p><span class="tag">B · {esc(right.get('kind'))}</span> <b>{esc(right.get('label'))}</b><br>{_rate_text(right)}</p></div></section><section><h2 class="h2">Per task</h2><div class="panel table-wrap"><table class="data compare-table"><caption class="hint">Tasks where pass rates differ come first; P/F links open exact attempts.</caption><thead><tr><th>Task</th><th>Source</th><th>A attempts</th><th class="r">A mean</th><th>B attempts</th><th class="r">B mean</th><th>Difference</th></tr></thead><tbody>{''.join(tasks) or '<tr><td colspan="7">No paired task rows.</td></tr>'}</tbody></table></div></section><section><h2 class="h2">Settings that differ</h2><div class="panel table-wrap"><table class="data compare-table"><thead><tr><th>Setting</th><th>A</th><th>B</th></tr></thead><tbody>{settings or '<tr><td colspan="3">No setup fields differ in the normalized record.</td></tr>'}</tbody></table></div></section><details><summary>Comparison states and methods</summary><p class="note">Fewer than five shared tasks shows the rows but no verdict. One-attempt rates use Wilson-based intervals; repeated-attempt paired rates use the fixed-seed task bootstrap. Speed excludes tasks where either setup did not pass and marks fewer than five shared passed tasks too few.</p></details>"""
     return shell(index, "compare", "Localgauge compare", body, json_url=f"/compare.json?{query}" if query else "/compare.json")
+
+
+def render_suites_index(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str:
+    rows = []
+    for row in data.get("rows", []):
+        rate = row.get("rate_interval") or {}
+        rows.append(f'''<article class="panel index-row"><div><h2><a href="/suites/{esc(row.get('run_id'))}">{esc(row.get('label'))}</a></h2><p>{esc(row.get('machine_label'))} · {esc((row.get('task_set') or {}).get('id'))}</p></div><p class="index-meta">{pct(row.get('rate'))} · {int(row.get('passes') or 0)}/{int(row.get('attempts') or 0)} · {pct(rate.get('low'))}–{pct(rate.get('high'))}</p><p class="index-meta">{esc(str((row.get('record') or {}).get('finished_at') or row.get('run_id') or '')[:10])}</p></article>''')
+    body = f'<header><p class="label">Suites</p><h1 class="h1">Committed suite results</h1><p class="sub">Latest and historical normalized suite summaries. Open one suite for exact task and attempt evidence.</p></header><section class="index-list">{"".join(rows) or "<p>No suite results.</p>"}</section>'
+    return shell(index, "suite", "Localgauge suites", body, json_url="/suites.json")
+
+
+def render_machines_index(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str:
+    rows = []
+    for row in data.get("rows", []):
+        machine = row.get("record") or {}
+        rows.append(f'''<article class="panel index-row"><div><h2><a href="/machines/{esc(row.get('machine_id'))}">{esc(machine.get('name') or row.get('machine_id'))}</a></h2><p>{esc(machine.get('gpu') or "GPU not reported")}</p></div><p class="index-meta">{esc(machine.get('evidence') or "evidence not reported")}</p><p class="index-meta">{int(row.get('record_count') or 0)} normalized records</p></article>''')
+    body = f'<header><p class="label">Machines</p><h1 class="h1">Hardware behind the results</h1><p class="sub">Measured machine records. Results from different hardware stay visible but are never compared as model evidence.</p></header><section class="index-list">{"".join(rows) or "<p>No machine records.</p>"}</section>'
+    return shell(index, "machine", "Localgauge machines", body, json_url="/machines.json")
 
 
 def render_machine(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str:

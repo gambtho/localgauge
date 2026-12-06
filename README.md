@@ -44,10 +44,10 @@ Open `http://127.0.0.1:8000`. The viewer gives every page a `.json` twin for age
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png">
-  <img alt="Viewer overview: one row per setup with pass rate, passes over attempts, 95% interval and failure categories." src="docs/screenshots/overview-light.png">
+  <img alt="Viewer overview: a plain-words reading, resident settings, and grouped setup rows with paired-difference charts." src="docs/screenshots/overview-light.png">
 </picture>
 
-*Overview: each setup's pass rate with passes/attempts and its 95% interval, tasks × attempts, and failure causes.*
+*Overview: a plain-words reading and grouped, same-hardware paired differences, with sample sizes and failure causes.*
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/bench-dark.png">
@@ -78,20 +78,20 @@ On Linux with Pi, Bubblewrap, Go, Python, pytest and llama.cpp ([tested versions
 2. Start a local server. It stays in the foreground:
 
     ```bash
-    llama serve -hf unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M --ctx-size 65536 \
-      --gpu-layers 999 --cache-type-k q8_0 --cache-type-v q8_0 \
-      --host 127.0.0.1 --port 8080 --jinja
+    llama serve -hf caveman-so/caveling-2-mini-GGUF:Q4_K_M --ctx-size 65536 \
+      --gpu-layers 999 --n-cpu-moe 5 --cache-type-k q8_0 --cache-type-v q8_0 \
+      --ubatch-size 64 --host 127.0.0.1 --port 8080 --jinja
     ```
 
 3. Once it is ready, run one independently verified task from the repository root in a second terminal:
 
     ```bash
     python3 -m evals.run_task --base-url http://127.0.0.1:8080/v1 \
-      --model 'unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M' \
+      --model 'caveman-so/caveling-2-mini-GGUF:Q4_K_M' \
       --fixture evals/tasks/go-bugfix-01 --attempts 1
     ```
 
-This is a new Inkling run, not a reproduction of the Caveling result above. Next: [the full guide](https://localgauge.dev/getting-started/), [how it measures](https://localgauge.dev/methodology/), [delegating one task](https://localgauge.dev/delegation/).
+This is a new Caveling run, not a reproduction of the committed result above. Next: [the full guide](https://localgauge.dev/getting-started/), [how it measures](https://localgauge.dev/methodology/), [delegating one task](https://localgauge.dev/delegation/).
 
 ## How it measures
 

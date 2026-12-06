@@ -50,9 +50,9 @@ cd localgauge
 Choose a model and context size that fit your hardware. This is the tested reference model and context:
 
 ```bash
-llama serve -hf unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M --ctx-size 65536 \
-  --gpu-layers 999 --cache-type-k q8_0 --cache-type-v q8_0 \
-  --host 127.0.0.1 --port 8080 --jinja
+llama serve -hf caveman-so/caveling-2-mini-GGUF:Q4_K_M --ctx-size 65536 \
+  --gpu-layers 999 --n-cpu-moe 5 --cache-type-k q8_0 --cache-type-v q8_0 \
+  --ubatch-size 64 --host 127.0.0.1 --port 8080 --jinja
 ```
 
 If the model does not fit, choose a smaller quantization or context (`--ctx-size`) and offload fewer layers (`--gpu-layers`); a hardware-specific replacement cannot be inferred here. The reference machine is an RTX 4060 Ti 16 GB. An unauthenticated OpenAI-compatible endpoint also works.
@@ -64,7 +64,7 @@ The runners expect the API at `http://127.0.0.1:8080/v1`. Metadata helpers are `
 ```bash
 python3 -m evals.run_task \
   --base-url http://127.0.0.1:8080/v1 \
-  --model 'unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M' \
+  --model 'caveman-so/caveling-2-mini-GGUF:Q4_K_M' \
   --fixture evals/tasks/go-bugfix-01 \
   --attempts 1 \
   --max-tokens 8192 \
@@ -78,7 +78,7 @@ Each attempt uses a new attempt directory. The fixture's `acceptance.json` prote
 ```bash
 python3 -m evals.run_suite \
   --base-url http://127.0.0.1:8080/v1 \
-  --model 'unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M' \
+  --model 'caveman-so/caveling-2-mini-GGUF:Q4_K_M' \
   --attempts 3 \
   --max-tokens 8192 \
   --timeout-seconds 900
@@ -93,9 +93,9 @@ Resume the same directory with `--resume`. The fixture list, base URL, model, at
 ```bash
 python3 -m evals.run_suite \
   --resume \
-  --output-dir results/runs/DATE-unsloth-Inkling-2-Mini-GGUF-UD-Q4_K_M \
+  --output-dir results/runs/DATE-caveman-so-caveling-2-mini-GGUF-Q4_K_M \
   --base-url http://127.0.0.1:8080/v1 \
-  --model 'unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M' \
+  --model 'caveman-so/caveling-2-mini-GGUF:Q4_K_M' \
   --attempts 3 \
   --max-tokens 8192 \
   --timeout-seconds 900
@@ -118,7 +118,7 @@ Task JSON records settings, Pi settlement, `needed_intervention`, reasons, tool 
 
 For a task-for-task score comparison, use the same ten fixtures, `--max-tokens 8192` and three attempts. The Caveling reference used `caveman-so/caveling-2-mini-GGUF:Q4_K_M` at 65,536 context and passed 24/30 · 62.7–90.5%. Qwen4-35B-A3B Q4_K_M tied at 24/30 · 62.7–90.5% in its standard-limit full run and completed these samples at 22.60 accepted tasks/hour versus Caveling's 6.57, but Qwen4 has no real-repository run yet. Server settings and caveats are in the [Qwen4 page](qwen4-35b-a3b.md) and [quantization comparison](quantization-comparison.md); raw evidence is under [results/reference](../results/reference/).
 
-That command starts Inkling and produces an independent run. Quantization, accelerator, drivers, KV cache, endpoint and timeout settings can all change the outcome.
+That command starts Caveling and produces an independent run. Quantization, accelerator, drivers, KV cache, endpoint and timeout settings can all change the outcome.
 
 ## Where results go
 

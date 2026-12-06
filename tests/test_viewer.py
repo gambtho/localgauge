@@ -388,8 +388,9 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertEqual(len({row["label"] for row in rows}), len(rows))
         self.assertEqual(len({row["setup_slug"] for row in rows}), len(rows))
         qwen = [row for row in rows if "Qwen4-35B" in row["label"]]
-        self.assertTrue(any("8K/900s" in row["label"] for row in qwen))
-        self.assertTrue(any("32K/1800s" in row["label"] for row in qwen))
+        self.assertTrue(any("max 8K · 900 s" in row["label"] for row in qwen))
+        self.assertTrue(any("max 32K · 1800 s" in row["label"] for row in qwen))
+        self.assertTrue(all("RTX 4060 Ti" not in row["label"] for row in rows))
         budgeted = next(row for row in rows if "budget4096" in row["run_id"])
         self.assertIn("reasoning budget 4096", budgeted["label"])
         compared = next(row for row in rows if row.get("verdict"))
@@ -411,8 +412,11 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertIn("Below the resident", html)
         self.assertIn("Other machines", html)
         self.assertIn("shared tasks", html)
-        self.assertIn('class="interval ruler"', html)
-        self.assertIn('class="interval-point"', html)
+        self.assertIn("Paired difference vs resident", html)
+        self.assertIn("Reading", html)
+        self.assertIn('class="evidence derived"', html)
+        self.assertIn('class="paired-axis"', html)
+        self.assertIn('class="paired-point"', html)
         self.assertNotIn("a better", html)
         self.assertNotIn("b_better", html)
         self.assertNotIn("indistinguishable", html)
@@ -428,6 +432,7 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertIn("Resident not recognised", html)
         self.assertIn("endpoint unreachable", html)
         self.assertNotIn("No setup is clearly above the resident", html)
+        self.assertNotIn("differs from resident", html)
 
     def test_compare_options_use_the_same_unique_setup_labels(self):
         page = self.index.overview("polyglot-10")
@@ -439,6 +444,7 @@ class ViewerIndexTests(unittest.TestCase):
         for row in page["rows"]:
             self.assertIn(row["label"], html)
         self.assertIn("Pass rate: B is", html)
+        self.assertIn('class="evidence derived"', html)
         self.assertIn("Speed:", html)
         self.assertNotIn("indistinguishable", html)
         self.assertNotIn("a_better", html)
@@ -490,17 +496,24 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertIn("body.dataset.queueSignature=signature", html)
         self.assertIn("panel.hidden=true;return refresh()", html)
 
+    def test_reference_differences_report_the_shared_task_count(self):
+        page = self.index.overview("polyglot-10")
+        dirk = next(row for row in page["rows"] if "Dirk-Qwen3.8" in row["label"])
+
+        self.assertEqual(dirk["verdict"]["shared_tasks"], 5)
+        self.assertIn("on 5 shared tasks", render_overview(self.index, page, "set=polyglot-10"))
+
     def test_interval_strip_covers_full_paired_range_and_zero(self):
         strip = _interval_strip({"low": -1, "high": 1}, 1, ruler=True)
 
         self.assertIn('left:0.00%;width:100.00%', strip)
         self.assertIn('left:100.00%', strip)
-        self.assertIn("+100 pts", strip)
+        self.assertIn("+50 pts", strip)
         self.assertIn("<b>0</b>", strip)
 
     def test_overview_preserves_token_order_inside_comparison_groups(self):
         page = self.index.overview("polyglot-10", sort="tokens")
-        expected = [row["label"] for row in page["rows"] if row.get("comparison_group") == "not_separated"]
+        expected = [row["run_id"] for row in page["rows"] if row.get("comparison_group") == "not_separated"]
 
         html = render_overview(self.index, page, "set=polyglot-10&sort=tokens")
         positions = [html.index(label) for label in expected]
