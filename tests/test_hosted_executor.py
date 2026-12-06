@@ -653,8 +653,14 @@ class ResponsesTransportTests(unittest.TestCase):
                 fixture.received.append((self.path, body, self.headers["authorization"]))
                 if fixture.stall_response:
                     fixture.stall.wait(timeout=10)
-                status, response = fixture.replies[min(len(fixture.received), len(fixture.replies)) - 1]
+                status, response, *headers = fixture.replies[min(len(fixture.received), len(fixture.replies)) - 1]
+                if status is None:
+                    self.close_connection = True
+                    return
                 self.send_response(status)
+                if headers:
+                    for name, value in headers[0].items():
+                        self.send_header(name, value)
                 if 300 <= status < 400:
                     self.send_header("Location", fixture.endpoint.replace("/responses", "/redirected/responses"))
                 self.send_header("Content-Type", "text/event-stream")
@@ -1039,7 +1045,8 @@ if (registered[0].id !== model) process.exit(1);
                 self.replies = [(status, TOKENS[0].encode())]
                 log = self.transport([{"clock": t} for t in (1100, 1150)])
                 self.assertEqual(len(self.received), 1)
-                self.assertEqual(log, ["hosted Responses transport stopped"] * 2)
+                reason = "hosted provider rejected authentication" if status == 401 else "hosted Responses transport stopped"
+                self.assertEqual(log, [reason] * 2)
                 state = strict_budget(self.budget, "executor")
                 self.assertTrue(state["connection_failure"])
                 self.assertEqual(state["connection_failures"], 1)
@@ -1052,7 +1059,8 @@ if (registered[0].id !== model) process.exit(1);
                 self.budget.write_text(json.dumps(ZERO_BUDGET))
                 self.replies = [reply, (200, sse())]
                 log = self.transport([{"clock": 1100}, {"clock": 1150}], fail_latch_write=True)
-                self.assertEqual(log, ["injected ledger write failure", "hosted Responses transport stopped"])
+                reason = "hosted provider rejected authentication" if reply[0] == 401 else "hosted Responses transport stopped"
+                self.assertEqual(log, ["injected ledger write failure", reason])
                 self.assertEqual(len(self.received), 1)
                 self.assertEqual(strict_budget(self.budget, "executor"), {
                     **ZERO_BUDGET, "requests": 1, "roles": {**ZERO_BUDGET["roles"], "executor": 1},
@@ -1214,6 +1222,52 @@ if (registered[0].id !== model) process.exit(1);
                 self.assertEqual(metrics["output_tokens"], 4)
                 self.assertEqual(metrics["reasoning_tokens"], None if failed_usage is None else 2)
 
+    def test_http_status_failures_save_only_fixed_reason_and_status(self):
+        examples = (
+            (401, None, "auth_rejected", True),
+            (403, None, "auth_rejected", True),
+            (429, None, "rate_limited", False),
+            (429, "13729", "rate_limited", False),
+            (503, "13729", "rate_limited", False),
+            (503, None, "provider_error", False),
+            (400, None, "provider_error", False),
+            (500, "13729", "provider_error", False),
+            (None, None, "connection_failure", True),
+        )
+        for code, retry_after, kind, latched in examples:
+            with self.subTest(code=code, retry_after=retry_after):
+                headers = {"X-Fixture-Private": "fixture-private-header"}
+                if retry_after is not None:
+                    headers["Retry-After"] = retry_after
+                self.replies = [(code, b"fixture-private-body", headers), (200, sse())]
+                status, record, _ = self.run_implement()
+                self.assertEqual(status, 2)
+                self.assertEqual(record["hosted_requests_used"], 1)
+                self.assertEqual(record["connection_failure_latched"], latched)
+                row, = record["tasks"]
+                attempt, = record["attempts"]
+                for item in (record, row, attempt["comparison"]):
+                    self.assertEqual(item["transport_failure"], kind)
+                    self.assertIs(item["retryable_later"], kind == "rate_limited")
+                    if code is None:
+                        self.assertNotIn("http_status", item)
+                    else:
+                        self.assertIs(type(item["http_status"]), int)
+                        self.assertEqual(item["http_status"], code)
+                self.assertIsNone(row["pass"])
+                self.assertIsNone(attempt["pass"])
+                self.assertIsNone(attempt["failure_category"])
+                self.assertNotIn("verification", row)
+                for private in ("fixture-private-body", "fixture-private-header", "retry-after", "13729"):
+                    self.assertNotIn(private, json.dumps(record).lower())
+                self.assertEqual(len(self.received), 1)
+                self.received.clear()
+                self.budget.write_text(json.dumps(ZERO_BUDGET))
+                self.assertEqual(self.transport([{"clock": 1100}, {"clock": 1101}]), [record["aborted"]] * 2)
+                self.assertEqual(len(self.received), 1)
+                state = strict_budget(self.budget, "executor")
+                self.assertEqual(state["connection_failures"], int(latched))
+
     def test_in_stream_provider_failure_stops_fetches_and_saves_no_task_verdict(self):
         examples = (
             (b'event: error\ndata: {"message":"token rate limit exceeded"}\n\n', "rate_limited"),
@@ -1234,6 +1288,8 @@ if (registered[0].id !== model) process.exit(1);
                 attempt, = record["attempts"]
                 self.assertEqual(record["transport_failure"], kind)
                 self.assertEqual(row["transport_failure"], kind)
+                self.assertNotIn("http_status", record)
+                self.assertNotIn("http_status", row)
                 self.assertEqual(record["retryable_later"], kind == "rate_limited")
                 self.assertIsNone(row["pass"])
                 self.assertIsNone(attempt["pass"])

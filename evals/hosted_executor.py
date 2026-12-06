@@ -22,6 +22,8 @@ PRELOAD = REPO_ROOT / "bench" / "pi_hosted_responses.cjs"
 PROVIDER_STOPS = {
     "rate_limited": "hosted provider rate limited; retry later",
     "provider_error": "hosted provider failed",
+    "auth_rejected": "hosted provider rejected authentication",
+    "connection_failure": "hosted Responses transport stopped",
 }
 
 
@@ -64,12 +66,34 @@ def _response_tokens(diagnostics: list[str], requests: int, *, partial: bool = F
                 row["input_tokens"] is None or row["output_tokens"] is None for row in usage)}
 
 
-class HostedProviderFailure(RuntimeError):
-    """A provider reported a failure, not a task verdict or a broken connection."""
+def _matches_http_status(kind: str, status: int) -> bool:
+    if kind == "auth_rejected":
+        return status in (401, 403)
+    if kind == "rate_limited":
+        return status in (429, 503)
+    return kind == "provider_error" and 400 <= status < 600 and status not in (401, 403, 429)
 
-    def __init__(self, kind: str, tokens: dict[str, Any] | None = None):
+
+def _transport_stop(diagnostics: list[str]) -> tuple[str, int | None] | None:
+    for line in diagnostics:
+        reason, separator, code = line.partition(": ")
+        for kind, fixed in PROVIDER_STOPS.items():
+            if reason != fixed:
+                continue
+            if not separator and kind != "auth_rejected":
+                return kind, None
+            if len(code) == 3 and code.isascii() and code.isdecimal() and _matches_http_status(kind, int(code)):
+                return kind, int(code)
+    return None
+
+
+class HostedProviderFailure(RuntimeError):
+    """A typed hosted transport stop, not a task verdict."""
+
+    def __init__(self, kind: str, tokens: dict[str, Any] | None = None, *, http_status: int | None = None):
         super().__init__(PROVIDER_STOPS[kind])
         self.kind = kind
+        self.http_status = http_status
         self.retryable_later = kind == "rate_limited"
         self.tokens = tokens if tokens is not None else _response_tokens([], 0, partial=True)
         self.previous_phases: list[tuple[str, dict[str, Any]]] = []
@@ -258,10 +282,6 @@ def run_hosted_worker(
             stdout, stderr = process.communicate(timeout=5)
     # Read only fixed diagnostics and validated numeric counters from the host hook.
     diagnostics = stderr.splitlines()
-    for kind, reason in PROVIDER_STOPS.items():
-        if reason in diagnostics:
-            requests = strict_budget(hosted.budget_file, "executor")["roles"]["executor"] - before["roles"]["executor"]
-            raise HostedProviderFailure(kind, _response_tokens(diagnostics, requests, partial=True))
     for reason in ("hosted budget ledger could not record connection failure",
                    "hosted executor rejected an invalid request",
                    "hosted budget reservation failed",
@@ -269,6 +289,10 @@ def run_hosted_worker(
                    "hosted executor response refused by privacy check"):
         if reason in diagnostics:
             raise RuntimeError(reason)
+    if stop := _transport_stop(diagnostics):
+        kind, status = stop
+        requests = strict_budget(hosted.budget_file, "executor")["roles"]["executor"] - before["roles"]["executor"]
+        raise HostedProviderFailure(kind, _response_tokens(diagnostics, requests, partial=True), http_status=status)
     if timed_out:
         raise RuntimeError("hosted executor deadline elapsed")
     after = strict_budget(hosted.budget_file, "executor")

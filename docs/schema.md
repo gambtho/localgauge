@@ -49,6 +49,19 @@ Without a metrics capture, `metrics` may be null and `token_unknown_reason` expl
 }
 ```
 
+### Hosted Responses transport failures
+
+Hosted executor stops recorded as `transport_failure` have no task verdict. If an HTTP error response was received, the run and stopped task row also carry its numeric `http_status`. No provider error body, headers, or status text are saved.
+
+| Condition | `transport_failure` | `retryable_later` | Latches the shared ledger |
+|---|---|---|---|
+| HTTP 429, HTTP 503 with `Retry-After`, or an in-stream rate-limit/quota error | `rate_limited` | `true` | No |
+| HTTP 401 or 403 | `auth_rejected` | `false` | Yes |
+| Other HTTP 4xx/5xx or other in-stream provider errors | `provider_error` | `false` | No |
+| Connection failure before receiving an HTTP response | `connection_failure` | `false` | Yes |
+
+These stops never retry automatically. Redirects are refused, not followed.
+
 ### Hosted Responses token usage
 
 A hosted executor reads usage from each terminal Responses SSE event, not from Pi's default usage counters. `executor.tokens` (and `fix.tokens` when present) keeps the ledger request count in `requests`, the totals, and one `usage_by_request` entry per reported stream outcome, in request order. The transport accepts streaming Responses only.

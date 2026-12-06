@@ -42,17 +42,33 @@ function resolveBinding(config, now, timeout = RESOLVER_TIMEOUT_MS) {
 class PrivacyRefusal extends Error {}
 
 class HostedProviderFailure extends Error {
-  constructor(retryableLater) {
-    super(retryableLater ? "hosted provider rate limited; retry later" : "hosted provider failed");
-    this.retryableLater = retryableLater;
+  constructor(message, status) {
+    super(message);
+    this.status = status;
   }
+}
+
+const RATE_LIMITED = "hosted provider rate limited; retry later";
+const PROVIDER_ERROR = "hosted provider failed";
+const AUTH_REJECTED = "hosted provider rejected authentication";
+const CONNECTION_FAILURE = "hosted Responses transport stopped";
+
+function httpFailure(response) {
+  const { status } = response;
+  if (status < 400 || status >= 600) return null;
+  if (status === 401 || status === 403) return new HostedProviderFailure(AUTH_REJECTED, status);
+  if (status === 429 || (status === 503 && response.headers.has("retry-after"))) {
+    return new HostedProviderFailure(RATE_LIMITED, status);
+  }
+  return new HostedProviderFailure(PROVIDER_ERROR, status);
 }
 
 function providerFailure(event) {
   const errors = [event, event?.error, event?.response?.error];
-  return new HostedProviderFailure(errors.some((error) =>
+  const limited = errors.some((error) =>
     [error, error?.code, error?.message, error?.status, error?.status_code, error?.type].some((value) =>
-      value === 429 || (typeof value === "string" && /rate[\s_-]*limit|quota|too[\s_-]*many[\s_-]*requests|\b429\b/i.test(value)))));
+      value === 429 || (typeof value === "string" && /rate[\s_-]*limit|quota|too[\s_-]*many[\s_-]*requests|\b429\b/i.test(value))));
+  return new HostedProviderFailure(limited ? RATE_LIMITED : PROVIDER_ERROR);
 }
 
 function checkPrivate(text, markers) {
@@ -285,18 +301,20 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
   const markers = [binding.endpoint, binding.token, config.credential_ref, config.resolver];
   let busy = false;
   let stopped;
+  const report = (error) => reportStop(error.status === undefined ? error.message : `${error.message}: ${error.status}`);
   function stop(error) {
     if (!stopped) {
       stopped = error;
-      reportStop(stopped.message);
+      report(stopped);
     }
     return stopped;
   }
   const refuse = (direction) => stop(new PrivacyRefusal(`hosted executor ${direction} refused by privacy check`));
   const protocol = () => stop(new Error("hosted executor rejected an invalid request"));
-  function fail() {
+  function fail(transportStop) {
     if (stopped) return stopped;
-    stopped = new Error("hosted Responses transport stopped");
+    // Stop the local transport even if the ledger write fails.
+    stopped = transportStop ?? new Error(CONNECTION_FAILURE);
     try {
       budget.latchFailure();
     } catch (error) {
@@ -304,6 +322,7 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
       // The caller rejects with the write error, even when reading a response stream.
       return error;
     }
+    if (transportStop) report(transportStop);
     return stopped;
   }
   return async function hostedFetch(input, init) {
@@ -362,10 +381,21 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
       if (timeLeft < 1) throw new Error("hosted deadline elapsed");
       const signal = AbortSignal.any([request.signal, AbortSignal.timeout(timeLeft)]);
       if (binding.expires_at <= now()) throw invalidBinding();
-      const response = await fetch(binding.endpoint, {
-        method: "POST", body, redirect: "error", signal,
-        headers: { authorization: `Bearer ${binding.token}`, "content-type": "application/json", accept: "text/event-stream" },
-      });
+      let response;
+      try {
+        // Inspect the initial status only. Never follow a redirect or forward its Location.
+        response = await fetch(binding.endpoint, {
+          method: "POST", body, redirect: "manual", signal,
+          headers: { authorization: `Bearer ${binding.token}`, "content-type": "application/json", accept: "text/event-stream" },
+        });
+      } catch {
+        throw new HostedProviderFailure(CONNECTION_FAILURE);
+      }
+      const rejection = httpFailure(response);
+      if (rejection) {
+        void response.body?.cancel().catch(() => {});
+        throw rejection;
+      }
       const type = response.headers.get("content-type") || "";
       if (!response.ok || !response.body || !/^text\/event-stream(?:;|$)/i.test(type)) {
         void response.body?.cancel().catch(() => {});
@@ -374,8 +404,12 @@ function createTransport(config, { now = () => Date.now() / 1000, fetch = global
       return new Response(guardedStream(response.body, [...markers], finish, fail, refuse, stop, reportComplete, reportUsage), {
         status: response.status, headers: { "content-type": "text/event-stream" },
       });
-    } catch {
+    } catch (error) {
       finish();
+      if (error instanceof HostedProviderFailure) {
+        reportUsage(responseUsage());
+        throw error.message === CONNECTION_FAILURE || error.message === AUTH_REJECTED ? fail(error) : stop(error);
+      }
       throw fail();
     }
   };
@@ -399,7 +433,7 @@ if (require.main === module) {
     finally { fs.closeSync(fd); delete process.env.PI_BENCH_TOKEN_FD; }
     const budget = require("./pi_frontier_budget.cjs");
     budget.readState();
-    // Pi's JSON mode can settle with exit code 0 after a fetch error. Send only fixed reasons to the host.
+    // Pi's JSON mode can settle with exit code 0 after a fetch error. Send only fixed reasons and validated numeric metadata to the host.
     const fetch = createTransport(config, {
       budget, reportStop: (reason) => fs.writeSync(2, reason + "\n"),
       reportComplete: () => fs.writeSync(2, "hosted Responses request completed\n"),

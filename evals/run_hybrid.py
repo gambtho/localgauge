@@ -860,11 +860,17 @@ def run(args: argparse.Namespace) -> int:
         return {"task": f"task-{index + 1}", "mode": route.mode, "pass": False,
                 "aborted": "hosted evidence refused by privacy check"}
 
+    def transport_fields(error: HostedProviderFailure) -> dict[str, Any]:
+        fields = {"transport_failure": error.kind, "retryable_later": error.retryable_later}
+        if error.http_status is not None:
+            fields["http_status"] = error.http_status
+        return fields
+
     def provider_row(index: int, error: HostedProviderFailure) -> dict[str, Any]:
         prior = dict(error.previous_phases)
         executor_tokens = prior["executor"] if error.in_fix else error.tokens
         return {"task": f"task-{index + 1}", "mode": route.mode, "pass": None, "aborted": str(error),
-                "transport_failure": error.kind, "retryable_later": error.retryable_later,
+                **transport_fields(error),
                 "executor": {"tokens": executor_tokens}, **({"fix": {"tokens": error.tokens}} if error.in_fix else {}),
                 "metrics": _hosted_token_metrics([*error.previous_phases, ("executor", error.tokens)])}
 
@@ -879,7 +885,9 @@ def run(args: argparse.Namespace) -> int:
         try:
             checked_record({**metadata, "tasks": rows, "aborted": rows[0]["aborted"]})
             for kind in PROVIDER_STOPS:
-                failure = provider_row(0, HostedProviderFailure(kind))
+                status = {"rate_limited": 429, "auth_rejected": 401, "provider_error": 500}.get(kind)
+                error = HostedProviderFailure(kind, http_status=status)
+                failure = provider_row(0, error)
                 if phase_role:
                     role = "planner" if route.mode == "A" else "reviewer"
                     failure["metrics"]["tokens_by_role"][role] = sum_token_fields([])
@@ -887,7 +895,7 @@ def run(args: argparse.Namespace) -> int:
                     # A stopped fix can publish usage from both executor passes.
                     failure["fix"] = failure["executor"]
                 checked_record({**metadata, "tasks": [failure], "aborted": failure["aborted"],
-                                "transport_failure": kind, "retryable_later": failure["retryable_later"]})
+                                **transport_fields(error)})
         except PrivacyRefusal:
             raise PrivacyRefusal("hosted result metadata failed privacy preflight") from None
 
@@ -922,7 +930,7 @@ def run(args: argparse.Namespace) -> int:
             except HostedProviderFailure as error:
                 row = provider_row(row_index, error)
                 document["tasks"].append(row)
-                document.update(transport_failure=error.kind, retryable_later=error.retryable_later)
+                document.update(transport_fields(error))
             except PrivacyRefusal:
                 if hosted_executor is None:
                     raise
