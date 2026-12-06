@@ -69,6 +69,8 @@ The real-fit rows used `--n-cpu-moe 16`, the first passing placement in the requ
 
 **Measured:** the second slot raised quality-qualified accepted tasks/hour from 18.132 to 33.170, an 82.9% increase in this run. The primary metric uses the same pass-quality guard as before: C2 counts because its point pass rate is inside C1's Wilson interval. This is one matched sample on one card; the interval is optimistic because attempts on the same task are correlated.
 
+**Sensitivity:** the headline is sensitive to `go-alphametics`'s unusually long C1 attempts. An illustrative counterfactual removes C1's 900.499-second timeout and discounts the C1 accepted attempt containing the 502, including 241.309 seconds for the failed request: `(22 × 3600) / (4,566.515 - 900.499 - 241.309) = 23.126` tasks/hour at C1, so C2's unchanged 33.170/hour is 43.4% higher. This is a sensitivity calculation, not a rerun: the 502-affected attempt still counts as accepted in the measured 23/24 row because its final independent verification passed; the 502 is counted as one failed request within that accepted attempt.
+
 The side-by-side comparison keeps each configuration's own C1 denominator and quality guard. The `--n-cpu-moe 0` values are historical and raw-placement warnings, not a setting recommendation.
 
 | Placement | Slots | Pass rate · 95% Wilson | Accepted tasks/hour | Per-request decode median | VRAM median / peak | Counted |
