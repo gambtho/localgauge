@@ -10,9 +10,8 @@ from urllib.error import URLError
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT))
 
-from bench.http import get_json, validate_endpoint_transport
+from bench.http import get_json, model_url, validate_endpoint_transport
 from bench.profile import extract_n_ctx, generate_agent_dir
-from bench.run import model_url
 
 
 def main() -> int:

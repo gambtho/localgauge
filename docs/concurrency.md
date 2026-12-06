@@ -55,6 +55,8 @@ The two C1 failures were requests that exhausted the 8,192-token output cap. The
 
 ## Qwen4 real coding agents
 
+**Sandbox caveat:** These runs made verifier-only files readable to agent tools. There is no evidence that a model read them, but the coding-agent results may need a rerun.
+
 The Qwen4 rows use the same columns as the Caveling table above. Wilson intervals remain attempt-based and optimistic because the three attempts on a task are correlated.
 
 | Slots | Context / slot | Pass rate · 95% Wilson | Accepted tasks/hour | Per-task wall median / max | Failure categories |

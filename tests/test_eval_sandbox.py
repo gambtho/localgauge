@@ -18,6 +18,36 @@ from evals.sandbox import (
     build_bwrap_command,
     build_offline_bwrap_command,
 )
+from evals.task import prepare_attempt
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+VERIFIER_PATHS = (
+    "tasks/real/bugfix-intelligence-json/hidden.patch",
+    "tasks/real/bugfix-intelligence-json/reference.patch",
+    "tasks/real/review-config-default-port/task.json",
+    "tasks/real/testgen-intelligence-json/mutant.patch",
+    "routes/implement.json",
+)
+
+
+def fixture_solver_command(root: Path, bwrap: Path, inner_command: list[str]) -> list[str]:
+    task = prepare_attempt(REPO_ROOT / "evals/tasks/go-bugfix-01", root / "task")
+    state = root / "state"
+    state.mkdir()
+    unused_runtime = root / "unused-runtime"
+    unused_runtime.mkdir()
+    # The probe uses system Python, the real profile and bench, but no Pi or Go.
+    paths = SandboxPaths(
+        bwrap=bwrap,
+        profile_dir=REPO_ROOT / "profiles/pi-local",
+        bench_dir=REPO_ROOT / "bench",
+        pi_release=unused_runtime,
+        node_root=unused_runtime,
+        go_root=unused_runtime,
+        python_root=unused_runtime,
+        python_pluggy=unused_runtime,
+    )
+    return build_bwrap_command(paths, task_dir=task, state_dir=state, inner_command=inner_command)
 
 
 def missing_sandbox_integration_requirements() -> list[str]:
@@ -104,34 +134,18 @@ class SandboxCommandTests(unittest.TestCase):
         self.assertEqual(command[bind - 1], "--ro-bind")
         self.assertEqual(command[bind + 1], "/sandbox/.cache/go-mod")
 
-    def test_mounts_evals_package_for_profile_install_imports(self):
+    def test_solver_command_does_not_mount_verifier_data(self):
         with tempfile.TemporaryDirectory() as temporary_dir:
-            root = Path(temporary_dir)
-            paths = SandboxPaths(
-                bwrap=Path("/test/bwrap"),
-                profile_dir=root / "profile",
-                bench_dir=root / "bench",
-                pi_release=root / "pi",
-                node_root=root / "node",
-                go_root=root / "go",
-                python_root=root / "python",
-                python_pluggy=root / "pluggy",
-            )
-            task = root / "task"
-            state = root / "state"
-            task.mkdir()
-            state.mkdir()
+            command = fixture_solver_command(Path(temporary_dir), Path("bwrap"), ["true"])
 
-            command = build_bwrap_command(
-                paths,
-                task_dir=task,
-                state_dir=state,
-                inner_command=["python3", "-c", "import evals.schema2"],
-            )
-
-        bind = command.index(str(root / "evals"))
-        self.assertEqual(command[bind - 1], "--ro-bind")
-        self.assertEqual(command[bind + 1], "/opt/model/evals")
+        verifier_root = REPO_ROOT / "evals"
+        for index, option in enumerate(command[:command.index("--")]):
+            if option not in {"--bind", "--ro-bind"}:
+                continue
+            source, destination = map(Path, command[index + 1:index + 3])
+            self.assertFalse(verifier_root.is_relative_to(source), f"Verifier data mounted at {destination}")
+            self.assertFalse(source.is_relative_to(verifier_root), f"Verifier data mounted at {destination}")
+            self.assertFalse(destination.is_relative_to("/opt/model/evals"), f"Unexpected bind at {destination}")
 
     def test_offline_paths_refuse_to_mount_the_host_home(self):
         home = Path("/" + "home" + "/example")
@@ -208,6 +222,52 @@ class SandboxCommandTests(unittest.TestCase):
 
 
 class SandboxIntegrationTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("bwrap"), "bwrap is required")
+    def test_solver_cannot_read_verifier_data(self):
+        verifier_root = REPO_ROOT / "evals"
+        for relative in VERIFIER_PATHS:
+            self.assertTrue((verifier_root / relative).is_file())
+        probe = (
+            "import os, sys\n"
+            "assert os.access('/workspace/TASK.md', os.R_OK), 'solver fixture is missing'\n"
+            "readable = [path for path in sys.argv[1:] if os.access(path, os.R_OK)]\n"
+            "assert not readable, f'verifier data is readable: {readable}'\n"
+        )
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            command = fixture_solver_command(
+                Path(temporary_dir),
+                Path(shutil.which("bwrap")),
+                ["/usr/bin/python3", "-c", probe, "/opt/model/evals", *(
+                    str(root / relative)
+                    for root in (Path("/opt/model/evals"), verifier_root)
+                    for relative in VERIFIER_PATHS
+                )],
+            )
+            completed = subprocess.run(command, text=True, capture_output=True, timeout=30, check=False)
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+
+    @unittest.skipUnless(shutil.which("bwrap"), "bwrap is required")
+    def test_local_profile_installs_inside_solver_sandbox(self):
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            root = Path(temporary_dir)
+            command = fixture_solver_command(
+                root,
+                Path(shutil.which("bwrap")),
+                [
+                    "/usr/bin/python3", "/opt/model/profiles/pi-local/install.py",
+                    "--base-url", "http://127.0.0.1:8080/v1", "--model", "fixture-model",
+                    "--agent-dir", "/sandbox/agent", "--context-window", "65536",
+                ],
+            )
+            completed = subprocess.run(command, text=True, capture_output=True, timeout=30, check=False)
+
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            models = json.loads((root / "state/agent/models.json").read_text())
+        model = models["providers"]["local-llama"]["models"][0]
+        self.assertEqual(model["id"], "fixture-model")
+        self.assertEqual(model["contextWindow"], 65536)
+
     @unittest.skipIf(
         SANDBOX_INTEGRATION_MISSING,
         "sandbox integration requires: " + ", ".join(SANDBOX_INTEGRATION_MISSING),
