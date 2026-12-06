@@ -9,12 +9,16 @@ from unittest import mock
 
 from evals.delegate import _git_environment
 from evals.real_tasks import RealTaskManifest
+from evals.run_frontier_task import extract_pi_metrics
 from evals.routes import load_builtin_route
 from evals.run_hybrid import (
+    HostedPhase,
     HybridTask,
+    _attach_hosted_token_metrics,
     _commit_submission,
     _context_paths,
     _durable_write_json,
+    _phase_result,
     _privacy_check,
     _review_acceptance_evidence,
     _run_hosted_phase,
@@ -25,6 +29,33 @@ from evals.run_hybrid import (
     replay_submission,
 )
 from evals.task import FixtureSpec
+
+
+class HostedUsageTests(unittest.TestCase):
+    def test_missing_phase_request_or_core_counter_marks_attempt_partial(self):
+        complete = {"type": "message_end", "message": {"role": "assistant", "usage": {"input": 5, "output": 3}}}
+        for role in ("plan", "review"):
+            for additional in ([], [{"type": "message_end", "message": {"role": "assistant"}}],
+                               [{"type": "message_end", "message": {"role": "assistant", "usage": {"input": 0}}}]):
+                with self.subTest(role=role, additional=additional):
+                    metrics = extract_pi_metrics([complete, *additional], elapsed_wall_seconds=1)
+                    row = {"hosted": _phase_result(HostedPhase(role, "", metrics, 1.0, 2, None))}
+                    _attach_hosted_token_metrics(row)
+                    self.assertTrue(row["metrics"]["usage_partial"])
+                    self.assertEqual((row["metrics"]["input_tokens"], row["metrics"]["output_tokens"]), (5, 3))
+
+    def test_failed_executor_without_usage_does_not_hide_missing_metrics(self):
+        for requests in ({}, {"requests": 1}):
+            with self.subTest(requests=requests):
+                phase = HostedPhase("plan", "", {"input_tokens": 4, "output_tokens": 2}, 1.0, 1, None)
+                row = {"hosted": _phase_result(phase), "executor": {"status": "error", "tokens": requests}}
+                _attach_hosted_token_metrics(row)
+                metrics = row["metrics"]
+                self.assertTrue(metrics["usage_partial"])
+                self.assertEqual(metrics["input_tokens"], 4)
+                executor = metrics["tokens_by_role"]["executor"]
+                self.assertIsNone(executor["input_tokens"])
+                self.assertEqual(executor["requests"], requests.get("requests"))
 
 
 class HybridContextTests(unittest.TestCase):

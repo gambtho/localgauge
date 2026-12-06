@@ -40,6 +40,9 @@ function resolveBinding(config, now, timeout = RESOLVER_TIMEOUT_MS) {
 }
 
 class PrivacyRefusal extends Error {}
+class ResponseProtocolError extends Error {
+  constructor() { super("hosted executor rejected an invalid Responses stream"); }
+}
 
 class HostedProviderFailure extends Error {
   constructor(message, status) {
@@ -63,11 +66,18 @@ function httpFailure(response) {
   return new HostedProviderFailure(PROVIDER_ERROR, status);
 }
 
+const RATE_CODES = new Set(["ratelimitexceeded", "ratelimited", "ratelimiterror", "insufficientquota",
+  "quotaexceeded", "toomanyrequests"]);
+const rateCode = (value) => value === 429 || value === "429" ||
+  (typeof value === "string" && RATE_CODES.has(value.toLowerCase().replace(/[ _-]/g, "")));
+const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
 function providerFailure(event) {
-  const errors = [event, event?.error, event?.response?.error];
-  const limited = errors.some((error) =>
-    [error, error?.code, error?.message, error?.status, error?.status_code, error?.type].some((value) =>
-      value === 429 || (typeof value === "string" && /rate[\s_-]*limit|quota|too[\s_-]*many[\s_-]*requests|\b429\b/i.test(value))));
+  const errors = [event?.response?.error, event?.error, event];
+  const codes = errors.flatMap((error) => [error?.code, error?.status, error?.status_code]).filter((code) => code != null);
+  const limited = codes.some(rateCode) || (!codes.length && errors.some((error) =>
+    rateCode(error?.type) || /^(?:(?:token |request )?rate limit exceeded|too many requests|insufficient quota|quota exceeded)(?:[.!]?$|[:;])/i
+      .test(typeof error === "string" ? error.trim() : typeof error?.message === "string" ? error.message.trim() : "")));
   return new HostedProviderFailure(limited ? RATE_LIMITED : PROVIDER_ERROR);
 }
 
@@ -189,10 +199,10 @@ function responseUsage(usage) {
 
 function guardedStream(body, markers, finish, fail, refuse, stop, complete, reportUsage) {
   const reader = body.getReader();
-  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
   const encoder = new TextEncoder();
   const checkOutput = outputGuard(markers);
-  let line = "", skipLf = false, size = 0, terminal = false, canceled = false;
+  let fragments = [], firstLine = true, skipLf = false, size = 0, terminal = false, canceled = false;
   let frame = [], data = [], name, usage;
 
   function flush() {
@@ -212,7 +222,7 @@ function guardedStream(body, markers, finish, fail, refuse, stop, complete, repo
     }
     // Error payloads may contain private details. Drop the whole frame and
     // expose only the fixed error, not its fields or even its provider code.
-    if (namedFailure || event?.type === "error" || event?.type === "response.failed") {
+    if (namedFailure || event?.type === "error" || event?.type === "response.failed" || isObject(event?.error)) {
       const reported = responseUsage(event?.response?.usage ?? event?.usage);
       usage = usage ? usage.map((value, index) => value ?? reported[index]) : reported;
       throw providerFailure(event);
@@ -220,12 +230,12 @@ function guardedStream(body, markers, finish, fail, refuse, stop, complete, repo
     checkPrivate(raw, markers);
     if (event !== undefined) {
       event = checkedJson(payload, markers);
-      checkOutput(event);
       if (event.type === "response.completed" || event.type === "response.incomplete") {
-        if (terminal) throw new Error("duplicate terminal Responses event");
+        if (terminal || !isObject(event.response)) throw new ResponseProtocolError();
         terminal = true;
-        usage = responseUsage(event.response?.usage);
+        usage = responseUsage(event.response.usage);
       }
+      checkOutput(event);
     }
     // Do not let a sentinel make the consumer stop before we have checked EOF.
     return raw && payload !== "[DONE]" ? raw + "\n\n" : "";
@@ -242,34 +252,48 @@ function guardedStream(body, markers, finish, fail, refuse, stop, complete, repo
     return "";
   }
 
+  function appendBytes(bytes) {
+    size += bytes.length;
+    if (size > MAX_BODY) throw new Error("hosted stream frame too large");
+    if (bytes.length) fragments.push(bytes);
+  }
+
+  function decodeLine() {
+    // CR and LF cannot appear inside UTF-8 multibyte sequences. Decode one
+    // line at a time so a complete stop frame wins over corrupt later bytes.
+    const text = decoder.decode(fragments.length === 1 ? fragments[0] : Buffer.concat(fragments));
+    fragments = [];
+    if (!firstLine) return text;
+    firstLine = false;
+    return text.replace(/^\uFEFF/, "");
+  }
+
   return new ReadableStream({
     async pull(controller) {
       try {
         for (;;) {
           const { done, value } = await reader.read();
           if (canceled) return;
-          const text = decoder.decode(value, { stream: !done });
           let ready = "";
-          let start = skipLf && text.startsWith("\n") ? 1 : 0;
-          if (text) skipLf = false;
-          for (let i = start; i < text.length; i++) {
-            if (text[i] !== "\r" && text[i] !== "\n") continue;
-            size += i - start + 1;
-            if (size > MAX_BODY) throw new Error("hosted stream frame too large");
-            ready += acceptLine(line + text.slice(start, i));
-            line = "";
-            if (text[i] === "\r") {
-              if (i + 1 === text.length) skipLf = true;
-              else if (text[i + 1] === "\n") i++;
+          if (value?.length) {
+            let start = skipLf && value[0] === 10 ? 1 : 0;
+            skipLf = false;
+            for (let i = start; i < value.length; i++) {
+              if (value[i] !== 13 && value[i] !== 10) continue;
+              if (++size > MAX_BODY) throw new Error("hosted stream frame too large");
+              appendBytes(value.subarray(start, i));
+              ready += acceptLine(decodeLine());
+              if (value[i] === 13) {
+                if (i + 1 === value.length) skipLf = true;
+                else if (value[i + 1] === 10) i++;
+              }
+              start = i + 1;
             }
-            start = i + 1;
+            appendBytes(value.subarray(start));
           }
-          size += text.length - start;
-          if (size > MAX_BODY) throw new Error("hosted stream frame too large");
-          line += text.slice(start);
           if (done) {
-            if (line) acceptLine(line);
-            ready += flush();
+            // Validate leftover bytes but never dispatch an unterminated frame.
+            decodeLine();
             if (!terminal) throw new Error("hosted stream ended prematurely");
             reportUsage(usage);
             complete();
@@ -285,7 +309,7 @@ function guardedStream(body, markers, finish, fail, refuse, stop, complete, repo
         void reader.cancel().catch(() => {});
         if (error instanceof HostedProviderFailure) reportUsage(usage ?? responseUsage());
         controller.error(error instanceof PrivacyRefusal ? refuse("response") :
-          error instanceof HostedProviderFailure ? stop(error) : fail());
+          error instanceof HostedProviderFailure || error instanceof ResponseProtocolError ? stop(error) : fail());
       }
     },
     cancel() { canceled = true; finish(); return reader.cancel(); },

@@ -713,7 +713,7 @@ print(json.dumps({{'endpoint': endpoint, 'token': a if count == 1 else b,
         self.resolver.chmod(0o700)
 
     def transport(self, steps, *, role_cap=5, total_cap=10, refresh="ok", deadline_ms=9000, denylist=None,
-                  fail_latch_write=False, reserve_delay=None):
+                  fail_latch_write=False, reserve_delay=None, chunk_size=None):
         self.write_resolver(initial_expiry=1500, refresh_expiry=1900, refresh=refresh)
         script = """
 const fs = require('node:fs');
@@ -744,9 +744,18 @@ budget.reserveRequest = () => {
   if (config.reserve_delay === 'deadline') config.deadline_ms = Date.now();
   if (config.reserve_delay === 'expiry') clock = 1900;
 };
-const transport = createTransport(config, { now, budget, fetch: (...args) => {
+const transport = createTransport(config, { now, budget, fetch: async (...args) => {
   if (config.reserve_delay) console.log('fetch invoked');
-  return fetch(...args);
+  const response = await fetch(...args);
+  if (config.chunk_size === null) return response;
+  // Make read boundaries deterministic independently of TLS packetization.
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const size = config.chunk_size || bytes.length;
+  const body = new ReadableStream({start(controller) {
+    for (let i = 0; i < bytes.length; i += size) controller.enqueue(bytes.subarray(i, i + size));
+    controller.close();
+  }});
+  return new Response(body, {status: response.status, headers: response.headers});
 } });
 (async () => {
   for (const step of config.steps) {
@@ -777,7 +786,7 @@ const transport = createTransport(config, { now, budget, fetch: (...args) => {
             "resolver": str(self.resolver), "model": HOSTED_EXECUTOR_MODEL, "credential_ref": "ref:benchmark",
             "max_tokens": 256, "steps": steps, "python": sys.executable, "denylist": str(denylist) if denylist else None,
             "fail_latch_write": fail_latch_write, "privacy_script": str(ROOT / "evals/hosted_privacy.py"), "deadline_ms": deadline_ms,
-            "reserve_delay": reserve_delay,
+            "reserve_delay": reserve_delay, "chunk_size": chunk_size,
         }))
         for value in [*TOKENS, self.endpoint, "ref:benchmark"]:
             self.assertNotIn(value, result.stdout + result.stderr)
@@ -1124,9 +1133,10 @@ if (registered[0].id !== model) process.exit(1);
     def test_complete_sse_frames_support_multiline_data_and_line_endings(self):
         for eol in (b"\n", b"\r", b"\r\n"):
             with self.subTest(eol=eol):
-                body = b'event: response.completed\ndata: {"type":\ndata: "response.completed"}\n\n'
+                body = ('event: response.completed\ndata: {"type":\n'
+                        'data: "response.completed", "response": {"metadata": "café"}}\n\n').encode()
                 self.replies = [(200, body.replace(b"\n", eol))]
-                self.assertEqual(self.transport([{"clock": 1100}]), ["ok"])
+                self.assertEqual(self.transport([{"clock": 1100}], chunk_size=1), ["ok"])
 
     def test_refuses_private_assembled_text_and_encoded_partial_arguments(self):
         token = TOKENS[0]
@@ -1148,6 +1158,56 @@ if (registered[0].id !== model) process.exit(1);
                 self.assertEqual(log[-1], "hosted executor response refused by privacy check")
                 self.assertFalse(any(parts[-1] in line for line in log))
                 self.assertFalse(strict_budget(self.budget, "executor")["connection_failure"])
+
+    def test_reservation_failure_retains_usage_of_completed_requests(self):
+        self.replies = [(200, sse())]
+        status, record, _ = self.run_implement(route_cap=1, turns=2)
+        self.assertEqual(status, 2)
+        self.assertEqual(len(self.received), 1)
+        self.assertEqual(record["hosted_requests_used"], 1)
+        self.assertFalse(record["connection_failure_latched"])
+        row, = record["tasks"]
+        self.assertIn("hosted budget reservation failed", row["aborted"])
+        self.assertNotIn("verification", row)
+        tokens = row["executor"]["tokens"]
+        self.assertEqual((tokens["requests"], tokens["input_tokens"], tokens["output_tokens"]), (1, 8, 4))
+        self.assertTrue(tokens["usage_partial"])
+        attempt, = record["attempts"]
+        self.assertTrue(attempt["metrics"]["usage_partial"])
+        self.assertEqual(attempt["metrics"]["input_tokens"], 8)
+
+    def test_unterminated_terminal_event_is_not_acknowledged(self):
+        self.replies = [(200, sse().rstrip(b"\n") + b"\n")]
+        self.assertEqual(self.transport([{"clock": 1100}]), ["hosted Responses transport stopped"])
+        self.assertTrue(strict_budget(self.budget, "executor")["connection_failure"])
+
+    def test_invalid_terminal_frames_stop_locally(self):
+        terminal = event_stream([{"type": "response.completed", "response": {}}])
+        malformed = (event_stream([{"type": "response.completed"}]),
+                     event_stream([{"type": "response.incomplete", "response": []}]), terminal * 2)
+        for body in malformed:
+            with self.subTest(body=body):
+                self.received.clear()
+                self.budget.write_text(json.dumps(ZERO_BUDGET))
+                self.replies = [(200, body), (200, terminal)]
+                reason = "hosted executor rejected an invalid Responses stream"
+                self.assertEqual(self.transport([{"clock": 1100}] * 2), [reason, reason])
+                self.assertEqual(len(self.received), 1)
+                self.assertFalse(strict_budget(self.budget, "executor")["connection_failure"])
+                self.assertEqual(self.transport([{"clock": 1100}]), ["ok"])
+
+    def test_inconsistent_usage_keeps_totals_without_inventing_subsets(self):
+        self.replies = [(200, sse(usage={"input_tokens": 4, "output_tokens": 2,
+                                         "input_tokens_details": {"cached_tokens": 5},
+                                         "output_tokens_details": {"reasoning_tokens": 3}}))]
+        status, record, _ = self.run_implement()
+        self.assertEqual(status, 0)
+        row, = record["tasks"]
+        tokens = row["executor"]["tokens"]
+        self.assertEqual((tokens["total_prompt"], tokens["output_tokens"]), (4, 2))
+        self.assertTrue(tokens["usage_partial"])
+        for field in ("input_tokens", "new_prompt", "cache_read_tokens", "reasoning_tokens"):
+            self.assertIsNone(tokens[field])
 
     def test_hosted_usage_sums_requests_and_keeps_cache_and_reasoning_breakdowns(self):
         self.replies = [(200, sse(usage={"input_tokens": 21, "output_tokens": 10,
@@ -1268,12 +1328,28 @@ if (registered[0].id !== model) process.exit(1);
                 state = strict_budget(self.budget, "executor")
                 self.assertEqual(state["connection_failures"], int(latched))
 
+    def test_complete_provider_error_wins_over_invalid_utf8_in_the_same_read(self):
+        self.replies = [(200, event_stream([{"type": "error", "code": "rate_limit_exceeded"}]) + b"\xff\n\n")]
+        for chunk_size in (0, 1):  # coalesced and split, respectively
+            with self.subTest(chunk_size=chunk_size):
+                self.received.clear()
+                self.budget.write_text(json.dumps(ZERO_BUDGET))
+                self.assertEqual(self.transport([{"clock": 1100}] * 2, chunk_size=chunk_size),
+                                 ["hosted provider rate limited; retry later"] * 2)
+                self.assertEqual(len(self.received), 1)
+                self.assertFalse(strict_budget(self.budget, "executor")["connection_failure"])
+
     def test_in_stream_provider_failure_stops_fetches_and_saves_no_task_verdict(self):
         examples = (
             (b'event: error\ndata: {"message":"token rate limit exceeded"}\n\n', "rate_limited"),
             (event_stream([{"type": "response.failed", "response": {"error": {"code": "InsufficientQuota"}}}]),
              "rate_limited"),
             (event_stream([{"type": "error", "error": {"code": 429}}]), "rate_limited"),
+            (event_stream([{"type": "error", "code": "rate_limit_exceeded"}]) + b"\xff\n\n", "rate_limited"),
+            (f'data: {json.dumps({"error": {"code": "server_error", "message": TOKENS[0]}})}\n\n'.encode(),
+             "provider_error"),
+            (event_stream([{"type": "error", "code": "invalid_input", "message": "rate limit exceeded"}]), "provider_error"),
+            (event_stream([{"type": "error", "message": "This is not a quota error"}]), "provider_error"),
             (event_stream([{"type": "response.failed", "response": {"error": {
                 "code": "DeploymentNotFound", "message": TOKENS[0]}}}]), "provider_error"),
             (b'event: error\ndata: {"message":\ndata: "internal server error"}\n\n', "provider_error"),

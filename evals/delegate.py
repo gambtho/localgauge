@@ -28,7 +28,7 @@ from urllib.parse import urlparse
 from bench.capture import parse_capture
 from bench.profile import extract_max_tokens
 from evals.capture_proxy import RecordingProxy
-from evals.hosted_executor import TOKEN_FIELDS, HostedExecutor, HostedProviderFailure, run_hosted_worker
+from evals.hosted_executor import TOKEN_FIELDS, HostedExecutor, HostedProviderFailure, HostedReservationFailure, run_hosted_worker
 from evals.hosted_privacy import PrivacyRefusal
 from evals.routes import HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE
 from evals.run_task import (
@@ -853,7 +853,7 @@ def delegate(
             "worker_tool_executions": [],
             "independent_tests": {"passed": False},
             "tool_errors": 0,
-            "tokens": {},
+            "tokens": error.tokens if isinstance(error, HostedReservationFailure) else {},
             "wall_time_seconds": round(time.monotonic() - started, 3),
             "scope": {"within_allowed_paths": False, "out_of_scope_paths": []},
         }, run_id, hosted=hosted_executor)

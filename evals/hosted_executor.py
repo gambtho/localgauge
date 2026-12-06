@@ -52,9 +52,17 @@ def _response_tokens(diagnostics: list[str], requests: int, *, partial: bool = F
                 any(value is not None and not (type(value) is int and 0 <= value <= MAX_REQUESTS) for value in counts)):
             continue
         total, output, reasoning, cached = counts
-        # Pi's normalized input excludes cache hits. If no cache breakdown was
-        # reported, use the reported input total but leave the cache split unknown.
-        uncached = None if total is None else total if cached is None else max(0, total - cached)
+        # Discard inconsistent subsets without discarding their reported totals.
+        invalid_cache = cached is not None and total is not None and cached > total
+        if reasoning is not None and output is not None and reasoning > output:
+            reasoning = None
+            partial = True
+        if invalid_cache:
+            cached = None
+            partial = True
+        # Pi's normalized input excludes cache hits. Fall back to total input
+        # only when the split was unreported, not when it was contradictory.
+        uncached = None if total is None or invalid_cache else total if cached is None else total - cached
         usage.append({"total_prompt": total, "input_tokens": uncached, "output_tokens": output,
                       "reasoning_tokens": reasoning, "cache_read_tokens": cached,
                       "new_prompt": None if cached is None else uncached})
@@ -98,6 +106,12 @@ class HostedProviderFailure(RuntimeError):
         self.tokens = tokens if tokens is not None else _response_tokens([], 0, partial=True)
         self.previous_phases: list[tuple[str, dict[str, Any]]] = []
         self.in_fix = False
+
+
+class HostedReservationFailure(RuntimeError):
+    def __init__(self, tokens: dict[str, Any]):
+        super().__init__("hosted budget reservation failed")
+        self.tokens = tokens
 
 
 def positive_limit(value: Any) -> bool:
@@ -284,11 +298,14 @@ def run_hosted_worker(
     diagnostics = stderr.splitlines()
     for reason in ("hosted budget ledger could not record connection failure",
                    "hosted executor rejected an invalid request",
-                   "hosted budget reservation failed",
+                   "hosted executor rejected an invalid Responses stream",
                    "hosted executor request refused by privacy check",
                    "hosted executor response refused by privacy check"):
         if reason in diagnostics:
             raise RuntimeError(reason)
+    if "hosted budget reservation failed" in diagnostics:
+        requests = strict_budget(hosted.budget_file, "executor")["roles"]["executor"] - before["roles"]["executor"]
+        raise HostedReservationFailure(_response_tokens(diagnostics, requests, partial=True))
     if stop := _transport_stop(diagnostics):
         kind, status = stop
         requests = strict_budget(hosted.budget_file, "executor")["roles"]["executor"] - before["roles"]["executor"]

@@ -488,6 +488,8 @@ def _phase_result(phase: HostedPhase) -> dict[str, Any]:
         "output_tokens": metrics.get("output_tokens"),
         "reasoning_tokens": metrics.get("reasoning_tokens"),
         "cache_read_tokens": metrics.get("cache_read_tokens"),
+        "usage_partial": bool(phase.aborted) or metrics.get("usage_partial", False) or
+                         ("requests" in metrics and (metrics["requests"] or 0) != phase.requests_used),
         "tool_calls": metrics.get("tool_calls"),
         "tool_errors": metrics.get("tool_errors"),
         "aborted": phase.aborted,
@@ -498,7 +500,7 @@ def _hosted_token_metrics(phases: list[tuple[str, dict[str, Any]]]) -> dict[str,
     by_role: dict[str, Any] = {}
     for role in dict.fromkeys(role for role, _ in phases):
         parts = [tokens for name, tokens in phases if name == role]
-        by_role[role] = {**sum_token_fields(parts), "requests": sum(part["requests"] for part in parts),
+        by_role[role] = {**sum_token_fields(parts, (*TOKEN_FIELDS, "requests")),
                          "usage_partial": any(part["usage_partial"] for part in parts)}
         if any("usage_by_request" in part for part in parts):
             by_role[role]["usage_by_request"] = [usage for part in parts for usage in part.get("usage_by_request", ())]
@@ -508,7 +510,7 @@ def _hosted_token_metrics(phases: list[tuple[str, dict[str, Any]]]) -> dict[str,
 
 def _phase_tokens(phase: dict[str, Any]) -> dict[str, Any]:
     return {**{field: phase[field] for field in TOKEN_FIELDS}, "requests": phase["requests_used"],
-            "usage_partial": bool(phase["aborted"]) or any(phase[field] is None
+            "usage_partial": phase["usage_partial"] or any(phase[field] is None
                                                           for field in ("input_tokens", "output_tokens"))}
 
 
@@ -518,9 +520,13 @@ def _attach_hosted_token_metrics(row: dict[str, Any]) -> None:
         role = "planner" if hosted["role"] == "plan" else "reviewer"
         phases.append((role, _phase_tokens(hosted)))
     for key in ("executor", "fix"):
-        tokens = (row.get(key) or {}).get("tokens") or {}
+        execution = row.get(key) or {}
+        tokens = execution.get("tokens") or {}
         if "usage_by_request" in tokens:
             phases.append(("executor", tokens))
+        elif execution.get("status") == "error":
+            phases.append(("executor", {**sum_token_fields([]), "requests": tokens.get("requests"),
+                                       "usage_partial": True}))
     if phases:
         row["metrics"] = _hosted_token_metrics(phases)
 
