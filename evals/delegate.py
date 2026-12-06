@@ -669,7 +669,9 @@ def _validate_request(request: DelegationRequest) -> DelegationRequest:
     return replace(request, allowed_paths=allowed)
 
 
-def _delegation_result(request: DelegationRequest, document: dict[str, Any], run_id: str) -> dict[str, Any]:
+def _delegation_result(
+    request: DelegationRequest, document: dict[str, Any], run_id: str, *, hosted: HostedExecutor | None = None,
+) -> dict[str, Any]:
     task_set_facts = {
         "task": request.task,
         "allowed_paths": list(request.allowed_paths),
@@ -691,8 +693,9 @@ def _delegation_result(request: DelegationRequest, document: dict[str, Any], run
         "schema_version": 2,
         "attempts": attempts,
         "record_type": "delegation_result",
-        "model": request.model,
+        "model": hosted.record_model if hosted else request.model,
         "profile": request.profile,
+        **({"external_approved_targets": hosted.approval.provenance()} if hosted and hosted.approval else {}),
         "server": document.get("server") or {},
         "settings": {
             "temperature": 0,
@@ -708,8 +711,9 @@ def _delegation_result(request: DelegationRequest, document: dict[str, Any], run
         task_set={"id": "delegation", "version": hashlib.sha256(encoded).hexdigest()},
         server_command=request.server_command,
         machine_id=request.machine_id,
-        roles={"executor": {"endpoint_class": "hosted", "model": HOSTED_EXECUTOR_MODEL}}
-        if request.profile == HOSTED_EXECUTOR_PROFILE and request.model == HOSTED_EXECUTOR_MODEL else None,
+        roles={"executor": {"endpoint_class": "hosted", "model": source["model"]}}
+        if request.profile == HOSTED_EXECUTOR_PROFILE and (hosted or request.model == HOSTED_EXECUTOR_MODEL) else None,
+        use_reference_launch=not (hosted and hosted.approval),
     )
 
 
@@ -737,7 +741,7 @@ def delegate(
     try:
         request = _validate_request(request)
         if request.profile == HOSTED_EXECUTOR_PROFILE:
-            if request.model != HOSTED_EXECUTOR_MODEL or hosted_executor is None or worker_runner is not None:
+            if hosted_executor is None or request.model != hosted_executor.model or worker_runner is not None:
                 raise ValueError("hosted executor requires the approved model and a prepared hosted binding")
         elif hosted_executor is not None:
             raise ValueError("hosted binding is only supported by pi-hosted-executor")
@@ -749,7 +753,7 @@ def delegate(
             "tool_errors": 0, "tokens": {},
             "wall_time_seconds": 0.0,
             "scope": {"within_allowed_paths": False, "out_of_scope_paths": []},
-        }, run_id)
+        }, run_id, hosted=hosted_executor if request.profile == HOSTED_EXECUTOR_PROFILE else None)
 
     started = time.monotonic()
     run_root: Path | None = None
@@ -797,7 +801,6 @@ def delegate(
             "repo": str(request.repo),
             "ref": prepared.ref,
             "profile": request.profile,
-            "model": request.model,
             "files_changed": changed,
             "diff": diff,
             "diff_encoding": "base64" if diff.startswith("localgauge-diff-base64-v1:") else "utf-8",
@@ -817,9 +820,9 @@ def delegate(
                 "allowed_paths": list(request.allowed_paths),
                 "out_of_scope_paths": out_of_scope,
             },
-        }, run_id)
+        }, run_id, hosted=hosted_executor)
         if hosted_executor is not None:
-            hosted_executor.check_output(result)
+            hosted_executor.check_record(result)
         return result
     except (
         FileNotFoundError,
@@ -843,7 +846,7 @@ def delegate(
             "tokens": {},
             "wall_time_seconds": round(time.monotonic() - started, 3),
             "scope": {"within_allowed_paths": False, "out_of_scope_paths": []},
-        }, run_id)
+        }, run_id, hosted=hosted_executor)
     finally:
         if run_root is not None:
             shutil.rmtree(run_root, ignore_errors=True)

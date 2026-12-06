@@ -37,8 +37,9 @@ def _scan_text(text: str, terms: tuple[str, ...]) -> None:
 
 def scan_document(
     value: Any, denylist_path: Path | None, *, text_only: bool = False, private_markers: tuple[str, ...] = (),
+    private_terms: tuple[str, ...] = (),
 ) -> None:
-    terms = _normalized_terms(denylist_path)
+    terms = _normalized_terms(denylist_path) + tuple(unicodedata.normalize("NFKC", term).casefold() for term in private_terms)
 
     def walk(item: Any) -> None:
         if isinstance(item, str):
