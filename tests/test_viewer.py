@@ -509,8 +509,11 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertIn("Other machines", html)
         self.assertIn("shared tasks", html)
         self.assertIn("Paired difference vs resident", html)
-        self.assertIn("median task-time", html)
-        self.assertNotIn("finish each shared task", html)
+        self.assertIn(
+            "The two Qwen4 setups score about the same and finish shared passed tasks about 2½ minutes sooner (median).",
+            html,
+        )
+        self.assertNotIn("finish median task-time savings", html)
         self.assertIn("Reading", html)
         self.assertIn('class="evidence derived"', html)
         self.assertIn('class="paired-axis"', html)
@@ -520,6 +523,20 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertNotIn("indistinguishable", html)
         self.assertNotIn("a_better", html)
         self.assertNotIn("ran_out_of_tokens_or_turns", html)
+
+    def test_resident_status_dot_matches_reachability_and_recognition(self):
+        page = self.index.overview("polyglot-10")
+        unavailable = copy.deepcopy(page)
+        unavailable["resident_status"] = "endpoint unreachable"
+        recognised = copy.deepcopy(page)
+        recognised["resident_status"] = "recognised"
+
+        unavailable_html = render_overview(self.index, unavailable, "set=polyglot-10")
+        recognised_html = render_overview(self.index, recognised, "set=polyglot-10")
+
+        self.assertIn('<span class="caution">●</span> endpoint unreachable', unavailable_html)
+        self.assertNotIn('<span class="good">●</span> endpoint unreachable', unavailable_html)
+        self.assertIn('<span class="good">●</span> recognised', recognised_html)
 
     def test_overview_without_resident_does_not_claim_a_comparison(self):
         index = ViewerIndex.from_paths([Path("results/reference")], repo_root=Path("."), resident_status="endpoint unreachable")
