@@ -63,6 +63,16 @@ Hosted executor stops recorded as `transport_failure` have no task verdict. If a
 
 These stops never retry automatically. Redirects are refused, not followed.
 
+Hybrid task rows identify typed stops in `stop`, for example:
+
+```json
+{"role":"executor","stage":"fix","kind":"auth_rejected","http_status":401,"connection_failure_latched":true}
+```
+
+`stage` is `plan`, `execute`, `review` or `fix`. `kind` is a transport failure from the table, `timeout`, `request_cap`, `reservation_failure` (the ledger could not reserve a request), or `connection_latched` (a shared stop prevented progress). `http_status` is present only when known. The latch is the ledger state at the stop. Preflight rejections before a task starts do not have a task row.
+
+`tasks[].stages` separates work by stage, even when `attempts[].metrics.tokens_by_role` adds both executor passes together. Each entry has `role`, `wall_seconds` for the model phase (not replay or verification), and `tokens` in that phase's native format. Only stages entered are listed; a stage stopped before launch takes zero seconds. Unknown time is null. Typed stops keep the preceding and active stage entries, including observed usage from the active stage. The conditional fix is absent if it is not reached. This metadata does not change task verdicts.
+
 ### Hosted Responses token usage
 
 A hosted executor reads usage from each terminal Responses SSE event, not from Pi's default usage counters. `executor.tokens` (and `fix.tokens` when present) keeps the ledger request count in `requests`, the totals, and one `usage_by_request` entry per reported stream outcome, in request order. The transport accepts streaming Responses only.

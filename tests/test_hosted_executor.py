@@ -315,6 +315,31 @@ const request = () => fetch("https://provider.invalid/responses", { method: "POS
     def test_worker_rejects_a_reservation_without_terminal_ack(self):
         self.assert_settled_worker_cleanup("", error="did not complete a Responses request")
 
+    def test_worker_deadline_keeps_completed_usage_and_active_reservation(self):
+        attempt = self.root / "attempt"
+        attempt.mkdir()
+        process = mock.Mock(pid=123456)
+        self.budget.write_text(json.dumps(ZERO_BUDGET))
+
+        def start(*args, **kwargs):
+            self.budget.write_text(json.dumps({
+                **ZERO_BUDGET, "requests": 2, "roles": {**ZERO_BUDGET["roles"], "executor": 2},
+            }))
+            return process
+
+        process.communicate.side_effect = [subprocess.TimeoutExpired("fixture", 1),
+                                           ("", "hosted Responses usage [0,null,null,0]\n")]
+        with mock.patch("evals.hosted_executor._popen_with_proxy_token", side_effect=start), \
+             mock.patch("evals.hosted_executor.os.killpg"), \
+             mock.patch("evals.hosted_executor.time.monotonic", side_effect=[0.0, 0.0, 1.0]), \
+             self.assertRaisesRegex(RuntimeError, "deadline elapsed") as failure:
+            run_hosted_worker(attempt, "Task", hosted=self.hosted_fixture(), timeout_seconds=1, max_tokens=256)
+        error = failure.exception
+        self.assertEqual((error.kind, error.wall_seconds), ("timeout", 1.0))
+        self.assertEqual((error.tokens["requests"], error.tokens["input_tokens"], error.tokens["output_tokens"]),
+                         (2, 0, None))
+        self.assertTrue(error.tokens["usage_partial"])
+
     def assert_settled_worker_cleanup(self, diagnostic, *, error=None):
         attempt = self.root / "attempt"
         attempt.mkdir()
@@ -918,6 +943,11 @@ if (registered[0].id !== model) process.exit(1);
                 self.assertEqual(len(self.received), 1)
                 self.assertEqual(record["hosted_requests_used"], 1)
                 self.assertIn("budget reservation failed", record["aborted"])
+                row, = record["tasks"]
+                self.assertEqual(row["stop"], {"role": "executor", "stage": "execute", "kind": "request_cap",
+                                               "connection_failure_latched": False})
+                self.assertGreater(row["stages"]["execute"]["wall_seconds"], 0)
+                self.assertEqual(row["stages"]["execute"]["tokens"]["input_tokens"], 8)
                 state = strict_budget(self.budget, "executor")
                 self.assertEqual((state["requests"], state["roles"]["executor"], state["blocked_attempts"]), (1, 1, 1))
 
@@ -1572,7 +1602,13 @@ func ParseOctal(input string) (int64, error) {
         record_path, = (self.root / "out").glob("*.json")
         record = json.loads(record_path.read_text())
         row, = record["tasks"]
+        self.assertEqual(set(row["stages"]), {"execute", "review", "fix"})
+        self.assertGreater(row["stages"]["execute"]["wall_seconds"], 0)
+        self.assertEqual(row["stages"]["review"]["wall_seconds"], 0.0)
+        self.assertGreater(row["stages"]["fix"]["wall_seconds"], 0)
         if stop_fix:
+            self.assertEqual(row["stop"], {"role": "executor", "stage": "fix", "kind": "provider_error",
+                                           "connection_failure_latched": False})
             self.assertEqual(len(self.received), 3)
             self.assertEqual(record["hosted_requests_used"], 4)
             self.assertIsNone(row["pass"])
