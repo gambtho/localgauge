@@ -1,7 +1,7 @@
 diff --git a/src/click/testing.py b/src/click/testing.py
 --- a/src/click/testing.py
 +++ b/src/click/testing.py
-@@ -722,12 +722,13 @@
+@@ -723,12 +723,13 @@
                  prog_name = self.get_default_prog_name(cli)
  
              try:
@@ -9,7 +9,7 @@ diff --git a/src/click/testing.py b/src/click/testing.py
 -                    args=args or (),
 -                    prog_name=prog_name,
 -                    **extra,
--                    **(context_settings or {}),
+-                    **({} if context_settings is None else context_settings),
 -                )
 +                forwarded = dict(extra)
 +                if context_settings is not None:

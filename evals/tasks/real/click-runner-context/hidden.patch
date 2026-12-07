@@ -1,14 +1,18 @@
 diff --git a/localgauge_hidden_test.py b/localgauge_hidden_test.py
 new file mode 100644
-index 0000000..587e772
 --- /dev/null
 +++ b/localgauge_hidden_test.py
-@@ -0,0 +1,65 @@
+@@ -0,0 +1,81 @@
 +import unittest
 +from collections import UserDict
 +
 +import click
 +from click.testing import CliRunner
++
++
++class FalseySettings(UserDict):
++    def __bool__(self):
++        return False
 +
 +
 +class InvocationBoundary(unittest.TestCase):
@@ -29,7 +33,8 @@ index 0000000..587e772
 +            (True, None, True), (False, None, False),
 +        ]:
 +            with self.subTest(terminal=terminal, override=override):
-+                settings = UserDict({'color': override})
++                mapping_type = FalseySettings if override is False else UserDict
++                settings = mapping_type({'color': override})
 +                marker = object()
 +                result = runner.invoke(app, ['report'], color=terminal, obj=marker,
 +                                       standalone_mode=False, context_settings=settings)
@@ -45,6 +50,16 @@ index 0000000..587e772
 +        self.assertEqual(result.return_value, (True, 42, None))
 +        self.assertEqual(result.stdout, click.style('ready', fg='yellow') + '\n')
 +        self.assertEqual(app.context_settings, {'color': True, 'max_content_width': 42})
++
++    def test_context_settings_cannot_be_passed_positionally(self):
++        @click.command()
++        def run():
++            pass
++
++        runner = CliRunner()
++        self.assertEqual(runner.invoke(run, (), None, None, False, True).exit_code, 0)
++        with self.assertRaises(TypeError):
++            runner.invoke(run, (), None, None, False, True, {})
 +
 +    def test_duplicate_not_forwarded_even_if_values_match(self):
 +        visited = []

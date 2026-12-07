@@ -1,13 +1,13 @@
 diff --git a/src/click/testing.py b/src/click/testing.py
 --- a/src/click/testing.py
 +++ b/src/click/testing.py
-@@ -725,8 +725,7 @@
+@@ -726,8 +726,7 @@
                  return_value = cli.main(
                      args=args or (),
                      prog_name=prog_name,
 -                    **extra,
--                    **(context_settings or {}),
-+                    **{**extra, **(context_settings or {})},
+-                    **({} if context_settings is None else context_settings),
++                    **{**extra, **({} if context_settings is None else context_settings)},
                  )
              except SystemExit as e:
                  exc_info = sys.exc_info()

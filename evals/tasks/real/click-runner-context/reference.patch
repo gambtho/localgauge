@@ -1,16 +1,16 @@
 diff --git a/src/click/testing.py b/src/click/testing.py
-index 49c9b4c..ac9a93d 100644
 --- a/src/click/testing.py
 +++ b/src/click/testing.py
-@@ -630,6 +630,7 @@ class CliRunner:
+@@ -630,6 +630,8 @@ class CliRunner:
          env: cabc.Mapping[str, str | None] | None = None,
          catch_exceptions: bool | None = None,
          color: bool = False,
++        *,
 +        context_settings: cabc.Mapping[str, t.Any] | None = None,
          **extra: t.Any,
      ) -> Result:
          """Invokes a command in an isolated environment.  The arguments are
-@@ -652,6 +653,14 @@ class CliRunner:
+@@ -652,6 +654,14 @@ class CliRunner:
          :param extra: the keyword arguments to pass to :meth:`main`.
          :param color: whether the output should contain color codes. The
                        application can still override this explicitly.
@@ -25,7 +25,7 @@ index 49c9b4c..ac9a93d 100644
  
          .. versionadded:: 8.2
              The result object has the ``output_bytes`` attribute with
-@@ -713,7 +722,12 @@ class CliRunner:
+@@ -713,7 +723,12 @@ class CliRunner:
                  prog_name = self.get_default_prog_name(cli)
  
              try:
@@ -34,7 +34,7 @@ index 49c9b4c..ac9a93d 100644
 +                    args=args or (),
 +                    prog_name=prog_name,
 +                    **extra,
-+                    **(context_settings or {}),
++                    **({} if context_settings is None else context_settings),
 +                )
              except SystemExit as e:
                  exc_info = sys.exc_info()

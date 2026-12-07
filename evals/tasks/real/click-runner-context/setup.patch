@@ -1,9 +1,9 @@
 diff --git a/localgauge_visible_test.py b/localgauge_visible_test.py
 new file mode 100644
-index 0000000..fe5c226
 --- /dev/null
 +++ b/localgauge_visible_test.py
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,63 @@
++import inspect
 +import unittest
 +from types import MappingProxyType
 +
@@ -32,6 +32,25 @@ index 0000000..fe5c226
 +        self.assertEqual(result.return_value, (None, 60, 70, None))
 +        self.assertEqual(result.output, click.style("sample", fg="green") + "\n")
 +        self.assertEqual(show.context_settings, {"terminal_width": 60, "max_content_width": 70})
++
++    def test_context_settings_is_keyword_only(self):
++        parameter = inspect.signature(CliRunner.invoke).parameters["context_settings"]
++        self.assertIs(parameter.kind, inspect.Parameter.KEYWORD_ONLY)
++
++    def test_falsey_mapping_still_overrides_defaults(self):
++        class FalseySettings(dict):
++            def __bool__(self):
++                return False
++
++        @click.command(context_settings={"color": True})
++        @click.pass_context
++        def show(ctx):
++            return ctx.color
++
++        result = CliRunner().invoke(show, context_settings=FalseySettings(color=False),
++                                    standalone_mode=False)
++        self.assertIsNone(result.exception)
++        self.assertIs(result.return_value, False)
 +
 +    def test_duplicate_keyword_follows_exception_policy(self):
 +        @click.command()
