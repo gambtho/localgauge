@@ -15,6 +15,7 @@
       "n_cpu_moe": 16,
       "peak_gpu_used_mib": 16024,
       "reason_rejected": "VRAM headroom below 300 MiB and major faults did not remain flat",
+      "reported_memory_gap_mib": 270,
       "slots": 4,
       "source_run_id": "20261207T033542Z-0998a1b2-speed-probe",
       "total_n_ctx": 131072
@@ -34,6 +35,7 @@
       "n_cpu_moe": 18,
       "peak_gpu_used_mib": 15226,
       "reason_rejected": "major faults did not remain flat",
+      "reported_memory_gap_mib": 270,
       "slots": 4,
       "source_run_id": "20261207T033816Z-25c589d5-speed-probe",
       "total_n_ctx": 131072
@@ -46,6 +48,12 @@
     "major_fault_rule": "flat during the cold/warm 5K probe; the measured +78 and +90 deltas are not flat",
     "minimum_headroom_mib": 300,
     "minimum_warm_decode_tokens_per_second": 30.0475
+  },
+  "headroom_measurement": {
+    "comparison_note": "memory.used + memory.free was 270 MiB below the reported 16380 MiB total at the recorded limiting samples; no cause is inferred",
+    "evidence": "measured",
+    "method": "minimum GPU memory.free reported by nvidia-smi during the cold/warm probe",
+    "reported_memory_gap_mib": 270
   },
   "machine_id": "personal-4060ti",
   "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
