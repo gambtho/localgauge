@@ -139,6 +139,8 @@ class RemotePlanTests(unittest.TestCase):
         document["machine"]["backend"] = "mlx"
         with self.assertRaisesRegex(ValueError, "batch"):
             validate_requested_steps(document, ["speed", "batch"])
+        with self.assertRaisesRegex(ValueError, "coding"):
+            validate_requested_steps(plan_document(), ["speed", "coding"])
 
     def test_rejects_mutable_pins_bad_hashes_and_absolute_model_file(self):
         mutations = (

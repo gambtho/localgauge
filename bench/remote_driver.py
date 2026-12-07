@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from bench.remote import RemoteRun
+from bench.remote_tunnel import EndpointGenerationChanged
 
 
 def runner_environment(run: RemoteRun) -> dict[str, str]:
@@ -19,6 +20,42 @@ def runner_environment(run: RemoteRun) -> dict[str, str]:
     environment = os.environ.copy()
     environment["LOCALGAUGE_REMOTE_API_KEY"] = run.key_path.read_text(encoding="utf-8")
     return environment
+
+
+def bind_output_generation(output_dir: Path, fingerprint: dict[str, Any]) -> None:
+    """Bind a checkpoint directory to one observed endpoint generation."""
+    output_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if (output_dir / ".endpoint-invalid").is_file():
+        raise RuntimeError("coding checkpoint was invalidated by an endpoint change")
+    path = output_dir / "endpoint-generation.json"
+    if path.is_file():
+        previous = json.loads(path.read_text())
+        if previous.get("sha256") != fingerprint.get("sha256"):
+            (output_dir / ".endpoint-invalid").write_text("endpoint generation changed\n")
+            raise RuntimeError("coding checkpoint endpoint generation mismatch")
+        return
+    path.write_text(json.dumps(fingerprint, indent=2, sort_keys=True) + "\n")
+    path.chmod(0o600)
+
+
+def _checkpoint_is_complete(path: Path) -> bool:
+    if not path.is_file():
+        return False
+    document = json.loads(path.read_text())
+    fixtures = document.get("fixtures") or []
+    completed = document.get("completed_results") or {}
+    return bool(fixtures) and len(completed) >= len(fixtures)
+
+
+def load_or_save_paging_start(output_dir: Path, snapshot: dict[str, Any]) -> dict[str, Any]:
+    """Keep one paging window start across partial coding-suite resume."""
+    output_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    path = output_dir / "paging-start.json"
+    if path.is_file():
+        return json.loads(path.read_text())
+    path.write_text(json.dumps(snapshot, indent=2, sort_keys=True) + "\n")
+    path.chmod(0o600)
+    return snapshot
 
 
 def record_cost(run: RemoteRun, *, paid_start: str, paid_stop: str, note: str) -> None:
@@ -37,7 +74,15 @@ def record_cost(run: RemoteRun, *, paid_start: str, paid_stop: str, note: str) -
 
 def collect_private_run(run: RemoteRun) -> dict[str, Any]:
     """Hash collectable run evidence and refuse any accidental API-key copy."""
-    key = run.key_path.read_bytes()
+    collection_path = run.run_dir / "collection.json"
+    key = run.key_path.read_bytes() if run.key_path.is_file() else None
+    state = run.load_state()
+    prior: dict[str, dict[str, Any]] | None = None
+    if key is None:
+        if not ((state.get("teardown") or {}).get("keys") or {}).get("confirmed") or not collection_path.is_file():
+            raise RuntimeError("API key is missing before teardown or no pre-deletion scan exists")
+        previous = json.loads(collection_path.read_text())
+        prior = {item["path"]: item for item in previous.get("files") or []}
     excluded = {"api-key", "state.json", "plan.json", "collection.json"}
     files = []
     for path in sorted(run.run_dir.rglob("*")):
@@ -51,6 +96,11 @@ def collect_private_run(run: RemoteRun) -> dict[str, Any]:
             "sha256": hashlib.sha256(data).hexdigest(),
             "size_bytes": len(data),
         })
+    if prior is not None:
+        current = {item["path"]: item for item in files}
+        if current != prior:
+            raise RuntimeError("run artifacts changed since the pre-deletion scan")
+        files = list(prior.values())
     document = {
         "schema_version": 1,
         "record_type": "remote_collection",
@@ -61,7 +111,7 @@ def collect_private_run(run: RemoteRun) -> dict[str, Any]:
         "teardown_complete": run.teardown_complete(),
         "files": files,
     }
-    path = run.run_dir / "collection.json"
+    path = collection_path
     path.write_text(json.dumps(document, indent=2, sort_keys=True, allow_nan=False) + "\n")
     path.chmod(0o600)
     return document
@@ -158,6 +208,7 @@ def run_coding_smoke(
     endpoint.assert_unchanged()
     output_dir = run.run_dir / "coding-smoke"
     output_dir.mkdir(parents=True, mode=0o700, exist_ok=True)
+    bind_output_generation(output_dir, endpoint.fingerprint)
     plan = run.plan.document
     command = [
         sys.executable, "-m", "evals.run_suite",
@@ -176,18 +227,25 @@ def run_coding_smoke(
     receipt = run.run_dir / "server-receipt.json"
     if receipt.is_file():
         command.extend(("--server-command", json.loads(receipt.read_text()).get("command", "")))
-    if (output_dir / "suite-run.json").is_file():
+    manifest = output_dir / "suite-run.json"
+    if _checkpoint_is_complete(manifest):
+        raise RuntimeError("coding checkpoint is already complete; no paging window can cover a resume")
+    if manifest.is_file():
         command.append("--resume")
-    completed = subprocess.run(
-        command,
-        cwd=Path(repo_root),
-        env=runner_environment(run),
-        text=True,
-        capture_output=True,
-        timeout=4 * 60 * 60,
-        check=False,
-    )
-    endpoint.assert_unchanged()
+    try:
+        completed = subprocess.run(
+            command,
+            cwd=Path(repo_root),
+            env=runner_environment(run),
+            text=True,
+            capture_output=True,
+            timeout=4 * 60 * 60,
+            check=False,
+        )
+        endpoint.assert_unchanged()
+    except EndpointGenerationChanged:
+        (output_dir / ".endpoint-invalid").write_text("endpoint changed during coding smoke\n")
+        raise
     if completed.returncode != 0:
         raise RuntimeError(f"coding smoke failed: {completed.stderr.strip() or completed.stdout.strip()}")
     run.mark_step("coding-smoke")
@@ -206,6 +264,7 @@ def run_coding_step(
     endpoint.assert_unchanged()
     output_dir = run.run_dir / "coding" / f"c{concurrency}-ctx{context_window}"
     output_dir.mkdir(parents=True, mode=0o700, exist_ok=True)
+    bind_output_generation(output_dir, endpoint.fingerprint)
     plan = run.plan.document
     command = [
         sys.executable, "-m", "evals.run_suite",
@@ -224,18 +283,25 @@ def run_coding_step(
     receipt = run.run_dir / "server-receipt.json"
     if receipt.is_file():
         command.extend(("--server-command", json.loads(receipt.read_text()).get("command", "")))
-    if (output_dir / "suite-run.json").is_file():
+    manifest = output_dir / "suite-run.json"
+    if _checkpoint_is_complete(manifest):
+        raise RuntimeError("coding checkpoint is already complete; no paging window can cover a resume")
+    if manifest.is_file():
         command.append("--resume")
-    completed = subprocess.run(
-        command,
-        cwd=Path(repo_root),
-        env=runner_environment(run),
-        text=True,
-        capture_output=True,
-        timeout=24 * 60 * 60,
-        check=False,
-    )
-    endpoint.assert_unchanged()
+    try:
+        completed = subprocess.run(
+            command,
+            cwd=Path(repo_root),
+            env=runner_environment(run),
+            text=True,
+            capture_output=True,
+            timeout=24 * 60 * 60,
+            check=False,
+        )
+        endpoint.assert_unchanged()
+    except EndpointGenerationChanged:
+        (output_dir / ".endpoint-invalid").write_text("endpoint changed during coding row\n")
+        raise
     if completed.returncode != 0:
         raise RuntimeError(f"coding suite failed: {completed.stderr.strip() or completed.stdout.strip()}")
     run.mark_step(f"coding-c{concurrency}-ctx{context_window}")

@@ -1,3 +1,4 @@
+import hashlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,7 +9,8 @@ from scripts.remote.serve import build_llama_server_argv, portable_command
 class RemoteServeTests(unittest.TestCase):
     def plan(self):
         return {
-            "model": {"files": [{"path": "UD/model-00001-of-00002.gguf"}]},
+            "runtime": {"executable_sha256": None},
+            "model": {"files": [{"path": "UD/model-00001-of-00002.gguf", "sha256": "1" * 64, "size_bytes": 1}]},
             "server": {
                 "port": 18080,
                 "model_alias": "portable-model",
@@ -55,6 +57,27 @@ class RemoteServeTests(unittest.TestCase):
         self.assertIn("--host 127.0.0.1", command)
         self.assertIn("--parallel 2", command)
         self.assertIn("[REDACTED]", command)
+
+    def test_launch_identity_verifies_binary_and_first_model_shard(self):
+        from scripts.remote.serve import verify_launch_artifacts
+
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root)
+            binary = root / "llama-server"
+            model = root / "UD" / "model-00001-of-00002.gguf"
+            binary.write_bytes(b"binary")
+            model.parent.mkdir()
+            model.write_bytes(b"model")
+            plan = self.plan()
+            plan["runtime"]["executable_sha256"] = hashlib.sha256(b"binary").hexdigest()
+            plan["model"]["files"][0]["sha256"] = hashlib.sha256(b"model").hexdigest()
+            plan["model"]["files"][0]["size_bytes"] = 5
+
+            identity = verify_launch_artifacts(plan, binary, root)
+            self.assertEqual(identity["binary_sha256"], plan["runtime"]["executable_sha256"])
+            model.write_bytes(b"wrong")
+            with self.assertRaisesRegex(ValueError, "model"):
+                verify_launch_artifacts(plan, binary, root)
 
     def test_rejects_positive_mtp_instead_of_silently_dropping_it(self):
         plan = self.plan()

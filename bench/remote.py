@@ -174,7 +174,7 @@ def _validate_machine(document: dict[str, Any]) -> None:
 
 def _validate_runtime(document: dict[str, Any]) -> None:
     value = _mapping(document["runtime"], "runtime")
-    _keys(value, "runtime", ("engine", "build", "revision", "sha256", "source"))
+    _keys(value, "runtime", ("engine", "build", "revision", "sha256", "source"), ("executable_sha256",))
     if value["engine"] not in {"llama.cpp", "mlx-lm"}:
         raise RemotePlanError("runtime.engine must be llama.cpp or mlx-lm")
     _text(value["build"], "runtime.build")
@@ -186,6 +186,9 @@ def _validate_runtime(document: dict[str, Any]) -> None:
         raise RemotePlanError("runtime.sha256 must be 64 lowercase hex characters")
     if value["source"] not in {"prebuilt", "source"}:
         raise RemotePlanError("runtime.source must be prebuilt or source")
+    executable = value.get("executable_sha256")
+    if executable is not None and not _HEX_64.fullmatch(_text(executable, "runtime.executable_sha256")):
+        raise RemotePlanError("runtime.executable_sha256 must be 64 lowercase hex characters")
 
 
 def _validate_model(document: dict[str, Any]) -> None:

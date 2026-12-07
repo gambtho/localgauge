@@ -55,6 +55,9 @@ class BootstrapPinTests(unittest.TestCase):
                 pin = select_runtime_pin(backend, "arm64" if backend == "metal" else "x86_64")
                 self.assertEqual(pin["sha256"], digest)
                 self.assertNotIn("latest", pin["url"])
+                self.assertRegex(pin.get("executable_sha256", ""), r"^[0-9a-f]{64}$")
+                if backend == "rocm":
+                    self.assertEqual(pin["executable_sha256"], "ac0a9125316f23a52e4bf115ec17411f7248f9548c937f2c31ee149eba2e2205")
         mlx = select_runtime_pin("mlx", "arm64")
         self.assertEqual(mlx["version"], "0.32.2")
         self.assertEqual(mlx["sha256"], "5c0991248cfff5872503d74f466d2532dd8cb7fb3670cb9be7a06d7305dadc04")

@@ -59,7 +59,7 @@ The bootstrap module uses official pinned assets for llama.cpp b13034:
 
 MLX uses exact `mlx-lm` 0.32.2 from its pinned PyPI wheel. The allowed MLX venv is isolated; no system install or sudo is used.
 
-Downloads resume and are accepted only after exact byte-size and SHA-256 checks. An archive is extracted only after every member is checked for traversal and symlink escape. A Metal validation may verify an existing exact build instead of replacing it.
+Downloads resume and are accepted only after exact byte-size and SHA-256 checks. An archive is extracted only after every member is checked for traversal and symlink escape. A Metal validation may verify an existing exact build instead of replacing it. Before a llama.cpp server starts, the driver also verifies the executable SHA-256 and the first pinned model shard; the receipt records those exact launch identities rather than only basenames.
 
 For bootstrap, copy `scripts/remote/bootstrap.py` and the selected public plan to the operator's private SSH directory. The bootstrap itself is not copied by `prepare`; it runs before the managed `run` command. Then run it on the remote machine with a private output root:
 

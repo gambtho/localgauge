@@ -7,6 +7,7 @@ import argparse
 import json
 import copy
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -25,8 +26,8 @@ from bench.remote import (
     stop_remote_server,
     stream_remote_script,
 )
-from bench.remote_driver import collect_private_run, record_cost, run_coding_smoke, run_coding_step, run_interference_step, run_speed_step
-from bench.remote_metrics import coding_generations, expanded_fit_rows, fit_verdict, mac_64gb_annotation, same_context_c1_rate
+from bench.remote_driver import collect_private_run, load_or_save_paging_start, record_cost, run_coding_smoke, run_coding_step, run_interference_step, run_speed_step
+from bench.remote_metrics import coding_generations, expanded_fit_rows, fit_verdict, mac_64gb_annotation, quality_gate, same_context_c1_rate, valid_warm_rate
 from bench.remote_tunnel import read_private_key, start_endpoint, timed_operation
 from scripts.remote.paging_probe import phase_delta
 
@@ -58,7 +59,27 @@ def _manifest(run: RemoteRun, *, repo_root: Path) -> dict[str, Any]:
     return document
 
 
+def stop_owned_endpoint(run: RemoteRun, endpoint: Any | None, server_started: bool, *, stop_remote=stop_remote_server) -> None:
+    """Attempt both tunnel and remote-server cleanup, preserving the first error."""
+    error = None
+    if endpoint is not None:
+        try:
+            endpoint.close()
+        except BaseException as caught:  # cleanup must continue to the owned server
+            error = caught
+    if server_started:
+        try:
+            stop_remote(run)
+        except BaseException as caught:
+            if error is None:
+                error = caught
+    if error is not None:
+        raise error
+
+
 def validate_requested_steps(plan: dict[str, Any], steps: list[str]) -> None:
+    if ("coding" in steps or "coding-smoke" in steps) and any(step not in {"coding", "coding-smoke"} for step in steps):
+        raise ValueError("coding must run separately from speed, fit, interference and batch steps")
     backend = (plan.get("machine") or {}).get("backend")
     if backend == "mlx" and "batch" in steps:
         raise ValueError("MLX has no llama-batched-bench path; omit batch for MLX runs")
@@ -130,17 +151,8 @@ def _run_fit_matrix(
             )
             speed_path = max(output_dir.glob("*.json"), key=lambda path: path.stat().st_mtime_ns)
             speed = json.loads(speed_path.read_text())
-            medians = ((speed.get("medians") or {}).get("5000") or {}).get("direct_warm") or {}
-            if not medians:
-                medians = next((
-                    item.get("metrics") or {}
-                    for item in reversed(speed.get("runs") or [])
-                    if item.get("configuration") == "direct_warm" and item.get("prompt_target_tokens") == 5000
-                ), {})
-            warm_rate = medians.get("generation_tokens_per_second") or medians.get("estimated_generation_tokens_per_second")
-            if row["slots"] == 1 and isinstance(warm_rate, (int, float)):
-                reference_rates[row["context_tokens"]] = float(warm_rate)
-            reference = reference_rates.get(row["context_tokens"])
+            warm_rate = valid_warm_rate(speed, 5000)
+            reference = float(warm_rate) if row["slots"] == 1 and isinstance(warm_rate, (int, float)) else reference_rates.get(row["context_tokens"])
             verdict = fit_verdict({
                 "load": load_delta,
                 "sustained": {**sustained, "warm_tokens_per_second": warm_rate},
@@ -151,6 +163,8 @@ def _run_fit_matrix(
                     "vram_free_mib": speed_end.get("vram_free_mib"),
                 },
             }, platform="mac" if backend in {"metal", "mlx"} else "linux")
+            if verdict.get("passed") is True and row["slots"] == 1 and isinstance(warm_rate, (int, float)):
+                reference_rates[row["context_tokens"]] = float(warm_rate)
             records.append({
                 "row": row,
                 "endpoint": endpoint.fingerprint,
@@ -161,13 +175,10 @@ def _run_fit_matrix(
                 "warm_reference": reference,
                 "64gb_budget": mac_64gb_annotation(manifest.get("ram_mib"), speed_end),
             })
-        except (OSError, RuntimeError, TimeoutError, ValueError, json.JSONDecodeError) as error:
+        except (OSError, RuntimeError, TimeoutError, subprocess.TimeoutExpired, ValueError, json.JSONDecodeError) as error:
             records.append({"row": row, "verdict": {"passed": False, "reasons": [f"{type(error).__name__}: {error}"]}})
         finally:
-            if endpoint is not None:
-                endpoint.close()
-            if started_server:
-                stop_remote_server(run)
+            stop_owned_endpoint(run, endpoint, started_server)
     _write_private(run.run_dir / "fit-matrix.json", {"schema_version": 1, "rows": records})
     run.mark_step("fit")
 
@@ -188,6 +199,7 @@ def _run_coding_matrix(
     generated_slots = {item["concurrency"] for item in generations}
     if not {1, 2}.issubset(generated_slots):
         raise RuntimeError("coding refused because C1 or C2 lacks a passing fit")
+    coding_baselines: dict[int, dict[str, Any]] = {}
     for generation in generations:
         override = copy.deepcopy(run.plan.document)
         override["server"]["args"]["parallel"] = generation["concurrency"]
@@ -216,14 +228,32 @@ def _run_coding_matrix(
             slots = (endpoint.fingerprint.get("identity") or {}).get("total_slots")
             if slots != generation["concurrency"]:
                 raise RuntimeError(f"coding endpoint has {slots} slots; expected {generation['concurrency']}")
-            paging_start = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
-            run_coding_step(
+            output_dir = run.run_dir / "coding" / f"c{generation['concurrency']}-ctx{generation['context_tokens']}"
+            paging_start = load_or_save_paging_start(
+                output_dir,
+                remote_paging_snapshot(run, repo_root=repo_root, server_started=True),
+            )
+            output_dir = run_coding_step(
                 run,
                 endpoint,
                 repo_root=repo_root,
                 concurrency=generation["concurrency"],
                 context_window=generation["context_tokens"],
             )
+            summary = json.loads((output_dir / "summary.json").read_text())
+            if generation["concurrency"] == 1:
+                coding_baselines[generation["context_tokens"]] = summary
+            else:
+                baseline = coding_baselines.get(generation["context_tokens"])
+                qualification = (
+                    quality_gate(baseline, summary)
+                    if baseline is not None
+                    else {"quality_qualified": False, "reason": "missing same-context C1 coding baseline"}
+                )
+                _write_private(
+                    run.run_dir / f"quality-c{generation['concurrency']}-ctx{generation['context_tokens']}.json",
+                    qualification,
+                )
             paging_end = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
             _write_private(
                 run.run_dir / f"paging-coding-c{generation['concurrency']}.json",
@@ -235,10 +265,7 @@ def _run_coding_matrix(
                 ),
             )
         finally:
-            if endpoint is not None:
-                endpoint.close()
-            if started_server:
-                stop_remote_server(run)
+            stop_owned_endpoint(run, endpoint, started_server)
 
 
 def run_private(
@@ -323,8 +350,7 @@ def run_private(
             speed_documents = sorted((run.run_dir / "speed").glob("*.json"))
             if speed_documents:
                 speed = json.loads(speed_documents[-1].read_text())
-                warm = ((speed.get("medians") or {}).get("5000") or {}).get("direct_warm") or {}
-                rate = warm.get("generation_tokens_per_second") or warm.get("estimated_generation_tokens_per_second")
+                rate = valid_warm_rate(speed, 5000)
                 slots = int(run.plan.document["server"]["args"]["parallel"])
                 per_slot_context = int(run.plan.document["server"]["args"]["ctx_size"]) // slots
                 matrix_path = run.run_dir / "fit-matrix.json"
@@ -361,7 +387,11 @@ def run_private(
 
         if "coding-smoke" in steps:
             started = time.monotonic()
-            coding_start = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
+            smoke_output = run.run_dir / "coding-smoke"
+            coding_start = load_or_save_paging_start(
+                smoke_output,
+                remote_paging_snapshot(run, repo_root=repo_root, server_started=True),
+            )
             run_coding_smoke(
                 run,
                 endpoint,
@@ -391,9 +421,8 @@ def run_private(
                 )
 
         if "batch" in steps:
-            endpoint.close()
+            stop_owned_endpoint(run, endpoint, server_started)
             endpoint = None
-            stop_remote_server(run)
             server_started = False
             run_remote_batched_step(
                 run,
@@ -402,10 +431,7 @@ def run_private(
                 model_root=model_root,
             )
     finally:
-        if endpoint is not None:
-            endpoint.close()
-        if server_started:
-            stop_remote_server(run)
+        stop_owned_endpoint(run, endpoint, server_started)
 
     collect_private_run(run)
 

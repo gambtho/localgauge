@@ -9,6 +9,7 @@ from bench.remote_metrics import (
     mac_64gb_annotation,
     quality_gate,
     same_context_c1_rate,
+    valid_warm_rate,
 )
 
 
@@ -107,6 +108,7 @@ class RemoteMetricsTests(unittest.TestCase):
 
     def test_coding_generations_follow_passing_fit_rows(self):
         matrix = {"rows": [
+            {"row": {"id": "1x32k", "context_tokens": 32768, "slots": 1}, "verdict": {"passed": True}},
             {"row": {"id": "1x64k", "context_tokens": 65536, "slots": 1}, "verdict": {"passed": True}},
             {"row": {"id": "2x64k", "context_tokens": 65536, "slots": 2}, "verdict": {"passed": True}},
             {"row": {"id": "4x32k", "context_tokens": 32768, "slots": 4}, "verdict": {"passed": True}},
@@ -118,6 +120,7 @@ class RemoteMetricsTests(unittest.TestCase):
         self.assertEqual(generations, [
             {"concurrency": 1, "context_tokens": 65536, "server_ctx_size": 65536, "fit_id": "1x64k"},
             {"concurrency": 2, "context_tokens": 65536, "server_ctx_size": 131072, "fit_id": "2x64k"},
+            {"concurrency": 1, "context_tokens": 32768, "server_ctx_size": 32768, "fit_id": "1x32k"},
             {"concurrency": 4, "context_tokens": 32768, "server_ctx_size": 131072, "fit_id": "4x32k"},
         ])
 
@@ -134,13 +137,25 @@ class RemoteMetricsTests(unittest.TestCase):
         self.assertEqual(rows[2]["server_ctx_size"], 131072)
         self.assertEqual(rows[4]["server_ctx_size"], 262144)
 
+    def test_warm_reference_rejects_cache_miss_samples(self):
+        document = {"medians": {}, "runs": [{
+            "configuration": "direct_warm",
+            "prompt_target_tokens": 5000,
+            "status": "warm_cache_miss",
+            "metrics": {"generation_tokens_per_second": 99},
+        }]}
+        self.assertIsNone(valid_warm_rate(document, 5000))
+        document["runs"][0]["status"] = "ok"
+        self.assertEqual(valid_warm_rate(document, 5000), 99)
+
     def test_selects_same_context_c1_rate_instead_of_self_comparison(self):
         matrix = {"rows": [
-            {"row": {"id": "1x32k", "slots": 1, "context_tokens": 32768}, "warm_rate": 30},
-            {"row": {"id": "1x64k", "slots": 1, "context_tokens": 65536}, "warm_rate": 40},
+            {"row": {"id": "1x32k", "slots": 1, "context_tokens": 32768}, "warm_rate": 30, "verdict": {"passed": False}},
+            {"row": {"id": "1x64k", "slots": 1, "context_tokens": 65536}, "warm_rate": 40, "verdict": {"passed": True}},
         ]}
 
         self.assertEqual(same_context_c1_rate(matrix, 65536), 40)
+        self.assertIsNone(same_context_c1_rate(matrix, 32768))
         self.assertIsNone(same_context_c1_rate(matrix, 16384))
 
     def test_128gb_mac_rows_are_marked_against_a_64gb_budget(self):

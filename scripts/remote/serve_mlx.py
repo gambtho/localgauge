@@ -131,6 +131,11 @@ def launch(args: argparse.Namespace) -> dict[str, Any]:
             process_handles,
             lambda: urlopen(f"http://127.0.0.1:{args.upstream_port}/health", timeout=2).close(),
         )
+        args.pid_file.write_text(json.dumps(process_list, sort_keys=True) + "\n")
+        args.pid_file.chmod(0o600)
+        receipt = portable_receipt(process_list, key=key, commands=commands)
+        args.receipt.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
+        args.receipt.chmod(0o600)
     except BaseException:
         for item in process_list:
             try:
@@ -138,11 +143,6 @@ def launch(args: argparse.Namespace) -> dict[str, Any]:
             except ProcessLookupError:
                 pass
         raise
-    args.pid_file.write_text(json.dumps(process_list, sort_keys=True) + "\n")
-    args.pid_file.chmod(0o600)
-    receipt = portable_receipt(process_list, key=key, commands=commands)
-    args.receipt.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
-    args.receipt.chmod(0o600)
     return receipt
 
 

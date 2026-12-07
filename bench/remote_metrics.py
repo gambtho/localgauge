@@ -153,6 +153,22 @@ def fit_verdict(evidence: dict[str, Any], *, platform: str) -> dict[str, Any]:
     }
 
 
+def valid_warm_rate(document: dict[str, Any], target_tokens: int) -> float | None:
+    """Use only an actual successful warm-cache sample as a fit reference."""
+    medians = ((document.get("medians") or {}).get(str(target_tokens)) or {}).get("direct_warm") or {}
+    rate = medians.get("generation_tokens_per_second") or medians.get("estimated_generation_tokens_per_second")
+    if isinstance(rate, (int, float)):
+        return float(rate)
+    for record in reversed(document.get("runs") or []):
+        if record.get("configuration") != "direct_warm" or record.get("prompt_target_tokens") != target_tokens or record.get("status") != "ok":
+            continue
+        metrics = record.get("metrics") or {}
+        value = metrics.get("generation_tokens_per_second") or metrics.get("estimated_generation_tokens_per_second")
+        if isinstance(value, (int, float)):
+            return float(value)
+    return None
+
+
 def coding_generations(matrix: dict[str, Any], concurrency: Sequence[int]) -> list[dict[str, Any]]:
     """Select passing same-context server shapes for the coding matrix."""
     passing = {
@@ -168,6 +184,14 @@ def coding_generations(matrix: dict[str, Any], concurrency: Sequence[int]) -> li
             continue
         row = passing[selected_id]
         context = row["context_tokens"]
+        if slots == 4 and context == 32768 and "1x32k" in passing and not any(item["concurrency"] == 1 and item["context_tokens"] == 32768 for item in result):
+            baseline = passing["1x32k"]
+            result.append({
+                "concurrency": 1,
+                "context_tokens": 32768,
+                "server_ctx_size": int(baseline["context_tokens"]),
+                "fit_id": "1x32k",
+            })
         result.append({
             "concurrency": slots,
             "context_tokens": context,
@@ -182,7 +206,10 @@ def same_context_c1_rate(matrix: dict[str, Any], context_tokens: int) -> float |
     for record in matrix.get("rows") or []:
         row = record.get("row") or {}
         rate = record.get("warm_rate")
-        if row.get("slots") == 1 and row.get("context_tokens") == context_tokens and isinstance(rate, (int, float)):
+        if ((record.get("verdict") or {}).get("passed") is True
+                and row.get("slots") == 1
+                and row.get("context_tokens") == context_tokens
+                and isinstance(rate, (int, float))):
             return float(rate)
     return None
 

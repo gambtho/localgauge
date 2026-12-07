@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shlex
@@ -85,6 +86,42 @@ def build_llama_server_argv(
     return command
 
 
+def _file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        while chunk := stream.read(1024 * 1024):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def verify_launch_artifacts(plan: dict[str, Any], binary: Path, model_root: Path) -> dict[str, Any]:
+    """Bind a launch to the exact binary and first pinned model shard."""
+    expected_binary = (plan.get("runtime") or {}).get("executable_sha256")
+    if not isinstance(expected_binary, str) or len(expected_binary) != 64:
+        raise ValueError("runtime.executable_sha256 is required for llama.cpp launch")
+    if not binary.is_file():
+        raise ValueError("llama-server binary is missing")
+    binary_sha = _file_sha256(binary)
+    if binary_sha != expected_binary:
+        raise ValueError("llama-server binary SHA-256 does not match the plan")
+    model = _model_file(plan, model_root)
+    files = (plan.get("model") or {}).get("files") or []
+    pin = files[0] if files else {}
+    expected_size = pin.get("size_bytes")
+    expected_sha = pin.get("sha256")
+    if not model.is_file() or model.stat().st_size != expected_size:
+        raise ValueError("first model shard size does not match the plan")
+    model_sha = _file_sha256(model)
+    if model_sha != expected_sha:
+        raise ValueError("first model shard SHA-256 does not match the plan")
+    return {
+        "binary_sha256": binary_sha,
+        "model_sha256": model_sha,
+        "model_size_bytes": model.stat().st_size,
+        "model_file": model.name,
+    }
+
+
 def portable_command(argv: list[str], *, api_key: str) -> str:
     """Redact secret and absolute runtime/model paths for public receipts."""
     portable: list[str] = []
@@ -118,6 +155,7 @@ def launch(
     except (OSError, UnicodeError, json.JSONDecodeError) as error:
         raise ValueError("cannot read plan") from error
     key = read_api_key(api_key_file)
+    identity = verify_launch_artifacts(plan, binary, model_root)
     command = build_llama_server_argv(plan, binary, model_root, key, require_files=True)
     log_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     descriptor = os.open(log_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -136,6 +174,7 @@ def launch(
         "bind": "127.0.0.1",
         "port": plan["server"]["port"],
         "command": portable_command(command, api_key=key),
+        "artifacts": identity,
     }, indent=2, sort_keys=True) + "\n")
     return process.pid
 

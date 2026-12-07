@@ -5,7 +5,7 @@ import json
 from typing import Any
 from urllib.error import URLError
 from urllib.parse import quote, urljoin, urlsplit, urlunsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 
 def root_url(base_url: str, path: str) -> str:
@@ -71,11 +71,24 @@ class SameOriginRedirectHandler(HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, destination)
 
 
+def _loopback_url(url: str) -> bool:
+    hostname = urlsplit(url).hostname
+    if hostname == "localhost":
+        return True
+    try:
+        return bool(hostname and ipaddress.ip_address(hostname).is_loopback)
+    except ValueError:
+        return False
+
+
 def open_url(request: Request, *, timeout: int):
     """Open a request without forwarding credentials over unsafe transport."""
     api_key = request.get_header("Authorization")
     validate_endpoint_transport(request.full_url, api_key)
-    return build_opener(SameOriginRedirectHandler()).open(request, timeout=timeout)
+    handlers = [SameOriginRedirectHandler()]
+    if api_key and _loopback_url(request.full_url):
+        handlers.insert(0, ProxyHandler({}))
+    return build_opener(*handlers).open(request, timeout=timeout)
 
 
 def get_json(url: str, *, timeout: int = 10, api_key: str | None = None) -> dict[str, Any]:

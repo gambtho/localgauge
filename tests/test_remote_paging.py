@@ -14,7 +14,7 @@ class RemotePagingTests(unittest.TestCase):
                 "Pages occupied by compressor: 2000.\n"
             ),
             swap="vm.swapusage: total = 4096.00M used = 100.00M free = 3996.00M",
-            pressure="vm.memory_pressure: 0\n",
+            pressure="kern.memorystatus_vm_pressure_level: 1\n",
             footprint="Auxiliary data:\n    phys_footprint: 12 GB\n    phys_footprint_peak: 13 GB\n",
             iostat=(
                 " disk0\n KB/t tps MB/s\n"

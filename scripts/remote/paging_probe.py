@@ -81,9 +81,9 @@ def parse_mac_snapshot(
     captured_at: str | None = None,
 ) -> dict[str, Any]:
     page_match = re.search(r"page size of (\d+) bytes", vm_stat)
-    pressure_match = re.search(r"vm\.memory_pressure:\s*(\d+)", pressure)
+    pressure_match = re.search(r"kern\.memorystatus_vm_pressure_level:\s*(\d+)", pressure)
     pressure_value = int(pressure_match.group(1)) if pressure_match else None
-    pressure_name = {0: "normal", 1: "warn", 2: "critical"}.get(pressure_value, "unknown" if pressure_value is None else "critical")
+    pressure_name = {1: "normal", 2: "warn", 4: "critical"}.get(pressure_value, "unknown")
     footprint_match = re.search(r"phys_footprint:\s*([^\n]+)", footprint)
     peak_match = re.search(r"phys_footprint_peak:\s*([^\n]+)", footprint)
     ps_fields = ps.split()
@@ -188,7 +188,7 @@ def snapshot(pid: int, *, operating_system: str | None = None) -> dict[str, Any]
         return parse_mac_snapshot(
             vm_stat=vm_stat,
             swap=_run(["sysctl", "vm.swapusage"]),
-            pressure=_run(["sysctl", "vm.memory_pressure"]),
+            pressure=_run(["sysctl", "kern.memorystatus_vm_pressure_level"]),
             footprint=_run(["footprint", "-p", str(pid)], timeout=45) if pid else "",
             iostat=_run(["iostat", "-d", "-w", "1", "-c", "2"], timeout=10),
             ps=_run(["ps", "-o", "rss=", "-p", str(pid)]) if pid else "",

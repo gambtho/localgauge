@@ -5,10 +5,13 @@ from pathlib import Path
 from unittest import mock
 
 from bench.remote import RemotePlanError, load_run, prepare_run
+from bench.remote_cli import stop_owned_endpoint
 from bench.remote_driver import (
+    bind_output_generation,
     collect_private_run,
     record_cost,
     runner_environment,
+    load_or_save_paging_start,
     run_coding_smoke,
     run_speed_step,
 )
@@ -33,6 +36,16 @@ class RemoteDriverTests(unittest.TestCase):
     def tearDown(self):
         self.temporary.cleanup()
 
+    def test_cleanup_attempts_remote_server_when_tunnel_close_fails(self):
+        endpoint = mock.Mock()
+        endpoint.close.side_effect = RuntimeError("tunnel cleanup failed")
+        stop = mock.Mock()
+
+        with self.assertRaisesRegex(RuntimeError, "tunnel cleanup failed"):
+            stop_owned_endpoint(self.run, endpoint, True, stop_remote=stop)
+
+        stop.assert_called_once_with(self.run)
+
     def test_runner_environment_uses_host_key_only_and_never_persists_name_in_plan(self):
         environment = runner_environment(self.run)
 
@@ -50,6 +63,29 @@ class RemoteDriverTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "API key"):
             collect_private_run(self.run)
 
+    def test_resume_reuses_original_paging_start(self):
+        output = self.run.run_dir / "coding" / "c1"
+        first = load_or_save_paging_start(output, {"pageins": 10})
+        second = load_or_save_paging_start(output, {"pageins": 20})
+
+        self.assertEqual(first, {"pageins": 10})
+        self.assertEqual(second, first)
+
+    def test_collection_reuses_pre_deletion_scan_only_for_unchanged_artifacts(self):
+        from bench.remote import confirm_teardown
+
+        artifact = self.run.run_dir / "speed.json"
+        artifact.write_text('{"record_type":"speed_probe"}')
+        first = collect_private_run(self.run)
+        self.run.key_path.unlink()
+        for item in ("instance", "volumes", "keys"):
+            confirm_teardown(self.run, item, receipt="private operator evidence", at="2026-12-07T00:00:00+00:00")
+
+        self.assertEqual(collect_private_run(self.run)["files"], first["files"])
+        artifact.write_text('{"record_type":"changed"}')
+        with self.assertRaisesRegex(RuntimeError, "changed since"):
+            collect_private_run(self.run)
+
     def test_records_operator_entered_cost_times_without_provider_automation(self):
         record_cost(
             self.run,
@@ -63,9 +99,31 @@ class RemoteDriverTests(unittest.TestCase):
         self.assertEqual(ledger["paid_stop"], "2026-12-06T23:00:00+00:00")
         self.assertEqual(len(ledger["notes"]), 1)
 
+    def test_coding_output_refuses_a_different_endpoint_generation(self):
+        output = self.run.run_dir / "coding" / "c2"
+        bind_output_generation(output, {"sha256": "a" * 64})
+        with self.assertRaisesRegex(RuntimeError, "generation"):
+            bind_output_generation(output, {"sha256": "b" * 64})
+
+    def test_completed_suite_refuses_idle_resume_for_paging_evidence(self):
+        endpoint = mock.Mock()
+        endpoint.fingerprint = {"sha256": "a" * 64}
+        endpoint.base_url = "http://127.0.0.1:18080/v1"
+        endpoint.assert_unchanged = mock.Mock()
+        output = self.run.run_dir / "coding-smoke"
+        output.mkdir(parents=True)
+        (output / "suite-run.json").write_text(json.dumps({
+            "fixtures": ["a", "b"],
+            "completed_results": {"a": "a.json", "b": "b.json"},
+        }))
+
+        with self.assertRaisesRegex(RuntimeError, "already complete"):
+            run_coding_smoke(self.run, endpoint, repo_root=self.repo, context_window=65536)
+
     def test_coding_smoke_limits_plan_to_two_tasks_one_attempt(self):
         endpoint = mock.Mock()
         endpoint.base_url = "http://127.0.0.1:18080/v1"
+        endpoint.fingerprint = {"sha256": "a" * 64}
         endpoint.assert_unchanged = mock.Mock()
         with mock.patch("bench.remote_driver.subprocess.run") as process:
             process.return_value = mock.Mock(returncode=0, stdout="", stderr="")

@@ -29,6 +29,7 @@ LLAMA_ASSETS: dict[str, dict[str, dict[str, Any]]] = {
                 "filename": "llama-b13034-bin-ubuntu-cuda-12.8-x64.tar.gz",
                 "sha256": "572e68fff0b18ab136dc9d6b2f2862a9598bc24fc4a0af247e256a4d172d79b9",
                 "size_bytes": 230258169,
+                "executable_sha256": "ac0a9125316f23a52e4bf115ec17411f7248f9548c937f2c31ee149eba2e2205",
             },
         },
         "rocm": {
@@ -36,6 +37,7 @@ LLAMA_ASSETS: dict[str, dict[str, dict[str, Any]]] = {
                 "filename": "llama-b13034-bin-ubuntu-rocm-10.0-x64.tar.gz",
                 "sha256": "fecc5213ce6b5d1652dc5f06f5549972bbe315f0c778f38f4b677ffd87328616",
                 "size_bytes": 306400141,
+                "executable_sha256": "ac0a9125316f23a52e4bf115ec17411f7248f9548c937f2c31ee149eba2e2205",
             },
         },
         "vulkan": {
@@ -43,11 +45,13 @@ LLAMA_ASSETS: dict[str, dict[str, dict[str, Any]]] = {
                 "filename": "llama-b13034-bin-ubuntu-vulkan-x64.tar.gz",
                 "sha256": "731606b4b6f69a09ee698ce810d52245e53e49f7c1973bec5a33b12682dae0e5",
                 "size_bytes": 36598286,
+                "executable_sha256": "0474798e5d2c0c2b4873747eaac347e8a4a059d40a826f0313fe40b16ccebfa9",
             },
             "arm64": {
                 "filename": "llama-b13034-bin-ubuntu-vulkan-arm64.tar.gz",
                 "sha256": "5866161c397502228d8a2d75f4b05220284f6ed7e567a03ce5539d55389bfaad",
                 "size_bytes": 29388519,
+                "executable_sha256": "aeeff2afcd4977d3cd8ee4e350175e0ad46b3390a3f5b897bb70bfd6266c1904",
             },
         },
     },
@@ -57,11 +61,13 @@ LLAMA_ASSETS: dict[str, dict[str, dict[str, Any]]] = {
                 "filename": "llama-b13034-bin-macos-arm64.tar.gz",
                 "sha256": "495d4fc50cd3f0c7e55f87edd4e42cc456f593355f7364f8d3869224b3322f45",
                 "size_bytes": 17195486,
+                "executable_sha256": "4f93ed7028b726f0df2db407d81621d939c7afff92625abd48ae1bba8f74bed6",
             },
             "x86_64": {
                 "filename": "llama-b13034-bin-macos-x64.tar.gz",
                 "sha256": "fce51a8d1b396cde52a710d061c163fb81c8d61f182e31879265ced17ed49076",
                 "size_bytes": 12803071,
+                "executable_sha256": "83e211eeb61dc75f459b0e0f1b95af286ecf7eca054471201a71f341a6fd618c",
             },
         },
     },
@@ -104,6 +110,7 @@ def select_runtime_pin(backend: str, architecture: str) -> dict[str, Any]:
         "filename": asset["filename"],
         "sha256": asset["sha256"],
         "size_bytes": asset["size_bytes"],
+        **({"executable_sha256": asset["executable_sha256"]} if asset.get("executable_sha256") else {}),
         "url": LLAMA_BASE + asset["filename"],
     }
 
@@ -286,8 +293,11 @@ def _install_llama(pin: dict[str, Any], runtime_root: Path, downloads: Path) -> 
     version_root = runtime_root / pin["build"]
     existing = next(version_root.rglob("llama-server"), None) if version_root.is_dir() else None
     if existing is not None:
+        expected_executable = pin.get("executable_sha256")
+        if expected_executable and hashlib.sha256(existing.read_bytes()).hexdigest() == expected_executable:
+            return existing
         version = subprocess.run([str(existing), "--version"], text=True, capture_output=True, timeout=30, check=False)
-        if f"build {pin['build'][1:]}" in (version.stdout + version.stderr):
+        if not expected_executable and f"build {pin['build'][1:]}" in (version.stdout + version.stderr):
             return existing
     staging = Path(tempfile.mkdtemp(prefix=".llama-", dir=runtime_root))
     try:
@@ -296,6 +306,8 @@ def _install_llama(pin: dict[str, Any], runtime_root: Path, downloads: Path) -> 
         if binary is None:
             raise BootstrapError("runtime archive did not contain llama-server")
         binary.chmod(0o700)
+        if pin.get("executable_sha256") and hashlib.sha256(binary.read_bytes()).hexdigest() != pin["executable_sha256"]:
+            raise BootstrapError("extracted llama-server SHA-256 mismatch")
         completed = subprocess.run([str(binary), "--version"], text=True, capture_output=True, timeout=30, check=False)
         if completed.returncode != 0 or f"build {pin['build'][1:]}" not in (completed.stdout + completed.stderr):
             raise BootstrapError("installed llama.cpp build verification failed")
