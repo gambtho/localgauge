@@ -8,7 +8,7 @@ Does running 2 or 4 coding agents raise accepted coding tasks per hour compared 
 
 **Measured on Caveling:** no. Caveling-2-Mini Q4_K_M completed 6/8 tasks at concurrency 1, 3/8 at concurrency 2 and 0/8 at concurrency 4. The two-slot point pass rate fell below the one-slot 95% interval, so its raw 3.38 tasks/hour is excluded from the quality-qualified primary metric. Four slots timed out every task.
 
-**Measured on Qwen4-35B-A3B Q4_K_M at the real-fit placement:** yes for two agents in this rerun. `--n-cpu-moe 16` was the first tested value at or above 14 to pass the 2 × 64K fit gate. One slot accepted 23/24 attempts in 4,566.515 seconds (18.132 tasks/hour); two slots accepted 22/24 in 2,387.723 seconds (33.170/hour), an 82.9% increase. The two-slot 91.67% point pass rate is inside the one-slot 95% Wilson interval of 79.8–99.3%, so C2 counts. Four slots are not reported as a coding row because the 4 × 64K probe failed the fit gate.
+**Measured on Qwen4-35B-A3B Q4_K_M at the real-fit placement:** yes for two 64K agents in the fixed-sandbox replication. One slot accepted 24/24 attempts · 86.2–100.0% Wilson in 3,892.002 seconds (22.199 tasks/hour); two slots accepted 21/24 · 69.0–95.7% in 2,416.829 seconds (31.281/hour), a 40.9% increase. The two-slot 87.5% point pass rate is inside both the published and replicated one-slot intervals, so C2 counts. These rows supersede the original 23/24 · 79.8–99.3% C1 at 18.132/hour and 22/24 · 74.2–97.7% C2 at 33.170/hour because the original sandbox mounted the verifier tree. Four 64K slots remain unrun because that fit probe failed; four 32K slots also do not pass the real-fit gate: `--n-cpu-moe 16` missed the VRAM headroom gate and n18 missed the flat-major-fault gate. No C4 coding row was run.
 
 The earlier `--n-cpu-moe 0` row remains a useful warning about an oversubscribed placement: it reached 10.352 quality-qualified tasks/hour at C2 but peaked near the card limit and decoded at 7.652 t/s for C1. It is not the configuration to use on this card.
 
@@ -61,9 +61,11 @@ The two C1 failures were requests that exhausted the 8,192-token output cap. The
 
 ## Qwen4 real-fit rerun
 
-The real-fit rows used `--n-cpu-moe 16`, the first passing placement in the required upward search. The fixed task order, three attempts per task, 8,192-token cap, 900-second timeout, MTP off and default template reasoning matched the earlier run. No attempt failed from a harness start error.
+The original real-fit rows used `--n-cpu-moe 16`, the first passing placement in the required upward search. The fixed task order, three attempts per task, 8,192-token cap, 900-second timeout, MTP off and default template reasoning matched the earlier run. No attempt failed from a harness start error.
 
-**Sandbox caveat:** these rows ran while the tool sandbox mounted the whole verifier folder read-only ([#43](https://github.com/gambtho/localgauge/issues/43)). The retained agent event logs cover all 48 attempts and 421 tool-execution starts; none called a tool under that mounted path. A later row on the fixed sandbox is still needed before treating the result as unaffected by the exposure. The sandbox implementation is not changed here.
+**Sandbox caveat:** the original rows below ran while the tool sandbox mounted the whole verifier folder read-only ([#43](https://github.com/gambtho/localgauge/issues/43)). The retained agent event logs cover all 48 attempts and 421 tool-execution starts; none called a tool under that mounted path. The rows are retained for provenance but are **superseded** by the fixed-sandbox replication below. The sandbox implementation is not changed here.
+
+### Original rows — superseded
 
 | Slots | Pass rate · 95% Wilson | Accepted tasks/hour | Per-task wall median / max | Failure categories |
 |---:|---:|---:|---:|---|
@@ -94,6 +96,21 @@ For this 16 GB card and these settings, **use `--n-cpu-moe 16`, not 0, for Qwen4
 The aggregate decode values use completed server-timing intervals published in each suite record: the sum of disjoint `predicted_ms` intervals for C1, and the union of C2 decode intervals reconstructed from exact llama.cpp timing timestamps. Major-fault growth over the full coding rows was 32,479 and 27,023; the fit gate's flat-fault requirement applied to the short cold/warm probe, not to hours of agent activity.
 
 At C2 and `--n-cpu-moe 16`, the short 192-token control completed in 6.225 s at 34.495 decode t/s. Barrier-started with a 20,042-token peer, it completed in 31.701 s at 6.760 decode t/s, an 80.4% rate reduction. The peer prefill took 26.613 s at 759.718 t/s. **Observed:** a long peer prefill materially extended the short request. **Inferred:** the synchronized peer caused the stall in this one-off probe, which does not isolate queueing from shared-compute effects.
+
+### Fixed-sandbox replication
+
+The replication repeated the same eight tasks in order, three attempts each, at `--n-cpu-moe 16`, Q8 K/V, batch 2048, ubatch 64, flash attention, 8,192-token output and 900-second timeout. The verifier tree is excluded from the solver sandbox and guarded by an inside-sandbox test (Refs #43).
+
+| Slots | Pass rate · 95% Wilson | Accepted tasks/hour | Generated tokens | Per-task wall median / max | Failure categories |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 24/24 · 86.2–100.0% | **22.199** measured | 98,098 | 83.761 / 731.255 s | none |
+| 2 | 21/24 · 69.0–95.7% | **31.281** measured and counted | 81,224 | 136.188 / 632.582 s | out of tokens 3 |
+
+The C2 point pass rate is inside the replicated C1 interval and the published C1 interval, so C2 raises quality-qualified accepted tasks/hour by 40.9% in this replication. Per-request decode median/min/max was 33.592 / 30.053 / 35.429 t/s at C1 and 24.476 / 5.502 / 34.092 t/s at C2. Replicated GPU memory median/peak was 14,775 / 14,837 MiB at C1 and 15,997 / 16,056 MiB at C2; server RSS peak was 20,961,752 / 21,157,128 KiB. The 64K C1 and C2 rows above are therefore retained as original, affected measurements; the fixed-sandbox rows are the current comparison.
+
+The first C2 attempt for this replication was discarded, not mixed with the result: the 9.5 GiB runtime tmpfs filled while captures were growing. The valid row reran from a clean output directory with scratch on a disk-backed temporary directory; all 24 attempts and eight task records completed. This changes the scratch location only, not the model, suite, solver sandbox or verification method.
+
+A subsequent 4 × 32K probe loaded with 32,768 tokens per slot and the same real-fit settings. The headroom gate used the minimum `memory.free` value reported by `nvidia-smi`, not card total minus peak used memory. At n16, peak GPU use was 16,024 MiB, minimum reported free memory was 86 MiB and major faults grew by 78 while warm decode was 32.789 t/s, so VRAM headroom and faults failed. The one permitted retry at n18 peaked at 15,226 MiB with 884 MiB minimum reported free memory and 32.246 t/s warm decode, but major faults still grew by 90, so it also failed the flat-fault rule. At the limiting samples, reported used plus reported free left a 270 MiB gap from the card total; its cause is not inferred. Four 32K slots did not pass the real-fit gate and no C4 coding row was run.
 
 ## Earlier Qwen4 real coding agents
 
@@ -153,6 +170,9 @@ For Qwen4 at C2 with `--n-cpu-moe 0`, the short 192-token stream alone completed
 - [Qwen4 real-fit one-slot suite](../results/reference/20261206T144025Z-qwen4-35b-a3b-q4-k-m-c1-n16-concurrency-suite.json)
 - [Qwen4 real-fit two-slot suite](../results/reference/20261206T155743Z-qwen4-35b-a3b-q4-k-m-c2-n16-concurrency-suite.json)
 - [Qwen4 real-fit prefill interference](../results/reference/20261206T164200Z-qwen4-35b-a3b-q4-k-m-prefill-interference-n16.json)
+- [Qwen4 fixed-sandbox one-slot replication](../results/reference/20261206T193016Z-qwen4-35b-a3b-q4-k-m-c1-n16-fixed-sandbox-concurrency-suite.json)
+- [Qwen4 fixed-sandbox two-slot replication](../results/reference/20261207T024838Z-qwen4-35b-a3b-q4-k-m-c2-n16-fixed-sandbox-concurrency-suite.json)
+- [Qwen4 four-slot 32K fit result](../results/reference/20261207T033541Z-qwen4-35b-a3b-q4-k-m-c4-32k-real-fit.json)
 - [Earlier Qwen4 oversubscribed fit](../results/reference/20261206T000745Z-qwen4-35b-a3b-q4-k-m-concurrency-fit.json)
 - [Earlier Qwen4 one-slot suite](../results/reference/20261206T013647Z-qwen4-35b-a3b-q4-k-m-c1-concurrency-suite.json)
 - [Earlier Qwen4 two-slot suite](../results/reference/20261206T044338Z-qwen4-35b-a3b-q4-k-m-c2-concurrency-suite.json)
