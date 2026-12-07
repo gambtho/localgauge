@@ -184,6 +184,8 @@ def write_speed_summary(path: Path, document: dict[str, Any]) -> None:
     for size, configurations in document["medians"].items():
         for configuration, metrics in configurations.items():
             values = [metrics.get(field, "n/a") for field in fields]
+            if values[5] in (None, "n/a") and metrics.get("estimated_generation_tokens_per_second") is not None:
+                values[5] = metrics["estimated_generation_tokens_per_second"]
             if values[-1] in (None, "n/a") and metrics.get("estimated_time_to_first_token_seconds") is not None:
                 values[-1] = metrics["estimated_time_to_first_token_seconds"]
             values = ["n/a" if value is None else value for value in values]

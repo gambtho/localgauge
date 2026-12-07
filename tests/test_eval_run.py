@@ -504,6 +504,7 @@ class RecordingProxyTests(unittest.TestCase):
 
         self.assertEqual(received, ["Bearer upstream-secret"])
         self.assertNotIn("upstream-secret", capture)
+        self.assertRegex(json.loads(capture)["started_at"], r"T.*\+00:00$")
 
     def test_records_the_upstream_response_outside_the_model_sandbox(self):
         received = []
@@ -1075,6 +1076,7 @@ class CaptureMetricTests(unittest.TestCase):
         capture = parse_capture(io.StringIO("\n".join(json.dumps(record) for record in (
             {
                 "response_status": 200,
+                "started_at": "2026-12-06T00:00:00+00:00",
                 "response_text": 'data: {"usage":{"prompt_tokens":100,"completion_tokens":7},"timings":{"cache_n":75,"prompt_n":25,"predicted_n":7}}\n\n',
                 "wall_milliseconds": 900,
                 "time_to_first_token_milliseconds": 100,
@@ -1097,6 +1099,7 @@ class CaptureMetricTests(unittest.TestCase):
         self.assertEqual(metrics["cache_reuse_percent"], 75.0)
         self.assertEqual(metrics["wall_seconds"], 1.25)
         self.assertEqual(metrics["initial_prompt_tokens"], 100)
+        self.assertEqual(metrics["server_requests"][0]["started_at"], "2026-12-06T00:00:00+00:00")
 
 
 class SummaryTests(unittest.TestCase):

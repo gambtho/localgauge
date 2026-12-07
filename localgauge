@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 def main(arguments: list[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if arguments is None else arguments)
     if not arguments or arguments[0] == "--help":
-        print("usage: localgauge {delegate,serve} [options]")
+        print("usage: localgauge {delegate,serve,remote} [options]")
         return 0
     if arguments[0] == "delegate":
         from evals.delegate import main as delegate_main
@@ -23,6 +23,10 @@ def main(arguments: list[str] | None = None) -> int:
         from evals.serve import main as serve_main
 
         return serve_main(arguments[1:])
+    if arguments[0] == "remote":
+        from bench.remote_cli import main as remote_main
+
+        return remote_main(arguments[1:])
     print(f"unknown command: {arguments[0]}", file=sys.stderr)
     return 2
 

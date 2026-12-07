@@ -1,0 +1,107 @@
+import unittest
+
+from bench.remote_metrics import (
+    aggregate_decode,
+    build_batched_bench_argv,
+    fit_verdict,
+    quality_gate,
+)
+
+
+class RemoteMetricsTests(unittest.TestCase):
+    def test_aggregate_decode_uses_union_of_exact_request_intervals(self):
+        records = [
+            {
+                "started_at": "2026-12-06T00:00:00+00:00",
+                "payload": {"timings": {"prompt_ms": 1000, "predicted_ms": 5000, "predicted_n": 100}},
+            },
+            {
+                "started_at": "2026-12-06T00:00:02+00:00",
+                "payload": {"timings": {"prompt_ms": 1000, "predicted_ms": 5000, "predicted_n": 50}},
+            },
+        ]
+
+        aggregate = aggregate_decode(records)
+
+        self.assertAlmostEqual(aggregate["decode_seconds"], 7.0)
+        self.assertEqual(aggregate["generated_tokens"], 150)
+        self.assertAlmostEqual(aggregate["tokens_per_second"], 150 / 7)
+
+    def test_rejects_missing_timestamps_instead_of_substituting_whole_wall(self):
+        with self.assertRaisesRegex(ValueError, "started_at"):
+            aggregate_decode([{"payload": {"timings": {"predicted_n": 2, "predicted_ms": 100}}}])
+
+    def test_quality_gate_requires_same_context_and_refuses_bad_pass_rate(self):
+        baseline = {
+            "settings": {"context_window": 65536},
+            "server": {"n_ctx": 65536},
+            "overall": {"passes": 23, "attempts": 24},
+        }
+        passing = {
+            "settings": {"context_window": 65536, "concurrency": 2},
+            "server": {"n_ctx": 65536},
+            "overall": {"passes": 22, "attempts": 24},
+            "concurrency": {"accepted_tasks_per_hour": 33.17},
+        }
+        poor = dict(passing, overall={"passes": 16, "attempts": 24})
+        wrong_context = dict(passing, server={"n_ctx": 32768})
+
+        qualified = quality_gate(baseline, passing)
+        self.assertTrue(qualified["quality_qualified"])
+        self.assertEqual(qualified["raw_tasks_per_hour"], 33.17)
+        self.assertFalse(quality_gate(baseline, poor)["quality_qualified"])
+        with self.assertRaisesRegex(ValueError, "context"):
+            quality_gate(baseline, wrong_context)
+
+    def test_fit_fails_sustained_mac_decode_pageins_but_not_initial_load_alone(self):
+        common = {
+            "load": {"pageins_delta": 100, "duration_seconds": 20, "swap_used_bytes_delta": 0},
+            "memory": {"pressure": "normal", "process_physical_footprint_bytes": 20_000_000_000},
+            "warm_reference_tokens_per_second": 40,
+        }
+        passing = dict(common, sustained={
+            "pageins_delta": 0, "pageouts_delta": 0, "swap_used_bytes_delta": 0,
+            "compressor_pages_delta": 0, "iostat_read_mb_per_second": 0.1,
+            "major_faults_delta": None, "warm_tokens_per_second": 35,
+        })
+        paged = dict(common, sustained=dict(passing["sustained"], pageins_delta=3, iostat_read_mb_per_second=8.5))
+        self.assertTrue(fit_verdict(passing, platform="mac")["passed"])
+        verdict = fit_verdict(paged, platform="mac")
+        self.assertFalse(verdict["passed"])
+        self.assertIn("sustained page-ins", " ".join(verdict["reasons"]))
+
+    def test_fit_requires_flat_linux_major_faults_and_85_percent_warm_rate(self):
+        passing = {
+            "load": {"major_faults_delta": 20},
+            "sustained": {"major_faults_delta": 0, "warm_tokens_per_second": 34},
+            "warm_reference_tokens_per_second": 40,
+            "memory": {"vram_free_mib": 320},
+        }
+        slow = dict(passing, sustained=dict(passing["sustained"], warm_tokens_per_second=33.9))
+        faulty = dict(passing, sustained=dict(passing["sustained"], major_faults_delta=2))
+
+        self.assertTrue(fit_verdict(passing, platform="linux")["passed"])
+        self.assertFalse(fit_verdict(slow, platform="linux")["passed"])
+        self.assertFalse(fit_verdict(faulty, platform="linux")["passed"])
+
+    def test_batched_bench_command_freezes_prompt_generation_and_parallel_rows(self):
+        argv = build_batched_bench_argv(
+            binary="llama-batched-bench",
+            model="Qwen4.gguf",
+            prompt_tokens=8192,
+            generated_tokens=256,
+            parallel=(1, 2, 4),
+            context_tokens=65536,
+            batch_size=2048,
+            ubatch_size=512,
+        )
+
+        self.assertIn("-npp", argv)
+        self.assertEqual(argv[argv.index("-npp") + 1], "8192")
+        self.assertEqual(argv[argv.index("-ntg") + 1], "256")
+        self.assertEqual(argv[argv.index("-npl") + 1], "1,2,4")
+        self.assertEqual(argv[-1], "jsonl")
+
+
+if __name__ == "__main__":
+    unittest.main()

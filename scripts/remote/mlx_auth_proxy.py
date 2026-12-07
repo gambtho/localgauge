@@ -80,16 +80,25 @@ def make_server(
                 self.wfile.write(payload)
                 self.close_connection = True
                 return
-            self._forward(method, body)
+            self._forward(method, body, path="/health" if path == "/health" else self.path)
 
-        def _forward(self, method: str, body: bytes) -> None:
+        def _forward(self, method: str, body: bytes, *, path: str | None = None) -> None:
             connection = http.client.HTTPConnection("127.0.0.1", upstream_port, timeout=900)
+            forwarded_path = path or self.path
+            if method == "POST" and urlsplit(forwarded_path).path == "/v1/chat/completions":
+                try:
+                    payload = json.loads(body)
+                except (json.JSONDecodeError, TypeError):
+                    payload = None
+                if isinstance(payload, dict):
+                    payload["model"] = "default_model"
+                    body = json.dumps(payload, separators=(",", ":")).encode()
             headers = {
                 "Accept": self.headers.get("Accept", "*/*"),
                 "Content-Type": self.headers.get("Content-Type", "application/json"),
             }
             try:
-                connection.request(method, self.path, body=body or None, headers=headers)
+                connection.request(method, forwarded_path, body=body or None, headers=headers)
                 response = connection.getresponse()
                 self.send_response(response.status)
                 content_type = response.getheader("Content-Type")

@@ -1,14 +1,18 @@
 import hashlib
 import json
+import stat
 import tempfile
 import unittest
 from pathlib import Path
 
 from bench.remote import (
     RemotePlanError,
+    RemoteRun,
     build_ssh_argv,
+    confirm_teardown,
     load_remote_plan,
     portable_host_ref,
+    prepare_run,
 )
 
 
@@ -80,7 +84,7 @@ def plan_document():
             "interference_repetitions": 3,
         },
         "coding": {
-            "fixtures": FIXTURES,
+            "fixtures": list(FIXTURES),
             "attempts": 3,
             "concurrency": [1, 2, 4],
             "max_tokens": 8192,
@@ -184,6 +188,66 @@ class RemotePlanTests(unittest.TestCase):
             document["coding"]["attempts"] = True
             with self.assertRaisesRegex(RemotePlanError, "attempts"):
                 load_remote_plan(self.write_plan(root, document), repo_root=self.repo)
+
+
+class RemoteRunStateTests(unittest.TestCase):
+    def test_prepare_creates_private_run_state_key_and_plan_snapshot(self):
+        repo = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as root:
+            plan_path = Path(root) / "plan.json"
+            plan_path.write_text(json.dumps(plan_document()))
+
+            run = prepare_run(
+                plan_path,
+                output_root=Path(root) / "runs",
+                host_ref="opaque-host",
+                remote_root="/operator/private/run",
+                repo_root=repo,
+            )
+
+            self.assertEqual(stat.S_IMODE(run.run_dir.stat().st_mode), 0o700)
+            self.assertEqual(stat.S_IMODE(run.key_path.stat().st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE((run.run_dir / "state.json").stat().st_mode), 0o600)
+            state = run.load_state()
+            self.assertNotIn("api_key", state)
+            self.assertEqual(state["plan_sha256"], run.plan.plan_sha256)
+
+    def test_generation_guard_refuses_mixed_resume(self):
+        repo = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as root:
+            plan_path = Path(root) / "plan.json"
+            plan_path.write_text(json.dumps(plan_document()))
+            run = prepare_run(
+                plan_path,
+                output_root=Path(root) / "runs",
+                host_ref="opaque-host",
+                remote_root="/operator/private/run",
+                repo_root=repo,
+            )
+            run.set_generation({"sha256": "a" * 64})
+            run.mark_step("manifest")
+
+            self.assertIsNone(run.set_generation({"sha256": "a" * 64}))
+            with self.assertRaisesRegex(RuntimeError, "generation"):
+                run.set_generation({"sha256": "b" * 64})
+
+    def test_teardown_requires_instance_volumes_and_keys_before_complete(self):
+        repo = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as root:
+            plan_path = Path(root) / "plan.json"
+            plan_path.write_text(json.dumps(plan_document()))
+            run = prepare_run(
+                plan_path,
+                output_root=Path(root) / "runs",
+                host_ref="opaque-host",
+                remote_root="/operator/private/run",
+                repo_root=repo,
+            )
+            for item in ("instance", "volumes"):
+                confirm_teardown(run, item, receipt=f"absent-{item}", at="2026-12-06T00:00:00+00:00")
+            self.assertFalse(run.teardown_complete())
+            confirm_teardown(run, "keys", receipt="deleted-local-and-remote", at="2026-12-06T00:00:00+00:00")
+            self.assertTrue(run.teardown_complete())
 
 
 class RemoteCommandTests(unittest.TestCase):

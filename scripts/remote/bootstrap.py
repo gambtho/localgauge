@@ -292,7 +292,14 @@ def _install_mlx(pin: dict[str, Any], runtime_root: Path, downloads: Path) -> Pa
     return python
 
 
-def bootstrap(plan_path: Path, root: Path, *, dry_run: bool = False) -> dict[str, Any]:
+def bootstrap(
+    plan_path: Path,
+    root: Path,
+    *,
+    dry_run: bool = False,
+    runtime_root_override: Path | None = None,
+    model_root_override: Path | None = None,
+) -> dict[str, Any]:
     """Prepare or verify runtime/model files and emit a public-safe receipt."""
     try:
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
@@ -302,8 +309,9 @@ def bootstrap(plan_path: Path, root: Path, *, dry_run: bool = False) -> dict[str
     pin = select_runtime_pin(backend, platform.machine())
     validate_plan_pin(plan, pin)
     root = root.resolve()
-    runtime_root = root / "runtime"
-    model_root = root / "models" / str((plan.get("machine") or {}).get("id") or "model")
+    runtime_root = (runtime_root_override or (root / "runtime")).resolve()
+    model_base = (model_root_override or (root / "models")).resolve()
+    model_root = model_base / "" if model_root_override is not None else model_base / str((plan.get("machine") or {}).get("id") or "model")
     downloads = root / "downloads"
     receipt = build_bootstrap_receipt(plan, pin, model_root=model_root, runtime_root=runtime_root)
     if dry_run:
@@ -327,13 +335,21 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--plan", type=Path, required=True)
     result.add_argument("--root", type=Path, required=True)
     result.add_argument("--dry-run", action="store_true")
+    result.add_argument("--runtime-root", type=Path)
+    result.add_argument("--model-root", type=Path)
     return result
 
 
 def main() -> int:
     args = parser().parse_args()
     try:
-        receipt = bootstrap(args.plan, args.root, dry_run=args.dry_run)
+        receipt = bootstrap(
+            args.plan,
+            args.root,
+            dry_run=args.dry_run,
+            runtime_root_override=args.runtime_root,
+            model_root_override=args.model_root,
+        )
     except (BootstrapError, OSError, subprocess.SubprocessError) as error:
         print(f"bootstrap stopped: {error}", file=sys.stderr)
         return 2

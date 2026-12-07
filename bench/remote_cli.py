@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""Operator CLI for private remote benchmark lifecycle and collection."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+from bench.remote import (
+    RemoteRun,
+    choose_local_port,
+    confirm_teardown,
+    load_run,
+    prepare_run,
+    remote_paging_snapshot,
+    run_remote_batched_step,
+    start_remote_server,
+    stop_remote_server,
+    stream_remote_script,
+)
+from bench.remote_driver import collect_private_run, run_coding_step, run_interference_step, run_speed_step
+from bench.remote_metrics import fit_verdict
+from bench.remote_tunnel import read_private_key, start_endpoint
+from scripts.remote.paging_probe import phase_delta
+
+
+MIN_MAC_MAIN_FREE = 40 * 1024 ** 3
+MIN_LOCAL_HOME_FREE = 200 * 1024 ** 3
+
+
+def _write_private(path: Path, document: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    path.write_text(json.dumps(document, indent=2, sort_keys=True, allow_nan=False) + "\n")
+    path.chmod(0o600)
+
+
+def _manifest(run: RemoteRun, *, repo_root: Path) -> dict[str, Any]:
+    source = (Path(repo_root) / "scripts" / "probe_machine.py").read_bytes()
+    output = stream_remote_script(
+        run.host_ref,
+        source,
+        [
+            "--id", run.plan.document["machine"]["id"],
+            "--llama-build", run.plan.document["runtime"]["build"],
+        ],
+        allowed_returncodes=(0, 1),
+    )
+    document = json.loads(output.decode("utf-8"))
+    _write_private(run.run_dir / "manifest.json", document)
+    run.mark_step("manifest")
+    return document
+
+
+def run_private(
+    *,
+    run: RemoteRun,
+    repo_root: Path,
+    server_binary: str,
+    model_root: str,
+    local_port: int | None,
+    steps: list[str],
+    coding_released: bool,
+) -> None:
+    manifest = _manifest(run, repo_root=repo_root)
+    backend = run.plan.document["machine"]["backend"]
+    if backend in {"metal", "mlx"} and int(manifest.get("disk_free_bytes") or 0) < MIN_MAC_MAIN_FREE:
+        raise RuntimeError("Mac main drive is below 40 GiB; stopped before server changes")
+    if "coding" in steps and not coding_released:
+        raise RuntimeError("coding requires the explicit local-server-released flag")
+    if "coding" in steps and shutil.disk_usage(Path.home()).free < MIN_LOCAL_HOME_FREE:
+        raise RuntimeError("local home is below 200 GiB; stopped before sandbox work")
+
+    before_load = None
+    endpoint = None
+    server_started = False
+    try:
+        before_load = remote_paging_snapshot(run, repo_root=repo_root, server_started=False)
+        receipt = start_remote_server(run, repo_root=repo_root, binary=server_binary, model_root=model_root)
+        server_started = True
+        endpoint = start_endpoint(
+            host_ref=run.host_ref,
+            local_port=local_port or choose_local_port(),
+            remote_port=int(run.plan.document["server"]["port"]),
+            model=run.plan.document["server"]["model_alias"],
+            api_key=read_private_key(run.key_path),
+            log_path=run.run_dir / "tunnel.log",
+            timeout_seconds=180,
+        )
+        run.set_generation(endpoint.fingerprint)
+        after_load = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
+        load_delta = phase_delta(before_load, after_load, duration_seconds=(
+            datetime_from_iso(after_load["captured_at"]) - datetime_from_iso(before_load["captured_at"])
+        ).total_seconds(), platform=str(after_load["platform"]))
+        _write_private(run.run_dir / "paging-load.json", {"receipt": receipt, "delta": load_delta})
+
+        if "speed" in steps:
+            started = time.monotonic()
+            speed_start = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
+            run_speed_step(run, endpoint, repo_root=repo_root)
+            speed_end = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
+            delta = phase_delta(speed_start, speed_end, duration_seconds=time.monotonic() - started, platform=str(speed_end["platform"]))
+            _write_private(run.run_dir / "paging-speed.json", delta)
+            speed_documents = sorted((run.run_dir / "speed").glob("*.json"))
+            if speed_documents:
+                speed = json.loads(speed_documents[-1].read_text())
+                warm = ((speed.get("medians") or {}).get("5000") or {}).get("direct_warm") or {}
+                rate = warm.get("generation_tokens_per_second") or warm.get("estimated_generation_tokens_per_second")
+                verdict = fit_verdict({
+                    "load": load_delta,
+                    "sustained": {**delta, "warm_tokens_per_second": rate},
+                    "warm_reference_tokens_per_second": rate,
+                    "memory": {
+                        "pressure": speed_end.get("pressure_level"),
+                        "process_physical_footprint_bytes": speed_end.get("process_physical_footprint_bytes"),
+                    },
+                }, platform="mac" if backend in {"metal", "mlx"} else "linux")
+                _write_private(run.run_dir / "fit-verdict-speed.json", verdict)
+
+        if "interference" in steps:
+            started = time.monotonic()
+            interference_start = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
+            run_interference_step(run, endpoint, repo_root=repo_root)
+            interference_end = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
+            _write_private(
+                run.run_dir / "paging-interference.json",
+                phase_delta(
+                    interference_start,
+                    interference_end,
+                    duration_seconds=time.monotonic() - started,
+                    platform=str(interference_end["platform"]),
+                ),
+            )
+
+        if "coding" in steps:
+            for concurrency in run.plan.document["coding"]["concurrency"]:
+                context = int(run.plan.document["fit"][0]["context_tokens"])
+                run_coding_step(
+                    run,
+                    endpoint,
+                    repo_root=repo_root,
+                    concurrency=concurrency,
+                    context_window=context,
+                )
+
+        if "batch" in steps:
+            endpoint.close()
+            endpoint = None
+            stop_remote_server(run)
+            server_started = False
+            run_remote_batched_step(
+                run,
+                repo_root=repo_root,
+                server_binary=server_binary,
+                model_root=model_root,
+            )
+    finally:
+        if endpoint is not None:
+            endpoint.close()
+        if server_started:
+            stop_remote_server(run)
+
+    collect_private_run(run)
+
+
+def datetime_from_iso(value: str):
+    from datetime import datetime
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def parser() -> argparse.ArgumentParser:
+    result = argparse.ArgumentParser(prog="localgauge remote", description=__doc__)
+    commands = result.add_subparsers(dest="command", required=True)
+    prepare = commands.add_parser("prepare", help="Create one private run directory and key")
+    prepare.add_argument("--plan", type=Path, required=True)
+    prepare.add_argument("--host-ref", required=True)
+    prepare.add_argument("--remote-root", required=True)
+    prepare.add_argument("--output-root", type=Path, required=True)
+
+    run = commands.add_parser("run", help="Run selected steps through the managed SSH tunnel")
+    run.add_argument("--run-dir", type=Path, required=True)
+    run.add_argument("--server-binary", required=True)
+    run.add_argument("--model-root", required=True)
+    run.add_argument("--local-port", type=int)
+    run.add_argument("--steps", default="manifest,speed,interference", help="Comma-separated manifest,speed,interference,coding,batch")
+    run.add_argument("--coding-released", action="store_true", help="Owner explicitly released shared local server/sandbox work")
+
+    collect = commands.add_parser("collect", help="Hash private run evidence and refuse key leakage")
+    collect.add_argument("--run-dir", type=Path, required=True)
+
+    teardown = commands.add_parser("verify-teardown", help="Record one explicit operator teardown check")
+    teardown.add_argument("--run-dir", type=Path, required=True)
+    teardown.add_argument("--item", choices=("instance", "volumes", "keys"), required=True)
+    teardown.add_argument("--receipt", required=True)
+    teardown.add_argument("--at", required=True)
+    return result
+
+
+def main(arguments: list[str] | None = None) -> int:
+    args = parser().parse_args(arguments)
+    repo_root = Path(__file__).resolve().parents[1]
+    try:
+        if args.command == "prepare":
+            run = prepare_run(
+                args.plan,
+                output_root=args.output_root,
+                host_ref=args.host_ref,
+                remote_root=args.remote_root,
+                repo_root=repo_root,
+            )
+            print(run.run_dir)
+            return 0
+        run = load_run(args.run_dir, repo_root=repo_root)
+        if args.command == "collect":
+            collect_private_run(run)
+            print(run.run_dir / "collection.json")
+            return 0
+        if args.command == "verify-teardown":
+            confirm_teardown(run, args.item, receipt=args.receipt, at=args.at)
+            print("complete" if run.teardown_complete() else "pending")
+            return 0
+        steps = [item.strip() for item in args.steps.split(",") if item.strip()]
+        unsupported = set(steps) - {"manifest", "speed", "interference", "coding", "batch"}
+        if "batch" in steps and steps[-1] != "batch":
+            raise ValueError("batch must be the final step because it requires stopping the secured server")
+        if unsupported:
+            raise ValueError(f"unsupported run steps: {sorted(unsupported)}")
+        run_private(
+            run=run,
+            repo_root=repo_root,
+            server_binary=args.server_binary,
+            model_root=args.model_root,
+            local_port=args.local_port,
+            steps=steps,
+            coding_released=args.coding_released,
+        )
+        print(run.run_dir / "collection.json")
+        return 0
+    except (OSError, ValueError, RuntimeError, json.JSONDecodeError) as error:
+        print(f"remote workflow stopped: {error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

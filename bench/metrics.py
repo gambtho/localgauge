@@ -39,18 +39,30 @@ def extract_metrics(
     if new_tokens is None and input_tokens is not None and cached_tokens is not None:
         new_tokens = max(0, input_tokens - cached_tokens)
 
+    server_generation_rate = _number(timings, "predicted_per_second")
+    estimated_generation_rate = None
+    if (
+        server_generation_rate is None
+        and generated_tokens is not None
+        and wall_seconds is not None
+        and ttft_seconds is not None
+        and wall_seconds > ttft_seconds
+    ):
+        estimated_generation_rate = generated_tokens / (wall_seconds - ttft_seconds)
     metrics: dict[str, int | float | None] = {
         "input_tokens": input_tokens,
         "cached_tokens": cached_tokens,
         "new_tokens": new_tokens,
         "generated_tokens": generated_tokens if generated_tokens is not None else _number(timings, "predicted_n"),
         "prefill_tokens_per_second": _number(timings, "prompt_per_second"),
-        "generation_tokens_per_second": _number(timings, "predicted_per_second"),
+        "generation_tokens_per_second": server_generation_rate,
         "wall_seconds": wall_seconds,
         "time_to_first_token_seconds": ttft_seconds,
     }
     if estimated_ttft_seconds is not None:
         metrics["estimated_time_to_first_token_seconds"] = estimated_ttft_seconds
+    if estimated_generation_rate is not None:
+        metrics["estimated_generation_tokens_per_second"] = estimated_generation_rate
     return metrics
 
 
