@@ -141,7 +141,8 @@ class HybridContextTests(unittest.TestCase):
         cases = {
             "ci-paths-filter": (None, "verify_paths_filter.go"),
             "plan-dh-cert-resolution": ("go test ./cmd/slabledger", "dh_resolver_contract_test.go"),
-            "recover-migration-index": ("python3 checks/check_migration_index.py", None),
+            "recover-migration-index": (None, "check_migration_index.py"),
+            "bugfix-dhlisting-json": ("go test ./internal/domain/dhlisting", None),
         }
         for slug, (advertised, hidden) in cases.items():
             with self.subTest(slug=slug), mock.patch("evals.run_hybrid.delegate", side_effect=_worker_prompt):
@@ -157,6 +158,9 @@ class HybridContextTests(unittest.TestCase):
                     self.assertNotIn("Run this acceptance command", prompt)
                 if hidden:
                     self.assertNotIn(hidden, prompt)
+                if slug == "recover-migration-index":
+                    self.assertIn("First run `./tools/flaky-index.sh`; it is expected to fail once.", prompt)
+                    self.assertIn("rerun the exact command", prompt)
 
     def test_review_acceptance_evidence_omits_sandbox_command_paths(self):
         evidence = _review_acceptance_evidence({

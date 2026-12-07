@@ -1253,6 +1253,7 @@ class CorpusIntegrationTests(unittest.TestCase):
                 manifests,
                 Path(os.environ["MODEL_REAL_TASK_CACHE"]),
                 cache_only=True,
+                check_solver_feedback=True,
             )
 
         self.assertTrue(result["pass"], json.dumps(result, indent=2))
@@ -1260,6 +1261,9 @@ class CorpusIntegrationTests(unittest.TestCase):
         self.assertTrue(all(row["start"]["expected_red_observed"] for row in result["tasks"]))
         self.assertTrue(all(row["reference"]["pass"] for row in result["tasks"]))
         rows = {row["name"]: row for row in result["tasks"]}
+        recovery = rows["recover-migration-index"]
+        self.assertEqual(recovery["reference"]["solver_feedback"], {"pass": True, "commands": []})
+        self.assertIn("missing_recovery_sequence", recovery["start"]["failing_criteria"])
         for slug in ("ci-paths-filter", "plan-dh-cert-resolution"):
             row = rows[slug]
             self.assertTrue(row["reference"]["solver_feedback"]["pass"])
