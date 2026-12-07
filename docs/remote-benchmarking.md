@@ -21,7 +21,7 @@ The sandbox integration test proves that unrelated loopback and Internet destina
 
 ## Portable plan
 
-Start from [`plans/remote-qwen4-rocm.json`](../plans/remote-qwen4-rocm.json). The plan pins:
+Start from [`plans/remote-qwen4-rocm.json`](https://github.com/gambtho/localgauge/blob/main/plans/remote-qwen4-rocm.json). The plan pins:
 
 - host class and backend;
 - runtime build, revision and SHA-256;
@@ -73,7 +73,7 @@ For MLX, use a Python 3.11+ interpreter and set `--runtime-root` and `--model-ro
 
 ### Model choice on a 24 GiB Mac
 
-The 4-bit MLX Qwen4 35B artifact is about 30 GiB, so it exceeds the 20 GiB download limit for this validation. The fallback is the pinned `mlx-community/Qwen3-8B-4bit` model in [`plans/remote-mlx-fallback.json`](../plans/remote-mlx-fallback.json). Its 4.3 GiB model download is below the 20 GiB cap and is clearly labelled as a different model and quantization. Results from that fallback validate the server, tunnel and memory-observation path; they are not a same-quant Qwen4 comparison.
+The 4-bit MLX Qwen4 35B artifact is about 30 GiB, so it exceeds the 20 GiB download limit for this validation. The fallback is the pinned `mlx-community/Qwen3-8B-4bit` model in [`plans/remote-mlx-fallback.json`](https://github.com/gambtho/localgauge/blob/main/plans/remote-mlx-fallback.json). Its 4.3 GiB model download is below the 20 GiB cap and is clearly labelled as a different model and quantization. Results from that fallback validate the server, tunnel and memory-observation path; they are not a same-quant Qwen4 comparison.
 
 ## Host manifest and fit evidence
 
