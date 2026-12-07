@@ -1012,6 +1012,56 @@ class ValidatorTests(unittest.TestCase):
         self.assertEqual(row["source"]["url"], "<cached source checkout>")
         self.assertEqual(row["source"]["configured_url"], "https://example.test/source.git")
 
+    def test_validator_isolates_writable_state_between_phases(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["runtime"]["solver_commands"] = [["solver-check"]]
+        document["patches"].update({"equivalent-a": "reference.patch", "equivalent-b": "reference.patch"})
+        document["validation_variants"] = {"equivalent-a": [], "equivalent-b": []}
+        visited = []
+
+        def new_runner(*args):
+            state = set()
+
+            def run(root, command, *args):
+                self.assertFalse(state, f"{root.name} inherited writable state from {state}")
+                state.add(root.name)
+                visited.append(root.name)
+                return {"returncode": 0}
+
+            return run
+
+        def evaluate(prepared, root, events, runner):
+            runner(root, ["hidden-check"])
+            passed = root != prepared.root
+            return {"pass": passed, "failing_criteria": [] if passed else ["behavioral_test_failed"]}
+
+        with tempfile.TemporaryDirectory() as temporary, \
+             mock.patch("evals.validate_real_tasks.prepare_real_attempt", return_value=mock.Mock(root=Path(temporary) / "start")), \
+             mock.patch("evals.validate_real_tasks.prefetch_go_modules"), \
+             mock.patch("evals.validate_real_tasks.make_offline_verification_runner", side_effect=new_runner), \
+             mock.patch("evals.validate_real_tasks.evaluate_submission", side_effect=evaluate), \
+             mock.patch("evals.validate_real_tasks.shutil.copytree"), \
+             mock.patch("evals.validate_real_tasks._apply_patch"):
+            row = validate_manifest(
+                write_manifest(Path(temporary) / "task", document), Path(temporary) / "cache", cache_only=False,
+            )
+
+        self.assertTrue(row["valid"])
+        self.assertEqual(visited, [
+            "start", "reference", "reference-feedback", "variant-0", "variant-0-feedback", "variant-1", "variant-1-feedback",
+        ])
+
+    def test_validator_rejects_variants_with_recovery_probe(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["acceptance"]["recovery_command"] = "./tools/fail-once.sh"
+        document["patches"]["equivalent"] = "reference.patch"
+        document["validation_variants"] = {"equivalent": []}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with self.assertRaisesRegex(ValueError, "recovery_command cannot be combined with validation_variants"):
+                validate_manifest(write_manifest(root / "task", document), root / "unused-cache", cache_only=True)
+            self.assertFalse((root / "unused-cache").exists())
+
     def test_validation_row_requires_exact_expected_red_and_reference_green(self):
         good = validation_row(
             "sample",

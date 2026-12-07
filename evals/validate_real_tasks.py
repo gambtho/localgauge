@@ -108,6 +108,9 @@ def validate_manifest(
 ) -> dict[str, Any]:
     manifest = RealTaskManifest.load(manifest_path)
     check_feedback = check_solver_feedback or manifest.runtime.solver_commands is not None
+    recovery_command = manifest.acceptance.options.get("recovery_command")
+    if recovery_command and manifest.validation_variants:
+        raise ValueError(f"task {manifest.name}: recovery_command cannot be combined with validation_variants")
     cache_dir = cache_dir.resolve()
     run_root = cache_dir / "validation-runs" / f"{manifest.name}-{uuid.uuid4().hex[:8]}"
     run_root.mkdir(parents=True, exist_ok=False)
@@ -126,8 +129,12 @@ def validate_manifest(
         elif not module_cache.is_dir():
             raise RuntimeError("cache-only validation requires the prefetched Go module cache")
 
-        runner = make_offline_verification_runner(module_cache, state_parent)
-        start = evaluate_submission(prepared, prepared.root, [], runner)
+        # Each call gets its own writable sandbox home. A verifier must not seed
+        # feedback or change the outcome of another submission.
+        def new_runner():
+            return make_offline_verification_runner(module_cache, state_parent)
+
+        start = evaluate_submission(prepared, prepared.root, [], new_runner())
 
         reference_root = run_root / "reference"
         shutil.copytree(prepared.root, reference_root, symlinks=True)
@@ -138,7 +145,6 @@ def validate_manifest(
         _apply_patch(reference_root, reference_patch)
 
         events: list[dict[str, Any]] = []
-        recovery_command = manifest.acceptance.options.get("recovery_command")
         if recovery_command:
             events = _probe_recovery_command(
                 reference_root,
@@ -147,7 +153,7 @@ def validate_manifest(
                 manifest.runtime.timeout_seconds,
                 state_parent / "recovery-state",
             )
-        reference = evaluate_submission(prepared, reference_root, events, runner)
+        reference = evaluate_submission(prepared, reference_root, events, new_runner())
         row = validation_row(
             manifest.name,
             manifest.category,
@@ -156,7 +162,7 @@ def validate_manifest(
             manifest.acceptance.expected_start_failure,
         )
         if check_feedback:
-            feedback = _solver_feedback(manifest, reference_root, runner)
+            feedback = _solver_feedback(manifest, reference_root, new_runner())
             row["reference"]["solver_feedback"] = feedback
             row["valid"] &= feedback["pass"]
 
@@ -165,7 +171,7 @@ def validate_manifest(
             variant_root = run_root / f"variant-{index}"
             shutil.copytree(reference_root, variant_root, symlinks=True)
             _apply_patch(variant_root, manifest.patches[label])
-            result = evaluate_submission(prepared, variant_root, events, runner)
+            result = evaluate_submission(prepared, variant_root, [], new_runner())
             matched = (
                 result["pass"] == (not expected)
                 and sorted(result["failing_criteria"]) == sorted(expected)
@@ -176,7 +182,7 @@ def validate_manifest(
                 "result": result,
             }
             if check_feedback and not expected:
-                feedback = _solver_feedback(manifest, variant_root, runner)
+                feedback = _solver_feedback(manifest, variant_root, new_runner())
                 variant["solver_feedback"] = feedback
                 variant["valid"] &= feedback["pass"]
             row["valid"] &= variant["valid"]
