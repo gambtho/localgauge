@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
-from evals.delegate import _git_environment, _safe_diff
+from evals.delegate import _git_environment, _safe_diff, _worker_prompt
 from evals.real_tasks import RealTaskManifest, source_tree_snapshot
 from evals.run_frontier_task import extract_pi_metrics
 from evals.routes import load_builtin_route
@@ -18,6 +18,7 @@ from evals.run_hybrid import (
     _commit_submission,
     _context_paths,
     _durable_write_json,
+    _local_delegate,
     _phase_result,
     _prepare_task,
     _privacy_check,
@@ -134,6 +135,28 @@ class HybridContextTests(unittest.TestCase):
 
         self.assertIn("internal/domain/dhlisting/types.go", paths)
         self.assertNotIn("internal/domain/dhlisting/types_json_test.go", paths)
+
+    def test_real_task_delegation_advertises_only_solver_commands(self):
+        route = load_builtin_route("implement")
+        cases = {
+            "ci-paths-filter": (None, "verify_paths_filter.go"),
+            "plan-dh-cert-resolution": ("go test ./cmd/slabledger", "dh_resolver_contract_test.go"),
+            "recover-migration-index": ("python3 checks/check_migration_index.py", None),
+        }
+        for slug, (advertised, hidden) in cases.items():
+            with self.subTest(slug=slug), mock.patch("evals.run_hybrid.delegate", side_effect=_worker_prompt):
+                manifest = RealTaskManifest.load(Path("evals/tasks/real") / slug / "task.json")
+                task = HybridTask(manifest.path, manifest, None, Path("."), None)
+                prompt = _local_delegate(
+                    task, source_root=task.root, task_text=manifest.prompt, plan=None,
+                    scratch_dir=task.root, timeout_seconds=None, target=route.roles["executor"],
+                )
+                if advertised:
+                    self.assertIn(f"Run this acceptance command before finishing: {advertised}", prompt)
+                else:
+                    self.assertNotIn("Run this acceptance command", prompt)
+                if hidden:
+                    self.assertNotIn(hidden, prompt)
 
     def test_review_acceptance_evidence_omits_sandbox_command_paths(self):
         evidence = _review_acceptance_evidence({

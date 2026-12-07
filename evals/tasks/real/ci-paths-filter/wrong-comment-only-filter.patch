@@ -1,0 +1,17 @@
+diff --git a/.github/workflows/frontend-ci.yml b/.github/workflows/frontend-ci.yml
+index c302f03..876461a 100644
+--- a/.github/workflows/frontend-ci.yml
++++ b/.github/workflows/frontend-ci.yml
+@@ -45,9 +45,9 @@ jobs:
+         # web/ therefore run the frontend suite; that costs a few minutes and is
+         # the safe direction to err.
+         filters: |
+-          web:
+-            - 'web/**'
+-            - '.github/workflows/frontend-ci.yml'
++          # web:
++            # - 'web/**'
++            # - '.github/workflows/frontend-ci.yml'
+ 
+     - name: Resolve result
+       # Pushes to main deploy to production, so main gets the full suite unfiltered.

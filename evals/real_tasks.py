@@ -81,6 +81,11 @@ class RuntimeSpec:
     language: str
     commands: tuple[tuple[str, ...], ...]
     timeout_seconds: int
+    solver_commands: tuple[tuple[str, ...], ...] | None = None
+
+    @property
+    def visible_commands(self) -> tuple[tuple[str, ...], ...]:
+        return self.commands[:1] if self.solver_commands is None else self.solver_commands
 
 
 @dataclass(frozen=True)
@@ -110,6 +115,7 @@ class RealTaskManifest:
     patches: Mapping[str, Path]
     acceptance: AcceptanceSpec
     raw: Mapping[str, Any]
+    validation_variants: Mapping[str, tuple[str, ...]]
 
     @classmethod
     def load(cls, path: Path | str) -> RealTaskManifest:
@@ -146,21 +152,21 @@ class RealTaskManifest:
         )
 
         runtime_document = _mapping(document, "runtime")
-        commands_document = runtime_document.get("commands")
-        if not isinstance(commands_document, list) or not commands_document:
-            raise ValueError("runtime.commands must be a non-empty list")
-        commands: list[tuple[str, ...]] = []
-        for command in commands_document:
-            if not isinstance(command, list) or not command or not all(isinstance(part, str) and part for part in command):
-                raise ValueError("runtime.commands entries must be non-empty string lists")
-            commands.append(tuple(command))
+        commands = _command_list(runtime_document.get("commands"), "runtime.commands")
+        if not commands:
+            raise ValueError("runtime.commands must be non-empty")
+        solver_commands = (
+            _command_list(runtime_document["solver_commands"], "runtime.solver_commands")
+            if "solver_commands" in runtime_document else None
+        )
         timeout = runtime_document.get("timeout_seconds")
         if not isinstance(timeout, int) or isinstance(timeout, bool) or not 0 < timeout <= 60:
             raise ValueError("runtime.timeout_seconds must be an integer from 1 to 60")
         runtime = RuntimeSpec(
             language=_nonempty_string(runtime_document, "language"),
-            commands=tuple(commands),
+            commands=commands,
             timeout_seconds=timeout,
+            solver_commands=solver_commands,
         )
 
         paths_document = _mapping(document, "paths")
@@ -207,6 +213,14 @@ class RealTaskManifest:
                 if key not in {"kind", "expected_start_failure", "require_diff"}
             },
         )
+        variants: dict[str, tuple[str, ...]] = {}
+        variant_document = _mapping(document, "validation_variants") if "validation_variants" in document else {}
+        for label, criteria in variant_document.items():
+            if label not in patches or label in ("setup", "hidden", "reference", acceptance.options.get("reference_patch")):
+                raise ValueError(f"invalid validation variant patch label: {label}")
+            if not isinstance(criteria, list) or not all(isinstance(value, str) and value for value in criteria):
+                raise ValueError("validation variant criteria must be a list of strings")
+            variants[label] = tuple(criteria)
         return cls(
             path=path,
             directory=directory,
@@ -219,6 +233,7 @@ class RealTaskManifest:
             patches=patches,
             acceptance=acceptance,
             raw=document,
+            validation_variants=variants,
         )
 
     @property
@@ -808,6 +823,15 @@ def _git_environment() -> dict[str, str]:
         "GIT_PAGER": "cat",
     })
     return environment
+
+
+def _command_list(value: Any, field: str) -> tuple[tuple[str, ...], ...]:
+    if not isinstance(value, list) or any(
+        not isinstance(command, list) or not command or not all(isinstance(part, str) and part for part in command)
+        for command in value
+    ):
+        raise ValueError(f"{field} must be a list of non-empty string lists")
+    return tuple(tuple(command) for command in value)
 
 
 def _mapping(document: Mapping[str, Any], field: str) -> Mapping[str, Any]:

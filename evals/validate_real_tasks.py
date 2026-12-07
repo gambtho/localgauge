@@ -86,8 +86,28 @@ def validation_row(
     }
 
 
-def validate_manifest(manifest_path: Path, cache_dir: Path, *, cache_only: bool) -> dict[str, Any]:
+def _solver_feedback(manifest: RealTaskManifest, root: Path, runner) -> dict[str, Any]:
+    # Commands may write files. Keep those writes out of the judged submission,
+    # and never overlay the hidden patch in this copy.
+    feedback_root = root.with_name(root.name + "-feedback")
+    commands = []
+    if manifest.runtime.visible_commands:
+        shutil.copytree(root, feedback_root, symlinks=True)
+        commands = [
+            runner(feedback_root, command, {}, manifest.runtime.timeout_seconds, True)
+            for command in manifest.runtime.visible_commands
+        ]
+    return {
+        "pass": all(not result.get("timed_out") and result.get("returncode") == 0 for result in commands),
+        "commands": commands,
+    }
+
+
+def validate_manifest(
+    manifest_path: Path, cache_dir: Path, *, cache_only: bool, check_solver_feedback: bool = False,
+) -> dict[str, Any]:
     manifest = RealTaskManifest.load(manifest_path)
+    check_feedback = check_solver_feedback or manifest.runtime.solver_commands is not None
     cache_dir = cache_dir.resolve()
     run_root = cache_dir / "validation-runs" / f"{manifest.name}-{uuid.uuid4().hex[:8]}"
     run_root.mkdir(parents=True, exist_ok=False)
@@ -135,6 +155,32 @@ def validate_manifest(manifest_path: Path, cache_dir: Path, *, cache_only: bool)
             reference,
             manifest.acceptance.expected_start_failure,
         )
+        if check_feedback:
+            feedback = _solver_feedback(manifest, reference_root, runner)
+            row["reference"]["solver_feedback"] = feedback
+            row["valid"] &= feedback["pass"]
+
+        variants = row["variants"] = {}
+        for index, (label, expected) in enumerate(manifest.validation_variants.items()):
+            variant_root = run_root / f"variant-{index}"
+            shutil.copytree(reference_root, variant_root, symlinks=True)
+            _apply_patch(variant_root, manifest.patches[label])
+            result = evaluate_submission(prepared, variant_root, events, runner)
+            matched = (
+                result["pass"] == (not expected)
+                and sorted(result["failing_criteria"]) == sorted(expected)
+            )
+            variant = variants[label] = {
+                "valid": matched,
+                "expected_failing_criteria": list(expected),
+                "result": result,
+            }
+            if check_feedback and not expected:
+                feedback = _solver_feedback(manifest, variant_root, runner)
+                variant["solver_feedback"] = feedback
+                variant["valid"] &= feedback["pass"]
+            row["valid"] &= variant["valid"]
+
         try:
             configured_url = manifest.source.resolved_url()
         except RuntimeError:
@@ -168,8 +214,13 @@ def validate_manifests(
     manifests: Iterable[Path],
     cache_dir: Path,
     cache_only: bool,
+    *,
+    check_solver_feedback: bool = False,
 ) -> dict[str, Any]:
-    rows = [validate_manifest(path, Path(cache_dir), cache_only=cache_only) for path in manifests]
+    rows = [
+        validate_manifest(path, Path(cache_dir), cache_only=cache_only, check_solver_feedback=check_solver_feedback)
+        for path in manifests
+    ]
     return {
         "pass": bool(rows) and all(row["valid"] for row in rows),
         "task_count": len(rows),
@@ -184,12 +235,16 @@ def main() -> int:
     parser.add_argument("--cache-dir", type=Path, required=True)
     parser.add_argument("--task")
     parser.add_argument("--cache-only", action="store_true")
+    parser.add_argument("--check-solver-feedback", action="store_true",
+                        help="also require advertised commands to pass without hidden files")
     args = parser.parse_args()
     try:
         manifests = discover_real_tasks(args.repo_root, args.task)
         if not manifests:
             raise ValueError("no real tasks were found")
-        result = validate_manifests(manifests, args.cache_dir, args.cache_only)
+        result = validate_manifests(
+            manifests, args.cache_dir, args.cache_only, check_solver_feedback=args.check_solver_feedback,
+        )
     except (
         FileNotFoundError,
         OSError,

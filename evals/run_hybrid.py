@@ -501,6 +501,7 @@ def _local_delegate(
     responses: Mapping[str, HostedExecutor] | None = None,
 ) -> dict[str, Any]:
     allowed, _, command = _task_paths(task)
+    solver_commands = task.spec.runtime.solver_commands if isinstance(task.spec, RealTaskManifest) else None
     if hosted_executor is not None:
         context = collect_host_context(
             source_root, _context_paths(task), denylist_path=hosted_executor.denylist,
@@ -515,7 +516,8 @@ def _local_delegate(
         task=task_text,
         plan=plan,
         allowed_paths=allowed,
-        test_command=command,
+        test_command=solver_commands[0] if solver_commands else command,
+        solver_commands=solver_commands,
         timeout_seconds=target.timeout_seconds if timeout_seconds is None else timeout_seconds,
         profile=target.profile,
         model=target.model,

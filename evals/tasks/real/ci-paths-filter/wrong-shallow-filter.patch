@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/frontend-ci.yml b/.github/workflows/frontend-ci.yml
+index c302f03..3017026 100644
+--- a/.github/workflows/frontend-ci.yml
++++ b/.github/workflows/frontend-ci.yml
+@@ -46,7 +46,7 @@ jobs:
+         # the safe direction to err.
+         filters: |
+           web:
+-            - 'web/**'
++            - 'web/*'
+             - '.github/workflows/frontend-ci.yml'
+ 
+     - name: Resolve result

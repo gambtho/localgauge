@@ -86,6 +86,10 @@ def _capture_task(runner, root, fixture, mode):
 
     def delegate(request):
         fields = asdict(request)
+        # These fixtures predate explicit solver commands and must keep their
+        # original delegation behavior. Omit the unset field from the trace.
+        if fields.pop("solver_commands") is not None:
+            raise AssertionError("legacy delegation unexpectedly overrides solver commands")
         for key in ("repo", "scratch_dir", "module_cache"):
             if fields[key] is not None:
                 fields[key] = portable_path(fields[key])

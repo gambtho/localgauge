@@ -26,19 +26,16 @@
       "internal/adapters/clients/dh/types_psa_import.go": 2,
       "internal/adapters/clients/dh/types_v2.go": 27
     },
-    "require_diff": true,
-    "structural_commands": [
-      [
-        "python3",
-        "checks/check_plan_steps.py"
-      ]
-    ]
+    "require_diff": true
   },
   "category": "plan-following",
   "name": "plan-dh-cert-resolution",
   "patches": {
+    "equivalent-poll-var": "equivalent-poll-var.patch",
     "hidden": "hidden.patch",
-    "reference": "reference.patch"
+    "reference": "reference.patch",
+    "setup": "setup.patch",
+    "wrong-poll-id": "wrong-poll-id.patch"
   },
   "paths": {
     "allowed": [
@@ -49,7 +46,7 @@
     ],
     "protected": [
       "internal/adapters/clients/dh/certs_test.go",
-      "checks/check_plan_steps.py"
+      "cmd/slabledger/dh_resolver_contract_test.go"
     ]
   },
   "prompt_file": "TASK.md",
@@ -62,9 +59,17 @@
       ]
     ],
     "language": "go",
+    "solver_commands": [
+      ["go", "test", "./internal/adapters/clients/dh"],
+      ["go", "test", "./cmd/slabledger"]
+    ],
     "timeout_seconds": 60
   },
   "schema_version": 1,
+  "validation_variants": {
+    "equivalent-poll-var": [],
+    "wrong-poll-id": ["plan_step_failed"]
+  },
   "source": {
     "license": "MIT",
     "reference_commit": "b40431dc0f3ecf13fa4234723a4f1ea4fd6b769f",

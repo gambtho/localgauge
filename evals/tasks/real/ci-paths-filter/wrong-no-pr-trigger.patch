@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/frontend-ci.yml b/.github/workflows/frontend-ci.yml
+index c302f03..68a8aa9 100644
+--- a/.github/workflows/frontend-ci.yml
++++ b/.github/workflows/frontend-ci.yml
+@@ -7,8 +7,6 @@ name: Frontend CI
+ on:
+   push:
+     branches: [main]
+-  pull_request:
+-    branches: [main]
+ 
+ concurrency:
+   group: ${{ github.workflow }}-${{ github.ref }}

@@ -1,0 +1,27 @@
+diff --git a/.github/workflows/frontend-ci.yml b/.github/workflows/frontend-ci.yml
+index c302f03..37bf0b3 100644
+--- a/.github/workflows/frontend-ci.yml
++++ b/.github/workflows/frontend-ci.yml
+@@ -4,7 +4,7 @@ name: Frontend CI
+ # check runs at all, so a required check from it would sit "Expected" forever and
+ # block the PR. Path filtering moved to the `changes` job below: a skipped job still
+ # posts a check run, and GitHub counts skipped as passing.
+-on:
++"on":
+   push:
+     branches: [main]
+   pull_request:
+@@ -44,10 +44,9 @@ jobs:
+         # so it made the filter true for every change. Markdown-only edits under
+         # web/ therefore run the frontend suite; that costs a few minutes and is
+         # the safe direction to err.
+-        filters: |
+-          web:
+-            - 'web/**'
+-            - '.github/workflows/frontend-ci.yml'
++        predicate-quantifier: some
++        filters: |- # Flow-style list, reversed order
++          web: ['.github/workflows/frontend-ci.yml', "web/**"]
+ 
+     - name: Resolve result
+       # Pushes to main deploy to production, so main gets the full suite unfiltered.
