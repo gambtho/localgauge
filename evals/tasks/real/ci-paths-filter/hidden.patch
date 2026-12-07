@@ -1,9 +1,9 @@
 diff --git a/checks/verify_paths_filter.go b/checks/verify_paths_filter.go
 new file mode 100644
-index 0000000..4e870d8
+index 0000000..fbf010a
 --- /dev/null
 +++ b/checks/verify_paths_filter.go
-@@ -0,0 +1,135 @@
+@@ -0,0 +1,180 @@
 +package main
 +
 +import (
@@ -57,14 +57,18 @@ index 0000000..4e870d8
 +	return match
 +}
 +
-+// GitHub allows conditions with or without the expression wrapper.
-+func condition(value any) string {
++// Only if conditions support implicit expressions. Outputs and env values
++// without the wrapper are literal strings.
++func expression(value any, allowBare bool) string {
 +	text, _ := value.(string)
 +	text = strings.TrimSpace(text)
 +	if strings.HasPrefix(text, "${{") && strings.HasSuffix(text, "}}") {
-+		text = strings.TrimSpace(text[3 : len(text)-2])
++		return strings.TrimSpace(text[3 : len(text)-2])
 +	}
-+	return text
++	if allowBare {
++		return text
++	}
++	return ""
 +}
 +
 +func stringList(value any) []string {
@@ -79,6 +83,55 @@ index 0000000..4e870d8
 +		result = append(result, text)
 +	}
 +	return result
++}
++
++// Check coverage over every file depth below web/, not just a sample of
++// paths. Restrict globs to the web/ prefix and whole wildcard segments so
++// they cannot match unrelated files. paths-filter uses picomatch with dot:true,
++// so * includes hidden names and ** can span arbitrarily many segments.
++func checkPaths(patterns []any) {
++	workflowSelected := false
++	exactDepths := map[int]bool{}
++	recursiveFrom := 0
++	for _, value := range patterns {
++		pattern, ok := value.(string)
++		require(ok, "expected a string path pattern")
++		if pattern == workflowPath {
++			workflowSelected = true
++			continue
++		}
++		rest, scoped := strings.CutPrefix(pattern, "web/")
++		require(scoped, "unexpected path pattern outside web/: "+pattern)
++		depth, recursive := 0, false
++		segments := strings.Split(rest, "/")
++		for _, segment := range segments {
++			switch segment {
++			case "*":
++				depth++
++			case "**":
++				recursive = true
++			default:
++				require(false, "expected whole wildcard segments below web/: "+pattern)
++			}
++		}
++		if !recursive {
++			exactDepths[depth] = true
++			continue
++		}
++		// In picomatch a trailing /** after * requires another segment.
++		// A run of trailing globstars has the same effect as one globstar.
++		if depth > 0 && segments[len(segments)-1] == "**" {
++			depth++
++		}
++		depth = max(1, depth) // Only consider files below web/.
++		if recursiveFrom == 0 || depth < recursiveFrom {
++			recursiveFrom = depth
++		}
++	}
++	require(workflowSelected && recursiveFrom != 0, "keep recursive web coverage and select edits to this workflow")
++	for depth := 1; depth < recursiveFrom; depth++ {
++		require(exactDepths[depth], fmt.Sprintf("web filter misses files at depth %d", depth))
++	}
 +}
 +
 +func main() {
@@ -98,13 +151,13 @@ index 0000000..4e870d8
 +	frontend := object(jobs["frontend"])
 +	require(changes != nil && frontend != nil, "workflow must have changes and frontend jobs")
 +	require(changes["if"] == nil && slices.Equal(stringList(frontend["needs"]), []string{"changes"}) &&
-+		condition(frontend["if"]) == "needs.changes.outputs.web == 'true'", "frontend must be gated by the changes job")
-+	require(condition(object(changes["outputs"])["web"]) == "steps.result.outputs.web", "changes must expose the result step output")
++		expression(frontend["if"], true) == "needs.changes.outputs.web == 'true'", "frontend must be gated by the changes job")
++	require(expression(object(changes["outputs"])["web"], false) == "steps.result.outputs.web", "changes must expose the result step output")
 +	require(object(changes["permissions"])["pull-requests"] == "read", "the filter must be allowed to read pull requests")
 +	result := stepByID(changes, "result")
 +	env := object(result["env"])
-+	require(result["if"] == nil && condition(env["IS_PR"]) == "github.event_name == 'pull_request'" &&
-+		condition(env["PR_HAS_WEB"]) == "steps.filter.outputs.web", "the result step must consume the PR filter output")
++	require(result["if"] == nil && expression(env["IS_PR"], false) == "github.event_name == 'pull_request'" &&
++		expression(env["PR_HAS_WEB"], false) == "steps.filter.outputs.web", "the result step must consume the PR filter output")
 +	// Keep the existing result script (including the unfiltered push case).
 +	const resultScript = `if [ "$IS_PR" = "true" ]; then
 +  echo "web=$PR_HAS_WEB" >> "$GITHUB_OUTPUT"
@@ -116,7 +169,7 @@ index 0000000..4e870d8
 +
 +	filter := stepByID(changes, "filter")
 +	require(filter["uses"] == "dorny/paths-filter@v3" && filter["run"] == nil, "keep the paths-filter action version")
-+	require(condition(filter["if"]) == "github.event_name == 'pull_request'", "run the filter on pull requests")
++	require(expression(filter["if"], true) == "github.event_name == 'pull_request'", "run the filter on pull requests")
 +	inputs := object(filter["with"])
 +	for key := range inputs {
 +		require(key == "filters" || key == "predicate-quantifier", "unexpected paths-filter input: "+key)
@@ -129,13 +182,5 @@ index 0000000..4e870d8
 +	filters := parseMapping(text, "embedded filters")
 +	patterns, ok := filters["web"].([]any)
 +	require(ok && len(filters) == 1, "expected a web filter pattern list")
-+	wanted := map[string]bool{"web/**": false, workflowPath: false}
-+	for _, pattern := range patterns {
-+		text, ok := pattern.(string)
-+		require(ok && !strings.HasPrefix(text, "!"), "filters must be positive path patterns")
-+		_, known := wanted[text]
-+		require(known, "unexpected path pattern (missing web coverage or selecting unrelated files): "+text)
-+		wanted[text] = true
-+	}
-+	require(wanted["web/**"] && wanted[workflowPath], "keep recursive web coverage and select edits to this workflow")
++	checkPaths(patterns)
 +}
