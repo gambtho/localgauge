@@ -163,7 +163,11 @@ def snapshot(pid: int, *, operating_system: str | None = None) -> dict[str, Any]
         return {"platform": "linux", "captured_at": datetime.now(timezone.utc).isoformat(), "major_faults": None, "process_rss_bytes": None, "read_bytes": None, "write_bytes": None}
     process = Path(f"/proc/{pid}")
     io_text = (process / "io").read_text(errors="replace") if process.is_dir() else ""
-    return parse_ps_snapshot(_run(["ps", "-o", "maj_flt=", "-o", "rss=", "-p", str(pid)]) + "\n" + io_text)
+    document = parse_ps_snapshot(_run(["ps", "-o", "maj_flt=", "-o", "rss=", "-p", str(pid)]) + "\n" + io_text)
+    gpu_free = _run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"])
+    values = [int(value.strip()) for value in gpu_free.splitlines() if value.strip().isdigit()]
+    document["vram_free_mib"] = min(values) if values else None
+    return document
 
 
 def parser() -> argparse.ArgumentParser:

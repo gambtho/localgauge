@@ -3,6 +3,7 @@ import unittest
 from bench.remote_metrics import (
     aggregate_decode,
     build_batched_bench_argv,
+    expanded_fit_rows,
     fit_verdict,
     quality_gate,
 )
@@ -83,6 +84,19 @@ class RemoteMetricsTests(unittest.TestCase):
         self.assertTrue(fit_verdict(passing, platform="linux")["passed"])
         self.assertFalse(fit_verdict(slow, platform="linux")["passed"])
         self.assertFalse(fit_verdict(faulty, platform="linux")["passed"])
+
+    def test_fit_matrix_adds_the_same_context_c1_32k_denominator(self):
+        rows = expanded_fit_rows([
+            {"id": "1x64k", "slots": 1, "context_tokens": 65536},
+            {"id": "2x64k", "slots": 2, "context_tokens": 65536},
+            {"id": "4x32k", "slots": 4, "context_tokens": 32768},
+            {"id": "4x64k", "slots": 4, "context_tokens": 65536},
+        ])
+
+        self.assertEqual([row["id"] for row in rows], ["1x32k", "1x64k", "2x64k", "4x32k", "4x64k"])
+        self.assertEqual(rows[0]["server_ctx_size"], 32768)
+        self.assertEqual(rows[2]["server_ctx_size"], 131072)
+        self.assertEqual(rows[4]["server_ctx_size"], 262144)
 
     def test_batched_bench_command_freezes_prompt_generation_and_parallel_rows(self):
         argv = build_batched_bench_argv(

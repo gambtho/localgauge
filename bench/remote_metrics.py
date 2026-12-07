@@ -142,6 +142,25 @@ def fit_verdict(evidence: dict[str, Any], *, platform: str) -> dict[str, Any]:
     }
 
 
+def expanded_fit_rows(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Add the missing same-context 1x32K denominator and total server ctx."""
+    required = [dict(row) for row in rows]
+    identifiers = {row.get("id") for row in required}
+    if identifiers != {"1x64k", "2x64k", "4x32k", "4x64k"}:
+        raise ValueError("fit rows must contain the fixed four-row matrix")
+    result = [
+        {"id": "1x32k", "slots": 1, "context_tokens": 32768},
+        *required,
+    ]
+    for row in result:
+        slots = row.get("slots")
+        context = row.get("context_tokens")
+        if not isinstance(slots, int) or not isinstance(context, int) or slots < 1 or context < 1:
+            raise ValueError("fit slots and context must be positive integers")
+        row["server_ctx_size"] = slots * context
+    return result
+
+
 def build_batched_bench_argv(
     *,
     binary: str,

@@ -67,10 +67,19 @@ def collect_private_run(run: RemoteRun) -> dict[str, Any]:
     return document
 
 
-def run_speed_step(run: RemoteRun, endpoint: Any, *, repo_root: Path) -> Path:
+def run_speed_step(
+    run: RemoteRun,
+    endpoint: Any,
+    *,
+    repo_root: Path,
+    prompt_token_targets: list[int] | None = None,
+    repetitions: int | None = None,
+    output_dir: Path | None = None,
+    step_name: str = "speed",
+) -> Path:
     """Run direct probes through the authenticated local forward."""
     endpoint.assert_unchanged()
-    output_dir = run.run_dir / "speed"
+    output_dir = output_dir or run.run_dir / "speed"
     output_dir.mkdir(mode=0o700, exist_ok=True)
     command = [
         sys.executable,
@@ -79,8 +88,8 @@ def run_speed_step(run: RemoteRun, endpoint: Any, *, repo_root: Path) -> Path:
         "--model", run.plan.document["server"]["model_alias"],
         "--machine-id", run.plan.document["machine"]["id"],
         "--api-key-env", "LOCALGAUGE_REMOTE_API_KEY",
-        "--prompt-token-targets", *(str(value) for value in run.plan.document["speed"]["prompt_token_targets"]),
-        "--repetitions", str(run.plan.document["speed"]["repetitions"]),
+        "--prompt-token-targets", *(str(value) for value in (prompt_token_targets or run.plan.document["speed"]["prompt_token_targets"])),
+        "--repetitions", str(repetitions or run.plan.document["speed"]["repetitions"]),
         "--max-tokens", str(run.plan.document["speed"]["max_tokens"]),
         "--output-dir", str(output_dir),
     ]
@@ -101,7 +110,7 @@ def run_speed_step(run: RemoteRun, endpoint: Any, *, repo_root: Path) -> Path:
     endpoint.assert_unchanged()
     if completed.returncode != 0:
         raise RuntimeError(f"speed probe failed: {completed.stderr.strip() or completed.stdout.strip()}")
-    run.mark_step("speed")
+    run.mark_step(step_name)
     return output_dir
 
 

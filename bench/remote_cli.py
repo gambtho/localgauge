@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import copy
 import shutil
 import sys
 import time
@@ -23,8 +24,8 @@ from bench.remote import (
     stop_remote_server,
     stream_remote_script,
 )
-from bench.remote_driver import collect_private_run, run_coding_step, run_interference_step, run_speed_step
-from bench.remote_metrics import fit_verdict
+from bench.remote_driver import collect_private_run, record_cost, run_coding_step, run_interference_step, run_speed_step
+from bench.remote_metrics import expanded_fit_rows, fit_verdict
 from bench.remote_tunnel import read_private_key, start_endpoint
 from scripts.remote.paging_probe import phase_delta
 
@@ -56,6 +57,102 @@ def _manifest(run: RemoteRun, *, repo_root: Path) -> dict[str, Any]:
     return document
 
 
+def _run_fit_matrix(
+    run: RemoteRun,
+    *,
+    repo_root: Path,
+    server_binary: str,
+    model_root: str,
+    local_port: int | None,
+) -> None:
+    records = []
+    reference_rates: dict[int, float] = {}
+    backend = run.plan.document["machine"]["backend"]
+    for row in expanded_fit_rows(run.plan.document["fit"]):
+        override = copy.deepcopy(run.plan.document)
+        override["server"]["args"]["parallel"] = row["slots"]
+        override["server"]["args"]["ctx_size"] = row["server_ctx_size"]
+        started_server = False
+        endpoint = None
+        started_at = time.monotonic()
+        try:
+            before_load = remote_paging_snapshot(run, repo_root=repo_root, server_started=False)
+            start_remote_server(
+                run,
+                repo_root=repo_root,
+                binary=server_binary,
+                model_root=model_root,
+                plan_override=override,
+            )
+            started_server = True
+            endpoint = start_endpoint(
+                host_ref=run.host_ref,
+                local_port=local_port or choose_local_port(),
+                remote_port=int(run.plan.document["server"]["port"]),
+                model=run.plan.document["server"]["model_alias"],
+                api_key=read_private_key(run.key_path),
+                log_path=run.run_dir / f"fit-{row['id']}-tunnel.log",
+                timeout_seconds=180,
+            )
+            after_load = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
+            load_delta = phase_delta(
+                before_load,
+                after_load,
+                duration_seconds=time.monotonic() - started_at,
+                platform=str(after_load["platform"]),
+            )
+            output_dir = run.run_dir / "fit" / row["id"]
+            run_speed_step(
+                run,
+                endpoint,
+                repo_root=repo_root,
+                prompt_token_targets=[5000],
+                repetitions=1,
+                output_dir=output_dir,
+                step_name=f"fit-{row['id']}",
+            )
+            speed_end = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
+            sustained = phase_delta(
+                after_load,
+                speed_end,
+                duration_seconds=time.monotonic() - started_at,
+                platform=str(speed_end["platform"]),
+            )
+            speed_path = max(output_dir.glob("*.json"), key=lambda path: path.stat().st_mtime_ns)
+            speed = json.loads(speed_path.read_text())
+            medians = ((speed.get("medians") or {}).get("5000") or {}).get("direct_warm") or {}
+            if not medians:
+                medians = next((
+                    item.get("metrics") or {}
+                    for item in reversed(speed.get("runs") or [])
+                    if item.get("configuration") == "direct_warm" and item.get("prompt_target_tokens") == 5000
+                ), {})
+            warm_rate = medians.get("generation_tokens_per_second") or medians.get("estimated_generation_tokens_per_second")
+            if row["slots"] == 1 and isinstance(warm_rate, (int, float)):
+                reference_rates[row["context_tokens"]] = float(warm_rate)
+            reference = reference_rates.get(row["context_tokens"])
+            verdict = fit_verdict({
+                "load": load_delta,
+                "sustained": {**sustained, "warm_tokens_per_second": warm_rate},
+                "warm_reference_tokens_per_second": reference,
+                "memory": {
+                    "pressure": speed_end.get("pressure_level"),
+                    "process_physical_footprint_bytes": speed_end.get("process_physical_footprint_bytes"),
+                    "vram_free_mib": speed_end.get("vram_free_mib"),
+                },
+            }, platform="mac" if backend in {"metal", "mlx"} else "linux")
+            records.append({"row": row, "endpoint": endpoint.fingerprint, "load": load_delta, "sustained": sustained, "verdict": verdict})
+        except (OSError, RuntimeError, TimeoutError, ValueError, json.JSONDecodeError) as error:
+            records.append({"row": row, "verdict": {"passed": False, "reasons": [f"{type(error).__name__}: {error}"]}})
+        finally:
+            if endpoint is not None:
+                endpoint.close()
+            if started_server:
+                stop_remote_server(run)
+    _write_private(run.run_dir / "fit-matrix.json", {"schema_version": 1, "rows": records})
+    run.mark_step("fit")
+
+
 def run_private(
     *,
     run: RemoteRun,
@@ -70,10 +167,23 @@ def run_private(
     backend = run.plan.document["machine"]["backend"]
     if backend in {"metal", "mlx"} and int(manifest.get("disk_free_bytes") or 0) < MIN_MAC_MAIN_FREE:
         raise RuntimeError("Mac main drive is below 40 GiB; stopped before server changes")
+    if "fit" in steps and ("speed" in steps or "interference" in steps or "coding" in steps or "batch" in steps):
+        raise RuntimeError("fit must run as its own step so every row gets a fresh endpoint generation")
     if "coding" in steps and not coding_released:
         raise RuntimeError("coding requires the explicit local-server-released flag")
     if "coding" in steps and shutil.disk_usage(Path.home()).free < MIN_LOCAL_HOME_FREE:
         raise RuntimeError("local home is below 200 GiB; stopped before sandbox work")
+
+    if "fit" in steps:
+        _run_fit_matrix(
+            run,
+            repo_root=repo_root,
+            server_binary=server_binary,
+            model_root=model_root,
+            local_port=local_port,
+        )
+        collect_private_run(run)
+        return
 
     before_load = None
     endpoint = None
@@ -189,6 +299,12 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--steps", default="manifest,speed,interference", help="Comma-separated manifest,speed,interference,coding,batch")
     run.add_argument("--coding-released", action="store_true", help="Owner explicitly released shared local server/sandbox work")
 
+    cost = commands.add_parser("cost", help="Record operator-entered paid start/stop evidence")
+    cost.add_argument("--run-dir", type=Path, required=True)
+    cost.add_argument("--paid-start", required=True)
+    cost.add_argument("--paid-stop", required=True)
+    cost.add_argument("--note", required=True)
+
     collect = commands.add_parser("collect", help="Hash private run evidence and refuse key leakage")
     collect.add_argument("--run-dir", type=Path, required=True)
 
@@ -215,6 +331,10 @@ def main(arguments: list[str] | None = None) -> int:
             print(run.run_dir)
             return 0
         run = load_run(args.run_dir, repo_root=repo_root)
+        if args.command == "cost":
+            record_cost(run, paid_start=args.paid_start, paid_stop=args.paid_stop, note=args.note)
+            print(run.run_dir / "state.json")
+            return 0
         if args.command == "collect":
             collect_private_run(run)
             print(run.run_dir / "collection.json")
@@ -224,7 +344,7 @@ def main(arguments: list[str] | None = None) -> int:
             print("complete" if run.teardown_complete() else "pending")
             return 0
         steps = [item.strip() for item in args.steps.split(",") if item.strip()]
-        unsupported = set(steps) - {"manifest", "speed", "interference", "coding", "batch"}
+        unsupported = set(steps) - {"fit", "manifest", "speed", "interference", "coding", "batch"}
         if "batch" in steps and steps[-1] != "batch":
             raise ValueError("batch must be the final step because it requires stopping the secured server")
         if unsupported:

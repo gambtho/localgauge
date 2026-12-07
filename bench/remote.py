@@ -496,9 +496,17 @@ def start_remote_server(
     repo_root: Path,
     binary: str,
     model_root: str,
+    plan_override: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Start a run-owned remote server and return only portable receipt facts."""
     paths = install_remote_run(run, repo_root=repo_root)
+    if plan_override is not None:
+        install_remote_file(
+            run.host_ref,
+            paths["plan"],
+            (json.dumps(plan_override, indent=2, sort_keys=True) + "\n").encode(),
+            mode=0o600,
+        )
     remote = Path(run.remote_root)
     if run.plan.document["machine"]["backend"] == "mlx":
         source = (Path(repo_root) / "scripts" / "remote" / "serve_mlx.py").read_bytes()
