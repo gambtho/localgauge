@@ -1,0 +1,64 @@
+diff --git a/localgauge_visible_test.go b/localgauge_visible_test.go
+new file mode 100644
+index 0000000..4c90a26
+--- /dev/null
++++ b/localgauge_visible_test.go
+@@ -0,0 +1,58 @@
++package toml_test
++
++import (
++	"bytes"
++	"testing"
++	"time"
++
++	"example.invalid/toml"
++	"example.invalid/toml/internal"
++	"example.invalid/toml/internal/tag"
++)
++
++func TestLocalgaugeVisibleLocalTimeInputs(t *testing.T) {
++	if _, offset := time.Now().In(internal.LocalDatetime).Zone(); offset == 0 {
++		t.Fatal("run this test with TZ=Etc/GMT+7 to exercise a non-UTC timezone")
++	}
++
++	for _, tc := range []struct{ kind, literal, layout string }{
++		{"datetime-local", "2026-02-28T23:10:05.125", "2006-01-02T15:04:05.999999999"},
++		{"date-local", "2024-02-29", "2006-01-02"},
++		{"time-local", "23:03:02.5", "15:04:05.999999999"},
++		{"datetime", "2026-02-28T23:10:05-03:30", time.RFC3339Nano},
++	} {
++		t.Run(tc.kind, func(t *testing.T) {
++			var decoded map[string]time.Time
++			if _, err := toml.Decode("when = "+tc.literal, &decoded); err != nil {
++				t.Fatal(err)
++			}
++			untagged, err := tag.Remove(map[string]any{"type": tc.kind, "value": tc.literal})
++			if err != nil {
++				t.Fatal(err)
++			}
++			taggedTime := untagged.(time.Time)
++			if !taggedTime.Equal(decoded["when"]) || taggedTime.Format(tc.layout) != tc.literal {
++				t.Errorf("tag removal yielded %v; TOML decoding yielded %v", taggedTime, decoded["when"])
++			}
++			for source, value := range map[string]time.Time{"decoder": decoded["when"], "tag": taggedTime} {
++				var bytesOut bytes.Buffer
++				if err := toml.NewEncoder(&bytesOut).Encode(map[string]time.Time{"when": value}); err != nil {
++					t.Fatalf("%s: %v", source, err)
++				}
++				var roundTrip map[string]time.Time
++				if _, err := toml.Decode(bytesOut.String(), &roundTrip); err != nil {
++					t.Fatalf("%s: output %q did not decode: %v", source, bytesOut.String(), err)
++				}
++				out, ok := roundTrip["when"]
++				if !ok || out.Format(tc.layout) != tc.literal || out.Location().String() != decoded["when"].Location().String() {
++					t.Errorf("%s: %q round-tripped to %v; want %v", source, bytesOut.String(), out, decoded["when"])
++				}
++			}
++		})
++	}
++	t.Run("malformed date", func(t *testing.T) {
++		if _, err := tag.Remove(map[string]any{"type": "date-local", "value": "2026-02-29"}); err == nil {
++			t.Fatal("malformed local date was accepted")
++		}
++	})
++}

@@ -1,0 +1,101 @@
+diff --git a/localgauge_hidden_test.go b/localgauge_hidden_test.go
+new file mode 100644
+index 0000000..7847e57
+--- /dev/null
++++ b/localgauge_hidden_test.go
+@@ -0,0 +1,95 @@
++package toml_test
++
++import (
++	"bytes"
++	"errors"
++	"reflect"
++	"testing"
++	"time"
++
++	"example.invalid/toml"
++	"example.invalid/toml/internal"
++	"example.invalid/toml/internal/tag"
++)
++
++func TestLocalgaugeHiddenWallClockRoundTrip(t *testing.T) {
++	if _, offset := time.Now().In(internal.LocalDatetime).Zone(); offset != 9*3600 {
++		t.Fatalf("test requires +09:00; got local offset %d seconds", offset)
++	}
++
++	// Both production decoders must agree on nested mixed inputs. The
++	// expected values below are computed separately using calendar fields.
++	doc := `
++[visit]
++opened = 2025-01-01T00:12:00.000000007
++holiday = 2000-02-29
++window = [23:55:00.09, 04:05:06]
++instant = 2025-01-01T00:12:00+02:45
++`
++	leaf := func(kind, value string) map[string]any { return map[string]any{"type": kind, "value": value} }
++	tags := map[string]any{"visit": map[string]any{
++		"opened":  leaf("datetime-local", "2025-01-01T00:12:00.000000007"),
++		"holiday": leaf("date-local", "2000-02-29"),
++		"window":  []any{leaf("time-local", "23:55:00.09"), leaf("time-local", "04:05:06")},
++		"instant": leaf("datetime", "2025-01-01T00:12:00+02:45"),
++	}}
++	want := map[string]time.Time{
++		"opened":  time.Date(2025, 1, 1, 0, 12, 0, 7, internal.LocalDatetime),
++		"holiday": time.Date(2000, 2, 29, 0, 0, 0, 0, internal.LocalDate),
++		"first":   time.Date(0, 1, 1, 23, 55, 0, 90000000, internal.LocalTime),
++		"second":  time.Date(0, 1, 1, 4, 5, 6, 0, internal.LocalTime),
++		"instant": time.Date(2025, 1, 1, 0, 12, 0, 0, time.FixedZone("", 2*3600+45*60)),
++	}
++	check := func(t *testing.T, input map[string]any) {
++		t.Helper()
++		visit := input["visit"].(map[string]any)
++		window := visit["window"].([]any)
++		for key, val := range map[string]any{
++			"opened": visit["opened"], "holiday": visit["holiday"], "instant": visit["instant"], "first": window[0], "second": window[1],
++		} {
++			got, okay := val.(time.Time)
++			expected := want[key]
++			_, offset := got.Zone()
++			_, expectedOffset := expected.Zone()
++			if !okay || !got.Equal(expected) || offset != expectedOffset || (key != "instant" && got.Location() != expected.Location()) {
++				t.Errorf("%s = %v, want %v", key, val, expected)
++			}
++		}
++	}
++
++	var fromText map[string]any
++	if _, err := toml.Decode(doc, &fromText); err != nil {
++		t.Fatal(err)
++	}
++	fromTags, err := tag.Remove(tags)
++	if err != nil {
++		t.Fatal(err)
++	}
++	for name, input := range map[string]map[string]any{"TOML": fromText, "tagged JSON": fromTags.(map[string]any)} {
++		t.Run(name, func(t *testing.T) {
++			check(t, input)
++			var out bytes.Buffer
++			if err := toml.NewEncoder(&out).Encode(input); err != nil {
++				t.Fatal(err)
++			}
++			var roundTrip map[string]any
++			if _, err := toml.Decode(out.String(), &roundTrip); err != nil {
++				t.Fatal(err)
++			}
++			check(t, roundTrip)
++			if got := tag.Add("", roundTrip); !reflect.DeepEqual(got, tags) {
++				t.Errorf("encoded %q changed datetime types or values: %#v", out.String(), got)
++			}
++		})
++	}
++}
++
++func TestLocalgaugeHiddenInvalidTimeTag(t *testing.T) {
++	for _, tc := range []struct{ kind, text string }{{"time-local", "25:01:01"}, {"datetime", "2025-01-01T00:00:00"}} {
++		_, err := tag.Remove(map[string]any{"type": tc.kind, "value": tc.text})
++		var cause *time.ParseError
++		if !errors.As(err, &cause) || cause.Value != tc.text {
++			t.Errorf("%s %q: got %v, want the wrapped time parse error", tc.kind, tc.text, err)
++		}
++	}
++}

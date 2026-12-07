@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "name": "click-runner-context",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/pallets/click.git",
+    "license": "BSD-3-Clause",
+    "start_commit": "dd149eb3129d887a22202c3fafa5ceb0e0d7018d",
+    "reference_commit": "fdb65f4809719580436acb067410cec64433e5de"
+  },
+  "runtime": {
+    "language": "python",
+    "commands": [
+      [
+        "env",
+        "PYTHONPATH=src",
+        "python3",
+        "-B",
+        "localgauge_hidden_test.py"
+      ]
+    ],
+    "solver_commands": [
+      [
+        "env",
+        "PYTHONPATH=src",
+        "python3",
+        "-B",
+        "localgauge_visible_test.py"
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "src/click/testing.py"
+    ],
+    "protected": [
+      "localgauge_visible_test.py"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch",
+    "equivalent-build-keywords": "equivalent-build-keywords.patch",
+    "wrong-ignore-none": "wrong-ignore-none.patch",
+    "wrong-merge-duplicates": "wrong-merge-duplicates.patch"
+  },
+  "acceptance": {
+    "kind": "workspace",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "src/click/testing.py": 16
+    }
+  },
+  "validation_variants": {
+    "equivalent-build-keywords": [],
+    "wrong-ignore-none": [
+      "behavioral_test_failed"
+    ],
+    "wrong-merge-duplicates": [
+      "behavioral_test_failed"
+    ]
+  }
+}

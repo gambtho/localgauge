@@ -1,0 +1,15 @@
+diff --git a/sloghandler.go b/sloghandler.go
+index befaf55..a61266f 100644
+--- a/sloghandler.go
++++ b/sloghandler.go
+@@ -151,9 +151,9 @@ func attrToKVs(attr slog.Attr, groupPrefix string, kvList []any) []any {
+ 			grpKVs = attrToKVs(attr, prefix, grpKVs)
+ 		}
+ 		kvList = append(kvList, grpKVs...)
+-	} else if attr.Key != "" {
++	} else if attr.Key != "" || !attrVal.Equal(slog.Value{}) {
+ 		kvList = append(kvList, addPrefix(groupPrefix, attr.Key), attrVal.Any())
+ 	}
+ 
+ 	return kvList
+ }

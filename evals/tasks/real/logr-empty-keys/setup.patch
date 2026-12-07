@@ -1,0 +1,77 @@
+diff --git a/localgauge_visible_test.go b/localgauge_visible_test.go
+new file mode 100644
+index 0000000..5762760
+--- /dev/null
++++ b/localgauge_visible_test.go
+@@ -0,0 +1,71 @@
++//go:build go1.21
++
++package logr
++
++import (
++	"bytes"
++	"context"
++	"encoding/json"
++	"log/slog"
++	"reflect"
++	"testing"
++)
++
++type visibleLogValue struct{ value slog.Value }
++
++func (v visibleLogValue) LogValue() slog.Value { return v.value }
++
++func TestLocalgaugeVisibleBridgePairs(t *testing.T) {
++	for _, asContext := range []bool{false, true} {
++		for _, tc := range []struct {
++			name  string
++			attrs []slog.Attr
++			want  map[string]any
++		}{
++			{"root", []slog.Attr{slog.Bool("", false), slog.Attr{}, slog.Any("nil", nil)}, map[string]any{"": false, "nil": nil}},
++			{"slice", []slog.Attr{slog.Any("", []string{"a", "b"})}, map[string]any{"": []any{"a", "b"}}},
++			{"group", []slog.Attr{slog.Group("outer", slog.Any("", visibleLogValue{slog.StringValue("")}), slog.Int("id", 6))},
++				map[string]any{"outer": "", "outer.id": float64(6)}},
++			{"resolved and empty group", []slog.Attr{slog.Any("", visibleLogValue{}), slog.Group("empty", slog.Attr{}), slog.Group("", slog.Int("", 0))},
++				map[string]any{"": float64(0)}},
++		} {
++			t.Run(tc.name, func(t *testing.T) {
++				var buffer bytes.Buffer
++				sink := &passthruLogSink{handler: slog.NewJSONHandler(&buffer, debugWithoutTime)}
++				logger := slog.New(ToSlogHandler(New(sink)))
++				if asContext {
++					args := make([]any, 0, len(tc.attrs))
++					for _, a := range tc.attrs {
++						args = append(args, a)
++					}
++					logger.With(args...).Info("sample")
++				} else {
++					logger.LogAttrs(context.Background(), slog.LevelError, "sample", tc.attrs...)
++				}
++				var actual map[string]any
++				if err := json.Unmarshal(buffer.Bytes(), &actual); err != nil {
++					t.Fatal(err)
++				}
++				delete(actual, "level")
++				delete(actual, "msg")
++				if !reflect.DeepEqual(actual, tc.want) {
++					t.Errorf("With=%t: got %#v, want %#v", asContext, actual, tc.want)
++				}
++			})
++		}
++	}
++}
++
++func TestLocalgaugeVisibleNativeSink(t *testing.T) {
++	var buffer bytes.Buffer
++	sink := &passthruSlogSink{handler: slog.NewJSONHandler(&buffer, debugWithoutTime)}
++	logger := slog.New(ToSlogHandler(New(sink)))
++	logger.With(slog.Int("", 0)).Info("sample")
++	var actual map[string]any
++	if err := json.Unmarshal(buffer.Bytes(), &actual); err != nil {
++		t.Fatal(err)
++	}
++	if actual[""] != float64(0) {
++		t.Errorf("native sink did not receive the empty-key value: %#v", actual)
++	}
++}

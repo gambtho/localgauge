@@ -1307,7 +1307,7 @@ class CorpusIntegrationTests(unittest.TestCase):
             )
 
         self.assertTrue(result["pass"], json.dumps(result, indent=2))
-        self.assertEqual(result["task_count"], 10)
+        self.assertEqual(result["task_count"], len(manifests))
         self.assertTrue(all(row["start"]["expected_red_observed"] for row in result["tasks"]))
         self.assertTrue(all(row["reference"]["pass"] for row in result["tasks"]))
         rows = {row["name"]: row for row in result["tasks"]}

@@ -1,0 +1,11 @@
+diff --git a/errors.go b/errors.go
+--- a/errors.go
++++ b/errors.go
+@@ -20,7 +20,6 @@
+ }
+ 
+ func (e *numericValueError) Error() string { return e.message }
+-func (e *numericValueError) Unwrap() error { return e.cause }
+ 
+ // notExistErrorMessageType specifies which flavor of "flag does not exist"
+ // is printed by NotExistError. This allows the related errors to be grouped

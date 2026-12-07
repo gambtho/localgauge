@@ -1,0 +1,23 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -723,12 +723,13 @@
+                 prog_name = self.get_default_prog_name(cli)
+ 
+             try:
+-                return_value = cli.main(
+-                    args=args or (),
+-                    prog_name=prog_name,
+-                    **extra,
+-                    **({} if context_settings is None else context_settings),
+-                )
++                forwarded = dict(extra)
++                if context_settings is not None:
++                    for key, value in context_settings.items():
++                        if key in forwarded:
++                            raise TypeError(f"multiple values for keyword argument {key!r}")
++                        forwarded[key] = value
++                return_value = cli.main(args=args or (), prog_name=prog_name, **forwarded)
+             except SystemExit as e:
+                 exc_info = sys.exc_info()
+                 e_code = t.cast("int | t.Any | None", e.code)

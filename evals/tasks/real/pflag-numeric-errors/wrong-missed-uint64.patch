@@ -1,0 +1,23 @@
+diff --git a/uint64.go b/uint64.go
+--- a/uint64.go
++++ b/uint64.go
+@@ -1,6 +1,9 @@
+ package pflag
+ 
+-import "strconv"
++import (
++	"errors"
++	"strconv"
++)
+ 
+ // -- uint64 Value
+ type uint64Value uint64
+@@ -13,7 +16,7 @@
+ func (i *uint64Value) Set(s string) error {
+ 	v, err := strconv.ParseUint(s, 0, 64)
+ 	if err != nil {
+-		return numericParseError(err, "must be a non-negative integer")
++		return errors.New("must be a non-negative integer")
+ 	}
+ 	*i = uint64Value(v)
+ 	return nil

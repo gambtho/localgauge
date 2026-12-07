@@ -1,0 +1,86 @@
+diff --git a/localgauge_hidden_test.py b/localgauge_hidden_test.py
+new file mode 100644
+--- /dev/null
++++ b/localgauge_hidden_test.py
+@@ -0,0 +1,81 @@
++import unittest
++from collections import UserDict
++
++import click
++from click.testing import CliRunner
++
++
++class FalseySettings(UserDict):
++    def __bool__(self):
++        return False
++
++
++class InvocationBoundary(unittest.TestCase):
++    def test_color_matrix_at_subcommand_boundary(self):
++        @click.group(context_settings={'color': True, 'max_content_width': 42})
++        def app():
++            pass
++
++        @app.command()
++        @click.pass_context
++        def report(ctx):
++            click.secho('ready', fg='yellow')
++            return ctx.color, ctx.max_content_width, ctx.find_root().obj
++
++        runner = CliRunner()
++        for terminal, override, styled in [
++            (True, False, False), (False, True, True),
++            (True, None, True), (False, None, False),
++        ]:
++            with self.subTest(terminal=terminal, override=override):
++                mapping_type = FalseySettings if override is False else UserDict
++                settings = mapping_type({'color': override})
++                marker = object()
++                result = runner.invoke(app, ['report'], color=terminal, obj=marker,
++                                       standalone_mode=False, context_settings=settings)
++                self.assertIsNone(result.exception)
++                self.assertEqual(result.exit_code, 0)
++                self.assertEqual(result.return_value, (override, 42, marker))
++                expected = click.style('ready', fg='yellow') if styled else 'ready'
++                self.assertEqual(result.stdout, expected + '\n')
++                self.assertEqual(settings, {'color': override})
++        result = runner.invoke(app, ['report'], color=False, context_settings={},
++                               standalone_mode=False)
++        self.assertIsNone(result.exception)
++        self.assertEqual(result.return_value, (True, 42, None))
++        self.assertEqual(result.stdout, click.style('ready', fg='yellow') + '\n')
++        self.assertEqual(app.context_settings, {'color': True, 'max_content_width': 42})
++
++    def test_context_settings_cannot_be_passed_positionally(self):
++        @click.command()
++        def run():
++            pass
++
++        runner = CliRunner()
++        self.assertEqual(runner.invoke(run, (), None, None, False, True).exit_code, 0)
++        with self.assertRaises(TypeError):
++            runner.invoke(run, (), None, None, False, True, {})
++
++    def test_duplicate_not_forwarded_even_if_values_match(self):
++        visited = []
++
++        @click.command()
++        @click.pass_context
++        def run(ctx):
++            visited.append(ctx.terminal_width)
++
++        for catch in [True, False]:
++            runner = CliRunner(catch_exceptions=catch)
++            args = {'terminal_width': 80, 'context_settings': {'terminal_width': 80}}
++            if catch:
++                result = runner.invoke(run, **args)
++                self.assertNotEqual(result.exit_code, 0)
++                self.assertIsInstance(result.exception, TypeError)
++            else:
++                with self.assertRaises(TypeError):
++                    runner.invoke(run, **args)
++        self.assertEqual(visited, [])
++
++
++if __name__ == '__main__':
++    unittest.main()

@@ -1,0 +1,65 @@
+diff --git a/localgauge_hidden_test.py b/localgauge_hidden_test.py
+new file mode 100644
+index 0000000..bac58d3
+--- /dev/null
++++ b/localgauge_hidden_test.py
+@@ -0,0 +1,59 @@
++import unittest
++
++from packaging.markers import InvalidMarker, Marker
++from packaging.requirements import InvalidRequirement, Requirement
++
++
++class ParseBoundaries(unittest.TestCase):
++    def test_marker_in_a_requirement_uses_requirement_coordinates(self):
++        text = 'pkg; python_version == '
++        with self.assertRaises(InvalidRequirement) as raised:
++            Requirement(text)
++        err = raised.exception
++        self.assertEqual((err.source, err.span), (text, (len(text), len(text))))
++        self.assertEqual(err.message, 'Expected a marker variable or quoted string')
++        self.assertEqual(str(err), f'{err.message}\n    {text}\n{" " * (4 + len(text))}^')
++        self.assertEqual(err.args, (str(err),))
++        self.assertIsNotNone(err.__cause__)
++        self.assertEqual(str(err.__cause__), str(err))
++
++    def test_marker_range_and_unicode_point(self):
++        for text, begin, end in [
++            ('(os_name == "posix"', 0, 19),
++            ('extra == "é" nonsense', 13, 13),
++        ]:
++            with self.subTest(text=text):
++                with self.assertRaises(InvalidMarker) as raised:
++                    Marker(text)
++                err = raised.exception
++                self.assertIsInstance(err, ValueError)
++                self.assertEqual(err.source, text)
++                self.assertEqual(err.span, (begin, end))
++                self.assertEqual(err.message, str(err).split('\n', 1)[0])
++                self.assertIn(f'\n    {text}\n', str(err))
++                self.assertEqual(str(err).splitlines()[-1], ' ' * (4 + begin) + '~' * (end - begin) + '^')
++                self.assertEqual(err.args, (str(err),))
++                self.assertIsNotNone(err.__cause__)
++                self.assertEqual(str(err.__cause__), str(err))
++
++    def test_metadata_does_not_replace_base_exception_arguments(self):
++        for error in (InvalidMarker, InvalidRequirement):
++            for args in ((), (17,), ('rendered', 'detail')):
++                with self.subTest(error=error, args=args):
++                    plain = error(*args, message=None)
++                    self.assertEqual((plain.message, plain.source, plain.span), (str(ValueError(*args)), None, None))
++                    annotated = error(*args, message='', source='', span=(0, 0))
++                    self.assertEqual((annotated.message, annotated.source, annotated.span), ('', '', (0, 0)))
++                    self.assertEqual(annotated.args, args)
++                    self.assertEqual(str(annotated), str(ValueError(*args)))
++
++    def test_valid_requirement_still_retains_its_marker(self):
++        requirement = Requirement('Widget[cli]>=2; extra == "dev"')
++        self.assertEqual(requirement.extras, {'cli'})
++        self.assertIn('3', requirement.specifier)
++        self.assertFalse(requirement.marker.evaluate({'extra': 'test'}))
++        self.assertTrue(requirement.marker.evaluate({'extra': 'dev'}))
++
++
++if __name__ == '__main__':
++    unittest.main()

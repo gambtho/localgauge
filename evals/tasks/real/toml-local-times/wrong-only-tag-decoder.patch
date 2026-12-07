@@ -1,0 +1,17 @@
+diff --git a/encode.go b/encode.go
+--- a/encode.go
++++ b/encode.go
+@@ -226,7 +226,12 @@
+ 		case internal.LocalTime:
+ 			format = "15:04:05.999999999"
+ 		}
+-		enc.write(v.Format(format))
++		switch v.Location() {
++		default:
++			enc.write(v.Format(format))
++		case internal.LocalDatetime, internal.LocalDate, internal.LocalTime:
++			enc.write(v.In(time.UTC).Format(format))
++		}
+ 		return
+ 	case Marshaler:
+ 		s, err := v.MarshalTOML()

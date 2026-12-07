@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "name": "pflag-numeric-errors",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/spf13/pflag.git",
+    "license": "BSD-3-Clause",
+    "start_commit": "d77ebfaebd65f3d860d1351b6b4b01827e54e8e5",
+    "reference_commit": "eef4aa0ccde11adacf2490d59c640d11c3fff432"
+  },
+  "runtime": {
+    "language": "go",
+    "commands": [
+      [
+        "go",
+        "test",
+        ".",
+        "-run",
+        "^TestLocalgaugeHidden"
+      ]
+    ],
+    "solver_commands": [
+      [
+        "go",
+        "test",
+        ".",
+        "-run",
+        "^TestLocalgaugeVisible"
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "errors.go",
+      "int.go",
+      "int8.go",
+      "int16.go",
+      "int32.go",
+      "int64.go",
+      "uint.go",
+      "uint8.go",
+      "uint16.go",
+      "uint32.go",
+      "uint64.go",
+      "float32.go",
+      "float64.go"
+    ],
+    "protected": [
+      "localgauge_visible_test.go"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch",
+    "equivalent-embed-cause": "equivalent-embed-cause.patch",
+    "wrong-loses-cause": "wrong-loses-cause.patch",
+    "wrong-missed-uint64": "wrong-missed-uint64.patch"
+  },
+  "acceptance": {
+    "kind": "workspace",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "errors.go": 22,
+      "float32.go": 7,
+      "float64.go": 7,
+      "int.go": 7,
+      "int16.go": 7,
+      "int32.go": 7,
+      "int64.go": 7,
+      "int8.go": 7,
+      "uint.go": 7,
+      "uint16.go": 7,
+      "uint32.go": 7,
+      "uint64.go": 7,
+      "uint8.go": 7
+    }
+  },
+  "validation_variants": {
+    "equivalent-embed-cause": [],
+    "wrong-loses-cause": [
+      "behavioral_test_failed"
+    ],
+    "wrong-missed-uint64": [
+      "behavioral_test_failed"
+    ]
+  }
+}

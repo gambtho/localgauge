@@ -1,0 +1,59 @@
+diff --git a/localgauge_visible_test.go b/localgauge_visible_test.go
+new file mode 100644
+index 0000000..ed118ef
+--- /dev/null
++++ b/localgauge_visible_test.go
+@@ -0,0 +1,53 @@
++//go:build go1.13
++// +build go1.13
++
++package pflag
++
++import (
++	"errors"
++	"strconv"
++	"strings"
++	"testing"
++)
++
++func TestLocalgaugeVisibleNumericDiagnostics(t *testing.T) {
++	flags := NewFlagSet("sample", ContinueOnError)
++	flags.Int8("offset", 2, "")
++	flags.Uint16("length", 2, "")
++	flags.Float32("ratio", 2, "")
++	for _, tc := range []struct{ name, overflow, syntaxHint string }{
++		{"offset", "128", "must be an integer"},
++		{"length", "65536", "must be a non-negative integer"},
++		{"ratio", "1e39", "must be a number"},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			flag := flags.Lookup(tc.name)
++			for _, sample := range []struct {
++				value, hint string
++				cause       error
++			}{
++				{tc.overflow, "value out of range", strconv.ErrRange},
++				{"not-a-number", tc.syntaxHint, strconv.ErrSyntax},
++			} {
++				for _, err := range []error{
++					flags.Set(tc.name, sample.value),
++					flags.Parse([]string{"--" + tc.name + "=" + sample.value}),
++				} {
++					var invalid *InvalidValueError
++					var num *strconv.NumError
++					if !errors.As(err, &invalid) || invalid.GetFlag() != flag || invalid.GetValue() != sample.value ||
++						!errors.As(err, &num) || num.Num != sample.value || !errors.Is(err, sample.cause) ||
++						!strings.HasSuffix(err.Error(), ": "+sample.hint) {
++						t.Errorf("%q: got %v, want %q with cause %v and flag context", sample.value, err, sample.hint, sample.cause)
++					}
++				}
++				if flag.Value.String() != "2" || flag.Changed {
++					t.Errorf("invalid value %q changed the flag", sample.value)
++				}
++			}
++			if err := flags.Set(tc.name, "3"); err != nil || flag.Value.String() != "3" || !flag.Changed {
++				t.Errorf("valid input failed: value=%q changed=%t err=%v", flag.Value.String(), flag.Changed, err)
++			}
++		})
++	}
++}

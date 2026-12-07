@@ -1,0 +1,85 @@
+diff --git a/src/packaging/markers.py b/src/packaging/markers.py
+index fbfbb14..b230c76 100644
+--- a/src/packaging/markers.py
++++ b/src/packaging/markers.py
+@@ -73,8 +73,27 @@ class InvalidMarker(ValueError):
+ 
+     This error indicates that the given marker string does not conform to the
+     :ref:`specification of dependency specifiers <pypug:dependency-specifiers>`.
++
++    .. versionchanged:: 26.4
++       Added the :attr:`message`, :attr:`source`, and :attr:`span` attributes.
+     """
+ 
++    def __init__(
++        self,
++        *args: object,
++        message: str | None = None,
++        source: str | None = None,
++        span: tuple[int, int] | None = None,
++    ) -> None:
++        super().__init__(*args)
++        self.message: str = str(self) if message is None else message
++        """The error message, without the source display."""
++        self.source: str | None = source
++        """The text that failed to parse, or ``None`` if not a syntax error."""
++        self.span: tuple[int, int] | None = span
++        """The ``(start, end)`` indices of the error in :attr:`source`, or
++        ``None`` if not a syntax error."""
++
+ 
+ class UndefinedComparison(ValueError):
+     """Raised when evaluating an unsupported marker comparison.
+@@ -546,7 +565,9 @@ class Marker:
+             #     ]
+             # ]
+         except ParserSyntaxError as e:
+-            raise InvalidMarker(str(e)) from e
++            raise InvalidMarker(
++                str(e), message=e.message, source=e.source, span=e.span
++            ) from e
+ 
+     @classmethod
+     def _from_markers(cls, markers: MarkerList) -> Marker:
+diff --git a/src/packaging/requirements.py b/src/packaging/requirements.py
+index df2c770..c5ace28 100644
+--- a/src/packaging/requirements.py
++++ b/src/packaging/requirements.py
+@@ -49,8 +49,26 @@ class InvalidRequirement(ValueError):
+     does not conform to the specification. Users should refer to PEP 508.
+ 
+     .. versionadded:: 16.1
++    .. versionchanged:: 26.4
++       Added the :attr:`message`, :attr:`source`, and :attr:`span` attributes.
+     """
+ 
++    def __init__(
++        self,
++        *args: object,
++        message: str | None = None,
++        source: str | None = None,
++        span: tuple[int, int] | None = None,
++    ) -> None:
++        super().__init__(*args)
++        self.message: str = str(self) if message is None else message
++        """The error message, without the source display."""
++        self.source: str | None = source
++        """The text that failed to parse, or ``None`` if not a syntax error."""
++        self.span: tuple[int, int] | None = span
++        """The ``(start, end)`` indices of the error in :attr:`source`, or
++        ``None`` if not a syntax error."""
++
+ 
+ class Requirement:
+     """Represent a requirement for a project.
+@@ -114,7 +132,9 @@ class Requirement:
+         try:
+             parsed = _parse_requirement(requirement_string)
+         except ParserSyntaxError as e:
+-            raise InvalidRequirement(str(e)) from e
++            raise InvalidRequirement(
++                str(e), message=e.message, source=e.source, span=e.span
++            ) from e
+ 
+         self.name: str = parsed.name
+         """The name of the requirement."""

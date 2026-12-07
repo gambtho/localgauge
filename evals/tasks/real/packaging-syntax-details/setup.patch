@@ -1,0 +1,48 @@
+diff --git a/localgauge_visible_test.py b/localgauge_visible_test.py
+new file mode 100644
+index 0000000..45dbc4c
+--- /dev/null
++++ b/localgauge_visible_test.py
+@@ -0,0 +1,42 @@
++import unittest
++
++from packaging.markers import InvalidMarker, Marker
++from packaging.requirements import InvalidRequirement, Requirement
++
++
++class Diagnostics(unittest.TestCase):
++    def test_source_and_span_survive_wrapping(self):
++        cases = [
++            (Requirement, InvalidRequirement, "box[", (3, 4)),
++            (Marker, InvalidMarker, "python_version ==", (17, 17)),
++        ]
++        for parse, error, source, span in cases:
++            with self.subTest(source=source):
++                with self.assertRaises(error) as raised:
++                    parse(source)
++                exc = raised.exception
++                self.assertEqual(exc.source, source)
++                self.assertEqual(exc.span, span)
++                self.assertEqual(exc.message, str(exc).splitlines()[0])
++                self.assertEqual(exc.args, (str(exc),))
++                self.assertIsInstance(exc, ValueError)
++                self.assertIsNotNone(exc.__cause__)
++                self.assertEqual(str(exc), str(exc.__cause__))
++
++    def test_constructor_and_valid_input(self):
++        for error in InvalidRequirement, InvalidMarker:
++            for args in [(), ("plain failure",), ("broken", 12)]:
++                exc = error(*args)
++                self.assertEqual(exc.args, args)
++                self.assertEqual(exc.message, str(ValueError(*args)))
++                self.assertIsNone(exc.source)
++                self.assertIsNone(exc.span)
++            exc = error("rendered", message="", source="?", span=(0, 0))
++            self.assertEqual((str(exc), exc.message, exc.source, exc.span),
++                             ("rendered", "", "?", (0, 0)))
++        self.assertEqual(Requirement("box>=1").name, "box")
++        self.assertTrue(Marker('extra == "test"').evaluate({"extra": "test"}))
++
++
++if __name__ == "__main__":
++    unittest.main()

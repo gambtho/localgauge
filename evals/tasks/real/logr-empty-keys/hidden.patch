@@ -1,0 +1,93 @@
+diff --git a/localgauge_hidden_test.go b/localgauge_hidden_test.go
+new file mode 100644
+index 0000000..f178cf9
+--- /dev/null
++++ b/localgauge_hidden_test.go
+@@ -0,0 +1,87 @@
++//go:build go1.21
++
++package logr
++
++import (
++	"context"
++	"log/slog"
++	"reflect"
++	"testing"
++)
++
++type recordedEntry struct {
++	isError bool
++	pairs   []any
++}
++
++type recordingValueSink struct {
++	entries *[]recordedEntry
++	bound   []any
++}
++
++func (s recordingValueSink) Init(RuntimeInfo)        {}
++func (s recordingValueSink) Enabled(int) bool        { return true }
++func (s recordingValueSink) WithName(string) LogSink { return s }
++func (s recordingValueSink) WithValues(pairs ...any) LogSink {
++	s.bound = append(append([]any(nil), s.bound...), pairs...)
++	return s
++}
++func (s recordingValueSink) Info(_ int, _ string, pairs ...any) { s.record(false, pairs) }
++func (s recordingValueSink) Error(_ error, _ string, pairs ...any) {
++	s.record(true, pairs)
++}
++func (s recordingValueSink) record(isError bool, pairs []any) {
++	values := append(append([]any(nil), s.bound...), pairs...)
++	*s.entries = append(*s.entries, recordedEntry{isError, values})
++}
++
++type deferLogValue func() slog.Value
++
++func (value deferLogValue) LogValue() slog.Value { return value() }
++
++func TestLocalgaugeHiddenFlattenedValues(t *testing.T) {
++	var entries []recordedEntry
++	base := slog.New(ToSlogHandler(New(recordingValueSink{entries: &entries})))
++	resolveGroup := deferLogValue(func() slog.Value {
++		return slog.GroupValue(slog.Int("", 0), slog.Attr{}, slog.Group("empty"), slog.Any("nil", nil))
++	})
++	resolveNil := deferLogValue(func() slog.Value { return slog.Value{} })
++	words := []string{"kept", "in order"}
++	logger := base.WithGroup("outer").With(slog.Any("", words), slog.Any("sub", resolveGroup),
++		slog.Any("", resolveNil), slog.Attr{})
++	ctx := context.Background()
++	logger.LogAttrs(ctx, slog.LevelError, "record", slog.Group("", slog.Bool("", false),
++		slog.Group("child", slog.String("", ""), slog.String("name", "x"))),
++		slog.Any("", resolveNil), slog.Attr{})
++	base.LogAttrs(ctx, slog.LevelInfo, "separate", slog.String("", "not bound"), slog.Group("nothing", slog.Attr{}))
++	want := []recordedEntry{
++		{true, []any{"outer", words, "outer.sub", int64(0), "outer.sub.nil", nil,
++			"outer", false, "outer.child", "", "outer.child.name", "x"}},
++		{false, []any{"", "not bound"}},
++	}
++	if !reflect.DeepEqual(entries, want) {
++		t.Errorf("entries = %#v; want %#v", entries, want)
++	}
++}
++
++func TestLocalgaugeHiddenNativeSinkUnchanged(t *testing.T) {
++	var seen []slog.Attr
++	handler := slog.NewTextHandler(discardLogOutput{}, &slog.HandlerOptions{
++		ReplaceAttr: func(_ []string, a slog.Attr) slog.Attr {
++			if a.Key == "" {
++				seen = append(seen, a)
++			}
++			return a
++		},
++	})
++	logger := slog.New(ToSlogHandler(New(&passthruSlogSink{handler: handler})))
++	logger.With(slog.Bool("", false)).LogAttrs(context.Background(), slog.LevelInfo, "msg", slog.Int("", 0), slog.Attr{})
++	if len(seen) != 3 || !seen[0].Value.Equal(slog.BoolValue(false)) ||
++		!seen[1].Value.Equal(slog.IntValue(0)) || !seen[2].Value.Equal(slog.Value{}) {
++		t.Errorf("native sink saw %v; want empty-key false, zero and sentinel", seen)
++	}
++}
++
++type discardLogOutput struct{}
++
++func (discardLogOutput) Write(p []byte) (int, error) { return len(p), nil }

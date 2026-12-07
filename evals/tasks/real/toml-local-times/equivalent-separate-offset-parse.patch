@@ -1,0 +1,23 @@
+diff --git a/internal/tag/rm.go b/internal/tag/rm.go
+--- a/internal/tag/rm.go
++++ b/internal/tag/rm.go
+@@ -100,13 +100,14 @@
+ }
+ 
+ func parseTime(v, format string, l *time.Location) (time.Time, error) {
++	var t time.Time
++	var err error
+ 	if l == nil {
+-		l = time.UTC
++		t, err = time.Parse(format, v)
++	} else {
++		// Interpret the fields as local time; do not shift them after parsing.
++		t, err = time.ParseInLocation(format, v, l)
+ 	}
+-	// Parse the wall-clock value directly into the target location, matching
+-	// how the decoder builds local datetimes/dates/times. Using time.Parse and
+-	// then .In(l) would instead shift the value by l's offset.
+-	t, err := time.ParseInLocation(format, v, l)
+ 	if err != nil {
+ 		return time.Time{}, fmt.Errorf("could not parse %q as a datetime: %w", v, err)
+ 	}
