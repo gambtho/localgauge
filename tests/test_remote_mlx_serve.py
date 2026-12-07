@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.remote.serve_mlx import build_mlx_commands, portable_receipt
+from scripts.remote.serve_mlx import build_mlx_commands, portable_receipt, wait_for_services
 
 
 class MlxServeTests(unittest.TestCase):
@@ -27,6 +27,14 @@ class MlxServeTests(unittest.TestCase):
         self.assertEqual(commands["proxy"][commands["proxy"].index("--slots") + 1], "4")
         self.assertIn("--api-key-file", commands["proxy"])
         self.assertNotIn("secret", " ".join(commands["proxy"]))
+
+    def test_refuses_mlx_child_that_exits_before_health(self):
+        class Process:
+            def poll(self):
+                return 9
+
+        with self.assertRaisesRegex(RuntimeError, "MLX child exited"):
+            wait_for_services([Process()], probe=lambda: None, timeout=0.1, poll_interval=0.01)
 
     def test_receipt_redacts_private_paths_and_never_contains_key_bytes(self):
         receipt = portable_receipt(

@@ -10,6 +10,9 @@ import shlex
 import stat
 import subprocess
 import sys
+import time
+from urllib.error import URLError
+from urllib.request import urlopen
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +55,23 @@ def build_mlx_commands(
             "--build-info", "mlx-lm 0.32.2",
         ],
     }
+
+
+def wait_for_services(processes: list[Any], probe, *, timeout: float = 180, poll_interval: float = 0.2) -> None:
+    """Require launched MLX/proxy children to remain alive until health is served."""
+    deadline = time.monotonic() + timeout
+    last_error = None
+    while time.monotonic() < deadline:
+        for process in processes:
+            if process.poll() is not None:
+                raise RuntimeError("MLX child exited before authenticated endpoint health")
+        try:
+            probe()
+            return
+        except (OSError, TimeoutError, URLError) as error:
+            last_error = error
+            time.sleep(poll_interval)
+    raise RuntimeError(f"MLX services did not become healthy: {type(last_error).__name__}")
 
 
 def _portable_argv(argv: list[str]) -> list[str]:
@@ -99,13 +119,18 @@ def launch(args: argparse.Namespace) -> dict[str, Any]:
     for path in (args.mlx_log, args.proxy_log, args.pid_file, args.receipt):
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     process_list = []
-    open_handles = []
+    process_handles = []
     try:
         for name, log_path in (("mlx", args.mlx_log), ("proxy", args.proxy_log)):
             descriptor = os.open(log_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             process = subprocess.Popen(commands[name], stdout=descriptor, stderr=subprocess.STDOUT, start_new_session=True)
             os.close(descriptor)
             process_list.append({"name": name, "pid": process.pid})
+            process_handles.append(process)
+        wait_for_services(
+            process_handles,
+            lambda: urlopen(f"http://127.0.0.1:{args.upstream_port}/health", timeout=2).close(),
+        )
     except BaseException:
         for item in process_list:
             try:

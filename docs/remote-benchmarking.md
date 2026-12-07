@@ -69,7 +69,7 @@ python3 scripts/remote/bootstrap.py \
   --root <private-remote-download-directory>
 ```
 
-For MLX, use a Python 3.11+ interpreter and set `--runtime-root` and `--model-root` separately so the venv can stay in the lab directory while model files stay on an external volume. MLX 0.32.2 does not expose llama.cpp `/slots`; Localgauge therefore refuses coding rows against the MLX adapter until occupancy and recovery semantics are implemented and tested.
+For MLX, use a Python 3.11+ interpreter, copy `scripts/remote/mlx-0.32.2-requirements.txt`, and pass it with `--mlx-lock`. The bootstrap installs and verifies all 40 exact native/Python dependency hashes, not only `mlx-lm`. Set `--runtime-root` and `--model-root` separately so the venv can stay in the lab directory while model files stay on an external volume. MLX 0.32.2 does not expose llama.cpp `/slots`; Localgauge therefore refuses coding rows against the MLX adapter until occupancy and recovery semantics are implemented and tested. It also refuses `llama-batched-bench` rows and labelled context-fit rows for MLX because `mlx_lm.server` does not enforce the same per-slot context contract. Use MLX speed, interference and paging evidence instead.
 
 ### Model choice on a 24 GiB Mac
 

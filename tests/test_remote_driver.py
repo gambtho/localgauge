@@ -9,6 +9,7 @@ from bench.remote_driver import (
     collect_private_run,
     record_cost,
     runner_environment,
+    run_coding_smoke,
     run_speed_step,
 )
 from tests.test_remote_benchmark import plan_document
@@ -61,6 +62,21 @@ class RemoteDriverTests(unittest.TestCase):
         self.assertEqual(ledger["paid_start"], "2026-12-06T20:00:00+00:00")
         self.assertEqual(ledger["paid_stop"], "2026-12-06T23:00:00+00:00")
         self.assertEqual(len(ledger["notes"]), 1)
+
+    def test_coding_smoke_limits_plan_to_two_tasks_one_attempt(self):
+        endpoint = mock.Mock()
+        endpoint.base_url = "http://127.0.0.1:18080/v1"
+        endpoint.assert_unchanged = mock.Mock()
+        with mock.patch("bench.remote_driver.subprocess.run") as process:
+            process.return_value = mock.Mock(returncode=0, stdout="", stderr="")
+            run_coding_smoke(self.run, endpoint, repo_root=self.repo, context_window=65536)
+
+        argv = process.call_args.args[0]
+        fixture_indexes = [i for i, item in enumerate(argv) if item.startswith("evals/tasks/polyglot/")]
+        self.assertEqual(len(fixture_indexes), 2)
+        self.assertEqual(argv[argv.index("--attempts") + 1], "1")
+        self.assertEqual(argv[argv.index("--concurrency") + 1], "1")
+        self.assertNotIn(self.run.key_path.read_text(), " ".join(argv))
 
     def test_speed_step_creates_nested_fit_output_directory(self):
         endpoint = mock.Mock()

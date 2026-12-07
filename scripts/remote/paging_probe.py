@@ -7,6 +7,7 @@ import argparse
 import json
 import platform
 import re
+import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -60,6 +61,15 @@ def _iostat_mb_per_second(text: str) -> float | None:
     return total
 
 
+def nvidia_smi_path() -> str | None:
+    """Resolve PATH or the standard WSL NVIDIA control-plane binary."""
+    discovered = shutil.which("nvidia-smi")
+    if discovered:
+        return discovered
+    wsl = Path("/usr/lib/wsl/lib/nvidia-smi")
+    return str(wsl) if wsl.exists() else None
+
+
 def parse_mac_snapshot(
     *,
     vm_stat: str,
@@ -68,6 +78,7 @@ def parse_mac_snapshot(
     footprint: str,
     iostat: str,
     ps: str,
+    captured_at: str | None = None,
 ) -> dict[str, Any]:
     page_match = re.search(r"page size of (\d+) bytes", vm_stat)
     pressure_match = re.search(r"vm\.memory_pressure:\s*(\d+)", pressure)
@@ -79,7 +90,7 @@ def parse_mac_snapshot(
     rss_kib = int(ps_fields[0]) if ps_fields and ps_fields[0].isdigit() else None
     snapshot = {
         "platform": "mac",
-        "captured_at": datetime.now(timezone.utc).isoformat(),
+        "captured_at": captured_at or datetime.now(timezone.utc).isoformat(),
         "page_size_bytes": int(page_match.group(1)) if page_match else None,
         "pageins": _integer_counter(vm_stat, "Pageins"),
         "pageouts": _integer_counter(vm_stat, "Pageouts"),
@@ -96,6 +107,27 @@ def parse_mac_snapshot(
     missing = [key for key in ("pageins", "pageouts", "compressor_pages", "pressure_value", "iostat_mb_per_second") if snapshot.get(key) is None]
     snapshot["unknown_reasons"] = {key: "host command did not report this value" for key in missing}
     return snapshot
+
+
+def parse_rocm_vram_free(text: str) -> int | None:
+    """Return the minimum total-minus-used VRAM margin across ROCm cards."""
+    try:
+        document = json.loads(text)
+    except (json.JSONDecodeError, TypeError):
+        return None
+    margins = []
+    for card in document.values() if isinstance(document, dict) else ():
+        if not isinstance(card, dict):
+            continue
+        fields = {str(key).lower(): value for key, value in card.items()}
+        total = next((v for k, v in fields.items() if "vram" in k and "total" in k and "used" not in k), None)
+        used = next((v for k, v in fields.items() if "vram" in k and "used" in k), 0)
+        try:
+            if int(total) >= int(used):
+                margins.append((int(total) - int(used)) // (1024 * 1024))
+        except (TypeError, ValueError):
+            continue
+    return min(margins) if margins else None
 
 
 def parse_ps_snapshot(text: str) -> dict[str, Any]:
@@ -151,22 +183,27 @@ def snapshot(pid: int, *, operating_system: str | None = None) -> dict[str, Any]
         raise ValueError("server pid cannot be negative")
     system = operating_system or platform.system().lower()
     if system in {"darwin", "mac", "macos"}:
+        vm_stat = _run(["vm_stat"])
+        captured_at = datetime.now(timezone.utc).isoformat()
         return parse_mac_snapshot(
-            vm_stat=_run(["vm_stat"]),
+            vm_stat=vm_stat,
             swap=_run(["sysctl", "vm.swapusage"]),
             pressure=_run(["sysctl", "vm.memory_pressure"]),
             footprint=_run(["footprint", "-p", str(pid)], timeout=45) if pid else "",
             iostat=_run(["iostat", "-d", "-w", "1", "-c", "2"], timeout=10),
             ps=_run(["ps", "-o", "rss=", "-p", str(pid)]) if pid else "",
+            captured_at=captured_at,
         )
     if not pid:
         return {"platform": "linux", "captured_at": datetime.now(timezone.utc).isoformat(), "major_faults": None, "process_rss_bytes": None, "read_bytes": None, "write_bytes": None}
     process = Path(f"/proc/{pid}")
     io_text = (process / "io").read_text(errors="replace") if process.is_dir() else ""
     document = parse_ps_snapshot(_run(["ps", "-o", "maj_flt=", "-o", "rss=", "-p", str(pid)]) + "\n" + io_text)
-    gpu_free = _run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"])
+    nvidia = nvidia_smi_path()
+    gpu_free = _run([nvidia, "--query-gpu=memory.free", "--format=csv,noheader,nounits"]) if nvidia else ""
     values = [int(value.strip()) for value in gpu_free.splitlines() if value.strip().isdigit()]
-    document["vram_free_mib"] = min(values) if values else None
+    rocm = parse_rocm_vram_free(_run(["rocm-smi", "--showmeminfo", "vram", "--json"], timeout=45))
+    document["vram_free_mib"] = min(values) if values else rocm
     return document
 
 

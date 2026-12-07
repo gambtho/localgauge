@@ -1,9 +1,11 @@
 import hashlib
 import json
+import os
 import stat
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from bench.remote import (
     RemotePlanError,
@@ -13,6 +15,7 @@ from bench.remote import (
     load_remote_plan,
     portable_host_ref,
     prepare_run,
+    start_remote_server,
 )
 
 
@@ -129,6 +132,14 @@ class RemotePlanTests(unittest.TestCase):
                 with self.assertRaisesRegex(RemotePlanError, field):
                     load_remote_plan(self.write_plan(root, document), repo_root=self.repo)
 
+    def test_rejects_llama_batch_for_mlx_before_measurement(self):
+        from bench.remote_cli import validate_requested_steps
+
+        document = plan_document()
+        document["machine"]["backend"] = "mlx"
+        with self.assertRaisesRegex(ValueError, "batch"):
+            validate_requested_steps(document, ["speed", "batch"])
+
     def test_rejects_mutable_pins_bad_hashes_and_absolute_model_file(self):
         mutations = (
             ("runtime", "revision", "main"),
@@ -231,6 +242,48 @@ class RemoteRunStateTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "generation"):
                 run.set_generation({"sha256": "b" * 64})
 
+    def test_receipt_failure_stops_the_launched_remote_server(self):
+        repo = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as root:
+            plan_path = Path(root) / "plan.json"
+            plan_path.write_text(json.dumps(plan_document()))
+            run = prepare_run(
+                plan_path,
+                output_root=Path(root) / "runs",
+                host_ref="opaque-host",
+                remote_root="/operator/private/run",
+                repo_root=repo,
+            )
+            paths = {"plan": "/private/plan", "key": "/private/key", "mlx_proxy": "/private/proxy"}
+            with (
+                mock.patch("bench.remote.install_remote_run", return_value=paths),
+                mock.patch("bench.remote.stream_remote_script", return_value=b"server pid 123"),
+                mock.patch("bench.remote.ssh_run", side_effect=RuntimeError("receipt unavailable")),
+                mock.patch("bench.remote.stop_remote_server") as stop,
+                self.assertRaisesRegex(RuntimeError, "receipt unavailable"),
+            ):
+                start_remote_server(run, repo_root=repo, binary="llama-server", model_root="/private/models")
+
+            stop.assert_called_once_with(run)
+
+    def test_reuses_selected_local_forward_port_for_resume(self):
+        repo = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as root:
+            plan_path = Path(root) / "plan.json"
+            plan_path.write_text(json.dumps(plan_document()))
+            run = prepare_run(
+                plan_path,
+                output_root=Path(root) / "runs",
+                host_ref="opaque-host",
+                remote_root="/operator/private/run",
+                repo_root=repo,
+            )
+
+            self.assertEqual(run.select_local_port(18080), 18080)
+            self.assertEqual(run.select_local_port(None), 18080)
+            with self.assertRaisesRegex(RuntimeError, "different local port"):
+                run.select_local_port(18081)
+
     def test_teardown_requires_instance_volumes_and_keys_before_complete(self):
         repo = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as root:
@@ -259,6 +312,14 @@ class RemoteCommandTests(unittest.TestCase):
         self.assertEqual(argv[-1], command)
         self.assertIn("'opaque-host'", command) if "opaque-host" in command else None
         self.assertEqual(command, "python3 - --id remote-r9700")
+
+    def test_ssh_port_override_keeps_host_ref_out_of_shell_text(self):
+        with mock.patch.dict(os.environ, {"LOCALGAUGE_REMOTE_SSH_PORT": "2222"}):
+            argv, command = build_ssh_argv("localhost", ["true"])
+
+        self.assertIn("-p", argv)
+        self.assertIn("2222", argv)
+        self.assertEqual(command, "true")
 
     def test_rejects_shell_fragments_in_host_ref_but_not_hyphenated_aliases(self):
         for value in ("host; touch /tmp/x", "$(id)", "bad host", "-oProxyCommand=x"):

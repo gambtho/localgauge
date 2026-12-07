@@ -80,6 +80,8 @@ def build_llama_server_argv(
     mtp = int(args.get("mtp", 0))
     if mtp < 0:
         raise ValueError("MTP depth cannot be negative")
+    if mtp > 0:
+        raise ValueError("positive MTP depth requires an explicit draft-model configuration")
     return command
 
 

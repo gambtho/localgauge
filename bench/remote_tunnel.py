@@ -54,7 +54,11 @@ def build_tunnel_argv(
         raise ValueError("tunnel local bind must be loopback")
     local_port = _validate_port(local_port, "local")
     remote_port = _validate_port(remote_port, "remote")
-    return [
+    port = os.environ.get("LOCALGAUGE_REMOTE_SSH_PORT")
+    identity_file = os.environ.get("LOCALGAUGE_REMOTE_SSH_IDENTITY_FILE")
+    if port is not None and (not port.isdigit() or not 1 <= int(port) <= 65535):
+        raise ValueError("LOCALGAUGE_REMOTE_SSH_PORT must be a valid port")
+    command = [
         "ssh",
         "-o", "BatchMode=yes",
         "-o", "ConnectTimeout=15",
@@ -62,10 +66,23 @@ def build_tunnel_argv(
         "-o", "ServerAliveInterval=10",
         "-o", "ServerAliveCountMax=3",
         "-o", "LogLevel=ERROR",
+    ]
+    if identity_file is not None:
+        command.extend((
+            "-F", "/dev/null",
+            "-o", "IdentityAgent=none",
+            "-o", "StrictHostKeyChecking=no",
+            "-o", "UserKnownHostsFile=/dev/null",
+            "-i", identity_file,
+        ))
+    if port is not None:
+        command.extend(("-p", port))
+    command.extend([
         "-N",
         "-L", f"{local_address}:{local_port}:{local_address}:{remote_port}",
         host_ref,
-    ]
+    ])
+    return command
 
 
 def write_private_key(path: Path, *, token: str | None = None) -> str:

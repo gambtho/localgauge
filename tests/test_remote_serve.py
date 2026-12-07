@@ -56,6 +56,13 @@ class RemoteServeTests(unittest.TestCase):
         self.assertIn("--parallel 2", command)
         self.assertIn("[REDACTED]", command)
 
+    def test_rejects_positive_mtp_instead_of_silently_dropping_it(self):
+        plan = self.plan()
+        plan["server"]["args"]["mtp"] = 1
+
+        with self.assertRaisesRegex(ValueError, "MTP"):
+            build_llama_server_argv(plan, Path("llama-server"), Path("models"), "secret")
+
     def test_refuses_non_loopback_plan_or_missing_model(self):
         plan = self.plan()
         plan["server"]["host"] = "0.0.0.0"

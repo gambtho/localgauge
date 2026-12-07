@@ -3,10 +3,12 @@ import unittest
 from bench.remote_metrics import (
     aggregate_decode,
     build_batched_bench_argv,
+    coding_generations,
     expanded_fit_rows,
     fit_verdict,
     mac_64gb_annotation,
     quality_gate,
+    same_context_c1_rate,
 )
 
 
@@ -23,15 +25,30 @@ class RemoteMetricsTests(unittest.TestCase):
             },
         ]
 
-        aggregate = aggregate_decode(records)
+        aggregate = aggregate_decode(records, slots=2)
 
         self.assertAlmostEqual(aggregate["decode_seconds"], 7.0)
         self.assertEqual(aggregate["generated_tokens"], 150)
         self.assertAlmostEqual(aggregate["tokens_per_second"], 150 / 7)
 
+    def test_rejects_queueing_that_would_overstate_decode_union(self):
+        records = [
+            {
+                "started_at": "2026-12-06T00:00:00+00:00",
+                "payload": {"timings": {"prompt_ms": 1000, "predicted_ms": 5000, "predicted_n": 100}},
+            },
+            {
+                "started_at": "2026-12-06T00:00:00+00:00",
+                "payload": {"timings": {"prompt_ms": 1000, "predicted_ms": 5000, "predicted_n": 100}},
+            },
+        ]
+
+        with self.assertRaisesRegex(ValueError, "slot wait"):
+            aggregate_decode(records, slots=1)
+
     def test_rejects_missing_timestamps_instead_of_substituting_whole_wall(self):
         with self.assertRaisesRegex(ValueError, "started_at"):
-            aggregate_decode([{"payload": {"timings": {"predicted_n": 2, "predicted_ms": 100}}}])
+            aggregate_decode([{"payload": {"timings": {"predicted_n": 2, "predicted_ms": 100}}}], slots=1)
 
     def test_quality_gate_requires_same_context_and_refuses_bad_pass_rate(self):
         baseline = {
@@ -80,11 +97,29 @@ class RemoteMetricsTests(unittest.TestCase):
             "memory": {"vram_free_mib": 320},
         }
         slow = dict(passing, sustained=dict(passing["sustained"], warm_tokens_per_second=33.9))
-        faulty = dict(passing, sustained=dict(passing["sustained"], major_faults_delta=2))
+        faulty = dict(passing, sustained=dict(passing["sustained"], major_faults_delta=7))
+        noise = dict(passing, sustained=dict(passing["sustained"], major_faults_delta=1))
 
         self.assertTrue(fit_verdict(passing, platform="linux")["passed"])
+        self.assertTrue(fit_verdict(noise, platform="linux")["passed"])
         self.assertFalse(fit_verdict(slow, platform="linux")["passed"])
         self.assertFalse(fit_verdict(faulty, platform="linux")["passed"])
+
+    def test_coding_generations_follow_passing_fit_rows(self):
+        matrix = {"rows": [
+            {"row": {"id": "1x64k", "context_tokens": 65536, "slots": 1}, "verdict": {"passed": True}},
+            {"row": {"id": "2x64k", "context_tokens": 65536, "slots": 2}, "verdict": {"passed": True}},
+            {"row": {"id": "4x32k", "context_tokens": 32768, "slots": 4}, "verdict": {"passed": True}},
+            {"row": {"id": "4x64k", "context_tokens": 65536, "slots": 4}, "verdict": {"passed": False}},
+        ]}
+
+        generations = coding_generations(matrix, [1, 2, 4])
+
+        self.assertEqual(generations, [
+            {"concurrency": 1, "context_tokens": 65536, "server_ctx_size": 65536, "fit_id": "1x64k"},
+            {"concurrency": 2, "context_tokens": 65536, "server_ctx_size": 131072, "fit_id": "2x64k"},
+            {"concurrency": 4, "context_tokens": 32768, "server_ctx_size": 131072, "fit_id": "4x32k"},
+        ])
 
     def test_fit_matrix_adds_the_same_context_c1_32k_denominator(self):
         rows = expanded_fit_rows([
@@ -98,6 +133,15 @@ class RemoteMetricsTests(unittest.TestCase):
         self.assertEqual(rows[0]["server_ctx_size"], 32768)
         self.assertEqual(rows[2]["server_ctx_size"], 131072)
         self.assertEqual(rows[4]["server_ctx_size"], 262144)
+
+    def test_selects_same_context_c1_rate_instead_of_self_comparison(self):
+        matrix = {"rows": [
+            {"row": {"id": "1x32k", "slots": 1, "context_tokens": 32768}, "warm_rate": 30},
+            {"row": {"id": "1x64k", "slots": 1, "context_tokens": 65536}, "warm_rate": 40},
+        ]}
+
+        self.assertEqual(same_context_c1_rate(matrix, 65536), 40)
+        self.assertIsNone(same_context_c1_rate(matrix, 16384))
 
     def test_128gb_mac_rows_are_marked_against_a_64gb_budget(self):
         inside = mac_64gb_annotation(131072, {"process_physical_footprint_bytes": 60 * 1024 ** 3})

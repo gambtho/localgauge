@@ -1,6 +1,8 @@
 import unittest
 
-from scripts.remote.paging_probe import phase_delta, parse_mac_snapshot, parse_ps_snapshot
+from unittest import mock
+
+from scripts.remote.paging_probe import phase_delta, parse_mac_snapshot, parse_ps_snapshot, parse_rocm_vram_free, nvidia_smi_path
 
 
 class RemotePagingTests(unittest.TestCase):
@@ -20,8 +22,10 @@ class RemotePagingTests(unittest.TestCase):
                 " 20 10 1.25\n"
             ),
             ps="2048000 2048000",
+            captured_at="2026-12-06T00:00:00+00:00",
         )
 
+        self.assertEqual(snapshot["captured_at"], "2026-12-06T00:00:00+00:00")
         self.assertEqual(snapshot["pageins"], 100)
         self.assertEqual(snapshot["compressor_pages"], 2000)
         self.assertEqual(snapshot["pressure_level"], "normal")
@@ -44,6 +48,15 @@ class RemotePagingTests(unittest.TestCase):
         self.assertEqual(delta["compressor_pages_delta"], 2)
         self.assertEqual(delta["process_footprint_bytes_delta"], 1024 ** 3)
         self.assertEqual(delta["end_iostat_mb_per_second"], 4.0)
+
+    def test_finds_wsl_nvidia_smi_outside_path(self):
+        with mock.patch("scripts.remote.paging_probe.shutil.which", return_value=None), mock.patch("scripts.remote.paging_probe.Path.exists", return_value=True):
+            self.assertEqual(nvidia_smi_path(), "/usr/lib/wsl/lib/nvidia-smi")
+
+    def test_parses_rocm_free_vram_from_total_and_used_bytes(self):
+        document = '{"card0":{"VRAM Total Used Memory (B)":1073741824,"VRAM Total Memory (B)":34359738368}}'
+        self.assertEqual(parse_rocm_vram_free(document), 31744)
+        self.assertIsNone(parse_rocm_vram_free("not json"))
 
     def test_linux_snapshot_records_major_faults_disk_reads_and_rss(self):
         snapshot = parse_ps_snapshot("17 2048000\nread_bytes: 4096\nwrite_bytes: 8192\n")

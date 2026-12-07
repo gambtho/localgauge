@@ -112,9 +112,12 @@ def parse_rocm_json(text: str) -> list[dict[str, Any]]:
             continue
         flattened = {str(k).lower(): v for k, v in raw.items()}
         driver = next((v for k, v in flattened.items() if "driver" in k and "version" in k), None)
-        memory_bytes = next((v for k, v in flattened.items() if "vram" in k and "byte" in k), None)
+        memory_bytes = next((
+            v for k, v in flattened.items()
+            if "total" in k and "used" not in k and "vram" in k and any(unit in k for unit in ("byte", "memory"))
+        ), None)
         if memory_bytes is None:
-            memory_bytes = next((v for k, v in flattened.items() if "memory" in k and ("total" in k or "vram" in k)), None)
+            memory_bytes = next((v for k, v in flattened.items() if "memory" in k and "total" in k and "used" not in k), None)
         memory_value = _int(memory_bytes)
         if memory_value is not None and memory_value > 10_000_000:
             memory_value //= 1024 * 1024
@@ -439,7 +442,7 @@ def _run(command: list[str], *, timeout: int = 30) -> str:
         completed = subprocess.run(command, text=True, input=None, capture_output=True, timeout=timeout, check=False)
     except (OSError, subprocess.TimeoutExpired):
         return ""
-    return completed.stdout if completed.returncode == 0 else completed.stdout or completed.stderr
+    return completed.stdout if completed.returncode == 0 else ""
 
 
 def _virtualization() -> str | None:

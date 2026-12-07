@@ -75,6 +75,8 @@ MLX_PIN = {
     "url": "https://files.pythonhosted.org/packages/d1/4f/000eefdeb41388782b47e7f39904cf2d9e7e49a60df5e172097c358dba8e/mlx_lm-0.32.2-py3-none-any.whl",
     "source": "prebuilt",
     "size_bytes": 546040,
+    "dependency_lock": "mlx-0.32.2-requirements.txt",
+    "dependency_lock_sha256": "abd741a49ee47f5282fa3bb3d20228c91860374d0561d53068a103651e01a77e",
 }
 
 
@@ -153,6 +155,42 @@ def _portable_path(path: str | Path) -> str:
     return "<private-root>/" + Path(path).name if Path(path).name else "<private-root>"
 
 
+def parse_mlx_lock(path: Path) -> dict[str, str]:
+    """Read an exact package==version plus SHA-256 dependency lock."""
+    packages: dict[str, str] = {}
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError) as error:
+        raise BootstrapError("cannot read MLX dependency lock") from error
+    for line in lines:
+        value = line.split("#", 1)[0].strip()
+        if not value:
+            continue
+        requirement, separator, hash_text = value.partition(" --hash=")
+        name, equal, version = requirement.partition("==")
+        if not separator or not equal or not name or not version or not hash_text.startswith("sha256=") or len(hash_text.removeprefix("sha256=")) != 64:
+            raise BootstrapError("MLX lock entries must pin version and SHA-256")
+        normalized = name.lower().replace("_", "-")
+        if normalized in packages and packages[normalized] != version:
+            raise BootstrapError("MLX lock contains conflicting package versions")
+        packages[normalized] = version
+    required = {"mlx-lm", "mlx", "mlx-metal", "transformers"}
+    if not required.issubset(packages):
+        raise BootstrapError("MLX lock is missing a required runtime package")
+    return packages
+
+
+def verify_mlx_environment(python: Path, lock_path: Path) -> bool:
+    """Compare the complete locked package set against the installed venv."""
+    locked = parse_mlx_lock(lock_path)
+    script = "import importlib.metadata as m; print('\\n'.join(f'{d.metadata[\"Name\"].lower().replace(\"_\",\"-\")}=={d.version}' for d in m.distributions()))"
+    completed = subprocess.run([str(python), "-c", script], text=True, capture_output=True, timeout=30, check=False)
+    if completed.returncode != 0:
+        return False
+    installed = dict(line.split("==", 1) for line in completed.stdout.splitlines() if "==" in line)
+    return all(installed.get(name) == version for name, version in locked.items())
+
+
 def build_bootstrap_receipt(
     plan: dict[str, Any],
     pin: dict[str, Any],
@@ -176,6 +214,7 @@ def build_bootstrap_receipt(
             "size_bytes": pin["size_bytes"],
             "url": pin["url"],
             "destination": _portable_path(runtime_root),
+            **({"dependency_lock": pin["dependency_lock"], "dependency_lock_sha256": pin["dependency_lock_sha256"]} if pin.get("dependency_lock") else {}),
         },
         "model": model_downloads(plan),
         "model_destination": _portable_path(model_root),
@@ -231,7 +270,8 @@ def safe_extract_tar(archive: Path, destination: Path) -> None:
     with tarfile.open(archive, mode="r:gz") as stream:
         for member in stream.getmembers():
             target = (destination / member.name).resolve()
-            if not target.is_relative_to(root) or member.islnk() or member.issym():
+            link_escapes = member.issym() and not (target.parent / member.linkname).resolve().is_relative_to(root)
+            if not target.is_relative_to(root) or member.islnk() or link_escapes:
                 raise BootstrapError(f"unsafe archive member: {member.name}")
         stream.extractall(destination, filter="fully_trusted")
 
@@ -269,7 +309,7 @@ def _install_llama(pin: dict[str, Any], runtime_root: Path, downloads: Path) -> 
         shutil.rmtree(staging, ignore_errors=True)
 
 
-def _install_mlx(pin: dict[str, Any], runtime_root: Path, downloads: Path) -> Path:
+def _install_mlx(pin: dict[str, Any], runtime_root: Path, downloads: Path, lock_path: Path) -> Path:
     wheel = downloads / pin["filename"]
     download_file(pin["url"], wheel, pin["sha256"], pin["size_bytes"])
     venv = runtime_root / "mlx-venv"
@@ -277,18 +317,15 @@ def _install_mlx(pin: dict[str, Any], runtime_root: Path, downloads: Path) -> Pa
         subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
     pip = venv / "bin" / "pip"
     python = venv / "bin" / "python3"
-    installed = subprocess.run(
-        [str(python), "-c", "import importlib.metadata as m; print(m.version('mlx-lm'))"],
-        text=True, capture_output=True, timeout=30, check=False,
-    )
-    if installed.returncode != 0 or installed.stdout.strip() != pin["version"]:
-        subprocess.run([str(pip), "install", str(wheel)], check=True)
-    verified = subprocess.run(
-        [str(python), "-c", "import importlib.metadata as m; print(m.version('mlx-lm'))"],
-        text=True, capture_output=True, timeout=30, check=True,
-    ).stdout.strip()
-    if verified != pin["version"]:
-        raise BootstrapError("installed mlx-lm version mismatch")
+    lock_digest = hashlib.sha256(lock_path.read_bytes()).hexdigest()
+    if lock_digest != pin["dependency_lock_sha256"]:
+        raise BootstrapError("MLX dependency lock SHA-256 mismatch")
+    if not verify_mlx_environment(python, lock_path):
+        subprocess.run([
+            str(pip), "install", "--only-binary=:all:", "--require-hashes", "-r", str(lock_path)
+        ], check=True)
+    if not verify_mlx_environment(python, lock_path):
+        raise BootstrapError("installed MLX environment does not match the locked dependency set")
     return python
 
 
@@ -299,6 +336,7 @@ def bootstrap(
     dry_run: bool = False,
     runtime_root_override: Path | None = None,
     model_root_override: Path | None = None,
+    mlx_lock: Path | None = None,
 ) -> dict[str, Any]:
     """Prepare or verify runtime/model files and emit a public-safe receipt."""
     try:
@@ -323,7 +361,8 @@ def bootstrap(
     if pin["engine"] == "llama.cpp":
         receipt["runtime_binary"] = _portable_path(_install_llama(pin, runtime_root, downloads))
     else:
-        receipt["runtime_binary"] = _portable_path(_install_mlx(pin, runtime_root, downloads))
+        lock_path = (mlx_lock or Path(__file__).with_name(pin["dependency_lock"])).resolve()
+        receipt["runtime_binary"] = _portable_path(_install_mlx(pin, runtime_root, downloads, lock_path))
     for item in model_downloads(plan):
         target = model_root / item["path"]
         download_file(item["url"], target, item["sha256"], item["size_bytes"])
@@ -337,6 +376,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--dry-run", action="store_true")
     result.add_argument("--runtime-root", type=Path)
     result.add_argument("--model-root", type=Path)
+    result.add_argument("--mlx-lock", type=Path)
     return result
 
 
@@ -349,6 +389,7 @@ def main() -> int:
             dry_run=args.dry_run,
             runtime_root_override=args.runtime_root,
             model_root_override=args.model_root,
+            mlx_lock=args.mlx_lock,
         )
     except (BootstrapError, OSError, subprocess.SubprocessError) as error:
         print(f"bootstrap stopped: {error}", file=sys.stderr)

@@ -7,6 +7,8 @@ import argparse
 import json
 import subprocess
 import sys
+import time
+from typing import Any, Callable
 from pathlib import Path
 
 
@@ -27,6 +29,43 @@ def command(binary: Path, model: Path, args: dict, prompt: int) -> list[str]:
         "--output-format", "jsonl",
         "-v",
     ]
+
+
+def run_process_with_samples(
+    process: subprocess.Popen[str],
+    *,
+    sample: Callable[[int], dict[str, Any]],
+    timeout: float,
+    sample_interval: float = 1.0,
+) -> tuple[str, list[dict[str, Any]]]:
+    """Collect live process counters while bounding and reaping the child."""
+    deadline = time.monotonic() + timeout
+    samples: list[dict[str, Any]] = []
+    try:
+        samples.append(sample(process.pid))
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise subprocess.TimeoutExpired(process.args, timeout)
+            try:
+                stdout, _ = process.communicate(timeout=min(sample_interval, remaining))
+                return stdout, samples
+            except subprocess.TimeoutExpired:
+                if process.poll() is None:
+                    samples.append(sample(process.pid))
+                if time.monotonic() >= deadline:
+                    raise
+    except BaseException:
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=5)
+        raise
 
 
 def snapshot(paging_script: Path, pid: int) -> dict:
@@ -50,10 +89,14 @@ def run(args: argparse.Namespace) -> dict:
         argv = command(args.binary, model, server["args"], prompt)
         with args.output.open("ab") if rows else args.output.open("wb") as log:
             process = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-            running = snapshot(args.paging_script, process.pid)
-            stdout, _ = process.communicate(timeout=3 * 60 * 60)
+            stdout, samples = run_process_with_samples(
+                process,
+                sample=lambda pid: snapshot(args.paging_script, pid),
+                timeout=3 * 60 * 60,
+            )
             log.write(stdout.encode("utf-8", errors="replace"))
-        after = snapshot(args.paging_script, process.pid)
+        running = samples[0] if samples else {}
+        after = samples[-1] if samples else {}
         rows.append({
             "prompt_tokens": prompt,
             "returncode": process.returncode,

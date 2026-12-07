@@ -11,6 +11,7 @@ from scripts.remote.bootstrap import (
     BootstrapError,
     build_bootstrap_receipt,
     model_downloads,
+    parse_mlx_lock,
     select_runtime_pin,
     validate_plan_pin,
     verify_file,
@@ -58,6 +59,17 @@ class BootstrapPinTests(unittest.TestCase):
         self.assertEqual(mlx["version"], "0.32.2")
         self.assertEqual(mlx["sha256"], "5c0991248cfff5872503d74f466d2532dd8cb7fb3670cb9be7a06d7305dadc04")
 
+    def test_mlx_runtime_dependency_lock_is_complete_and_hashed(self):
+        path = Path(__file__).resolve().parents[1] / "scripts" / "remote" / "mlx-0.32.2-requirements.txt"
+        packages = parse_mlx_lock(path)
+
+        self.assertGreater(len(packages), 30)
+        self.assertEqual(packages["mlx-lm"], "0.32.2")
+        self.assertEqual(packages["mlx"], "0.32.5")
+        for line in path.read_text().splitlines():
+            if line and not line.startswith("#"):
+                self.assertIn(" --hash=sha256=", line)
+
     def test_rejects_plan_pin_mismatch_and_secret_or_mutable_paths(self):
         plan = self.plan()
         plan["runtime"]["revision"] = "f" * 40
@@ -93,6 +105,33 @@ class BootstrapPinTests(unittest.TestCase):
                 verify_file(path, "0" * 64, len(path.read_bytes()))
             with self.assertRaisesRegex(BootstrapError, "size"):
                 verify_file(path, digest, 2)
+
+    def test_safe_extraction_allows_internal_symlinks_but_not_escaping_links(self):
+        from scripts.remote.bootstrap import safe_extract_tar
+
+        with tempfile.TemporaryDirectory() as root:
+            archive = Path(root) / "links.tar.gz"
+            with tarfile.open(archive, "w:gz") as stream:
+                data = b"library"
+                target = tarfile.TarInfo("package/lib.so.1")
+                target.size = len(data)
+                stream.addfile(target, io.BytesIO(data))
+                link = tarfile.TarInfo("package/lib.so")
+                link.type = tarfile.SYMTYPE
+                link.linkname = "lib.so.1"
+                stream.addfile(link)
+            destination = Path(root) / "destination"
+            safe_extract_tar(archive, destination)
+            self.assertTrue((destination / "package" / "lib.so").is_symlink())
+
+            escaping = Path(root) / "escaping.tar.gz"
+            with tarfile.open(escaping, "w:gz") as stream:
+                link = tarfile.TarInfo("package/lib.so")
+                link.type = tarfile.SYMTYPE
+                link.linkname = "../../outside"
+                stream.addfile(link)
+            with self.assertRaisesRegex(BootstrapError, "archive member"):
+                safe_extract_tar(escaping, Path(root) / "other")
 
     def test_safe_extraction_refuses_archive_traversal(self):
         from scripts.remote.bootstrap import safe_extract_tar

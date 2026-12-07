@@ -147,6 +147,53 @@ def run_interference_step(run: RemoteRun, endpoint: Any, *, repo_root: Path) -> 
     return output_dir
 
 
+def run_coding_smoke(
+    run: RemoteRun,
+    endpoint: Any,
+    *,
+    repo_root: Path,
+    context_window: int,
+) -> Path:
+    """Run the first two public tasks once at C1 through the remote tunnel."""
+    endpoint.assert_unchanged()
+    output_dir = run.run_dir / "coding-smoke"
+    output_dir.mkdir(parents=True, mode=0o700, exist_ok=True)
+    plan = run.plan.document
+    command = [
+        sys.executable, "-m", "evals.run_suite",
+        *plan["coding"]["fixtures"][:2],
+        "--base-url", endpoint.base_url,
+        "--model", plan["server"]["model_alias"],
+        "--api-key-env", "LOCALGAUGE_REMOTE_API_KEY",
+        "--attempts", "1",
+        "--max-tokens", str(plan["coding"]["max_tokens"]),
+        "--timeout-seconds", str(plan["coding"]["timeout_seconds"]),
+        "--context-window", str(context_window),
+        "--concurrency", "1",
+        "--machine-id", plan["machine"]["id"],
+        "--output-dir", str(output_dir),
+    ]
+    receipt = run.run_dir / "server-receipt.json"
+    if receipt.is_file():
+        command.extend(("--server-command", json.loads(receipt.read_text()).get("command", "")))
+    if (output_dir / "suite-run.json").is_file():
+        command.append("--resume")
+    completed = subprocess.run(
+        command,
+        cwd=Path(repo_root),
+        env=runner_environment(run),
+        text=True,
+        capture_output=True,
+        timeout=4 * 60 * 60,
+        check=False,
+    )
+    endpoint.assert_unchanged()
+    if completed.returncode != 0:
+        raise RuntimeError(f"coding smoke failed: {completed.stderr.strip() or completed.stdout.strip()}")
+    run.mark_step("coding-smoke")
+    return output_dir
+
+
 def run_coding_step(
     run: RemoteRun,
     endpoint: Any,

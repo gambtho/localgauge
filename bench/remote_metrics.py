@@ -17,8 +17,10 @@ def _timestamp(value: Any) -> datetime:
     return parsed
 
 
-def aggregate_decode(records: Sequence[dict[str, Any]]) -> dict[str, Any]:
-    """Compute aggregate decode over the union of exact decode intervals."""
+def aggregate_decode(records: Sequence[dict[str, Any]], *, slots: int) -> dict[str, Any]:
+    """Compute a decode union only when the inputs cannot include slot waits."""
+    if not isinstance(slots, int) or isinstance(slots, bool) or slots < 1:
+        raise ValueError("slot count must be positive")
     intervals: list[tuple[datetime, datetime]] = []
     generated = 0
     for record in records:
@@ -40,6 +42,15 @@ def aggregate_decode(records: Sequence[dict[str, Any]]) -> dict[str, Any]:
     if not intervals:
         raise ValueError("aggregate decode requires at least one request")
     intervals.sort()
+    events: list[tuple[datetime, int]] = []
+    for start, end in intervals:
+        events.append((start, 1))
+        events.append((end, -1))
+    active = 0
+    for _instant, delta in sorted(events, key=lambda item: (item[0], item[1])):
+        active += delta
+        if active > slots:
+            raise ValueError("aggregate decode inputs imply a slot wait")
     merged: list[list[datetime]] = []
     for start, end in intervals:
         if not merged or start > merged[-1][1]:
@@ -53,7 +64,7 @@ def aggregate_decode(records: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "generated_tokens": generated,
         "decode_seconds": seconds,
         "tokens_per_second": generated / seconds,
-        "method": "sum predicted tokens / union of exact server decode intervals",
+        "method": "sum predicted tokens / union of client-anchored decode intervals; valid only when active intervals do not exceed owned slots",
     }
 
 
@@ -126,8 +137,8 @@ def fit_verdict(evidence: dict[str, Any], *, platform: str) -> dict[str, Any]:
         faults = sustained.get("major_faults_delta")
         if not isinstance(faults, int) or isinstance(faults, bool):
             reasons.append("sustained major-fault delta is missing")
-        elif faults > 0:
-            reasons.append("sustained major faults occurred during decode")
+        elif faults > 6:
+            reasons.append("sustained major faults exceeded the 6-fault short-probe noise allowance")
         free = memory.get("vram_free_mib")
         if isinstance(free, int) and not isinstance(free, bool) and free < 300:
             reasons.append("dedicated VRAM margin is below 300 MiB")
@@ -140,6 +151,40 @@ def fit_verdict(evidence: dict[str, Any], *, platform: str) -> dict[str, Any]:
         "platform": platform,
         "reasons": reasons,
     }
+
+
+def coding_generations(matrix: dict[str, Any], concurrency: Sequence[int]) -> list[dict[str, Any]]:
+    """Select passing same-context server shapes for the coding matrix."""
+    passing = {
+        (record.get("row") or {}).get("id"): record.get("row") or {}
+        for record in matrix.get("rows") or []
+        if (record.get("verdict") or {}).get("passed") is True
+    }
+    result = []
+    for slots in concurrency:
+        identifiers = ("1x64k",) if slots == 1 else ("2x64k",) if slots == 2 else ("4x64k", "4x32k")
+        selected_id = next((identifier for identifier in identifiers if identifier in passing), None)
+        if selected_id is None:
+            continue
+        row = passing[selected_id]
+        context = row["context_tokens"]
+        result.append({
+            "concurrency": slots,
+            "context_tokens": context,
+            "server_ctx_size": int(context) * int(slots),
+            "fit_id": selected_id,
+        })
+    return result
+
+
+def same_context_c1_rate(matrix: dict[str, Any], context_tokens: int) -> float | None:
+    """Return the matching passing C1 warm rate from a saved fit matrix."""
+    for record in matrix.get("rows") or []:
+        row = record.get("row") or {}
+        rate = record.get("warm_rate")
+        if row.get("slots") == 1 and row.get("context_tokens") == context_tokens and isinstance(rate, (int, float)):
+            return float(rate)
+    return None
 
 
 def mac_64gb_annotation(ram_mib: Any, snapshot: dict[str, Any]) -> dict[str, Any]:

@@ -77,6 +77,22 @@ class RemoteRun:
         state["updated_at"] = datetime.now(timezone.utc).isoformat()
         self.save_state(state)
 
+    def select_local_port(self, requested: int | None) -> int:
+        """Pin the forwarded port so suite resume keeps the same base URL."""
+        state = self.load_state()
+        previous = state.get("local_port")
+        if requested is not None and previous is not None and requested != previous:
+            raise RuntimeError("run already uses a different local port; resume requires the same base URL")
+        if requested is not None:
+            selected = requested
+        elif previous is not None:
+            selected = previous
+        else:
+            selected = choose_local_port()
+        state["local_port"] = selected
+        self.save_state(state)
+        return selected
+
     def teardown_complete(self) -> bool:
         teardown = self.load_state().get("teardown") or {}
         return all((teardown.get(item) or {}).get("confirmed") for item in ("instance", "volumes", "keys"))
@@ -396,10 +412,26 @@ def build_ssh_argv(host_ref: str, remote_argv: Sequence[str]) -> tuple[list[str]
     if not remote_argv or any(not isinstance(item, str) or not item for item in remote_argv):
         raise RemotePlanError("remote command must contain nonempty string argv")
     command = shlex.join(tuple(remote_argv))
+    port = os.environ.get("LOCALGAUGE_REMOTE_SSH_PORT")
+    identity_file = os.environ.get("LOCALGAUGE_REMOTE_SSH_IDENTITY_FILE")
+    if port is not None:
+        if not port.isdigit() or not 1 <= int(port) <= 65535:
+            raise RemotePlanError("LOCALGAUGE_REMOTE_SSH_PORT must be a valid port")
     argv = [
         "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15",
-        "-o", "ExitOnForwardFailure=yes", host_ref, command,
+        "-o", "ExitOnForwardFailure=yes",
     ]
+    if identity_file is not None:
+        argv.extend((
+            "-F", "/dev/null",
+            "-o", "IdentityAgent=none",
+            "-o", "StrictHostKeyChecking=no",
+            "-o", "UserKnownHostsFile=/dev/null",
+            "-i", identity_file,
+        ))
+    if port is not None:
+        argv.extend(("-p", port))
+    argv.extend((host_ref, command))
     return argv, command
 
 
@@ -508,45 +540,52 @@ def start_remote_server(
             mode=0o600,
         )
     remote = Path(run.remote_root)
-    if run.plan.document["machine"]["backend"] == "mlx":
-        source = (Path(repo_root) / "scripts" / "remote" / "serve_mlx.py").read_bytes()
-        stream_remote_script(
-            run.host_ref,
-            source,
-            [
-                "--plan", paths["plan"],
-                "--python", binary,
-                "--proxy-script", paths["mlx_proxy"],
-                "--model-root", model_root,
-                "--api-key-file", paths["key"],
-                "--mlx-log", str(remote / "mlx-server.log"),
-                "--proxy-log", str(remote / "proxy.log"),
-                "--pid-file", str(remote / "server.pid"),
-                "--receipt", str(remote / "server-receipt.json"),
-            ],
-        )
+    try:
+        if run.plan.document["machine"]["backend"] == "mlx":
+            source = (Path(repo_root) / "scripts" / "remote" / "serve_mlx.py").read_bytes()
+            stream_remote_script(
+                run.host_ref,
+                source,
+                [
+                    "--plan", paths["plan"],
+                    "--python", binary,
+                    "--proxy-script", paths["mlx_proxy"],
+                    "--model-root", model_root,
+                    "--api-key-file", paths["key"],
+                    "--mlx-log", str(remote / "mlx-server.log"),
+                    "--proxy-log", str(remote / "proxy.log"),
+                    "--pid-file", str(remote / "server.pid"),
+                    "--receipt", str(remote / "server-receipt.json"),
+                ],
+            )
+        else:
+            source = (Path(repo_root) / "scripts" / "remote" / "serve.py").read_bytes()
+            output = stream_remote_script(
+                run.host_ref,
+                source,
+                [
+                    "--plan", paths["plan"],
+                    "--binary", binary,
+                    "--model-root", model_root,
+                    "--api-key-file", paths["key"],
+                    "--log", str(remote / "server.log"),
+                    "--pid", str(remote / "server.pid"),
+                    "--receipt", str(remote / "server-receipt.json"),
+                ],
+            )
+            if not output.startswith(b"server pid "):
+                raise RuntimeError("remote server launcher did not report its owned PID")
         receipt = json.loads(ssh_run(run.host_ref, ["cat", str(remote / "server-receipt.json")]).decode("utf-8"))
-    else:
-        source = (Path(repo_root) / "scripts" / "remote" / "serve.py").read_bytes()
-        output = stream_remote_script(
-        run.host_ref,
-        source,
-        [
-            "--plan", paths["plan"],
-            "--binary", binary,
-            "--model-root", model_root,
-            "--api-key-file", paths["key"],
-            "--log", str(remote / "server.log"),
-            "--pid", str(remote / "server.pid"),
-            "--receipt", str(remote / "server-receipt.json"),
-            ],
-        )
-        if not output.startswith(b"server pid "):
-            raise RuntimeError("remote server launcher did not report its owned PID")
-        receipt = json.loads(ssh_run(run.host_ref, ["cat", str(remote / "server-receipt.json")]).decode("utf-8"))
-    (run.run_dir / "server-receipt.json").write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
-    (run.run_dir / "server-receipt.json").chmod(0o600)
-    return receipt
+        local_receipt = run.run_dir / "server-receipt.json"
+        local_receipt.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
+        local_receipt.chmod(0o600)
+        return receipt
+    except BaseException:
+        try:
+            stop_remote_server(run)
+        except Exception:
+            pass
+        raise
 
 
 def stop_remote_server(run: RemoteRun) -> None:

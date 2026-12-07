@@ -94,6 +94,7 @@ class MachineProbeTests(unittest.TestCase):
             "card0": {
                 "Card series": "AMD Radeon AI PRO R9700",
                 "Driver version": "6.12.0",
+                "VRAM Total Used Memory (B)": "1073741824",
                 "VRAM Total Memory (B)": "34359738368",
                 "Average Graphics Package Power (W)": "110.0",
                 "PCI Bus": "0000:41:00.0",
@@ -177,6 +178,13 @@ class MachineProbeTests(unittest.TestCase):
 
         self.assertEqual(document["schema_version"], 2)
         self.assertIn("field", document["unknown_reasons"])
+
+    def test_failed_probe_commands_return_empty_data_not_diagnostics(self):
+        from scripts import probe_machine
+
+        completed = mock.Mock(returncode=1, stdout="", stderr="not a GPU record")
+        with mock.patch("scripts.probe_machine.subprocess.run", return_value=completed):
+            self.assertEqual(probe_machine._run(["nvidia-smi"]), "")
 
     def test_build_ssh_argv_streams_probe_source_and_keeps_alias_separate(self):
         argv, source = build_ssh_argv("m6-mini", b"print('safe')\n", machine_id="apple-m6")

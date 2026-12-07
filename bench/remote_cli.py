@@ -24,8 +24,8 @@ from bench.remote import (
     stop_remote_server,
     stream_remote_script,
 )
-from bench.remote_driver import collect_private_run, record_cost, run_coding_step, run_interference_step, run_speed_step
-from bench.remote_metrics import expanded_fit_rows, fit_verdict, mac_64gb_annotation
+from bench.remote_driver import collect_private_run, record_cost, run_coding_smoke, run_coding_step, run_interference_step, run_speed_step
+from bench.remote_metrics import coding_generations, expanded_fit_rows, fit_verdict, mac_64gb_annotation, same_context_c1_rate
 from bench.remote_tunnel import read_private_key, start_endpoint
 from scripts.remote.paging_probe import phase_delta
 
@@ -55,6 +55,14 @@ def _manifest(run: RemoteRun, *, repo_root: Path) -> dict[str, Any]:
     _write_private(run.run_dir / "manifest.json", document)
     run.mark_step("manifest")
     return document
+
+
+def validate_requested_steps(plan: dict[str, Any], steps: list[str]) -> None:
+    backend = (plan.get("machine") or {}).get("backend")
+    if backend == "mlx" and "batch" in steps:
+        raise ValueError("MLX has no llama-batched-bench path; omit batch for MLX runs")
+    if backend == "mlx" and "fit" in steps:
+        raise ValueError("MLX fit is context-unbounded; use speed/interference evidence instead of labelled fit rows")
 
 
 def _run_fit_matrix(
@@ -148,6 +156,8 @@ def _run_fit_matrix(
                 "load": load_delta,
                 "sustained": sustained,
                 "verdict": verdict,
+                "warm_rate": warm_rate,
+                "warm_reference": reference,
                 "64gb_budget": mac_64gb_annotation(manifest.get("ram_mib"), speed_end),
             })
         except (OSError, RuntimeError, TimeoutError, ValueError, json.JSONDecodeError) as error:
@@ -161,6 +171,75 @@ def _run_fit_matrix(
     run.mark_step("fit")
 
 
+def _run_coding_matrix(
+    run: RemoteRun,
+    *,
+    repo_root: Path,
+    server_binary: str,
+    model_root: str,
+    local_port: int | None,
+) -> None:
+    matrix_path = run.run_dir / "fit-matrix.json"
+    if not matrix_path.is_file():
+        raise RuntimeError("coding requires a completed fit matrix")
+    concurrency_values = run.plan.document["coding"]["concurrency"]
+    generations = coding_generations(json.loads(matrix_path.read_text()), concurrency_values)
+    generated_slots = {item["concurrency"] for item in generations}
+    if not {1, 2}.issubset(generated_slots):
+        raise RuntimeError("coding refused because C1 or C2 lacks a passing fit")
+    for generation in generations:
+        override = copy.deepcopy(run.plan.document)
+        override["server"]["args"]["parallel"] = generation["concurrency"]
+        override["server"]["args"]["ctx_size"] = generation["server_ctx_size"]
+        endpoint = None
+        started_server = False
+        started = time.monotonic()
+        try:
+            start_remote_server(
+                run,
+                repo_root=repo_root,
+                binary=server_binary,
+                model_root=model_root,
+                plan_override=override,
+            )
+            started_server = True
+            endpoint = start_endpoint(
+                host_ref=run.host_ref,
+                local_port=local_port or choose_local_port(),
+                remote_port=int(run.plan.document["server"]["port"]),
+                model=run.plan.document["server"]["model_alias"],
+                api_key=read_private_key(run.key_path),
+                log_path=run.run_dir / f"coding-c{generation['concurrency']}-tunnel.log",
+                timeout_seconds=180,
+            )
+            slots = (endpoint.fingerprint.get("identity") or {}).get("total_slots")
+            if slots != generation["concurrency"]:
+                raise RuntimeError(f"coding endpoint has {slots} slots; expected {generation['concurrency']}")
+            paging_start = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
+            run_coding_step(
+                run,
+                endpoint,
+                repo_root=repo_root,
+                concurrency=generation["concurrency"],
+                context_window=generation["context_tokens"],
+            )
+            paging_end = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
+            _write_private(
+                run.run_dir / f"paging-coding-c{generation['concurrency']}.json",
+                phase_delta(
+                    paging_start,
+                    paging_end,
+                    duration_seconds=time.monotonic() - started,
+                    platform=str(paging_end["platform"]),
+                ),
+            )
+        finally:
+            if endpoint is not None:
+                endpoint.close()
+            if started_server:
+                stop_remote_server(run)
+
+
 def run_private(
     *,
     run: RemoteRun,
@@ -172,15 +251,27 @@ def run_private(
     coding_released: bool,
 ) -> None:
     manifest = _manifest(run, repo_root=repo_root)
+    local_port = run.select_local_port(local_port)
     backend = run.plan.document["machine"]["backend"]
     if backend in {"metal", "mlx"} and int(manifest.get("disk_free_bytes") or 0) < MIN_MAC_MAIN_FREE:
         raise RuntimeError("Mac main drive is below 40 GiB; stopped before server changes")
-    if "fit" in steps and ("speed" in steps or "interference" in steps or "coding" in steps or "batch" in steps):
+    if "fit" in steps and ("speed" in steps or "interference" in steps or "coding" in steps or "coding-smoke" in steps or "batch" in steps):
         raise RuntimeError("fit must run as its own step so every row gets a fresh endpoint generation")
-    if "coding" in steps and not coding_released:
+    if ({"coding", "coding-smoke"} & set(steps)) and not coding_released:
         raise RuntimeError("coding requires the explicit local-server-released flag")
-    if "coding" in steps and shutil.disk_usage(Path.home()).free < MIN_LOCAL_HOME_FREE:
+    if ({"coding", "coding-smoke"} & set(steps)) and shutil.disk_usage(Path.home()).free < MIN_LOCAL_HOME_FREE:
         raise RuntimeError("local home is below 200 GiB; stopped before sandbox work")
+
+    if "coding" in steps:
+        _run_coding_matrix(
+            run,
+            repo_root=repo_root,
+            server_binary=server_binary,
+            model_root=model_root,
+            local_port=local_port,
+        )
+        collect_private_run(run)
+        return
 
     if "fit" in steps:
         _run_fit_matrix(
@@ -228,13 +319,21 @@ def run_private(
                 speed = json.loads(speed_documents[-1].read_text())
                 warm = ((speed.get("medians") or {}).get("5000") or {}).get("direct_warm") or {}
                 rate = warm.get("generation_tokens_per_second") or warm.get("estimated_generation_tokens_per_second")
+                slots = int(run.plan.document["server"]["args"]["parallel"])
+                per_slot_context = int(run.plan.document["server"]["args"]["ctx_size"]) // slots
+                matrix_path = run.run_dir / "fit-matrix.json"
+                reference = rate if slots == 1 else (
+                    same_context_c1_rate(json.loads(matrix_path.read_text()), per_slot_context)
+                    if matrix_path.is_file() else None
+                )
                 verdict = fit_verdict({
                     "load": load_delta,
                     "sustained": {**delta, "warm_tokens_per_second": rate},
-                    "warm_reference_tokens_per_second": rate,
+                    "warm_reference_tokens_per_second": reference,
                     "memory": {
                         "pressure": speed_end.get("pressure_level"),
                         "process_physical_footprint_bytes": speed_end.get("process_physical_footprint_bytes"),
+                        "vram_free_mib": speed_end.get("vram_free_mib"),
                     },
                 }, platform="mac" if backend in {"metal", "mlx"} else "linux")
                 _write_private(run.run_dir / "fit-verdict-speed.json", verdict)
@@ -251,6 +350,26 @@ def run_private(
                     interference_end,
                     duration_seconds=time.monotonic() - started,
                     platform=str(interference_end["platform"]),
+                ),
+            )
+
+        if "coding-smoke" in steps:
+            started = time.monotonic()
+            coding_start = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
+            run_coding_smoke(
+                run,
+                endpoint,
+                repo_root=repo_root,
+                context_window=int(run.plan.document["fit"][0]["context_tokens"]),
+            )
+            coding_end = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
+            _write_private(
+                run.run_dir / "paging-coding-smoke.json",
+                phase_delta(
+                    coding_start,
+                    coding_end,
+                    duration_seconds=time.monotonic() - started,
+                    platform=str(coding_end["platform"]),
                 ),
             )
 
@@ -304,7 +423,7 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--server-binary", required=True)
     run.add_argument("--model-root", required=True)
     run.add_argument("--local-port", type=int)
-    run.add_argument("--steps", default="manifest,speed,interference", help="Comma-separated manifest,speed,interference,coding,batch")
+    run.add_argument("--steps", default="manifest,speed,interference", help="Comma-separated manifest,speed,interference,coding,coding-smoke,batch")
     run.add_argument("--coding-released", action="store_true", help="Owner explicitly released shared local server/sandbox work")
 
     cost = commands.add_parser("cost", help="Record operator-entered paid start/stop evidence")
@@ -352,7 +471,8 @@ def main(arguments: list[str] | None = None) -> int:
             print("complete" if run.teardown_complete() else "pending")
             return 0
         steps = [item.strip() for item in args.steps.split(",") if item.strip()]
-        unsupported = set(steps) - {"fit", "manifest", "speed", "interference", "coding", "batch"}
+        validate_requested_steps(run.plan.document, steps)
+        unsupported = set(steps) - {"fit", "manifest", "speed", "interference", "coding", "coding-smoke", "batch"}
         if "batch" in steps and steps[-1] != "batch":
             raise ValueError("batch must be the final step because it requires stopping the secured server")
         if unsupported:
