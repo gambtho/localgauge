@@ -11,9 +11,12 @@ import socketserver
 import struct
 import threading
 import time
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from bench.http import validate_api_key, validate_endpoint_transport
 
 MAX_CAPTURE_BYTES = 4 * 1024 * 1024
 
@@ -31,9 +34,12 @@ class RecordingProxy:
         capture_path: Path,
         *,
         expected_token: str | None = None,
+        upstream_api_key: str | None = None,
         socket_path: Path | None = None,
     ):
         self.upstream_base_url = upstream_base_url.rstrip("/") + "/chat/completions"
+        self.upstream_api_key = validate_api_key(upstream_api_key)
+        validate_endpoint_transport(self.upstream_base_url, self.upstream_api_key)
         self.capture_path = capture_path
         self.expected_token = expected_token
         self.socket_path = socket_path
@@ -57,6 +63,7 @@ class RecordingProxy:
                 length = int(self.headers.get("Content-Length", "0"))
                 body = self.rfile.read(length)
                 started = time.monotonic()
+                started_at = datetime.now(timezone.utc).isoformat()
                 upstream = urlsplit(recorder.upstream_base_url)
                 connection_type = http.client.HTTPSConnection if upstream.scheme == "https" else http.client.HTTPConnection
                 connection = connection_type(upstream.hostname, upstream.port, timeout=900)
@@ -99,14 +106,17 @@ class RecordingProxy:
                     path = upstream.path or "/"
                     if upstream.query:
                         path += "?" + upstream.query
+                    upstream_headers = {
+                        "Accept": "text/event-stream",
+                        "Content-Type": self.headers.get("Content-Type", "application/json"),
+                    }
+                    if recorder.upstream_api_key:
+                        upstream_headers["Authorization"] = f"Bearer {recorder.upstream_api_key}"
                     connection.request(
                         "POST",
                         path,
                         body=body,
-                        headers={
-                            "Accept": "text/event-stream",
-                            "Content-Type": self.headers.get("Content-Type", "application/json"),
-                        },
+                        headers=upstream_headers,
                     )
                     upstream_socket[0] = connection.sock
                     response = connection.getresponse()
@@ -120,13 +130,13 @@ class RecordingProxy:
                         response.getheader("Content-Type"),
                         disconnected,
                     )
-                    recorder._record(response.status, response_body, started)
+                    recorder._record(response.status, response_body, started, started_at=started_at)
                 except ClientDisconnected as error:
-                    recorder._record(200, error.body, started, error="proxy client disconnected")
+                    recorder._record(200, error.body, started, started_at=started_at, error="proxy client disconnected")
                     return
                 except (AttributeError, OSError, TimeoutError, http.client.HTTPException) as error:
                     response_body = json.dumps({"error": str(error)}).encode()
-                    recorder._record(502, response_body, started, error=str(error))
+                    recorder._record(502, response_body, started, started_at=started_at, error=str(error))
                     self._safe_reply(502, "application/json", response_body)
                 finally:
                     finished.set()
@@ -199,8 +209,17 @@ class RecordingProxy:
         self._thread.start()
         return self
 
-    def _record(self, status: int, body: bytes, started: float, *, error: str | None = None) -> None:
+    def _record(
+        self,
+        status: int,
+        body: bytes,
+        started: float,
+        *,
+        started_at: str,
+        error: str | None = None,
+    ) -> None:
         record: dict[str, object] = {
+            "started_at": started_at,
             "response_status": status,
             "response_text": body.decode("utf-8", errors="replace"),
             "wall_milliseconds": int((time.monotonic() - started) * 1000),

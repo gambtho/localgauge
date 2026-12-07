@@ -357,6 +357,19 @@ class SpeedProbePlanTests(unittest.TestCase):
         self.assertIsNone(metrics["time_to_first_token_seconds"])
         self.assertEqual(metrics["estimated_time_to_first_token_seconds"], 0.3)
 
+    def test_estimates_generation_rate_when_endpoint_only_reports_usage(self):
+        from bench.metrics import extract_metrics
+
+        metrics = extract_metrics(
+            {"usage": {"prompt_tokens": 5000, "completion_tokens": 256}},
+            wall_seconds=10,
+            ttft_seconds=2,
+        )
+
+        self.assertEqual(metrics["generated_tokens"], 256)
+        self.assertEqual(metrics["estimated_generation_tokens_per_second"], 32)
+        self.assertIsNone(metrics["generation_tokens_per_second"])
+
     def test_summary_separates_prompt_sizes_and_configurations(self):
         runs = [
             {"prompt_target_tokens": 1000, "configuration": "direct_cold", "status": "ok",

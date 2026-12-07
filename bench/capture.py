@@ -42,6 +42,7 @@ def _server_request(record: dict[str, Any]) -> dict[str, Any]:
     status = record.get("response_status")
     response_text = record.get("response_text", "")
     request = {
+        "started_at": record.get("started_at"),
         "response_status": status,
         "wall_seconds": _seconds(record.get("wall_milliseconds")),
         "ttft_seconds": _seconds(record.get("time_to_first_token_milliseconds")),

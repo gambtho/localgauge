@@ -1,0 +1,176 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from bench.remote import RemotePlanError, load_run, prepare_run
+from bench.remote_cli import stop_owned_endpoint
+from bench.remote_driver import (
+    bind_output_generation,
+    collect_private_run,
+    record_cost,
+    runner_environment,
+    load_or_save_paging_start,
+    run_coding_smoke,
+    run_speed_step,
+)
+from tests.test_remote_benchmark import plan_document
+
+
+class RemoteDriverTests(unittest.TestCase):
+    def setUp(self):
+        self.repo = Path(__file__).resolve().parents[1]
+        self.temporary = tempfile.TemporaryDirectory()
+        root = Path(self.temporary.name)
+        path = root / "plan.json"
+        path.write_text(json.dumps(plan_document()))
+        self.run = prepare_run(
+            path,
+            output_root=root / "runs",
+            host_ref="opaque-host",
+            remote_root="/private/remote/run",
+            repo_root=self.repo,
+        )
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def test_cleanup_attempts_remote_server_when_tunnel_close_fails(self):
+        endpoint = mock.Mock()
+        endpoint.close.side_effect = RuntimeError("tunnel cleanup failed")
+        stop = mock.Mock()
+
+        with self.assertRaisesRegex(RuntimeError, "tunnel cleanup failed"):
+            stop_owned_endpoint(self.run, endpoint, True, stop_remote=stop)
+
+        stop.assert_called_once_with(self.run)
+
+    def test_runner_environment_uses_host_key_only_and_never_persists_name_in_plan(self):
+        environment = runner_environment(self.run)
+
+        self.assertEqual(environment["LOCALGAUGE_REMOTE_API_KEY"], self.run.key_path.read_text())
+        self.assertNotIn("api_key_env", self.run.plan.document)
+
+    def test_collection_refuses_any_private_key_copy_and_records_portable_hashes(self):
+        (self.run.run_dir / "speed.json").write_text('{"record_type":"speed_probe"}')
+        manifest = collect_private_run(self.run)
+        names = {item["path"] for item in manifest["files"]}
+        self.assertIn("speed.json", names)
+        self.assertNotIn("api-key", names)
+
+        (self.run.run_dir / "leak.txt").write_text(self.run.key_path.read_text())
+        with self.assertRaisesRegex(RuntimeError, "API key"):
+            collect_private_run(self.run)
+
+    def test_resume_reuses_original_paging_start(self):
+        output = self.run.run_dir / "coding" / "c1"
+        first = load_or_save_paging_start(output, {"platform": "linux", "process_id": 100, "pageins": 10})
+        second = load_or_save_paging_start(output, {"platform": "linux", "process_id": 100, "pageins": 20})
+
+        self.assertEqual(first, {"platform": "linux", "process_id": 100, "pageins": 10})
+        self.assertEqual(second, first)
+        with self.assertRaisesRegex(RuntimeError, "different server process"):
+            load_or_save_paging_start(output, {"platform": "linux", "process_id": 101, "pageins": 1})
+
+    def test_collection_reuses_pre_deletion_scan_only_for_unchanged_artifacts(self):
+        from bench.remote import confirm_teardown
+
+        artifact = self.run.run_dir / "speed.json"
+        artifact.write_text('{"record_type":"speed_probe"}')
+        first = collect_private_run(self.run)
+        self.run.key_path.unlink()
+        for item in ("instance", "volumes", "keys"):
+            confirm_teardown(self.run, item, receipt="private operator evidence", at="2026-12-07T00:00:00+00:00")
+
+        self.assertEqual(collect_private_run(self.run)["files"], first["files"])
+        artifact.write_text('{"record_type":"changed"}')
+        with self.assertRaisesRegex(RuntimeError, "changed since"):
+            collect_private_run(self.run)
+
+    def test_records_operator_entered_cost_times_without_provider_automation(self):
+        record_cost(
+            self.run,
+            paid_start="2026-12-06T20:00:00+00:00",
+            paid_stop="2026-12-06T23:00:00+00:00",
+            note="operator-entered receipt; no provider API",
+        )
+
+        ledger = self.run.load_state()["cost"]
+        self.assertEqual(ledger["paid_start"], "2026-12-06T20:00:00+00:00")
+        self.assertEqual(ledger["paid_stop"], "2026-12-06T23:00:00+00:00")
+        self.assertEqual(len(ledger["notes"]), 1)
+
+    def test_coding_output_refuses_a_different_endpoint_generation(self):
+        output = self.run.run_dir / "coding" / "c2"
+        bind_output_generation(output, {"sha256": "a" * 64})
+        with self.assertRaisesRegex(RuntimeError, "generation"):
+            bind_output_generation(output, {"sha256": "b" * 64})
+
+    def test_completed_suite_refuses_idle_resume_for_paging_evidence(self):
+        endpoint = mock.Mock()
+        endpoint.fingerprint = {"sha256": "a" * 64}
+        endpoint.base_url = "http://127.0.0.1:18080/v1"
+        endpoint.assert_unchanged = mock.Mock()
+        output = self.run.run_dir / "coding-smoke" / "suite"
+        output.mkdir(parents=True)
+        (output / "suite-run.json").write_text(json.dumps({
+            "fixtures": ["a", "b"],
+            "completed_results": {"a": "a.json", "b": "b.json"},
+        }))
+
+        with self.assertRaisesRegex(RuntimeError, "already complete"):
+            run_coding_smoke(self.run, endpoint, repo_root=self.repo, context_window=65536)
+
+    def test_coding_smoke_limits_plan_to_two_tasks_one_attempt(self):
+        endpoint = mock.Mock()
+        endpoint.base_url = "http://127.0.0.1:18080/v1"
+        endpoint.fingerprint = {"sha256": "a" * 64}
+        endpoint.assert_unchanged = mock.Mock()
+        with mock.patch("bench.remote_driver.subprocess.run") as process:
+            process.return_value = mock.Mock(returncode=0, stdout="", stderr="")
+            run_coding_smoke(self.run, endpoint, repo_root=self.repo, context_window=65536)
+
+        argv = process.call_args.args[0]
+        fixture_indexes = [i for i, item in enumerate(argv) if item.startswith("evals/tasks/polyglot/")]
+        self.assertEqual(len(fixture_indexes), 2)
+        self.assertEqual(argv[argv.index("--attempts") + 1], "1")
+        self.assertEqual(argv[argv.index("--concurrency") + 1], "1")
+        self.assertEqual(Path(argv[argv.index("--output-dir") + 1]).name, "suite")
+        self.assertNotIn(self.run.key_path.read_text(), " ".join(argv))
+
+    def test_speed_step_creates_nested_fit_output_directory(self):
+        endpoint = mock.Mock()
+        endpoint.base_url = "http://127.0.0.1:18080/v1"
+        endpoint.assert_unchanged = mock.Mock()
+        output = self.run.run_dir / "fit" / "1x32k"
+        with mock.patch("bench.remote_driver.subprocess.run", return_value=mock.Mock(returncode=0, stdout="", stderr="")):
+            run_speed_step(
+                self.run,
+                endpoint,
+                repo_root=self.repo,
+                prompt_token_targets=[5000],
+                repetitions=1,
+                output_dir=output,
+                step_name="fit-1x32k",
+            )
+
+        self.assertTrue(output.is_dir())
+
+    def test_speed_step_keeps_secret_out_of_argv_and_checks_generation(self):
+        endpoint = mock.Mock()
+        endpoint.base_url = "http://127.0.0.1:18080/v1"
+        endpoint.fingerprint = {"sha256": "a" * 64}
+        endpoint.assert_unchanged = mock.Mock()
+        with mock.patch("bench.remote_driver.subprocess.run") as process:
+            process.return_value = mock.Mock(returncode=0, stdout="", stderr="")
+            run_speed_step(self.run, endpoint, repo_root=self.repo)
+
+        argv = process.call_args.args[0]
+        self.assertNotIn(self.run.key_path.read_text(), " ".join(argv))
+        self.assertIn("--api-key-env", argv)
+        endpoint.assert_unchanged.assert_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

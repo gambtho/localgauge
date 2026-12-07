@@ -21,7 +21,7 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 
 from bench.capture import parse_capture
-from bench.http import get_json
+from bench.http import get_json, validate_api_key, validate_endpoint_transport
 from bench.metrics import extract_metrics
 from bench.portable import normalize_home_paths
 from bench.profile import extract_max_tokens
@@ -325,10 +325,16 @@ def write_summary(path: Path, document: dict[str, Any]) -> None:
     path.write_text("\n".join(lines) + "\n")
 
 
-def server_metadata(base_url: str, context_window: int | None, model: str | None = None) -> dict[str, Any]:
+def server_metadata(
+    base_url: str,
+    context_window: int | None,
+    model: str | None = None,
+    api_key: str | None = None,
+) -> dict[str, Any]:
+    key_kwargs = {"api_key": api_key} if api_key else {}
     try:
-        get_json(root_url(base_url, "/health"))
-        props = get_json(model_url(base_url, "/props", model))
+        get_json(root_url(base_url, "/health"), **key_kwargs)
+        props = get_json(model_url(base_url, "/props", model), **key_kwargs)
     except (HTTPError, URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError) as error:
         if isinstance(error, HTTPError):
             error.close()
@@ -373,13 +379,15 @@ def wait_for_slot_idle(
     get_slots: Any = get_json,
     monotonic: Any = time.monotonic,
     sleep: Any = time.sleep,
+    api_key: str | None = None,
 ) -> float:
     """Wait for a timed-out generation to stop, then report the wait time."""
     started = monotonic()
     last_error: Exception | None = None
     while True:
         try:
-            slots = get_slots(model_url(base_url, "/slots", model))
+            key_kwargs = {"api_key": api_key} if api_key else {}
+            slots = get_slots(model_url(base_url, "/slots", model), **key_kwargs)
             last_error = None
             busy_count = sum(
                 bool(slot.get("is_processing"))
@@ -407,10 +415,12 @@ def ensure_slot_available(
     required_slots: int = 1,
     allowed_busy_slots: int = 0,
     fail_closed: bool = False,
+    api_key: str | None = None,
 ) -> None:
     """Stop rather than queue behind capacity not owned by this runner."""
+    key_kwargs = {"api_key": api_key} if api_key else {}
     try:
-        slots = get_json(model_url(base_url, "/slots", model))
+        slots = get_json(model_url(base_url, "/slots", model), **key_kwargs)
     except (HTTPError, URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError) as error:
         if fail_closed:
             raise RuntimeError(f"could not inspect server slots: {error}") from error
@@ -547,6 +557,7 @@ def run_attempt(
     cache_only: bool = False,
     slot_recovery_busy_limit: int = 0,
     run_control: RunControl | None = None,
+    api_key: str | None = None,
 ) -> dict[str, Any]:
     if run_control is not None and run_control.cancelled.is_set():
         raise KeyboardInterrupt
@@ -606,6 +617,7 @@ def run_attempt(
             base_url,
             capture_path,
             expected_token=proxy_token,
+            upstream_api_key=api_key,
             socket_path=socket_path,
         ) as proxy:
             for name, value in tuple(environment.items()):
@@ -679,6 +691,7 @@ def run_attempt(
                 base_url,
                 model=model,
                 allowed_busy_slots=slot_recovery_busy_limit,
+                api_key=api_key,
             )
         except (HTTPError, URLError, OSError, RuntimeError, TimeoutError, ValueError, json.JSONDecodeError) as error:
             slot_wait_seconds = time.monotonic() - wait_started
@@ -781,7 +794,12 @@ def evaluate(args: argparse.Namespace) -> int:
         output_dir = repo_root / output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    metadata = server_metadata(args.base_url, args.context_window, args.model)
+    raw_api_key = os.environ.get(args.api_key_env) if getattr(args, "api_key_env", None) else None
+    api_key = validate_api_key(raw_api_key)
+    if getattr(args, "api_key_env", None) and api_key is None:
+        raise RuntimeError(f"API-key environment variable {args.api_key_env} is not set")
+    validate_endpoint_transport(args.base_url, api_key)
+    metadata = server_metadata(args.base_url, args.context_window, args.model, api_key)
     scratch_parent = Path(args.scratch_dir) if args.scratch_dir else Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"))
     run_name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
     run_root = (scratch_parent / f"model-go-bugfix-{run_name}").resolve()
@@ -825,7 +843,7 @@ def evaluate(args: argparse.Namespace) -> int:
     try:
         for number in range(1, args.attempts + 1):
             if not bool(getattr(args, "_skip_slot_check", False)):
-                ensure_slot_available(args.base_url, args.model)
+                ensure_slot_available(args.base_url, args.model, api_key=api_key)
             attempt = run_attempt(
                 number=number,
                 fixture=fixture,
@@ -840,6 +858,7 @@ def evaluate(args: argparse.Namespace) -> int:
                 cache_only=bool(getattr(args, "cache_only", False)),
                 slot_recovery_busy_limit=int(getattr(args, "_slot_recovery_busy_limit", 0)),
                 run_control=getattr(args, "_run_control", None),
+                api_key=api_key,
             )
             attempt.setdefault("timeout_seconds", args.timeout_seconds)
             document["attempts"].append(attempt)
@@ -908,6 +927,7 @@ def parser() -> argparse.ArgumentParser:
         help="Optional exact inference-server launch command when /props does not expose all flags",
     )
     result.add_argument("--machine-id", help="Machine id from scripts/probe_machine.py")
+    result.add_argument("--api-key-env", help="Environment variable holding the upstream Bearer key")
     result.add_argument("--scratch-dir", type=Path)
     result.add_argument(
         "--cache-dir",

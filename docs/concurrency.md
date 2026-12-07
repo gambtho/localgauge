@@ -1,5 +1,7 @@
 # Concurrency on the RTX 4060 Ti
 
+For a remote endpoint, keep this same coding/concurrency method but run the model server behind the secured SSH workflow in [Remote endpoint benchmarking](remote-benchmarking.md). Agents, the sandbox and verifier stay local; fit, paging, batch and interference evidence stay attached to the same portable host manifest.
+
 ## Question and answer
 
 Does running 2 or 4 coding agents raise accepted coding tasks per hour compared with one agent on the existing RTX 4060 Ti 16 GB?

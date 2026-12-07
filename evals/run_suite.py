@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import statistics
 from collections.abc import Callable, Sequence
@@ -14,6 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from bench.http import validate_api_key, validate_endpoint_transport
 from evals.run_task import RunControl, ensure_slot_available
 from evals.run_task import evaluate as evaluate_task
 from evals.run_task import parser as task_parser
@@ -202,6 +204,7 @@ def _runner_args(
         output_dir=str(output_dir),
         server_command=getattr(args, "server_command", None),
         machine_id=getattr(args, "machine_id", None),
+        api_key_env=getattr(args, "api_key_env", None),
         concurrency=int(getattr(args, "concurrency", 1)),
         _skip_slot_check=int(getattr(args, "concurrency", 1)) > 1,
         _slot_recovery_busy_limit=max(int(getattr(args, "concurrency", 1)) - 1, 0),
@@ -471,6 +474,11 @@ def run(
     if not fixtures:
         raise ValueError("suite contains no fixtures")
     metadata = load_suite_metadata(fixtures)
+    raw_api_key = os.environ.get(args.api_key_env) if getattr(args, "api_key_env", None) else None
+    api_key = validate_api_key(raw_api_key)
+    if getattr(args, "api_key_env", None) and api_key is None:
+        raise RuntimeError(f"API-key environment variable {args.api_key_env} is not set")
+    validate_endpoint_transport(args.base_url, api_key)
     concurrency = int(getattr(args, "concurrency", 1))
     settings = _settings(args)
     output_dir = Path(args.output_dir) if args.output_dir is not None else default_output_dir(args.model)
@@ -550,6 +558,7 @@ def run(
         required_slots=concurrency,
         allowed_busy_slots=0,
         fail_closed=True,
+        api_key=api_key,
     )
     pending: dict[Future[int], str] = {}
     interrupted = False
@@ -565,6 +574,7 @@ def run(
                         required_slots=concurrency,
                         allowed_busy_slots=len(pending),
                         fail_closed=True,
+                        api_key=api_key,
                     )
                     fixture = remaining.pop(0)
                     pending[executor.submit(
@@ -697,6 +707,7 @@ def parser() -> argparse.ArgumentParser:
     )
     result.add_argument("--server-command", help="Optional exact inference-server launch command")
     result.add_argument("--machine-id", help="Machine id from scripts/probe_machine.py")
+    result.add_argument("--api-key-env", help="Environment variable holding the upstream Bearer key")
     result.add_argument("--output-dir", type=Path)
     result.add_argument("--resume", action="store_true", help="Skip task results already completed in the output directory")
     return result

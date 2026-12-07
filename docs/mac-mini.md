@@ -1,5 +1,7 @@
 # Apple M6 Mac mini 24 GB
 
+Remote runs should now use the loopback-only SSH, random-key and paging-aware workflow in [Remote endpoint benchmarking](remote-benchmarking.md). It replaces the earlier direct tailnet endpoint path and records model-load paging separately from sustained decode, including Pageins/Pageouts, compressor pages, swap, pressure, `iostat` and process footprint.
+
 Inkling Q3_K_XL fits on the Mac at 64K, but prompt reading is slow: 24.44 t/s at a 5,028-token prompt, against 450.44 t/s on the RTX 4060 Ti 16 GB reference at 5,015 tokens ([caveats](#comparison-with-the-cuda-reference)). Qwen3-8B Q4_K_M prefilled at 501.36–783.67 t/s on the same Mac. The completed Mac Polyglot run passed 1/10 tasks on its first attempts and 2/30 attempts overall; it is a slower, less successful sample than the CUDA Q3 run, not a purchase conclusion.
 
 ## What fits

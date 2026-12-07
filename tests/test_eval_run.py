@@ -252,6 +252,20 @@ class SlotRecoveryTests(unittest.TestCase):
                     fail_closed=True,
                 )
 
+    def test_authenticated_slot_checks_keep_key_in_host_call_only(self):
+        with mock.patch("evals.run_task.get_json", return_value=[{"is_processing": False}]) as get:
+            ensure_slot_available(
+                "http://127.0.0.1:8080/v1",
+                model="model",
+                api_key="upstream-secret",
+                fail_closed=True,
+            )
+
+        get.assert_called_once_with(
+            "http://127.0.0.1:8080/slots?model=model",
+            api_key="upstream-secret",
+        )
+
     def test_scopes_slot_polls_to_the_target_model(self):
         seen = []
 
@@ -453,6 +467,58 @@ class RecordingProxyTests(unittest.TestCase):
 
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertEqual(json.loads(completed.stdout), ["", "", False])
+
+    def test_forwards_upstream_key_without_exposing_it_to_proxy_client(self):
+        received = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                received.append(self.headers.get("Authorization"))
+                if self.headers.get("Authorization") != "Bearer upstream-secret":
+                    self.send_response(401)
+                    self.end_headers()
+                    return
+                self.rfile.read(int(self.headers["Content-Length"]))
+                body = b'data: {"choices":[{"delta":{"content":"ok"}}]}\n\n'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format, *args):
+                pass
+
+        upstream = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temporary_dir, RecordingProxy(
+                f"http://127.0.0.1:{upstream.server_port}/v1",
+                Path(temporary_dir) / "capture.jsonl",
+                expected_token="proxy-token",
+                upstream_api_key="upstream-secret",
+            ) as proxy:
+                request = Request(
+                    proxy.base_url + "/chat/completions",
+                    data=b'{}',
+                    headers={
+                        "Authorization": "Bearer proxy-token",
+                        "Content-Type": "application/json",
+                    },
+                    method="POST",
+                )
+                with urlopen(request, timeout=10) as response:
+                    self.assertEqual(response.status, 200)
+                    response.read()
+                capture = proxy.capture_path.read_text()
+        finally:
+            upstream.shutdown()
+            upstream.server_close()
+            thread.join(timeout=2)
+
+        self.assertEqual(received, ["Bearer upstream-secret"])
+        self.assertNotIn("upstream-secret", capture)
+        self.assertRegex(json.loads(capture)["started_at"], r"T.*\+00:00$")
 
     def test_records_the_upstream_response_outside_the_model_sandbox(self):
         received = []
@@ -1024,6 +1090,7 @@ class CaptureMetricTests(unittest.TestCase):
         capture = parse_capture(io.StringIO("\n".join(json.dumps(record) for record in (
             {
                 "response_status": 200,
+                "started_at": "2026-12-06T00:00:00+00:00",
                 "response_text": 'data: {"usage":{"prompt_tokens":100,"completion_tokens":7},"timings":{"cache_n":75,"prompt_n":25,"predicted_n":7}}\n\n',
                 "wall_milliseconds": 900,
                 "time_to_first_token_milliseconds": 100,
@@ -1046,6 +1113,7 @@ class CaptureMetricTests(unittest.TestCase):
         self.assertEqual(metrics["cache_reuse_percent"], 75.0)
         self.assertEqual(metrics["wall_seconds"], 1.25)
         self.assertEqual(metrics["initial_prompt_tokens"], 100)
+        self.assertEqual(metrics["server_requests"][0]["started_at"], "2026-12-06T00:00:00+00:00")
 
 
 class SummaryTests(unittest.TestCase):

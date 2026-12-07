@@ -175,6 +175,18 @@ class MetadataRequestTests(unittest.TestCase):
 
         self.assertEqual(authorization, ["Bearer secret"])
 
+    def test_authenticated_loopback_requests_disable_environment_proxies(self):
+        from bench import http as http_helpers
+        from urllib.request import Request
+
+        with mock.patch("bench.http.build_opener", return_value=mock.Mock()) as opener:
+            http_helpers.open_url(
+                Request("http://127.0.0.1:18080/health", headers={"Authorization": "Bearer secret"}),
+                timeout=1,
+            )
+
+        self.assertTrue(any(getattr(handler, "proxies", None) == {} for handler in opener.call_args.args))
+
     def test_rejects_remote_plaintext_credentials(self):
         with self.assertRaisesRegex(ValueError, "HTTPS"):
             get_json("http://example.invalid/props", api_key="secret")
