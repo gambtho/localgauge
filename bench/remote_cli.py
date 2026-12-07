@@ -20,13 +20,14 @@ from bench.remote import (
     prepare_run,
     remote_paging_snapshot,
     run_remote_batched_step,
+    ssh_run,
     start_remote_server,
     stop_remote_server,
     stream_remote_script,
 )
 from bench.remote_driver import collect_private_run, record_cost, run_coding_smoke, run_coding_step, run_interference_step, run_speed_step
 from bench.remote_metrics import coding_generations, expanded_fit_rows, fit_verdict, mac_64gb_annotation, same_context_c1_rate
-from bench.remote_tunnel import read_private_key, start_endpoint
+from bench.remote_tunnel import read_private_key, start_endpoint, timed_operation
 from scripts.remote.paging_probe import phase_delta
 
 
@@ -300,6 +301,11 @@ def run_private(
             log_path=run.run_dir / "tunnel.log",
             timeout_seconds=180,
         )
+        ssh_noop = timed_operation(lambda: ssh_run(run.host_ref, ["true"]), repetitions=3)
+        _write_private(run.run_dir / "tunnel-latency.json", {
+            "ssh_noop": ssh_noop,
+            "authenticated_health_noop": endpoint.noop_latency_ms,
+        })
         run.set_generation(endpoint.fingerprint)
         after_load = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
         load_delta = phase_delta(before_load, after_load, duration_seconds=(

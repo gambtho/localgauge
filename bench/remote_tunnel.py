@@ -7,6 +7,7 @@ import json
 import os
 import secrets
 import stat
+import statistics
 import subprocess
 import time
 from dataclasses import dataclass
@@ -111,6 +112,22 @@ def read_private_key(path: Path) -> str:
     return key
 
 
+def timed_operation(operation: Callable[[], Any], repetitions: int = 5) -> dict[str, Any]:
+    """Measure repeated no-op wall time; report raw samples and their median."""
+    if repetitions < 1:
+        raise ValueError("latency repetitions must be positive")
+    samples = []
+    for _ in range(repetitions):
+        started = time.perf_counter()
+        operation()
+        samples.append(round((time.perf_counter() - started) * 1000, 6))
+    return {
+        "count": repetitions,
+        "samples_ms": samples,
+        "median_ms": statistics.median(samples),
+    }
+
+
 def endpoint_fingerprint(props: dict[str, Any]) -> dict[str, Any]:
     """Hash portable model/server fields and omit private model paths."""
     model_path = props.get("model_path")
@@ -142,6 +159,7 @@ class RemoteEndpoint:
     api_key: str
     fingerprint: dict[str, Any]
     probe: Callable[[], dict[str, Any]] | None = None
+    noop_latency_ms: dict[str, Any] | None = None
 
     def assert_unchanged(self) -> None:
         if self.process.poll() is not None:
@@ -201,12 +219,17 @@ def start_endpoint(
             get_json(model_url(base_url, "/health", model), api_key=key)
             props = get_json(model_url(base_url, "/props", model), api_key=key)
             fingerprint = endpoint_fingerprint(props)
+            noop_latency_ms = timed_operation(
+                lambda: get_json(model_url(base_url, "/health", model), api_key=key),
+                repetitions=5,
+            )
             return RemoteEndpoint(
                 process=process,
                 base_url=base_url,
                 model=model,
                 api_key=key,
                 fingerprint=fingerprint,
+                noop_latency_ms=noop_latency_ms,
                 probe=lambda: endpoint_fingerprint(
                     get_json(model_url(base_url, "/props", model), api_key=key)
                 ),

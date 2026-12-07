@@ -10,12 +10,22 @@ from bench.remote_tunnel import (
     RemoteEndpoint,
     build_tunnel_argv,
     endpoint_fingerprint,
+    timed_operation,
     read_private_key,
     write_private_key,
 )
 
 
 class RemoteTunnelTests(unittest.TestCase):
+    def test_records_timed_noop_latency_statistics(self):
+        clock = iter((0.0, 0.10, 1.0, 1.20, 2.0, 2.30)).__next__
+        with mock.patch("bench.remote_tunnel.time.perf_counter", side_effect=clock):
+            stats = timed_operation(lambda: None, repetitions=3)
+
+        self.assertEqual(stats["count"], 3)
+        self.assertEqual(stats["median_ms"], 200.0)
+        self.assertEqual(stats["samples_ms"], [100.0, 200.0, 300.0])
+
     def test_writes_random_0600_key_and_never_accepts_bad_mode(self):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "api-key"
