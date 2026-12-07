@@ -62,6 +62,24 @@ class RemoteDriverTests(unittest.TestCase):
         self.assertEqual(ledger["paid_stop"], "2026-12-06T23:00:00+00:00")
         self.assertEqual(len(ledger["notes"]), 1)
 
+    def test_speed_step_creates_nested_fit_output_directory(self):
+        endpoint = mock.Mock()
+        endpoint.base_url = "http://127.0.0.1:18080/v1"
+        endpoint.assert_unchanged = mock.Mock()
+        output = self.run.run_dir / "fit" / "1x32k"
+        with mock.patch("bench.remote_driver.subprocess.run", return_value=mock.Mock(returncode=0, stdout="", stderr="")):
+            run_speed_step(
+                self.run,
+                endpoint,
+                repo_root=self.repo,
+                prompt_token_targets=[5000],
+                repetitions=1,
+                output_dir=output,
+                step_name="fit-1x32k",
+            )
+
+        self.assertTrue(output.is_dir())
+
     def test_speed_step_keeps_secret_out_of_argv_and_checks_generation(self):
         endpoint = mock.Mock()
         endpoint.base_url = "http://127.0.0.1:18080/v1"

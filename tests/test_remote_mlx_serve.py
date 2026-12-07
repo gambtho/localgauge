@@ -9,7 +9,7 @@ from scripts.remote.serve_mlx import build_mlx_commands, portable_receipt
 class MlxServeTests(unittest.TestCase):
     def test_binds_both_internal_server_and_authenticated_frontend_to_loopback(self):
         plan = {
-            "server": {"port": 8080, "model_alias": "mlx-model", "args": {"ctx_size": 32768}},
+            "server": {"port": 8080, "model_alias": "mlx-model", "args": {"ctx_size": 32768, "parallel": 4}},
         }
         commands = build_mlx_commands(
             plan,
@@ -23,6 +23,8 @@ class MlxServeTests(unittest.TestCase):
         self.assertIn("--host", commands["mlx"])
         self.assertEqual(commands["mlx"][commands["mlx"].index("--host") + 1], "127.0.0.1")
         self.assertEqual(commands["proxy"][commands["proxy"].index("--listen-port") + 1], "8080")
+        self.assertEqual(commands["mlx"][commands["mlx"].index("--decode-concurrency") + 1], "4")
+        self.assertEqual(commands["proxy"][commands["proxy"].index("--slots") + 1], "4")
         self.assertIn("--api-key-file", commands["proxy"])
         self.assertNotIn("secret", " ".join(commands["proxy"]))
 

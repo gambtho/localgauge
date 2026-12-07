@@ -80,7 +80,7 @@ def run_speed_step(
     """Run direct probes through the authenticated local forward."""
     endpoint.assert_unchanged()
     output_dir = output_dir or run.run_dir / "speed"
-    output_dir.mkdir(mode=0o700, exist_ok=True)
+    output_dir.mkdir(parents=True, mode=0o700, exist_ok=True)
     command = [
         sys.executable,
         "-m", "bench.speed_probe",

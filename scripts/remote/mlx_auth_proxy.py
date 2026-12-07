@@ -36,10 +36,11 @@ def make_server(
     model_alias: str,
     context_window: int,
     build_info: str,
+    slots: int = 1,
 ) -> ThreadingHTTPServer:
     if not 0 <= upstream_port <= 65535 or not 0 <= listen_port <= 65535:
         raise ProxyConfigurationError("invalid loopback port")
-    if context_window < 1:
+    if context_window < 1 or slots < 1:
         raise ProxyConfigurationError("context window must be positive")
     key = read_api_key(Path(api_key_path))
 
@@ -64,7 +65,7 @@ def make_server(
                     "build_info": build_info,
                     "model_alias": model_alias,
                     "model_path": "<private-root>/model.safetensors",
-                    "total_slots": 1,
+                    "total_slots": slots,
                     "n_ctx": context_window,
                     "default_generation_settings": {"n_ctx": context_window},
                     "coding_compatible": False,
@@ -145,6 +146,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--api-key-file", type=Path, required=True)
     result.add_argument("--model-alias", required=True)
     result.add_argument("--context-window", type=int, required=True)
+    result.add_argument("--slots", type=int, default=1)
     result.add_argument("--build-info", required=True)
     return result
 
@@ -159,6 +161,7 @@ def main() -> int:
             model_alias=args.model_alias,
             context_window=args.context_window,
             build_info=args.build_info,
+            slots=args.slots,
         )
     except (OSError, ProxyConfigurationError) as error:
         raise SystemExit(f"MLX auth proxy stopped: {error}") from error

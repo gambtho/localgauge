@@ -26,6 +26,7 @@ def build_mlx_commands(
     server = plan.get("server") or {}
     port = server.get("port")
     context = int((server.get("args") or {}).get("ctx_size") or 32768)
+    parallel = int((server.get("args") or {}).get("parallel") or 1)
     if not isinstance(port, int) or not 1024 <= port <= 65535 or not 1024 <= upstream_port <= 65535 or upstream_port == port:
         raise ValueError("MLX ports must be distinct valid loopback ports")
     if server.get("host", "127.0.0.1") != "127.0.0.1":
@@ -37,8 +38,8 @@ def build_mlx_commands(
             "--host", "127.0.0.1",
             "--port", str(upstream_port),
             "--max-tokens", "8192",
-            "--decode-concurrency", "1",
-            "--prompt-concurrency", "1",
+            "--decode-concurrency", str(parallel),
+            "--prompt-concurrency", str(parallel),
         ],
         "proxy": [
             str(python), str(proxy_script),
@@ -47,6 +48,7 @@ def build_mlx_commands(
             "--api-key-file", str(api_key_file),
             "--model-alias", str(server.get("model_alias") or "mlx-model"),
             "--context-window", str(context),
+            "--slots", str(parallel),
             "--build-info", "mlx-lm 0.32.2",
         ],
     }
