@@ -52,7 +52,11 @@ All runtime commands use a bounded 60-second timeout, `GOPROXY=off`, a read-only
 
 ## Sources and attribution
 
-All ten tasks are derived from [SlabLedger](https://github.com/guarzo/slabledger) (MIT). Each task records the public source URL plus an optional environment override, along with the exact start and reference SHA. The committed patches were derived from these public commits:
+Each task records the public source URL and exact start and reference SHAs. Some tasks also support an environment override for the source URL.
+
+### SlabLedger
+
+The original ten tasks use [SlabLedger](https://github.com/guarzo/slabledger) (MIT):
 
 | Slug | Category | Reference commit |
 |---|---|---|
@@ -66,3 +70,15 @@ All ten tasks are derived from [SlabLedger](https://github.com/guarzo/slabledger
 | `refactor-shared-helpers` | behavior-preserving refactor | `c0c7d9a90475468905f7e3e4d3806d5847204988` |
 | `recover-migration-index` | tool-call recovery | `661d10ebd8c51e96f02ed54a1156583b1d028193` |
 | `plan-dh-cert-resolution` | plan following | `b40431dc0f3ecf13fa4234723a4f1ea4fd6b769f` |
+
+### Real candidates 2
+
+The [real-candidates-2](../real-candidates-2.json) set contains uncalibrated Go and Python tasks. Upstream license texts are included with each task.
+
+| Slug | Source | License | Start commit | Reference commit |
+|---|---|---|---|---|
+| `click-runner-context` | [Click](https://github.com/pallets/click) | BSD-3-Clause | `dd149eb3129d887a22202c3fafa5ceb0e0d7018d` | `fdb65f4809719580436acb067410cec64433e5de` |
+| `logr-empty-keys` | [logr](https://github.com/go-logr/logr) | Apache-2.0 | `f2bf57a84cd9c13baa55042bca6f4d75b8ffc79e` | `a18bb2c3f026ce20a42216d7640071e4a2ad99c2` |
+| `packaging-syntax-details` | [packaging](https://github.com/pypa/packaging) | Apache-2.0 OR BSD-2-Clause | `46167dcdb1c8ae42c2dd72d3fdb91564be65a0db` | `0efe21aa398df645c259ee31e54a8a4400b1fc6b` |
+| `pflag-numeric-errors` | [pflag](https://github.com/spf13/pflag) | BSD-3-Clause | `d77ebfaebd65f3d860d1351b6b4b01827e54e8e5` | `eef4aa0ccde11adacf2490d59c640d11c3fff432` |
+| `toml-local-times` | [BurntSushi/toml](https://github.com/BurntSushi/toml) | MIT | `277ecb0abd5e5945cf4c0a5cf3668759a27aa7fd` | `c6d720d83547bb8d7afb067ba9df8bad0323e2d1` |

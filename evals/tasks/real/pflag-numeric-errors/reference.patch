@@ -1,0 +1,320 @@
+diff --git a/errors.go b/errors.go
+index 63765dd..ed55d1a 100644
+--- a/errors.go
++++ b/errors.go
+@@ -1,6 +1,26 @@
+ package pflag
+ 
+-import "fmt"
++import (
++	"fmt"
++	"strconv"
++)
++
++// numericParseError keeps the original strconv error available to callers
++// while giving command-line users a short diagnostic.
++func numericParseError(err error, syntaxHint string) error {
++	if ne, ok := err.(*strconv.NumError); ok && ne.Err == strconv.ErrRange {
++		return &numericValueError{message: strconv.ErrRange.Error(), cause: err}
++	}
++	return &numericValueError{message: syntaxHint, cause: err}
++}
++
++type numericValueError struct {
++	message string
++	cause   error
++}
++
++func (e *numericValueError) Error() string { return e.message }
++func (e *numericValueError) Unwrap() error { return e.cause }
+ 
+ // notExistErrorMessageType specifies which flavor of "flag does not exist"
+ // is printed by NotExistError. This allows the related errors to be grouped
+diff --git a/float32.go b/float32.go
+index 95ba4da..83f8b8e 100644
+--- a/float32.go
++++ b/float32.go
+@@ -1,9 +1,6 @@
+ package pflag
+ 
+-import (
+-	"errors"
+-	"strconv"
+-)
++import "strconv"
+ 
+ // -- float32 Value
+ type float32Value float32
+@@ -16,7 +13,7 @@ func newFloat32Value(val float32, p *float32) *float32Value {
+ func (f *float32Value) Set(s string) error {
+ 	v, err := strconv.ParseFloat(s, 32)
+ 	if err != nil {
+-		return errors.New("must be a number")
++		return numericParseError(err, "must be a number")
+ 	}
+ 	*f = float32Value(v)
+ 	return nil
+diff --git a/float64.go b/float64.go
+index 67f0a1e..65dacb1 100644
+--- a/float64.go
++++ b/float64.go
+@@ -1,9 +1,6 @@
+ package pflag
+ 
+-import (
+-	"errors"
+-	"strconv"
+-)
++import "strconv"
+ 
+ // -- float64 Value
+ type float64Value float64
+@@ -16,7 +13,7 @@ func newFloat64Value(val float64, p *float64) *float64Value {
+ func (f *float64Value) Set(s string) error {
+ 	v, err := strconv.ParseFloat(s, 64)
+ 	if err != nil {
+-		return errors.New("must be a number")
++		return numericParseError(err, "must be a number")
+ 	}
+ 	*f = float64Value(v)
+ 	return nil
+diff --git a/int.go b/int.go
+index 45e83bf..429a245 100644
+--- a/int.go
++++ b/int.go
+@@ -1,9 +1,6 @@
+ package pflag
+ 
+-import (
+-	"errors"
+-	"strconv"
+-)
++import "strconv"
+ 
+ // -- int Value
+ type intValue int
+@@ -16,7 +13,7 @@ func newIntValue(val int, p *int) *intValue {
+ func (i *intValue) Set(s string) error {
+ 	v, err := strconv.ParseInt(s, 0, 0)
+ 	if err != nil {
+-		return errors.New("must be an integer")
++		return numericParseError(err, "must be an integer")
+ 	}
+ 	*i = intValue(v)
+ 	return nil
+diff --git a/int16.go b/int16.go
+index 880bc2a..12ac7a1 100644
+--- a/int16.go
++++ b/int16.go
+@@ -1,9 +1,6 @@
+ package pflag
+ 
+-import (
+-	"errors"
+-	"strconv"
+-)
++import "strconv"
+ 
+ // -- int16 Value
+ type int16Value int16
+@@ -16,7 +13,7 @@ func newInt16Value(val int16, p *int16) *int16Value {
+ func (i *int16Value) Set(s string) error {
+ 	v, err := strconv.ParseInt(s, 0, 16)
+ 	if err != nil {
+-		return errors.New("must be an integer")
++		return numericParseError(err, "must be an integer")
+ 	}
+ 	*i = int16Value(v)
+ 	return nil
+diff --git a/int32.go b/int32.go
+index 2e0944d..e87f39b 100644
+--- a/int32.go
++++ b/int32.go
+@@ -1,9 +1,6 @@
+ package pflag
+ 
+-import (
+-	"errors"
+-	"strconv"
+-)
++import "strconv"
+ 
+ // -- int32 Value
+ type int32Value int32
+@@ -16,7 +13,7 @@ func newInt32Value(val int32, p *int32) *int32Value {
+ func (i *int32Value) Set(s string) error {
+ 	v, err := strconv.ParseInt(s, 0, 32)
+ 	if err != nil {
+-		return errors.New("must be an integer")
++		return numericParseError(err, "must be an integer")
+ 	}
+ 	*i = int32Value(v)
+ 	return nil
+diff --git a/int64.go b/int64.go
+index 2f7ae52..3fcbc88 100644
+--- a/int64.go
++++ b/int64.go
+@@ -1,9 +1,6 @@
+ package pflag
+ 
+-import (
+-	"errors"
+-	"strconv"
+-)
++import "strconv"
+ 
+ // -- int64 Value
+ type int64Value int64
+@@ -16,7 +13,7 @@ func newInt64Value(val int64, p *int64) *int64Value {
+ func (i *int64Value) Set(s string) error {
+ 	v, err := strconv.ParseInt(s, 0, 64)
+ 	if err != nil {
+-		return errors.New("must be an integer")
++		return numericParseError(err, "must be an integer")
+ 	}
+ 	*i = int64Value(v)
+ 	return nil
+diff --git a/int8.go b/int8.go
+index 91fea1a..395aa9a 100644
+--- a/int8.go
++++ b/int8.go
+@@ -1,9 +1,6 @@
+ package pflag
+ 
+-import (
+-	"errors"
+-	"strconv"
+-)
++import "strconv"
+ 
+ // -- int8 Value
+ type int8Value int8
+@@ -16,7 +13,7 @@ func newInt8Value(val int8, p *int8) *int8Value {
+ func (i *int8Value) Set(s string) error {
+ 	v, err := strconv.ParseInt(s, 0, 8)
+ 	if err != nil {
+-		return errors.New("must be an integer")
++		return numericParseError(err, "must be an integer")
+ 	}
+ 	*i = int8Value(v)
+ 	return nil
+diff --git a/uint.go b/uint.go
+index 802df0b..7e4f7ed 100644
+--- a/uint.go
++++ b/uint.go
+@@ -1,9 +1,6 @@
+ package pflag
+ 
+-import (
+-	"errors"
+-	"strconv"
+-)
++import "strconv"
+ 
+ // -- uint Value
+ type uintValue uint
+@@ -16,7 +13,7 @@ func newUintValue(val uint, p *uint) *uintValue {
+ func (i *uintValue) Set(s string) error {
+ 	v, err := strconv.ParseUint(s, 0, 0)
+ 	if err != nil {
+-		return errors.New("must be a non-negative integer")
++		return numericParseError(err, "must be a non-negative integer")
+ 	}
+ 	*i = uintValue(v)
+ 	return nil
+diff --git a/uint16.go b/uint16.go
+index b086a36..507bc6e 100644
+--- a/uint16.go
++++ b/uint16.go
+@@ -1,9 +1,6 @@
+ package pflag
+ 
+-import (
+-	"errors"
+-	"strconv"
+-)
++import "strconv"
+ 
+ // -- uint16 value
+ type uint16Value uint16
+@@ -16,7 +13,7 @@ func newUint16Value(val uint16, p *uint16) *uint16Value {
+ func (i *uint16Value) Set(s string) error {
+ 	v, err := strconv.ParseUint(s, 0, 16)
+ 	if err != nil {
+-		return errors.New("must be a non-negative integer")
++		return numericParseError(err, "must be a non-negative integer")
+ 	}
+ 	*i = uint16Value(v)
+ 	return nil
+diff --git a/uint32.go b/uint32.go
+index ae56168..17e5b74 100644
+--- a/uint32.go
++++ b/uint32.go
+@@ -1,9 +1,6 @@
+ package pflag
+ 
+-import (
+-	"errors"
+-	"strconv"
+-)
++import "strconv"
+ 
+ // -- uint32 value
+ type uint32Value uint32
+@@ -16,7 +13,7 @@ func newUint32Value(val uint32, p *uint32) *uint32Value {
+ func (i *uint32Value) Set(s string) error {
+ 	v, err := strconv.ParseUint(s, 0, 32)
+ 	if err != nil {
+-		return errors.New("must be a non-negative integer")
++		return numericParseError(err, "must be a non-negative integer")
+ 	}
+ 	*i = uint32Value(v)
+ 	return nil
+diff --git a/uint64.go b/uint64.go
+index ffbdc07..2027725 100644
+--- a/uint64.go
++++ b/uint64.go
+@@ -1,9 +1,6 @@
+ package pflag
+ 
+-import (
+-	"errors"
+-	"strconv"
+-)
++import "strconv"
+ 
+ // -- uint64 Value
+ type uint64Value uint64
+@@ -16,7 +13,7 @@ func newUint64Value(val uint64, p *uint64) *uint64Value {
+ func (i *uint64Value) Set(s string) error {
+ 	v, err := strconv.ParseUint(s, 0, 64)
+ 	if err != nil {
+-		return errors.New("must be a non-negative integer")
++		return numericParseError(err, "must be a non-negative integer")
+ 	}
+ 	*i = uint64Value(v)
+ 	return nil
+diff --git a/uint8.go b/uint8.go
+index bca63f6..813fc32 100644
+--- a/uint8.go
++++ b/uint8.go
+@@ -1,9 +1,6 @@
+ package pflag
+ 
+-import (
+-	"errors"
+-	"strconv"
+-)
++import "strconv"
+ 
+ // -- uint8 Value
+ type uint8Value uint8
+@@ -16,7 +13,7 @@ func newUint8Value(val uint8, p *uint8) *uint8Value {
+ func (i *uint8Value) Set(s string) error {
+ 	v, err := strconv.ParseUint(s, 0, 8)
+ 	if err != nil {
+-		return errors.New("must be a non-negative integer")
++		return numericParseError(err, "must be a non-negative integer")
+ 	}
+ 	*i = uint8Value(v)
+ 	return nil

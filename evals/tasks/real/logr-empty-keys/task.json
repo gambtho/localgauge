@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "name": "logr-empty-keys",
+  "category": "small-bugfix",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/go-logr/logr.git",
+    "license": "Apache-2.0",
+    "start_commit": "f2bf57a84cd9c13baa55042bca6f4d75b8ffc79e",
+    "reference_commit": "a18bb2c3f026ce20a42216d7640071e4a2ad99c2"
+  },
+  "runtime": {
+    "language": "go",
+    "commands": [
+      [
+        "go",
+        "test",
+        ".",
+        "-run",
+        "^TestLocalgaugeHidden"
+      ]
+    ],
+    "solver_commands": [
+      [
+        "go",
+        "test",
+        ".",
+        "-run",
+        "^TestLocalgaugeVisible"
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "sloghandler.go"
+    ],
+    "protected": [
+      "localgauge_visible_test.go"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch",
+    "equivalent-explicit-sentinel": "equivalent-explicit-sentinel.patch",
+    "wrong-group-sentinel-leaks": "wrong-group-sentinel-leaks.patch",
+    "wrong-unresolved-sentinel": "wrong-unresolved-sentinel.patch"
+  },
+  "acceptance": {
+    "kind": "workspace",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "sloghandler.go": 2
+    }
+  },
+  "validation_variants": {
+    "equivalent-explicit-sentinel": [],
+    "wrong-group-sentinel-leaks": [
+      "behavioral_test_failed"
+    ],
+    "wrong-unresolved-sentinel": [
+      "behavioral_test_failed"
+    ]
+  }
+}

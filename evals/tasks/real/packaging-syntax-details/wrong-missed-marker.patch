@@ -1,0 +1,14 @@
+diff --git a/src/packaging/markers.py b/src/packaging/markers.py
+--- a/src/packaging/markers.py
++++ b/src/packaging/markers.py
+@@ -565,9 +565,7 @@
+             #     ]
+             # ]
+         except ParserSyntaxError as e:
+-            raise InvalidMarker(
+-                str(e), message=e.message, source=e.source, span=e.span
+-            ) from e
++            raise InvalidMarker(str(e)) from e
+ 
+     @classmethod
+     def _from_markers(cls, markers: MarkerList) -> Marker:

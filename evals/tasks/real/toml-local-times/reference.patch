@@ -1,0 +1,42 @@
+diff --git a/encode.go b/encode.go
+index 9ad25b6..d4a2808 100644
+--- a/encode.go
++++ b/encode.go
+@@ -226,12 +226,7 @@ func (enc *Encoder) eElement(rv reflect.Value) {
+ 		case internal.LocalTime:
+ 			format = "15:04:05.999999999"
+ 		}
+-		switch v.Location() {
+-		default:
+-			enc.write(v.Format(format))
+-		case internal.LocalDatetime, internal.LocalDate, internal.LocalTime:
+-			enc.write(v.In(time.UTC).Format(format))
+-		}
++		enc.write(v.Format(format))
+ 		return
+ 	case Marshaler:
+ 		s, err := v.MarshalTOML()
+diff --git a/internal/tag/rm.go b/internal/tag/rm.go
+index 7659c19..9e46703 100644
+--- a/internal/tag/rm.go
++++ b/internal/tag/rm.go
+@@ -100,12 +100,15 @@ func untag(typed map[string]any) (any, error) {
+ }
+ 
+ func parseTime(v, format string, l *time.Location) (time.Time, error) {
+-	t, err := time.Parse(format, v)
++	if l == nil {
++		l = time.UTC
++	}
++	// Parse the wall-clock value directly into the target location, matching
++	// how the decoder builds local datetimes/dates/times. Using time.Parse and
++	// then .In(l) would instead shift the value by l's offset.
++	t, err := time.ParseInLocation(format, v, l)
+ 	if err != nil {
+ 		return time.Time{}, fmt.Errorf("could not parse %q as a datetime: %w", v, err)
+ 	}
+-	if l != nil {
+-		t = t.In(l)
+-	}
+ 	return t, nil
+ }

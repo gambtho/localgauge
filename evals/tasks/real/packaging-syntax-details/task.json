@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "name": "packaging-syntax-details",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/pypa/packaging.git",
+    "license": "Apache-2.0 OR BSD-2-Clause",
+    "start_commit": "46167dcdb1c8ae42c2dd72d3fdb91564be65a0db",
+    "reference_commit": "0efe21aa398df645c259ee31e54a8a4400b1fc6b"
+  },
+  "runtime": {
+    "language": "python",
+    "commands": [
+      [
+        "env",
+        "PYTHONPATH=src",
+        "python3",
+        "-B",
+        "localgauge_hidden_test.py"
+      ]
+    ],
+    "solver_commands": [
+      [
+        "env",
+        "PYTHONPATH=src",
+        "python3",
+        "-B",
+        "localgauge_visible_test.py"
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "src/packaging/markers.py",
+      "src/packaging/requirements.py"
+    ],
+    "protected": [
+      "localgauge_visible_test.py"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch",
+    "equivalent-attach-metadata": "equivalent-attach-metadata.patch",
+    "wrong-falsey-message": "wrong-falsey-message.patch",
+    "wrong-missed-marker": "wrong-missed-marker.patch"
+  },
+  "acceptance": {
+    "kind": "workspace",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "src/packaging/markers.py": 23,
+      "src/packaging/requirements.py": 22
+    }
+  },
+  "validation_variants": {
+    "equivalent-attach-metadata": [],
+    "wrong-falsey-message": [
+      "behavioral_test_failed"
+    ],
+    "wrong-missed-marker": [
+      "behavioral_test_failed"
+    ]
+  }
+}

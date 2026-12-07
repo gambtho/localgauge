@@ -1,0 +1,12 @@
+diff --git a/src/packaging/requirements.py b/src/packaging/requirements.py
+--- a/src/packaging/requirements.py
++++ b/src/packaging/requirements.py
+@@ -61,7 +61,7 @@
+         span: tuple[int, int] | None = None,
+     ) -> None:
+         super().__init__(*args)
+-        self.message: str = str(self) if message is None else message
++        self.message: str = message or str(self)
+         """The error message, without the source display."""
+         self.source: str | None = source
+         """The text that failed to parse, or ``None`` if not a syntax error."""

@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "name": "toml-local-times",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/BurntSushi/toml.git",
+    "license": "MIT",
+    "start_commit": "277ecb0abd5e5945cf4c0a5cf3668759a27aa7fd",
+    "reference_commit": "c6d720d83547bb8d7afb067ba9df8bad0323e2d1"
+  },
+  "runtime": {
+    "language": "go",
+    "commands": [
+      [
+        "env",
+        "TZ=Etc/GMT-9",
+        "go",
+        "test",
+        ".",
+        "-run",
+        "^TestLocalgaugeHidden"
+      ]
+    ],
+    "solver_commands": [
+      [
+        "env",
+        "TZ=Etc/GMT+7",
+        "go",
+        "test",
+        ".",
+        "-run",
+        "^TestLocalgaugeVisible"
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "encode.go",
+      "internal/tag/rm.go"
+    ],
+    "protected": [
+      "localgauge_visible_test.go"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch",
+    "equivalent-separate-offset-parse": "equivalent-separate-offset-parse.patch",
+    "wrong-only-encoder": "wrong-only-encoder.patch",
+    "wrong-only-tag-decoder": "wrong-only-tag-decoder.patch"
+  },
+  "acceptance": {
+    "kind": "workspace",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "encode.go": 7,
+      "internal/tag/rm.go": 11
+    }
+  },
+  "validation_variants": {
+    "equivalent-separate-offset-parse": [],
+    "wrong-only-encoder": [
+      "behavioral_test_failed"
+    ],
+    "wrong-only-tag-decoder": [
+      "behavioral_test_failed"
+    ]
+  }
+}

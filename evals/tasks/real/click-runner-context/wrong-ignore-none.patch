@@ -1,0 +1,12 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -726,7 +726,7 @@
+                     args=args or (),
+                     prog_name=prog_name,
+                     **extra,
+-                    **(context_settings or {}),
++                    **{k: v for k, v in (context_settings or {}).items() if v is not None},
+                 )
+             except SystemExit as e:
+                 exc_info = sys.exc_info()

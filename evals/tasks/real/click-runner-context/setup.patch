@@ -1,0 +1,49 @@
+diff --git a/localgauge_visible_test.py b/localgauge_visible_test.py
+new file mode 100644
+index 0000000..fe5c226
+--- /dev/null
++++ b/localgauge_visible_test.py
+@@ -0,0 +1,43 @@
++import unittest
++from types import MappingProxyType
++
++import click
++from click.testing import CliRunner
++
++
++class RunnerSettings(unittest.TestCase):
++    def test_overrides_are_scoped_and_independent_of_capture(self):
++        @click.command(context_settings={"terminal_width": 60, "max_content_width": 70})
++        @click.pass_context
++        def show(ctx):
++            click.secho("sample", fg="green")
++            return ctx.color, ctx.terminal_width, ctx.max_content_width, ctx.obj
++
++        runner = CliRunner()
++        settings = MappingProxyType({"color": True, "terminal_width": None})
++        result = runner.invoke(show, color=False, context_settings=settings,
++                               obj="caller", standalone_mode=False)
++        self.assertIsNone(result.exception)
++        self.assertEqual(result.return_value, (True, None, 70, "caller"))
++        self.assertEqual(result.output, click.style("sample", fg="green") + "\n")
++        result = runner.invoke(show, color=True, context_settings=None,
++                               standalone_mode=False)
++        self.assertIsNone(result.exception)
++        self.assertEqual(result.return_value, (None, 60, 70, None))
++        self.assertEqual(result.output, click.style("sample", fg="green") + "\n")
++        self.assertEqual(show.context_settings, {"terminal_width": 60, "max_content_width": 70})
++
++    def test_duplicate_keyword_follows_exception_policy(self):
++        @click.command()
++        def run():
++            self.fail("a duplicate should fail before dispatch")
++
++        runner = CliRunner()
++        result = runner.invoke(run, obj=1, context_settings={"obj": 2})
++        self.assertIsInstance(result.exception, TypeError)
++        with self.assertRaises(TypeError):
++            runner.invoke(run, obj=1, context_settings={"obj": 2}, catch_exceptions=False)
++
++
++if __name__ == "__main__":
++    unittest.main()

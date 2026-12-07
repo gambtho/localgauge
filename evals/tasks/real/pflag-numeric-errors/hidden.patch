@@ -1,0 +1,93 @@
+diff --git a/localgauge_hidden_test.go b/localgauge_hidden_test.go
+new file mode 100644
+index 0000000..b305441
+--- /dev/null
++++ b/localgauge_hidden_test.go
+@@ -0,0 +1,87 @@
++//go:build go1.13
++// +build go1.13
++
++package pflag
++
++import (
++	"errors"
++	"strconv"
++	"strings"
++	"testing"
++)
++
++func TestLocalgaugeHiddenAllScalarWidths(t *testing.T) {
++	f := NewFlagSet("limits", ContinueOnError)
++	f.Int("int", 7, "")
++	f.Int8("int8", 7, "")
++	f.Int16("int16", 7, "")
++	f.Int32("int32", 7, "")
++	f.Int64("int64", 7, "")
++	f.Uint("uint", 7, "")
++	f.Uint8("uint8", 7, "")
++	f.Uint16("uint16", 7, "")
++	f.Uint32("uint32", 7, "")
++	f.Uint64("uint64", 7, "")
++	f.Float32("float32", 7, "")
++	f.Float64("float64", 7, "")
++
++	intOverflow, uintOverflow := "-9223372036854775809", "18446744073709551616"
++	if strconv.IntSize == 32 {
++		intOverflow, uintOverflow = "-2147483649", "4294967296"
++	}
++	for _, tc := range []struct{ name, invalid, overflow, good, parsed string }{
++		{"int", "0xz", intOverflow, "-0x10", "-16"},
++		{"int8", "1.2", "-129", "-128", "-128"},
++		{"int16", "2e2", "-32769", "32767", "32767"},
++		{"int32", "12x", "-2147483649", "-2147483648", "-2147483648"},
++		{"int64", "!", "-9223372036854775809", "9223372036854775807", "9223372036854775807"},
++		{"uint", "-1", uintOverflow, "0x20", "32"},
++		{"uint8", "-1", "0x100", "0xff", "255"},
++		{"uint16", "?", "65536", "65535", "65535"},
++		{"uint32", "-1", "4294967296", "4294967295", "4294967295"},
++		{"uint64", "-1", "18446744073709551616", "18446744073709551615", "18446744073709551615"},
++		{"float32", "1e", "-3.5e38", "-1.25e1", "-12.5"},
++		{"float64", "1q", "-1.8e308", "1.25e1", "12.5"},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			flag := f.Lookup(tc.name)
++			syntaxHint := "must be an integer"
++			switch tc.name[0] {
++			case 'u':
++				syntaxHint = "must be a non-negative integer"
++			case 'f':
++				syntaxHint = "must be a number"
++			}
++			bad := []struct {
++				value, message string
++				want           error
++			}{{tc.invalid, syntaxHint, strconv.ErrSyntax}, {tc.overflow, "value out of range", strconv.ErrRange}}
++			for _, b := range bad {
++				err := f.Parse([]string{"--" + tc.name, b.value})
++				var invalid *InvalidValueError
++				var number *strconv.NumError
++				if !errors.As(err, &invalid) || invalid.GetFlag() != flag || invalid.GetValue() != b.value ||
++					!errors.As(err, &number) || number.Num != b.value || !errors.Is(err, b.want) ||
++					!strings.HasSuffix(err.Error(), ": "+b.message) {
++					t.Errorf("parse %q: got %v; want %s (%v) for %s", b.value, err, b.message, b.want, tc.name)
++				}
++			}
++			if flag.Changed || flag.Value.String() != "7" {
++				t.Errorf("failed parses changed the initial flag: %q, Changed=%t", flag.Value, flag.Changed)
++			}
++			if err := f.Parse([]string{"--" + tc.name + "=" + tc.good}); err != nil || flag.Value.String() != tc.parsed || !flag.Changed {
++				t.Fatalf("valid %q: got %q, Changed=%t, error=%v", tc.good, flag.Value, flag.Changed, err)
++			}
++			for _, b := range bad {
++				err := f.Set(tc.name, b.value)
++				var number *strconv.NumError
++				var invalid *InvalidValueError
++				if !errors.Is(err, b.want) || !errors.As(err, &number) || number.Num != b.value ||
++					!errors.As(err, &invalid) || invalid.GetFlag() != flag || invalid.GetValue() != b.value ||
++					!strings.HasSuffix(err.Error(), ": "+b.message) || !flag.Changed || flag.Value.String() != tc.parsed {
++					t.Errorf("set %q: got %v, value %q, Changed=%t", b.value, err, flag.Value, flag.Changed)
++				}
++			}
++		})
++	}
++}

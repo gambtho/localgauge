@@ -1,0 +1,14 @@
+diff --git a/sloghandler.go b/sloghandler.go
+--- a/sloghandler.go
++++ b/sloghandler.go
+@@ -151,9 +151,9 @@
+ 			grpKVs = attrToKVs(attr, prefix, grpKVs)
+ 		}
+ 		kvList = append(kvList, grpKVs...)
+-	} else if attr.Key != "" || !attrVal.Equal(slog.Value{}) {
++	} else if attr.Key != "" || !attr.Value.Equal(slog.Value{}) {
+ 		kvList = append(kvList, addPrefix(groupPrefix, attr.Key), attrVal.Any())
+ 	}
+ 
+ 	return kvList
+ }

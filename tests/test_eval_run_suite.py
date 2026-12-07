@@ -34,14 +34,16 @@ class SuiteMetadataTests(unittest.TestCase):
         self.assertEqual(metadata["benchmark_commit"], "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f")
         self.assertEqual(metadata["selection_seed"], 20261130)
 
-    def test_loads_fixed_real_repository_set(self):
+    def test_loads_metadata_for_all_real_tasks(self):
         fixtures = sorted(Path("evals/tasks/real").glob("*/task.json"))
 
         metadata = load_suite_metadata(fixtures)
 
         self.assertEqual(metadata["task_set_id"], "real-tasks")
         self.assertEqual(metadata["benchmark_commit"], metadata["task_set_version"])
-        self.assertEqual(len(metadata["task_names"]), 10)
+        self.assertEqual(len(metadata["task_names"]), len(fixtures))
+        self.assertIn("recover-migration-index", metadata["task_names"])
+        self.assertIn("toml-local-times", metadata["task_names"])
 
     def test_real_suite_version_changes_when_referenced_task_assets_change(self):
         with tempfile.TemporaryDirectory() as temporary:

@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class TaskSetTests(unittest.TestCase):
-    def test_calibration_contains_the_entire_runnable_corpus(self):
+    def test_calibration_and_candidates_cover_the_runnable_corpus(self):
         tasks = ROOT / "evals/tasks"
         manifests = set(tasks.glob("real/*/task.json"))
         fixtures = {path.parent for pattern in ("*/acceptance.json", "polyglot/*/acceptance.json")
@@ -21,7 +21,12 @@ class TaskSetTests(unittest.TestCase):
         self.assertEqual(calibration.identity, {
             "id": "hosted-calibration", "version": hashlib.sha256(path.read_bytes()).hexdigest(),
         })
-        self.assertEqual(set(calibration.fixtures), manifests | fixtures)
+        candidates = load_task_set(tasks / "real-candidates-2.json", ROOT)
+        self.assertEqual(candidates.id, "real-candidates-2")
+        self.assertEqual(len(candidates.fixtures), 5)
+        self.assertTrue(set(candidates.fixtures) <= manifests)
+        self.assertTrue(set(calibration.fixtures).isdisjoint(candidates.fixtures))
+        self.assertEqual(set(calibration.fixtures) | set(candidates.fixtures), manifests | fixtures)
         self.assertEqual(len(calibration.fixtures), 21)
         self.assertEqual(calibration.select("refactor-shared-helpers").name, "task.json")
 
