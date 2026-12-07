@@ -509,6 +509,7 @@ class RecordingProxyTests(unittest.TestCase):
                 )
                 with urlopen(request, timeout=10) as response:
                     self.assertEqual(response.status, 200)
+                    response.read()
                 capture = proxy.capture_path.read_text()
         finally:
             upstream.shutdown()
