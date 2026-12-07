@@ -881,11 +881,12 @@ class ViewerIndexTests(unittest.TestCase):
 
         self.assertEqual([row["mean_generated_tokens"] for row in rows], [13, 20])
 
-    def test_overview_and_compare_do_not_mix_task_set_versions(self):
+    def test_overview_and_compare_do_not_mix_task_sets_or_versions(self):
         records = []
-        for run_id, model, version in (
-            ("20260101-a", "old/model", "old"),
-            ("20260102-b", "new/model", "new"),
+        for run_id, model, set_id, version in (
+            ("20260101-a", "old/model", "versioned", "old"),
+            ("20260102-b", "new/model", "versioned", "new"),
+            ("20260103-c", "other/model", "other-set", "new"),
         ):
             records.append(adapt_result({
                 "record_type": "suite_summary",
@@ -896,19 +897,18 @@ class ViewerIndexTests(unittest.TestCase):
                     "task": f"task-{number}", "passes": 1, "attempts": 1,
                     "mean_wall_seconds": 1.0,
                 } for number in range(5)],
-                "task_set": {"id": "versioned", "version": version},
+                "task_set": {"id": set_id, "version": version},
             }, f"{run_id}.json"))
         index = ViewerIndex(records, {"failed": 0, "files": []}, machines={}, repo_root=Path("."))
 
         default_page = index.overview("versioned")
         old_page = index.overview("versioned", version="old")
 
-        self.assertEqual({row["task_set"]["version"] for row in default_page["rows"]}, {"new"})
-        self.assertEqual({row["task_set"]["version"] for row in old_page["rows"]}, {"old"})
-        with self.assertRaises(ViewerLookupError):
-            index.compare(
-                records[0]["setup"]["id"], records[1]["setup"]["id"], "versioned"
-            )
+        self.assertEqual([row["run_id"] for row in default_page["rows"]], ["20260102-b"])
+        self.assertEqual([row["run_id"] for row in old_page["rows"]], ["20260101-a"])
+        for other in (records[0], records[2]):
+            with self.assertRaises(ViewerLookupError):
+                index.compare(other["setup"]["id"], records[1]["setup"]["id"], "versioned")
 
     def test_compare_marks_fewer_than_five_shared_tasks_too_few(self):
         records = []

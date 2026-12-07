@@ -49,9 +49,11 @@ Caveling has 24 attempts because it uses three per task. Each frontier model had
 | `review-config-default-port` | SlabLedger | Structured code review |
 | `recover-migration-index` | SlabLedger | Tool-call recovery plus migration fix |
 
-The machine-readable fixed list and reason are in `evals/tasks/frontier-subset.json`.
+The machine-readable fixed list and reason are in [frontier-subset.json](../evals/tasks/frontier-subset.json).
 
 </details>
+
+The fixed list is still the runner default. [Hosted calibration](../evals/tasks/hosted-calibration.json) lists all 21 runnable tasks for probing hosted difficulty, not for ranking models. Use `--task-set` to opt in and `--task` to select a single task. See [Select a task set](route-manifests.md#select-a-task-set). Calibration results do not enter the comparisons on this page.
 
 ## Per task
 
