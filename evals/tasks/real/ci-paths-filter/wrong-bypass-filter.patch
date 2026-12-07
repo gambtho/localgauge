@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/frontend-ci.yml b/.github/workflows/frontend-ci.yml
+index c302f03..a28a458 100644
+--- a/.github/workflows/frontend-ci.yml
++++ b/.github/workflows/frontend-ci.yml
+@@ -64,7 +64,7 @@ jobs:
+ 
+   frontend:
+     needs: changes
+-    if: needs.changes.outputs.web == 'true'
++    if: always()
+     runs-on: ubuntu-latest
+     timeout-minutes: 15
+     permissions:

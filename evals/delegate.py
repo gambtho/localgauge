@@ -68,6 +68,7 @@ class DelegationRequest:
     scratch_dir: Path = Path(tempfile.gettempdir())
     server_command: str | None = None
     machine_id: str | None = None
+    solver_commands: tuple[tuple[str, ...], ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -465,11 +466,13 @@ def _run_bounded_process(command: list[str], *, cwd: Path, timeout_seconds: int)
 
 def _worker_prompt(request: DelegationRequest) -> str:
     plan = f"\nImplementation plan (follow it, but use your judgment for details):\n{request.plan.strip()}\n" if request.plan else ""
+    commands = (request.test_command,) if request.solver_commands is None else request.solver_commands
+    checks = "".join(f"- Run this acceptance command before finishing: {shlex.join(command)}\n" for command in commands)
     return (
         f"{request.task.strip()}\n{plan}\n"
         "Constraints:\n"
         f"- Modify only these repository-relative paths: {', '.join(request.allowed_paths)}\n"
-        f"- Run this acceptance command before finishing: {shlex.join(request.test_command)}\n"
+        f"{checks}"
         "- Do not change tests or support files outside the allowed paths.\n"
         "- Report completion briefly; a separate host verifier decides pass or fail.\n"
     )
@@ -798,7 +801,10 @@ def delegate(
         shutil.copytree(baseline_root, verification_root, symlinks=True)
         try:
             _copy_submission_overlay(attempt_root, verification_root, baseline_root, request.allowed_paths)
-            independent = _independent_tests(verification_root, run_root / "verification-state", request)
+            if request.solver_commands == ():
+                independent = {"passed": None, "skipped": True}
+            else:
+                independent = _independent_tests(verification_root, run_root / "verification-state", request)
         except PrivacyRefusal:
             raise
         except (OSError, RuntimeError, TimeoutError, ValueError, subprocess.SubprocessError) as error:
@@ -811,7 +817,8 @@ def delegate(
                 "stderr": f"{type(error).__name__}: {error}",
             }
         scope_ok = not out_of_scope
-        passed = bool(independent["passed"]) and scope_ok and not bool(worker.get("timed_out"))
+        checks_ok = independent.get("skipped") or independent["passed"]
+        passed = bool(checks_ok) and scope_ok and not bool(worker.get("timed_out"))
         return _delegation_result(request, {
             "schema_version": 2,
             "status": "passed" if passed else "failed",

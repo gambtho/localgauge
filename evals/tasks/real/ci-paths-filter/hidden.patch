@@ -1,153 +1,186 @@
-diff --git a/checks/verify_paths_filter.py b/checks/verify_paths_filter.py
+diff --git a/checks/verify_paths_filter.go b/checks/verify_paths_filter.go
 new file mode 100644
-index 0000000..0000000
+index 0000000..fbf010a
 --- /dev/null
-+++ b/checks/verify_paths_filter.py
-@@ -0,0 +1,147 @@
-+import re
-+from pathlib import Path
++++ b/checks/verify_paths_filter.go
+@@ -0,0 +1,180 @@
++package main
 +
-+def strip_inline_comment(value):
-+    active_quote = None
-+    for index, character in enumerate(value):
-+        if character in "'\"":
-+            active_quote = None if active_quote == character else (character if active_quote is None else active_quote)
-+        elif character == '#' and active_quote is None and (index == 0 or value[index - 1].isspace()):
-+            return value[:index].rstrip()
-+    return value.strip()
++import (
++	"fmt"
++	"io"
++	"os"
++	"slices"
++	"strings"
 +
-+def split_key_value(text):
-+    key, separator, value = text.partition(':')
-+    assert separator, f'invalid YAML mapping entry: {text}'
-+    return key.strip().strip("'\""), strip_inline_comment(value.strip())
++	// v3.0.1 is pinned in the task's protected go.mod and go.sum.
++	"gopkg.in/yaml.v3"
++)
 +
-+def scalar(value, line):
-+    if not value:
-+        return ''
-+    quoted = (value.startswith("'") and value.endswith("'")) or (value.startswith('"') and value.endswith('"'))
-+    if not quoted:
-+        pairs = {'[': ']', '{': '}'}
-+        stack = []
-+        active_quote = None
-+        for character in value:
-+            if character in "'\"":
-+                active_quote = None if active_quote == character else (character if active_quote is None else active_quote)
-+            elif active_quote is None and character in pairs:
-+                stack.append(pairs[character])
-+            elif active_quote is None and character in ']}':
-+                assert stack and character == stack.pop(), f'invalid YAML flow value on line {line}'
-+        assert active_quote is None and not stack, f'invalid YAML flow value on line {line}'
-+    return value[1:-1] if quoted else value
++const workflowPath = ".github/workflows/frontend-ci.yml"
 +
-+def parse_lines(lines, start=0, indent=0):
-+    if start >= len(lines):
-+        return None, start
-+    list_mode = lines[start][1].startswith('- ')
-+    result = [] if list_mode else {}
-+    index = start
-+    while index < len(lines):
-+        current_indent, text, line_number = lines[index]
-+        if current_indent < indent:
-+            break
-+        assert current_indent == indent, f'unexpected YAML indentation on line {line_number}'
-+        if list_mode:
-+            assert text.startswith('- '), f'invalid YAML sequence on line {line_number}'
-+            rest = text[2:].strip()
-+            if not rest:
-+                value, index = parse_lines(lines, index + 1, indent + 2)
-+                result.append(value)
-+                continue
-+            if ':' in rest:
-+                key, value_text = split_key_value(rest)
-+                item = {key: scalar(value_text, line_number) if value_text else None}
-+                index += 1
-+                if index < len(lines) and lines[index][0] > indent:
-+                    nested, index = parse_lines(lines, index, lines[index][0])
-+                    assert isinstance(nested, dict), f'invalid YAML mapping on line {line_number}'
-+                    item.update(nested)
-+                result.append(item)
-+                continue
-+            result.append(scalar(rest, line_number)); index += 1
-+        else:
-+            assert not text.startswith('- '), f'invalid YAML mapping on line {line_number}'
-+            key, value_text = split_key_value(text)
-+            index += 1
-+            if value_text == '|':
-+                block = []
-+                while index < len(lines) and lines[index][0] > indent:
-+                    block.append(lines[index][1]); index += 1
-+                result[key] = '\n'.join(block)
-+            elif value_text:
-+                result[key] = scalar(value_text, line_number)
-+            elif index < len(lines) and (
-+                lines[index][0] > indent
-+                or (lines[index][0] == indent and lines[index][1].startswith('- '))
-+            ):
-+                result[key], index = parse_lines(lines, index, lines[index][0])
-+            else:
-+                result[key] = None
-+    return result, index
++type mapping = map[string]any
 +
-+raw_lines = Path('.github/workflows/frontend-ci.yml').read_text().splitlines()
-+lines = []
-+for number, raw in enumerate(raw_lines, 1):
-+    if not raw.strip() or raw.lstrip().startswith('#'):
-+        continue
-+    assert '\t' not in raw[:len(raw) - len(raw.lstrip())], f'tab indentation on line {number}'
-+    lines.append((len(raw) - len(raw.lstrip()), raw.lstrip(), number))
-+try:
-+    document, final_index = parse_lines(lines)
-+except AssertionError as error:
-+    raise AssertionError(f'workflow is not valid YAML: {error}') from error
-+assert final_index == len(lines), 'workflow was not fully parsed'
++func require(ok bool, message string) {
++	if !ok {
++		fmt.Fprintln(os.Stderr, message)
++		os.Exit(1)
++	}
++}
 +
-+assert isinstance(document, dict), 'workflow must be a YAML mapping'
-+jobs = document.get('jobs')
-+assert isinstance(jobs, dict) and 'changes' in jobs and 'frontend' in jobs, 'workflow structure is missing changes/frontend jobs'
-+steps = jobs['changes'].get('steps')
-+assert isinstance(steps, list), 'changes job has no steps'
-+filter_step = next((step for step in steps if isinstance(step, dict) and step.get('id') == 'filter'), None)
-+assert isinstance(filter_step, dict), 'workflow structure is missing the paths-filter step'
-+assert filter_step.get('uses') == 'dorny/paths-filter@v3', 'paths-filter version changed'
-+with_config = filter_step.get('with', {})
-+assert with_config.get('predicate-quantifier', 'some') == 'some', 'predicate quantifier must remain some'
-+filters_text = with_config.get('filters')
-+assert isinstance(filters_text, str), 'paths-filter configuration is missing'
-+filter_lines = [(len(raw) - len(raw.lstrip()), raw.lstrip(), number) for number, raw in enumerate(filters_text.splitlines(), 1) if raw.strip()]
-+try:
-+    filters, filter_index = parse_lines(filter_lines)
-+except AssertionError as error:
-+    raise AssertionError(f'filter block is not valid YAML: {error}') from error
-+assert filter_index == len(filter_lines), 'filter block was not fully parsed'
-+patterns = filters.get('web') if isinstance(filters, dict) else None
-+assert isinstance(patterns, list) and all(isinstance(pattern, str) for pattern in patterns), 'web filter must be a pattern list'
-+assert not any(pattern.startswith('!') for pattern in patterns), 'negated picomatch patterns over-select unrelated files'
++func parseMapping(text, label string) mapping {
++	decoder := yaml.NewDecoder(strings.NewReader(text))
++	var result mapping
++	err := decoder.Decode(&result)
++	require(err == nil && result != nil, fmt.Sprintf("%s must be valid YAML with a mapping: %v", label, err))
++	var extra any
++	require(decoder.Decode(&extra) == io.EOF, label+" must contain exactly one YAML document")
++	return result
++}
 +
-+def matches(path, pattern):
-+    expression = ''
-+    index = 0
-+    while index < len(pattern):
-+        character = pattern[index]
-+        if character == '*' and index + 1 < len(pattern) and pattern[index + 1] == '*':
-+            index += 2
-+            if index < len(pattern) and pattern[index] == '/':
-+                expression += '(?:.*/)?'
-+                index += 1
-+            else:
-+                expression += '.*'
-+            continue
-+        if character == '*':
-+            expression += '[^/]*'
-+        elif character == '?':
-+            expression += '[^/]'
-+        else:
-+            expression += re.escape(character)
-+        index += 1
-+    return re.fullmatch(expression, path) is not None
++func object(value any) mapping {
++	result, _ := value.(mapping)
++	return result
++}
 +
-+def selected(path):
-+    return any(matches(path, pattern) for pattern in patterns)
++func stepByID(job mapping, id string) mapping {
++	steps, _ := job["steps"].([]any)
++	var match mapping
++	for _, item := range steps {
++		step := object(item)
++		if step["id"] == id {
++			require(match == nil, "duplicate step id: "+id)
++			match = step
++		}
++	}
++	require(match != nil, "missing step: "+id)
++	return match
++}
 +
-+assert selected('web/src/example.ts'), 'web code is not selected'
-+assert selected('.github/workflows/frontend-ci.yml'), 'workflow edits are not selected'
-+assert not selected('docs/README.md'), 'unrelated paths still select the frontend suite'
++// Only if conditions support implicit expressions. Outputs and env values
++// without the wrapper are literal strings.
++func expression(value any, allowBare bool) string {
++	text, _ := value.(string)
++	text = strings.TrimSpace(text)
++	if strings.HasPrefix(text, "${{") && strings.HasSuffix(text, "}}") {
++		return strings.TrimSpace(text[3 : len(text)-2])
++	}
++	if allowBare {
++		return text
++	}
++	return ""
++}
++
++func stringList(value any) []string {
++	if single, ok := value.(string); ok {
++		return []string{single}
++	}
++	items, _ := value.([]any)
++	result := make([]string, 0, len(items))
++	for _, item := range items {
++		text, ok := item.(string)
++		require(ok, "expected a list of strings")
++		result = append(result, text)
++	}
++	return result
++}
++
++// Check coverage over every file depth below web/, not just a sample of
++// paths. Restrict globs to the web/ prefix and whole wildcard segments so
++// they cannot match unrelated files. paths-filter uses picomatch with dot:true,
++// so * includes hidden names and ** can span arbitrarily many segments.
++func checkPaths(patterns []any) {
++	workflowSelected := false
++	exactDepths := map[int]bool{}
++	recursiveFrom := 0
++	for _, value := range patterns {
++		pattern, ok := value.(string)
++		require(ok, "expected a string path pattern")
++		if pattern == workflowPath {
++			workflowSelected = true
++			continue
++		}
++		rest, scoped := strings.CutPrefix(pattern, "web/")
++		require(scoped, "unexpected path pattern outside web/: "+pattern)
++		depth, recursive := 0, false
++		segments := strings.Split(rest, "/")
++		for _, segment := range segments {
++			switch segment {
++			case "*":
++				depth++
++			case "**":
++				recursive = true
++			default:
++				require(false, "expected whole wildcard segments below web/: "+pattern)
++			}
++		}
++		if !recursive {
++			exactDepths[depth] = true
++			continue
++		}
++		// In picomatch a trailing /** after * requires another segment.
++		// A run of trailing globstars has the same effect as one globstar.
++		if depth > 0 && segments[len(segments)-1] == "**" {
++			depth++
++		}
++		depth = max(1, depth) // Only consider files below web/.
++		if recursiveFrom == 0 || depth < recursiveFrom {
++			recursiveFrom = depth
++		}
++	}
++	require(workflowSelected && recursiveFrom != 0, "keep recursive web coverage and select edits to this workflow")
++	for depth := 1; depth < recursiveFrom; depth++ {
++		require(exactDepths[depth], fmt.Sprintf("web filter misses files at depth %d", depth))
++	}
++}
++
++func main() {
++	raw, err := os.ReadFile(workflowPath)
++	require(err == nil, fmt.Sprintf("cannot read workflow: %v", err))
++	workflow := parseMapping(string(raw), "workflow")
++	triggers := object(workflow["on"])
++	for _, event := range []string{"push", "pull_request"} {
++		trigger := object(triggers[event])
++		branches, _ := trigger["branches"].([]any)
++		require(len(trigger) == 1 && len(branches) == 1 && branches[0] == "main",
++			"keep the "+event+" trigger on main without workflow-level path filtering")
++	}
++
++	jobs := object(workflow["jobs"])
++	changes := object(jobs["changes"])
++	frontend := object(jobs["frontend"])
++	require(changes != nil && frontend != nil, "workflow must have changes and frontend jobs")
++	require(changes["if"] == nil && slices.Equal(stringList(frontend["needs"]), []string{"changes"}) &&
++		expression(frontend["if"], true) == "needs.changes.outputs.web == 'true'", "frontend must be gated by the changes job")
++	require(expression(object(changes["outputs"])["web"], false) == "steps.result.outputs.web", "changes must expose the result step output")
++	require(object(changes["permissions"])["pull-requests"] == "read", "the filter must be allowed to read pull requests")
++	result := stepByID(changes, "result")
++	env := object(result["env"])
++	require(result["if"] == nil && expression(env["IS_PR"], false) == "github.event_name == 'pull_request'" &&
++		expression(env["PR_HAS_WEB"], false) == "steps.filter.outputs.web", "the result step must consume the PR filter output")
++	// Keep the existing result script (including the unfiltered push case).
++	const resultScript = `if [ "$IS_PR" = "true" ]; then
++  echo "web=$PR_HAS_WEB" >> "$GITHUB_OUTPUT"
++else
++  echo "web=true" >> "$GITHUB_OUTPUT"
++fi`
++	script, _ := result["run"].(string)
++	require(strings.TrimSpace(script) == resultScript, "keep the PR result and unfiltered push behavior")
++
++	filter := stepByID(changes, "filter")
++	require(filter["uses"] == "dorny/paths-filter@v3" && filter["run"] == nil, "keep the paths-filter action version")
++	require(expression(filter["if"], true) == "github.event_name == 'pull_request'", "run the filter on pull requests")
++	inputs := object(filter["with"])
++	for key := range inputs {
++		require(key == "filters" || key == "predicate-quantifier", "unexpected paths-filter input: "+key)
++	}
++	if quantifier, exists := inputs["predicate-quantifier"]; exists {
++		require(quantifier == "some", "predicate quantifier must remain some")
++	}
++	text, ok := inputs["filters"].(string)
++	require(ok, "paths-filter configuration must be an embedded YAML string")
++	filters := parseMapping(text, "embedded filters")
++	patterns, ok := filters["web"].([]any)
++	require(ok && len(filters) == 1, "expected a web filter pattern list")
++	checkPaths(patterns)
++}

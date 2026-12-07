@@ -1,0 +1,14 @@
+diff --git a/cmd/slabledger/dh_card_id_resolver.go b/cmd/slabledger/dh_card_id_resolver.go
+index f4d499e..3175dea 100644
+--- a/cmd/slabledger/dh_card_id_resolver.go
++++ b/cmd/slabledger/dh_card_id_resolver.go
+@@ -106,7 +106,8 @@ func (a *dhCardIDResolverAdapter) resolveChunk(ctx context.Context, certs []stri
+ 			return nil, fmt.Errorf("batch cert resolve: batch %s did not complete within %s", batch.BatchID, a.timeout)
+ 		}
+ 
+-		job, err := a.client.GetCertResolutionJob(ctx, batch.BatchID)
++		var batchID = batch.BatchID
++		job, err := a.client.GetCertResolutionJob(ctx, batchID)
+ 		if err != nil {
+ 			return nil, fmt.Errorf("poll batch %s: %w", batch.BatchID, err)
+ 		}

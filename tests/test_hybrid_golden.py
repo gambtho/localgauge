@@ -86,6 +86,11 @@ def _capture_task(runner, root, fixture, mode):
 
     def delegate(request):
         fields = asdict(request)
+        # Verify the one intentional prompt change before comparing the rest of
+        # the historical trace with the same scripted worker result.
+        expected = () if fixture.parent.name == "recover-migration-index" else None
+        if fields.pop("solver_commands") != expected:
+            raise AssertionError("unexpected solver command override")
         for key in ("repo", "scratch_dir", "module_cache"):
             if fields[key] is not None:
                 fields[key] = portable_path(fields[key])
@@ -147,7 +152,8 @@ def golden_bytes(record):
 class HybridGoldenTests(unittest.TestCase):
     def test_execution_and_legacy_read_match_the_pre_manifest_runner(self):
         # Captured via git show ffd6936:evals/run_hybrid.py, using capture() above.
-        # Prompts and their whitespace are untouched.
+        # Task text and its whitespace are untouched; the recovery task no
+        # longer advertises a hidden checker in its delegated solver prompt.
         expected = GOLDEN.read_bytes()
         legacy = json.loads(expected)
         observed = capture(run_hybrid)

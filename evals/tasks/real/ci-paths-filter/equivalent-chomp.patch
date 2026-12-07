@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/frontend-ci.yml b/.github/workflows/frontend-ci.yml
+index c302f03..4a6e3ea 100644
+--- a/.github/workflows/frontend-ci.yml
++++ b/.github/workflows/frontend-ci.yml
+@@ -44,7 +44,7 @@ jobs:
+         # so it made the filter true for every change. Markdown-only edits under
+         # web/ therefore run the frontend suite; that costs a few minutes and is
+         # the safe direction to err.
+-        filters: |
++        filters: |-
+           web:
+             - 'web/**'
+             - '.github/workflows/frontend-ci.yml'

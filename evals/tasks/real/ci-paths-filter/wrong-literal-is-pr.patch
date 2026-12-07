@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/frontend-ci.yml b/.github/workflows/frontend-ci.yml
+index c302f03..5e48284 100644
+--- a/.github/workflows/frontend-ci.yml
++++ b/.github/workflows/frontend-ci.yml
+@@ -53,7 +53,7 @@ jobs:
+       # Pushes to main deploy to production, so main gets the full suite unfiltered.
+       id: result
+       env:
+-        IS_PR: ${{ github.event_name == 'pull_request' }}
++        IS_PR: github.event_name == 'pull_request'
+         PR_HAS_WEB: ${{ steps.filter.outputs.web }}
+       run: |
+         if [ "$IS_PR" = "true" ]; then

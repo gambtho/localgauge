@@ -10,29 +10,61 @@
   "category": "diagnose-failing-ci",
   "name": "ci-paths-filter",
   "patches": {
+    "equivalent-chomp": "equivalent-chomp.patch",
+    "equivalent-flow": "equivalent-flow.patch",
+    "equivalent-recursive-glob": "equivalent-recursive-glob.patch",
     "hidden": "hidden.patch",
-    "reference": "reference.patch"
+    "reference": "reference.patch",
+    "wrong-broad-filter": "wrong-broad-filter.patch",
+    "wrong-bypass-filter": "wrong-bypass-filter.patch",
+    "wrong-comment-only-filter": "wrong-comment-only-filter.patch",
+    "wrong-invalid-yaml": "wrong-invalid-yaml.patch",
+    "wrong-literal-is-pr": "wrong-literal-is-pr.patch",
+    "wrong-literal-job-output": "wrong-literal-job-output.patch",
+    "wrong-literal-pr-has-web": "wrong-literal-pr-has-web.patch",
+    "wrong-no-pr-trigger": "wrong-no-pr-trigger.patch",
+    "wrong-quantifier": "wrong-quantifier.patch",
+    "wrong-shallow-filter": "wrong-shallow-filter.patch"
   },
   "paths": {
     "allowed": [
       ".github/workflows/frontend-ci.yml"
     ],
     "protected": [
-      "checks/verify_paths_filter.py"
+      "checks/verify_paths_filter.go",
+      "go.mod",
+      "go.sum"
     ]
   },
   "prompt_file": "TASK.md",
   "runtime": {
     "commands": [
       [
-        "python3",
-        "checks/verify_paths_filter.py"
+        "go",
+        "run",
+        "./checks/verify_paths_filter.go"
       ]
     ],
-    "language": "python",
+    "language": "go",
+    "solver_commands": [],
     "timeout_seconds": 60
   },
   "schema_version": 1,
+  "validation_variants": {
+    "equivalent-chomp": [],
+    "equivalent-flow": [],
+    "equivalent-recursive-glob": [],
+    "wrong-broad-filter": ["behavioral_test_failed"],
+    "wrong-bypass-filter": ["behavioral_test_failed"],
+    "wrong-comment-only-filter": ["behavioral_test_failed"],
+    "wrong-invalid-yaml": ["behavioral_test_failed"],
+    "wrong-literal-is-pr": ["behavioral_test_failed"],
+    "wrong-literal-job-output": ["behavioral_test_failed"],
+    "wrong-literal-pr-has-web": ["behavioral_test_failed"],
+    "wrong-no-pr-trigger": ["behavioral_test_failed"],
+    "wrong-quantifier": ["behavioral_test_failed"],
+    "wrong-shallow-filter": ["behavioral_test_failed"]
+  },
   "source": {
     "license": "MIT",
     "reference_commit": "40ffae0b54eeca359a4b3ad8b97298b35aa604fb",

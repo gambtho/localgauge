@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -227,6 +228,13 @@ class DelegateTests(unittest.TestCase):
         self.assertEqual(result["tool_errors"], 0)
         self.assertEqual(result["worker_tool_executions"][0]["command"], "python3 -m unittest")
         json.dumps(result, allow_nan=False)
+
+    def test_no_solver_commands_skips_the_independent_rerun(self):
+        request = replace(self.request, solver_commands=())
+        with mock.patch("evals.delegate._independent_tests") as rerun:
+            result = delegate(request, worker_runner=self.worker_with(lambda _: None))
+        rerun.assert_not_called()
+        self.assertEqual(result["independent_tests"], {"passed": None, "skipped": True})
 
     @unittest.skipIf(
         SANDBOX_INTEGRATION_MISSING,

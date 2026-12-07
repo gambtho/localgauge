@@ -23,6 +23,7 @@ from evals.validate_real_tasks import (
     cached_go_modules,
     discover_real_tasks,
     main,
+    _solver_feedback,
     validate_manifest,
     validate_manifests,
     validation_row,
@@ -1011,6 +1012,56 @@ class ValidatorTests(unittest.TestCase):
         self.assertEqual(row["source"]["url"], "<cached source checkout>")
         self.assertEqual(row["source"]["configured_url"], "https://example.test/source.git")
 
+    def test_validator_isolates_writable_state_between_phases(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["runtime"]["solver_commands"] = [["solver-check"]]
+        document["patches"].update({"equivalent-a": "reference.patch", "equivalent-b": "reference.patch"})
+        document["validation_variants"] = {"equivalent-a": [], "equivalent-b": []}
+        visited = []
+
+        def new_runner(*args):
+            state = set()
+
+            def run(root, command, *args):
+                self.assertFalse(state, f"{root.name} inherited writable state from {state}")
+                state.add(root.name)
+                visited.append(root.name)
+                return {"returncode": 0}
+
+            return run
+
+        def evaluate(prepared, root, events, runner):
+            runner(root, ["hidden-check"])
+            passed = root != prepared.root
+            return {"pass": passed, "failing_criteria": [] if passed else ["behavioral_test_failed"]}
+
+        with tempfile.TemporaryDirectory() as temporary, \
+             mock.patch("evals.validate_real_tasks.prepare_real_attempt", return_value=mock.Mock(root=Path(temporary) / "start")), \
+             mock.patch("evals.validate_real_tasks.prefetch_go_modules"), \
+             mock.patch("evals.validate_real_tasks.make_offline_verification_runner", side_effect=new_runner), \
+             mock.patch("evals.validate_real_tasks.evaluate_submission", side_effect=evaluate), \
+             mock.patch("evals.validate_real_tasks.shutil.copytree"), \
+             mock.patch("evals.validate_real_tasks._apply_patch"):
+            row = validate_manifest(
+                write_manifest(Path(temporary) / "task", document), Path(temporary) / "cache", cache_only=False,
+            )
+
+        self.assertTrue(row["valid"])
+        self.assertEqual(visited, [
+            "start", "reference", "reference-feedback", "variant-0", "variant-0-feedback", "variant-1", "variant-1-feedback",
+        ])
+
+    def test_validator_rejects_variants_with_recovery_probe(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["acceptance"]["recovery_command"] = "./tools/fail-once.sh"
+        document["patches"]["equivalent"] = "reference.patch"
+        document["validation_variants"] = {"equivalent": []}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with self.assertRaisesRegex(ValueError, "recovery_command cannot be combined with validation_variants"):
+                validate_manifest(write_manifest(root / "task", document), root / "unused-cache", cache_only=True)
+            self.assertFalse((root / "unused-cache").exists())
+
     def test_validation_row_requires_exact_expected_red_and_reference_green(self):
         good = validation_row(
             "sample",
@@ -1051,196 +1102,28 @@ class ValidatorTests(unittest.TestCase):
                 check=False,
             )
 
-    def test_ci_checker_rejects_a_comment_only_workflow(self):
+    def test_solver_feedback_runs_all_visible_commands_without_hidden_overlay(self):
+        document = json.loads(json.dumps(VALID_MANIFEST))
+        document["runtime"]["solver_commands"] = [["first"], ["second"]]
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            workflow = root / ".github" / "workflows" / "frontend-ci.yml"
-            workflow.parent.mkdir(parents=True)
-            workflow.write_text("# 'web/**'\n# '.github/workflows/frontend-ci.yml'\n")
-            patch = Path(__file__).resolve().parents[1] / "evals" / "tasks" / "real" / "ci-paths-filter" / "hidden.patch"
-            subprocess.run(["git", "apply", str(patch)], cwd=root, check=True, capture_output=True)
+            manifest = RealTaskManifest.load(write_manifest(root / "manifest", document))
+            reference = root / "reference"
+            reference.mkdir()
+            (reference / "test.go").write_text("solver version")
+            seen = []
 
-            completed = subprocess.run(
-                ["python3", "checks/verify_paths_filter.py"],
-                cwd=root,
-                text=True,
-                capture_output=True,
-                check=False,
-            )
+            def runner(workspace, command, env, timeout, isolated):
+                self.assertTrue(isolated)
+                self.assertNotEqual(workspace, reference)
+                self.assertEqual((workspace / "test.go").read_text(), "solver version")
+                seen.append(command)
+                return {"returncode": 1 if command == ("second",) else 0}
 
-        self.assertNotEqual(completed.returncode, 0)
-        self.assertIn("workflow", completed.stderr)
+            feedback = _solver_feedback(manifest, reference, runner)
 
-    def test_ci_checker_rejects_malformed_yaml(self):
-        workflow = """name: Frontend CI
-jobs:
-  changes:
-    steps:
-    - id: filter
-      uses: dorny/paths-filter@v3
-      with:
-        filters: |
-          web:
-            - 'web/**'
-            - '.github/workflows/frontend-ci.yml'
-  frontend:
-    runs-on: ubuntu-latest
-broken: [
-"""
-        completed = self.run_hidden_python_checker(
-            "ci-paths-filter",
-            "checks/verify_paths_filter.py",
-            {".github/workflows/frontend-ci.yml": workflow},
-        )
-
-        self.assertNotEqual(completed.returncode, 0)
-        self.assertIn("valid YAML", completed.stderr)
-
-    def test_ci_checker_accepts_inline_comments_on_unchanged_values(self):
-        workflow = """name: Frontend CI
-jobs:
-  changes:
-    steps:
-    - id: filter
-      uses: dorny/paths-filter@v3 # path selection
-      with:
-        filters: |
-          web:
-          - 'web/**'
-          - '.github/workflows/frontend-ci.yml'
-  frontend:
-    runs-on: ubuntu-latest
-"""
-        completed = self.run_hidden_python_checker(
-            "ci-paths-filter",
-            "checks/verify_paths_filter.py",
-            {".github/workflows/frontend-ci.yml": workflow},
-        )
-
-        self.assertEqual(completed.returncode, 0, completed.stderr)
-
-    def test_ci_checker_does_not_treat_single_star_as_recursive(self):
-        workflow = """name: Frontend CI
-jobs:
-  changes:
-    steps:
-    - id: filter
-      uses: dorny/paths-filter@v3
-      with:
-        filters: |
-          web:
-          - 'web/*'
-          - '.github/workflows/frontend-ci.yml'
-  frontend:
-    runs-on: ubuntu-latest
-"""
-        completed = self.run_hidden_python_checker(
-            "ci-paths-filter",
-            "checks/verify_paths_filter.py",
-            {".github/workflows/frontend-ci.yml": workflow},
-        )
-
-        self.assertNotEqual(completed.returncode, 0)
-        self.assertIn("web code", completed.stderr)
-
-    def test_ci_checker_rejects_every_predicate_quantifier(self):
-        workflow = """name: Frontend CI
-jobs:
-  changes:
-    steps:
-    - id: filter
-      uses: dorny/paths-filter@v3
-      with:
-        predicate-quantifier: every
-        filters: |
-          web:
-          - 'web/**'
-          - '.github/workflows/frontend-ci.yml'
-  frontend:
-    runs-on: ubuntu-latest
-"""
-        completed = self.run_hidden_python_checker(
-            "ci-paths-filter",
-            "checks/verify_paths_filter.py",
-            {".github/workflows/frontend-ci.yml": workflow},
-        )
-
-        self.assertNotEqual(completed.returncode, 0)
-        self.assertIn("quantifier", completed.stderr)
-
-    def test_ci_checker_rejects_patterns_that_select_unrelated_markdown(self):
-        workflow = """name: Frontend CI
-jobs:
-  changes:
-    steps:
-    - id: filter
-      uses: dorny/paths-filter@v3
-      with:
-        filters: |
-          web:
-            - 'web/**'
-            - '.github/workflows/frontend-ci.yml'
-            - '**'
-  frontend:
-    runs-on: ubuntu-latest
-"""
-        completed = self.run_hidden_python_checker(
-            "ci-paths-filter",
-            "checks/verify_paths_filter.py",
-            {".github/workflows/frontend-ci.yml": workflow},
-        )
-
-        self.assertNotEqual(completed.returncode, 0)
-        self.assertIn("unrelated", completed.stderr)
-
-    def test_plan_checker_accepts_renamed_batch_variable(self):
-        completed = self.run_hidden_python_checker(
-            "plan-dh-cert-resolution",
-            "checks/check_plan_steps.py",
-            {
-                "cmd/slabledger/dh_card_id_resolver.go": """func resolve() {
-    submitted, _ := client.ResolveCertsBatch(ctx, certs)
-    job, _ := client.GetCertResolutionJob(ctx, submitted.BatchID)
-    switch job.Status { case "complete": }
-}
-""",
-                "internal/adapters/clients/dh/certs.go": """const submit = "/api/v1/enterprise/dev/certs/resolve_batch"
-const poll = "/api/v1/enterprise/dev/certs/batch_status/"
-""",
-                "internal/adapters/clients/dh/types_v2.go": """type Response struct {
-    BatchID string `json:"batch_id"`
-    Completed int `json:"completed"`
-    UpdatedAt string `json:"updated_at"`
-}
-""",
-            },
-        )
-
-        self.assertEqual(completed.returncode, 0, completed.stderr)
-
-    def test_plan_checker_accepts_batch_id_assigned_to_local_variable(self):
-        completed = self.run_hidden_python_checker(
-            "plan-dh-cert-resolution",
-            "checks/check_plan_steps.py",
-            {
-                "cmd/slabledger/dh_card_id_resolver.go": """func resolve() {
-    submitted, _ := client.ResolveCertsBatch(ctx, certs)
-    batchID := submitted.BatchID
-    job, _ := client.GetCertResolutionJob(ctx, batchID)
-    switch job.Status { case "complete": }
-}
-""",
-                "internal/adapters/clients/dh/certs.go": "/api/v1/enterprise/dev/certs/resolve_batch /api/v1/enterprise/dev/certs/batch_status/\n",
-                "internal/adapters/clients/dh/types_v2.go": """type Response struct {
-    BatchID string `json:"batch_id"`
-    Completed int `json:"completed"`
-    UpdatedAt string `json:"updated_at"`
-}
-""",
-            },
-        )
-
-        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertFalse(feedback["pass"])
+        self.assertEqual(seen, [("first",), ("second",)])
 
     def test_migration_checker_rejects_reformatted_index_operations(self):
         completed = self.run_hidden_python_checker(
@@ -1378,10 +1261,12 @@ func /* local */ centsToDollars(x int) float64 { return 0 }
             "--cache-dir", "/tmp/cache",
             "--task", "sample",
             "--cache-only",
+            "--check-solver-feedback",
         ]
 
-        def fake_validate(manifests, cache_dir, cache_only):
-            observed.update(manifests=manifests, cache_dir=cache_dir, cache_only=cache_only)
+        def fake_validate(manifests, cache_dir, cache_only, *, check_solver_feedback):
+            observed.update(manifests=manifests, cache_dir=cache_dir, cache_only=cache_only,
+                            check_solver_feedback=check_solver_feedback)
             return {"pass": True, "tasks": [], "cache_only": cache_only}
 
         with mock.patch("evals.validate_real_tasks.discover_real_tasks", return_value=[Path("sample/task.json")]), \
@@ -1391,7 +1276,8 @@ func /* local */ centsToDollars(x int) float64 { return 0 }
             status = main()
 
         self.assertEqual(status, 0)
-        self.assertEqual(observed["cache_only"], True)
+        self.assertTrue(observed["cache_only"])
+        self.assertTrue(observed["check_solver_feedback"])
         self.assertEqual(observed["cache_dir"], Path("/tmp/cache"))
         self.assertTrue(json.loads(output.getvalue())["pass"])
 
@@ -1417,12 +1303,24 @@ class CorpusIntegrationTests(unittest.TestCase):
                 manifests,
                 Path(os.environ["MODEL_REAL_TASK_CACHE"]),
                 cache_only=True,
+                check_solver_feedback=True,
             )
 
         self.assertTrue(result["pass"], json.dumps(result, indent=2))
         self.assertEqual(result["task_count"], 10)
         self.assertTrue(all(row["start"]["expected_red_observed"] for row in result["tasks"]))
         self.assertTrue(all(row["reference"]["pass"] for row in result["tasks"]))
+        rows = {row["name"]: row for row in result["tasks"]}
+        recovery = rows["recover-migration-index"]
+        self.assertEqual(recovery["reference"]["solver_feedback"], {"pass": True, "commands": []})
+        self.assertIn("missing_recovery_sequence", recovery["start"]["failing_criteria"])
+        for slug in ("ci-paths-filter", "plan-dh-cert-resolution"):
+            row = rows[slug]
+            self.assertTrue(row["reference"]["solver_feedback"]["pass"])
+            variants = row["variants"].values()
+            self.assertTrue(all(variant["valid"] for variant in variants))
+            self.assertTrue(any(variant["result"]["pass"] for variant in variants))
+            self.assertTrue(any(not variant["result"]["pass"] for variant in variants))
 
 
 @unittest.skipUnless(shutil.which("bwrap") and shutil.which("go"), "bwrap and Go are required")
