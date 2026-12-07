@@ -61,7 +61,7 @@ MLX uses exact `mlx-lm` 0.32.2 from its pinned PyPI wheel. The allowed MLX venv 
 
 Downloads resume and are accepted only after exact byte-size and SHA-256 checks. An archive is extracted only after every member is checked for traversal and symlink escape. A Metal validation may verify an existing exact build instead of replacing it.
 
-Run the bootstrap on the remote machine with the public plan and a private output root:
+For bootstrap, copy `scripts/remote/bootstrap.py` and the selected public plan to the operator's private SSH directory. The bootstrap itself is not copied by `prepare`; it runs before the managed `run` command. Then run it on the remote machine with a private output root:
 
 ```bash
 python3 scripts/remote/bootstrap.py \
@@ -73,7 +73,7 @@ For MLX, use a Python 3.11+ interpreter and set `--runtime-root` and `--model-ro
 
 ### Model choice on a 24 GiB Mac
 
-The 4-bit MLX Qwen4 35B artifact is about 30 GiB, so it exceeds the 20 GiB download limit for this validation. The fallback is a smaller MLX model, clearly labelled as a different model and quantization. Results from that fallback validate the server, tunnel and memory-observation path; they are not a same-quant Qwen4 comparison.
+The 4-bit MLX Qwen4 35B artifact is about 30 GiB, so it exceeds the 20 GiB download limit for this validation. The fallback is the pinned `mlx-community/Qwen3-8B-4bit` model in [`plans/remote-mlx-fallback.json`](../plans/remote-mlx-fallback.json). Its 4.3 GiB model download is below the 20 GiB cap and is clearly labelled as a different model and quantization. Results from that fallback validate the server, tunnel and memory-observation path; they are not a same-quant Qwen4 comparison.
 
 ## Host manifest and fit evidence
 
@@ -106,7 +106,7 @@ Run the managed server, tunnel and selected phases. The fit matrix uses five fre
   --steps fit
 ```
 
-Then run the speed/interference/batch path against the frozen server configuration:
+The fit matrix does not silently choose a winner. The subsequent `speed,interference,batch` command always uses the exact `server` block in the plan. If a measured fit requires changing that block, copy the plan, make the intentional change, keep a new plan hash and rerun; do not mix results from two configurations under one plan. Then run the speed/interference/batch path against that frozen configuration:
 
 ```bash
 ./localgauge remote run \
@@ -118,7 +118,18 @@ Then run the speed/interference/batch path against the frozen server configurati
 
 The server and MLX authenticated frontend bind only to remote loopback. The local forwarded port binds only to local loopback. `run` writes schema-2 speed/coding records, host manifests, raw logs, paging-phase deltas, batch output and a private cost ledger. The endpoint fingerprint is checked before and after each step.
 
-Coding is a separate, explicit step. It requires the local server resource to be released and the `--coding-released` flag. The same public tasks, `1/2/4` concurrency, 8,192-token limit and 900-second timeout feed the existing `evals.run_suite` and sandbox path.
+Coding is a separate, explicit step. The local machine must be free of any competing local benchmark server, sandbox work or other measured coding run; the operator verifies and explicitly supplies `--coding-released` only after that resource is released. Run it with `--steps coding --coding-released`. The same public tasks, `1/2/4` concurrency, 8,192-token limit and 900-second timeout feed the existing `evals.run_suite` and sandbox path.
+
+For example:
+
+```bash
+./localgauge remote run \
+  --run-dir <private-run-directory> \
+  --server-binary <pinned-runtime-binary-or-python> \
+  --model-root <private-model-root> \
+  --steps coding \
+  --coding-released
+```
 
 The benchmark methods are fixed:
 
@@ -127,7 +138,7 @@ The benchmark methods are fixed:
 - at least three short-control versus barrier-started 20K interference repetitions;
 - aggregate decode as total generated tokens divided by the union of exact server decode intervals, not by unequal whole-request walls.
 
-Use `collect` to hash the private result set and refuse a copied API key:
+Endpoint generation is the hash of the portable observed server build, model alias/file, slot count, context and launch facts. A restart of the same observed generation can resume; a changed model, slot, context or runtime cancels the row and requires a new generation. `collect` writes a private manifest of result file hashes and refuses any copied API key. It does not publish those files:
 
 ```bash
 ./localgauge remote collect --run-dir <private-run-directory>

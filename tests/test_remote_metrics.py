@@ -5,6 +5,7 @@ from bench.remote_metrics import (
     build_batched_bench_argv,
     expanded_fit_rows,
     fit_verdict,
+    mac_64gb_annotation,
     quality_gate,
 )
 
@@ -97,6 +98,17 @@ class RemoteMetricsTests(unittest.TestCase):
         self.assertEqual(rows[0]["server_ctx_size"], 32768)
         self.assertEqual(rows[2]["server_ctx_size"], 131072)
         self.assertEqual(rows[4]["server_ctx_size"], 262144)
+
+    def test_128gb_mac_rows_are_marked_against_a_64gb_budget(self):
+        inside = mac_64gb_annotation(131072, {"process_physical_footprint_bytes": 60 * 1024 ** 3})
+        outside = mac_64gb_annotation(131072, {"process_physical_footprint_bytes": 65 * 1024 ** 3})
+        small = mac_64gb_annotation(24576, {"process_physical_footprint_bytes": 15 * 1024 ** 3})
+
+        self.assertTrue(inside["applicable"])
+        self.assertTrue(inside["fits"])
+        self.assertFalse(outside["fits"])
+        self.assertFalse(small["applicable"])
+        self.assertIsNone(small["fits"])
 
     def test_batched_bench_command_freezes_prompt_generation_and_parallel_rows(self):
         argv = build_batched_bench_argv(

@@ -25,7 +25,7 @@ from bench.remote import (
     stream_remote_script,
 )
 from bench.remote_driver import collect_private_run, record_cost, run_coding_step, run_interference_step, run_speed_step
-from bench.remote_metrics import expanded_fit_rows, fit_verdict
+from bench.remote_metrics import expanded_fit_rows, fit_verdict, mac_64gb_annotation
 from bench.remote_tunnel import read_private_key, start_endpoint
 from scripts.remote.paging_probe import phase_delta
 
@@ -68,6 +68,7 @@ def _run_fit_matrix(
     records = []
     reference_rates: dict[int, float] = {}
     backend = run.plan.document["machine"]["backend"]
+    manifest = json.loads((run.run_dir / "manifest.json").read_text())
     for row in expanded_fit_rows(run.plan.document["fit"]):
         override = copy.deepcopy(run.plan.document)
         override["server"]["args"]["parallel"] = row["slots"]
@@ -141,7 +142,14 @@ def _run_fit_matrix(
                     "vram_free_mib": speed_end.get("vram_free_mib"),
                 },
             }, platform="mac" if backend in {"metal", "mlx"} else "linux")
-            records.append({"row": row, "endpoint": endpoint.fingerprint, "load": load_delta, "sustained": sustained, "verdict": verdict})
+            records.append({
+                "row": row,
+                "endpoint": endpoint.fingerprint,
+                "load": load_delta,
+                "sustained": sustained,
+                "verdict": verdict,
+                "64gb_budget": mac_64gb_annotation(manifest.get("ram_mib"), speed_end),
+            })
         except (OSError, RuntimeError, TimeoutError, ValueError, json.JSONDecodeError) as error:
             records.append({"row": row, "verdict": {"passed": False, "reasons": [f"{type(error).__name__}: {error}"]}})
         finally:

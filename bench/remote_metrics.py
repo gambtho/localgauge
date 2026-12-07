@@ -142,6 +142,19 @@ def fit_verdict(evidence: dict[str, Any], *, platform: str) -> dict[str, Any]:
     }
 
 
+def mac_64gb_annotation(ram_mib: Any, snapshot: dict[str, Any]) -> dict[str, Any]:
+    """Mark a 128 GiB Mac configuration against a measured 64 GiB budget."""
+    applicable = isinstance(ram_mib, int) and ram_mib >= 128 * 1024
+    footprint = snapshot.get("process_physical_footprint_bytes")
+    return {
+        "applicable": applicable,
+        "budget_bytes": 64 * 1024 ** 3 if applicable else None,
+        "measured_footprint_bytes": footprint if applicable else None,
+        "fits": footprint <= 64 * 1024 ** 3 if applicable and isinstance(footprint, int) else None,
+        "method": "measured process physical footprint; not projected model-file size",
+    }
+
+
 def expanded_fit_rows(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
     """Add the missing same-context 1x32K denominator and total server ctx."""
     required = [dict(row) for row in rows]
