@@ -104,21 +104,29 @@ def verify_launch_artifacts(plan: dict[str, Any], binary: Path, model_root: Path
     binary_sha = _file_sha256(binary)
     if binary_sha != expected_binary:
         raise ValueError("llama-server binary SHA-256 does not match the plan")
-    model = _model_file(plan, model_root)
-    files = (plan.get("model") or {}).get("files") or []
-    pin = files[0] if files else {}
-    expected_size = pin.get("size_bytes")
-    expected_sha = pin.get("sha256")
-    if not model.is_file() or model.stat().st_size != expected_size:
-        raise ValueError("first model shard size does not match the plan")
-    model_sha = _file_sha256(model)
-    if model_sha != expected_sha:
-        raise ValueError("first model shard SHA-256 does not match the plan")
+    files = (plan.get("model") or {}).get("files")
+    if not isinstance(files, list) or not files:
+        raise ValueError("plan model shards are required")
+    shards = []
+    for record in files:
+        relative = Path(str((record or {}).get("path") or ""))
+        if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+            raise ValueError("model shard path must be relative")
+        model = model_root / relative
+        expected_size = (record or {}).get("size_bytes")
+        expected_sha = (record or {}).get("sha256")
+        if not model.is_file() or model.stat().st_size != expected_size:
+            raise ValueError(f"model shard {model.name} size does not match the plan")
+        model_sha = _file_sha256(model)
+        if model_sha != expected_sha:
+            raise ValueError(f"model shard {model.name} SHA-256 does not match the plan")
+        shards.append({"file": model.name, "sha256": model_sha, "size_bytes": model.stat().st_size})
     return {
         "binary_sha256": binary_sha,
-        "model_sha256": model_sha,
-        "model_size_bytes": model.stat().st_size,
-        "model_file": model.name,
+        "model_sha256": shards[0]["sha256"],
+        "model_size_bytes": shards[0]["size_bytes"],
+        "model_file": shards[0]["file"],
+        "model_shards": shards,
     }
 
 

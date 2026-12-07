@@ -560,6 +560,7 @@ def start_remote_server(
                     "--pid-file", str(remote / "server.pid"),
                     "--receipt", str(remote / "server-receipt.json"),
                 ],
+                timeout=60 * 60,
             )
         else:
             source = (Path(repo_root) / "scripts" / "remote" / "serve.py").read_bytes()
@@ -575,6 +576,7 @@ def start_remote_server(
                     "--pid", str(remote / "server.pid"),
                     "--receipt", str(remote / "server-receipt.json"),
                 ],
+                timeout=60 * 60,
             )
             if not output.startswith(b"server pid "):
                 raise RuntimeError("remote server launcher did not report its owned PID")

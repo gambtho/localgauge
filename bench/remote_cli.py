@@ -183,6 +183,34 @@ def _run_fit_matrix(
     run.mark_step("fit")
 
 
+def _reuse_completed_coding_row(
+    run: RemoteRun,
+    generation: dict[str, Any],
+    matrix: dict[str, Any],
+) -> dict[str, Any] | None:
+    metadata_dir = run.run_dir / "coding" / f"c{generation['concurrency']}-ctx{generation['context_tokens']}"
+    manifest_path = metadata_dir / "suite" / "suite-run.json"
+    if not manifest_path.is_file():
+        return None
+    manifest = json.loads(manifest_path.read_text())
+    if len(manifest.get("completed_results") or {}) < len(manifest.get("fixtures") or []):
+        return None
+    if (metadata_dir / ".endpoint-invalid").is_file():
+        raise RuntimeError("completed coding row has an invalid endpoint generation")
+    expected = next((
+        record.get("endpoint")
+        for record in matrix.get("rows") or []
+        if (record.get("row") or {}).get("id") == generation["fit_id"]
+    ), None)
+    saved = json.loads((metadata_dir / "endpoint-generation.json").read_text())
+    if not expected or saved.get("sha256") != expected.get("sha256"):
+        raise RuntimeError("completed coding row does not match its fit endpoint generation")
+    paging = run.run_dir / f"paging-coding-c{generation['concurrency']}-ctx{generation['context_tokens']}.json"
+    if not paging.is_file():
+        raise RuntimeError("completed coding row lacks paging evidence")
+    return json.loads((metadata_dir / "suite" / "summary.json").read_text())
+
+
 def _run_coding_matrix(
     run: RemoteRun,
     *,
@@ -200,7 +228,18 @@ def _run_coding_matrix(
     if not {1, 2}.issubset(generated_slots):
         raise RuntimeError("coding refused because C1 or C2 lacks a passing fit")
     coding_baselines: dict[int, dict[str, Any]] = {}
+    fit_matrix = json.loads(matrix_path.read_text())
     for generation in generations:
+        completed_summary = _reuse_completed_coding_row(run, generation, fit_matrix)
+        if completed_summary is not None:
+            context = generation["context_tokens"]
+            if generation["concurrency"] == 1:
+                coding_baselines[context] = completed_summary
+            else:
+                baseline = coding_baselines.get(context)
+                qualification = quality_gate(baseline, completed_summary) if baseline else {"quality_qualified": False, "reason": "missing same-context C1 coding baseline"}
+                _write_private(run.run_dir / f"quality-c{generation['concurrency']}-ctx{context}.json", qualification)
+            continue
         override = copy.deepcopy(run.plan.document)
         override["server"]["args"]["parallel"] = generation["concurrency"]
         override["server"]["args"]["ctx_size"] = generation["server_ctx_size"]
@@ -256,7 +295,7 @@ def _run_coding_matrix(
                 )
             paging_end = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
             _write_private(
-                run.run_dir / f"paging-coding-c{generation['concurrency']}.json",
+                run.run_dir / f"paging-coding-c{generation['concurrency']}-ctx{generation['context_tokens']}.json",
                 phase_delta(
                     paging_start,
                     paging_end,

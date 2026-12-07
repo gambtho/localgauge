@@ -52,7 +52,10 @@ def load_or_save_paging_start(output_dir: Path, snapshot: dict[str, Any]) -> dic
     output_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     path = output_dir / "paging-start.json"
     if path.is_file():
-        return json.loads(path.read_text())
+        saved = json.loads(path.read_text())
+        if saved.get("platform") == "linux" and snapshot.get("platform") == "linux" and saved.get("process_id") != snapshot.get("process_id"):
+            raise RuntimeError("coding resume observed a different server process")
+        return saved
     path.write_text(json.dumps(snapshot, indent=2, sort_keys=True) + "\n")
     path.chmod(0o600)
     return snapshot
@@ -206,9 +209,10 @@ def run_coding_smoke(
 ) -> Path:
     """Run the first two public tasks once at C1 through the remote tunnel."""
     endpoint.assert_unchanged()
-    output_dir = run.run_dir / "coding-smoke"
-    output_dir.mkdir(parents=True, mode=0o700, exist_ok=True)
-    bind_output_generation(output_dir, endpoint.fingerprint)
+    metadata_dir = run.run_dir / "coding-smoke"
+    output_dir = metadata_dir / "suite"
+    metadata_dir.mkdir(parents=True, mode=0o700, exist_ok=True)
+    bind_output_generation(metadata_dir, endpoint.fingerprint)
     plan = run.plan.document
     command = [
         sys.executable, "-m", "evals.run_suite",
@@ -244,7 +248,7 @@ def run_coding_smoke(
         )
         endpoint.assert_unchanged()
     except EndpointGenerationChanged:
-        (output_dir / ".endpoint-invalid").write_text("endpoint changed during coding smoke\n")
+        (metadata_dir / ".endpoint-invalid").write_text("endpoint changed during coding smoke\n")
         raise
     if completed.returncode != 0:
         raise RuntimeError(f"coding smoke failed: {completed.stderr.strip() or completed.stdout.strip()}")
@@ -262,9 +266,10 @@ def run_coding_step(
 ) -> Path:
     """Run the fixed public fixture matrix through the existing sandbox path."""
     endpoint.assert_unchanged()
-    output_dir = run.run_dir / "coding" / f"c{concurrency}-ctx{context_window}"
-    output_dir.mkdir(parents=True, mode=0o700, exist_ok=True)
-    bind_output_generation(output_dir, endpoint.fingerprint)
+    metadata_dir = run.run_dir / "coding" / f"c{concurrency}-ctx{context_window}"
+    output_dir = metadata_dir / "suite"
+    metadata_dir.mkdir(parents=True, mode=0o700, exist_ok=True)
+    bind_output_generation(metadata_dir, endpoint.fingerprint)
     plan = run.plan.document
     command = [
         sys.executable, "-m", "evals.run_suite",
@@ -300,7 +305,7 @@ def run_coding_step(
         )
         endpoint.assert_unchanged()
     except EndpointGenerationChanged:
-        (output_dir / ".endpoint-invalid").write_text("endpoint changed during coding row\n")
+        (metadata_dir / ".endpoint-invalid").write_text("endpoint changed during coding row\n")
         raise
     if completed.returncode != 0:
         raise RuntimeError(f"coding suite failed: {completed.stderr.strip() or completed.stdout.strip()}")

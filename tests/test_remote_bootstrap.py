@@ -29,6 +29,7 @@ class BootstrapPinTests(unittest.TestCase):
                 "build": "0.32.2" if backend == "mlx" else "b13034",
                 "revision": "93e6d4a6447b3080861985947f0820e76fcb957d" if backend == "mlx" else "04a0341f21138bd25e19bc04ecfd4df38dd0866f",
                 "sha256": "5c0991248cfff5872503d74f466d2532dd8cb7fb3670cb9be7a06d7305dadc04" if backend == "mlx" else select_runtime_pin(backend, "x86_64")["sha256"],
+                **({"executable_sha256": select_runtime_pin(backend, "x86_64")["executable_sha256"]} if backend != "mlx" else {}),
                 "source": "prebuilt",
             },
             "model": {

@@ -65,11 +65,13 @@ class RemoteDriverTests(unittest.TestCase):
 
     def test_resume_reuses_original_paging_start(self):
         output = self.run.run_dir / "coding" / "c1"
-        first = load_or_save_paging_start(output, {"pageins": 10})
-        second = load_or_save_paging_start(output, {"pageins": 20})
+        first = load_or_save_paging_start(output, {"platform": "linux", "process_id": 100, "pageins": 10})
+        second = load_or_save_paging_start(output, {"platform": "linux", "process_id": 100, "pageins": 20})
 
-        self.assertEqual(first, {"pageins": 10})
+        self.assertEqual(first, {"platform": "linux", "process_id": 100, "pageins": 10})
         self.assertEqual(second, first)
+        with self.assertRaisesRegex(RuntimeError, "different server process"):
+            load_or_save_paging_start(output, {"platform": "linux", "process_id": 101, "pageins": 1})
 
     def test_collection_reuses_pre_deletion_scan_only_for_unchanged_artifacts(self):
         from bench.remote import confirm_teardown
@@ -110,7 +112,7 @@ class RemoteDriverTests(unittest.TestCase):
         endpoint.fingerprint = {"sha256": "a" * 64}
         endpoint.base_url = "http://127.0.0.1:18080/v1"
         endpoint.assert_unchanged = mock.Mock()
-        output = self.run.run_dir / "coding-smoke"
+        output = self.run.run_dir / "coding-smoke" / "suite"
         output.mkdir(parents=True)
         (output / "suite-run.json").write_text(json.dumps({
             "fixtures": ["a", "b"],
@@ -134,6 +136,7 @@ class RemoteDriverTests(unittest.TestCase):
         self.assertEqual(len(fixture_indexes), 2)
         self.assertEqual(argv[argv.index("--attempts") + 1], "1")
         self.assertEqual(argv[argv.index("--concurrency") + 1], "1")
+        self.assertEqual(Path(argv[argv.index("--output-dir") + 1]).name, "suite")
         self.assertNotIn(self.run.key_path.read_text(), " ".join(argv))
 
     def test_speed_step_creates_nested_fit_output_directory(self):

@@ -45,6 +45,7 @@ def plan_document():
             "build": "b13034",
             "revision": "7fbcf0ab" * 5,
             "sha256": "1" * 64,
+            "executable_sha256": "e" * 64,
             "source": "prebuilt",
         },
         "model": {

@@ -199,6 +199,7 @@ def snapshot(pid: int, *, operating_system: str | None = None) -> dict[str, Any]
     process = Path(f"/proc/{pid}")
     io_text = (process / "io").read_text(errors="replace") if process.is_dir() else ""
     document = parse_ps_snapshot(_run(["ps", "-o", "maj_flt=", "-o", "rss=", "-p", str(pid)]) + "\n" + io_text)
+    document["process_id"] = pid
     nvidia = nvidia_smi_path()
     gpu_free = _run([nvidia, "--query-gpu=memory.free", "--format=csv,noheader,nounits"]) if nvidia else ""
     values = [int(value.strip()) for value in gpu_free.splitlines() if value.strip().isdigit()]

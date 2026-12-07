@@ -127,6 +127,9 @@ def validate_plan_pin(plan: dict[str, Any], pin: dict[str, Any]) -> None:
     build = pin.get("build") or pin.get("version")
     if runtime.get("build") != build:
         raise BootstrapError("runtime.build does not match the pinned asset")
+    executable = runtime.get("executable_sha256")
+    if pin.get("executable_sha256") is not None and executable != pin.get("executable_sha256"):
+        raise BootstrapError("runtime.executable_sha256 must match the pinned llama.cpp executable")
     for field, value in expected.items():
         if runtime.get(field) != value:
             raise BootstrapError(f"runtime.{field} does not match the pinned asset")
