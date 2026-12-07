@@ -13,7 +13,7 @@ python3 -m evals.validate_real_tasks --cache-dir /path/to/scratch --cache-only
 
 Validate one task with `--task <slug>`. The manifests use the pinned public source URL by default; set `LOCALGAUGE_REAL_TASK_SOURCE_URL` to override it when needed. The first command fetches the pinned source and Go modules into the scratch directory. The second performs no source or dependency fetch and runs start/reference verification in network-isolated bwrap sandboxes. The validator removes per-run workspaces after recording its JSON evidence; source and module caches remain caller-owned scratch data.
 
-Offline validation needs Git, Python 3, Go, and bwrap. Pi and Node are needed only for a model attempt. No dependency is installed system-wide.
+Offline validation needs Git, Python 3, Go 1.26 or newer for the pinned SlabLedger modules, and bwrap. Put the required Go installation on `PATH` for both prefetch and cache-only validation. The sandbox sets `GOTOOLCHAIN=local`, so a cached or auto-downloaded newer toolchain does not replace the installation on `PATH`. With an older Go, the behavioral command can exit 1 before running any tests. Pi and Node are needed only for a model attempt. No dependency is installed system-wide.
 
 To run the corpus integration gate with `python3 -m unittest`, point it at a pre-fetched cache:
 

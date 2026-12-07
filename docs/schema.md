@@ -117,11 +117,14 @@ Task-set ids and versions are selected as follows:
 | ID | Records | Version |
 |---|---|---|
 | `polyglot-10` | Polyglot tasks and suites | 40-character benchmark commit from `evals/tasks/polyglot/metadata.json` |
-| `frontier-subset-8` | Hosted or hybrid records | SHA-256 of the exact UTF-8 `evals/tasks/frontier-subset.json` bytes |
+| `frontier-subset-8` | Default hybrid records and default `pi-frontier` real-task records | SHA-256 of the exact UTF-8 `evals/tasks/frontier-subset.json` bytes |
+| The task-set file's `id` | Hosted or hybrid records with `--task-set` | SHA-256 of the exact UTF-8 task-set file bytes, including whitespace |
 | `real-tasks` | Real-task manifests and suites | SHA-256 of an individual record's exact `task.json`; suites use their `benchmark_commit` when one is recorded |
 | `speed-probe` | Speed probes | SHA-256 of the UTF-8 question bytes |
 | `fit-probe` | Fit/configuration probes | SHA-256 of sorted compact JSON for `configuration` |
 | `delegation` | Delegation results | SHA-256 of sorted compact JSON for task, allowed paths and test command |
+
+Default `pi-frontier` runs of Polyglot fixtures retain their historical `polyglot-10` label and version. An explicit task set overrides that default classification. `task_set` is separate from `setup.id`: the same setup can run different sets or versions. To compare results within a benchmark, match both `task_set.id` and `task_set.version`.
 
 A record without one of those sources uses `unclassified` and a null version with a reason. A timestamp is never used as a task-set version.
 
