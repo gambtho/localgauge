@@ -649,7 +649,7 @@
     "prompt_recipe": "one fixed nonce followed by the requested count of repeated benchmark words and the fixed two-sentence-summary suffix; the same exact prompt is reused within each cold/warm sequence",
     "request": "streaming chat completion, temperature 0, max_tokens 256, cache_prompt false for cold then true for every warm repeat",
     "runner": "bench.speed_probe.build_probe_prompt plus bench.run.direct_completion",
-    "sequence": "5K: cold plus initial warm plus three identical warm repeats; 20K: cold plus initial warm plus one identical warm repeat"
+    "sequence": "5K: cold plus initial warm plus three identical warm repeats; 20K: cold plus initial warm plus one identical warm repeat. Published decode medians include every recorded warm request; the sustained-fault gate uses only the final three 5K repeats."
   },
   "record_type": "speed_probe",
   "run_id": "20261208T020100Z-qwen4-small-quant-matched-speed",

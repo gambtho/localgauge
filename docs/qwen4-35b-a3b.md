@@ -19,7 +19,7 @@ The fit rule required at least about 300 MiB reported free VRAM, no more than 20
 
 `UD-IQ3_XXS` loaded at `--n-cpu-moe 0`, but 64K and 32K both failed the margin at 167 and 171 MiB free. Values 1–5 also failed; value 6 was the first request-time pass at 600 MiB. The warm-fault sequence in the first table lists the initial warm request followed by the three repeated warm requests; only the final three are gated.
 
-The same-session direct HTTP probe used fixed prompts, Q8 K/V, 256 generated tokens, batch 2048, ubatch 64, flash attention and no MTP. Prefill is the cold request; decode is the median of the three final 5K/20K warm repeats where available.
+The same-session direct HTTP probe used fixed prompts, Q8 K/V, 256 generated tokens, batch 2048, ubatch 64, flash attention and no MTP. Prefill is the cold request; decode is the median of all recorded warm requests (the initial warm plus three repeats at 5K, and the initial warm plus one repeat at 20K). Only the final three 5K warm requests participate in the sustained-fault gate.
 
 | Quant | Placement | 5K prefill | 5K decode | 20K prefill | 20K decode |
 |---|---:|---:|---:|---:|---:|
