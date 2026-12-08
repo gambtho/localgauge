@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from evals import run_frontier_task
+from evals import run_frontier_task, run_task
 from evals.run_frontier_task import (
     _stop_process,
     _verify,
@@ -15,7 +15,8 @@ from evals.run_frontier_task import (
     load_frontier_subset,
     validate_frontier_fixture,
 )
-from evals.task import FixtureSpec
+from evals.sandbox import SandboxPaths
+from evals.task import FixtureSpec, load_fixture_spec
 
 
 class FrontierSubsetTests(unittest.TestCase):
@@ -129,6 +130,42 @@ class FrontierProcessTests(unittest.TestCase):
 
 
 class FrontierVerificationTests(unittest.TestCase):
+    def test_both_legacy_verifiers_reject_explicit_empty_test_command(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            fixture = root / "fixture"
+            state = root / "state"
+            fixture.mkdir()
+            state.mkdir()
+            (fixture / "TASK.md").write_text("Fix it.\n")
+            solution = fixture / "solution.go"
+            solution.write_text("original\n")
+            acceptance = fixture / "acceptance.json"
+            metadata = {"name": "sample", "allowed_paths": [solution.name], "test_paths": []}
+            acceptance.write_text(json.dumps(metadata))
+            self.assertEqual(load_fixture_spec(fixture).test_command, ("go", "test", "./..."))
+            acceptance.write_text(json.dumps({**metadata, "test_command": []}))
+            spec = load_fixture_spec(fixture)
+            self.assertEqual(spec.test_command, ())
+            solution.write_text("changed\n")
+            paths = SandboxPaths(bwrap=root / "bwrap", profile_dir=root, bench_dir=root, pi_release=root,
+                                 node_root=root, go_root=root, python_root=root)
+            verifiers = {
+                "run_task": lambda: run_task.verify_submission(
+                    spec, fixture, state, prepared=None, module_cache=None, tool_executions=(), paths=paths,
+                ),
+                "run_frontier_task": lambda: _verify(spec, None, fixture, None, state, []),
+            }
+            for runner, verify in verifiers.items():
+                with self.subTest(runner=runner), \
+                     mock.patch.object(SandboxPaths, "from_repo", return_value=paths), \
+                     mock.patch("evals.task._run_bounded", return_value=(0, "", "", False)) as test, \
+                     mock.patch("evals.task.subprocess.run", return_value=mock.Mock(stdout="")) as git:
+                    with self.assertRaisesRegex(ValueError, "inner_command must be a non-empty string command"):
+                        verify()
+                    test.assert_not_called()
+                    git.assert_not_called()
+
     def test_polyglot_git_evidence_commands_are_sandboxed(self):
         spec = FixtureSpec(
             name="sample", task="fix", language="go", test_command=("go", "test", "./..."),
@@ -141,15 +178,21 @@ class FrontierVerificationTests(unittest.TestCase):
             attempt.mkdir()
             state.mkdir()
             with mock.patch("evals.run_frontier_task.SandboxPaths.from_repo", return_value=mock.Mock()), \
-                 mock.patch("evals.run_frontier_task.build_bwrap_command", side_effect=lambda *a, **kw: list(kw["inner_command"])) as build, \
-                 mock.patch("evals.run_frontier_task.verify_attempt", return_value={"pass": True}) as verify:
+                 mock.patch("evals.run_frontier_task.build_bwrap_command",
+                            side_effect=lambda *a, **kw: ["bwrap", str(state), "--", *kw["inner_command"]]) as build, \
+                 mock.patch("evals.task._run_bounded", return_value=(0, "", "", False)) as test, \
+                 mock.patch("evals.task.subprocess.run", return_value=mock.Mock(stdout="")) as git:
                 result = _verify(spec, None, attempt, None, state, [])
 
-        self.assertTrue(result["pass"])
         self.assertEqual(build.call_count, 3)
-        kwargs = verify.call_args.kwargs
-        self.assertEqual(kwargs["git_diff_command"][-3:], ["--binary", "HEAD", "--"])
-        self.assertEqual(kwargs["git_stat_command"][-3:], ["--stat", "HEAD", "--"])
+        prefix = ["bwrap", str(state), "--"]
+        self.assertEqual(test.call_args.args[0], [*prefix, *spec.test_command])
+        diff, stat = [call.args[0] for call in git.call_args_list]
+        self.assertEqual(diff[:3], prefix)
+        self.assertEqual(stat[:3], prefix)
+        self.assertEqual(diff[-3:], ["--binary", "HEAD", "--"])
+        self.assertEqual(stat[-3:], ["--stat", "HEAD", "--"])
+        self.assertEqual(result["test"]["command"], list(spec.test_command))
 
 
 class FrontierMetricsTests(unittest.TestCase):

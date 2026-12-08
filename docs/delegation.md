@@ -19,6 +19,7 @@ The command prints one JSON object:
 | Field | Meaning |
 |---|---|
 | `status` | `passed`, `failed`, or `error` when the command could not run the task |
+| `repo`, `ref` | Repository and resolved Git commit. Hosted delegation records use `git:<commit>` for `repo`, not a filesystem path. |
 | `files_changed` | Paths changed by the worker |
 | `diff` | Patch, binary-safe |
 | `diff_encoding` | `utf-8`, or `base64` for a `localgauge-diff-base64-v1:` payload that keeps non-text bytes |
