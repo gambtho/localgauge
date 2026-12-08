@@ -131,7 +131,7 @@ class RemoteDriverTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {}, clear=True), \
                 mock.patch("bench.remote_driver.os.access", return_value=False):
             with self.assertRaisesRegex(RuntimeError, "writable local runtime"):
-                runner_environment(self.run)
+                runner_environment(self.run, require_writable_runtime=True)
 
     def test_coding_smoke_runs_all_eight_tasks_once(self):
         self.run.plan.document["machine"]["backend"] = "metal"
@@ -186,6 +186,10 @@ class RemoteDriverTests(unittest.TestCase):
             _reuse_completed_coding_smoke(self.run, generation, fingerprint),
             summary,
         )
+        (metadata / ".endpoint-invalid").write_text("endpoint changed\n")
+        with self.assertRaisesRegex(RuntimeError, "invalidated"):
+            _reuse_completed_coding_smoke(self.run, generation, fingerprint)
+        (metadata / ".endpoint-invalid").unlink()
         with self.assertRaisesRegex(RuntimeError, "generation"):
             _reuse_completed_coding_smoke(self.run, generation, {"sha256": "b" * 64, "identity": {"n_ctx": 32768}})
         with self.assertRaisesRegex(RuntimeError, "context"):

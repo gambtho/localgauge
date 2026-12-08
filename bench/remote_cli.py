@@ -277,6 +277,8 @@ def _reuse_completed_coding_smoke(
     manifest_path = metadata_dir / "suite" / "suite-run.json"
     if not manifest_path.is_file():
         return None
+    if (metadata_dir / ".endpoint-invalid").is_file():
+        raise RuntimeError("completed smoke checkpoint was invalidated")
     manifest = json.loads(manifest_path.read_text())
     fixtures = manifest.get("fixtures") or []
     completed = manifest.get("completed_results") or {}

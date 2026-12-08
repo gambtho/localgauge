@@ -144,11 +144,11 @@ def run_residency_step(
     return requests, idle_baseline
 
 
-def runner_environment(run: RemoteRun) -> dict[str, str]:
+def runner_environment(run: RemoteRun, *, require_writable_runtime: bool = False) -> dict[str, str]:
     """Return a host process environment containing the one per-run key."""
     environment = os.environ.copy()
     environment["LOCALGAUGE_REMOTE_API_KEY"] = run.key_path.read_text(encoding="utf-8")
-    if run.plan.document["machine"]["backend"] == "metal":
+    if require_writable_runtime and run.plan.document["machine"]["backend"] == "metal":
         runtime = environment.get("XDG_RUNTIME_DIR")
         if not runtime or not os.access(runtime, os.W_OK):
             candidate = f"/run/user/{os.getuid()}"
@@ -376,7 +376,7 @@ def run_coding_smoke(
         completed = subprocess.run(
             command,
             cwd=Path(repo_root),
-            env=runner_environment(run),
+            env=runner_environment(run, require_writable_runtime=True),
             text=True,
             capture_output=True,
             timeout=4 * 60 * 60,
@@ -433,7 +433,7 @@ def run_coding_step(
         completed = subprocess.run(
             command,
             cwd=Path(repo_root),
-            env=runner_environment(run),
+            env=runner_environment(run, require_writable_runtime=True),
             text=True,
             capture_output=True,
             timeout=24 * 60 * 60,
