@@ -138,7 +138,7 @@ class LlamaCppAdapter:
         ).encode()
         legacy_fingerprint = {
             "sha256": hashlib.sha256(encoded).hexdigest(),
-            "identity": lifecycle,
+            "identity": dict(lifecycle),
         }
         observations = {
             "capacity": {

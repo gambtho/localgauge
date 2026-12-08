@@ -153,6 +153,8 @@ class LlamaCppCompatibilityGoldenTests(unittest.TestCase):
         self.assertEqual(inspected.lifecycle["total_slots"], 2)
         self.assertEqual(inspected.lifecycle["n_ctx"], 65536)
         self.assertNotIn("request_observation", inspected.lifecycle)
+        inspected.lifecycle["n_ctx"] = 1
+        self.assertEqual(inspected.legacy_fingerprint["identity"]["n_ctx"], 65536)
         self.assertNotIn("execution", LlamaCppAdapter().fingerprint(props))
         self.assertEqual(
             inspected.legacy_fingerprint["sha256"],
@@ -281,13 +283,40 @@ class AdapterInjectionTests(unittest.TestCase):
         self.assertEqual(fingerprint["identity"], {"engine": "fake"})
         self.assertEqual(metrics, {"engine": "fake", "generated_tokens": 7})
         self.assertEqual(
-            [call[0] for call in adapter.calls],
+            adapter.calls,
             [
-                "server_metadata",
-                "ensure_capacity",
-                "wait_for_capacity",
-                "fingerprint",
-                "normalize_metrics",
+                (
+                    "server_metadata",
+                    "http://127.0.0.1:8080/v1",
+                    4096,
+                    "model",
+                    "secret",
+                ),
+                (
+                    "ensure_capacity",
+                    "http://127.0.0.1:8080/v1",
+                    "model",
+                    2,
+                    1,
+                    True,
+                    "secret",
+                ),
+                (
+                    "wait_for_capacity",
+                    "http://127.0.0.1:8080/v1",
+                    "model",
+                    120,
+                    0.5,
+                    1,
+                    "secret",
+                ),
+                ("fingerprint", {"raw": "props"}),
+                (
+                    "normalize_metrics",
+                    {"usage": {"completion_tokens": 7}},
+                    1.0,
+                    0.1,
+                ),
             ],
         )
 

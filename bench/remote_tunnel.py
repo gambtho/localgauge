@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import secrets
@@ -138,6 +139,29 @@ def endpoint_fingerprint(
     return selected.fingerprint(props)
 
 
+def _validated_fingerprint(value: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise EndpointGenerationChanged("endpoint fingerprint must be an object with a sha256 digest")
+    digest = value.get("sha256")
+    if (
+        not isinstance(digest, str)
+        or len(digest) != 64
+        or any(character not in "0123456789abcdef" for character in digest)
+    ):
+        raise EndpointGenerationChanged("endpoint fingerprint sha256 digest is missing or invalid")
+    return copy.deepcopy(value)
+
+
+def _stop_process(process: Any) -> None:
+    if process.poll() is None:
+        process.terminate()
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=5)
+
+
 @dataclass
 class RemoteEndpoint:
     """One immutable tunnel generation owned by the current run."""
@@ -155,18 +179,13 @@ class RemoteEndpoint:
             raise EndpointGenerationChanged("SSH tunnel stopped; endpoint generation is invalid")
         if self.probe is None:
             return
-        current = self.probe()
-        if current.get("sha256") != self.fingerprint.get("sha256"):
+        expected = _validated_fingerprint(self.fingerprint)
+        current = _validated_fingerprint(self.probe())
+        if current["sha256"] != expected["sha256"]:
             raise EndpointGenerationChanged("remote endpoint generation changed; do not resume this row")
 
     def close(self) -> None:
-        if self.process.poll() is None:
-            self.process.terminate()
-            try:
-                self.process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                self.process.kill()
-                self.process.wait(timeout=5)
+        _stop_process(self.process)
 
     def __enter__(self) -> "RemoteEndpoint":
         return self
@@ -203,31 +222,40 @@ def start_endpoint(
         os.close(descriptor)
     deadline = time.monotonic() + timeout_seconds
     last_error: Exception | None = None
-    while time.monotonic() < deadline:
-        if process.poll() is not None:
-            raise EndpointGenerationChanged("SSH tunnel exited before authenticated health succeeded")
-        try:
-            selected_adapter.health(base_url, model, key)
-            props = selected_adapter.props(base_url, model, key)
-            fingerprint = selected_adapter.fingerprint(props)
-            noop_latency_ms = timed_operation(
-                lambda: selected_adapter.health(base_url, model, key),
-                repetitions=5,
-            )
-            return RemoteEndpoint(
-                process=process,
-                base_url=base_url,
-                model=model,
-                api_key=key,
-                fingerprint=fingerprint,
-                noop_latency_ms=noop_latency_ms,
-                probe=lambda: selected_adapter.fingerprint(
-                    selected_adapter.props(base_url, model, key)
-                ),
-            )
-        except (OSError, TimeoutError, ValueError, json.JSONDecodeError) as error:
-            last_error = error
-            time.sleep(poll_interval)
-    process.terminate()
-    process.wait(timeout=5)
-    raise EndpointGenerationChanged(f"SSH tunnel did not expose an authenticated endpoint: {type(last_error).__name__}")
+    handed_off = False
+    try:
+        while time.monotonic() < deadline:
+            if process.poll() is not None:
+                raise EndpointGenerationChanged("SSH tunnel exited before authenticated health succeeded")
+            try:
+                selected_adapter.health(base_url, model, key)
+                props = selected_adapter.props(base_url, model, key)
+                fingerprint = _validated_fingerprint(selected_adapter.fingerprint(props))
+                noop_latency_ms = timed_operation(
+                    lambda: selected_adapter.health(base_url, model, key),
+                    repetitions=5,
+                )
+                endpoint = RemoteEndpoint(
+                    process=process,
+                    base_url=base_url,
+                    model=model,
+                    api_key=key,
+                    fingerprint=fingerprint,
+                    noop_latency_ms=noop_latency_ms,
+                    probe=lambda: _validated_fingerprint(
+                        selected_adapter.fingerprint(
+                            selected_adapter.props(base_url, model, key)
+                        )
+                    ),
+                )
+                handed_off = True
+                return endpoint
+            except (OSError, TimeoutError, ValueError, json.JSONDecodeError) as error:
+                last_error = error
+                time.sleep(poll_interval)
+        raise EndpointGenerationChanged(
+            f"SSH tunnel did not expose an authenticated endpoint: {type(last_error).__name__}"
+        )
+    finally:
+        if not handed_off:
+            _stop_process(process)
