@@ -1,0 +1,707 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261208T200303Z-19934d6e-python-list-ops/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 23.05,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 78.152,
+        "cached_prompt_tokens": 11622,
+        "failed_requests": 0,
+        "generated_tokens": 915,
+        "initial_prompt_tokens": 1723,
+        "new_prompt_tokens": 3249,
+        "requests": 5,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 866.023,
+                "predicted_n": 54,
+                "predicted_per_second": 61.199298402005496,
+                "predicted_per_token_ms": 16.340056603773586,
+                "prompt_ms": 2224.641,
+                "prompt_n": 1723,
+                "prompt_per_second": 774.5069878690539,
+                "prompt_per_token_ms": 1.2911439349970981
+              },
+              "usage": {
+                "completion_tokens": 54,
+                "prompt_tokens": 1723,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1777
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T20:03:04.462477+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.331
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1776,
+                "predicted_ms": 503.268,
+                "predicted_n": 29,
+                "predicted_per_second": 55.63636074616308,
+                "predicted_per_token_ms": 17.973857142857142,
+                "prompt_ms": 631.361,
+                "prompt_n": 332,
+                "prompt_per_second": 525.8481280915356,
+                "prompt_per_token_ms": 1.9016897590361446
+              },
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 2108,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1776
+                },
+                "total_tokens": 2137
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T20:03:08.898644+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.14
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2136,
+                "predicted_ms": 8412.859,
+                "predicted_n": 549,
+                "predicted_per_second": 65.13837923588164,
+                "predicted_per_token_ms": 15.351932481751826,
+                "prompt_ms": 1698.308,
+                "prompt_n": 1143,
+                "prompt_per_second": 673.0227968071752,
+                "prompt_per_token_ms": 1.4858337707786526
+              },
+              "usage": {
+                "completion_tokens": 549,
+                "prompt_tokens": 3279,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2136
+                },
+                "total_tokens": 3828
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T20:03:10.111514+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 10.118
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3827,
+                "predicted_ms": 551.488,
+                "predicted_n": 37,
+                "predicted_per_second": 65.27793895787397,
+                "predicted_per_token_ms": 15.319111111111113,
+                "prompt_ms": 271.167,
+                "prompt_n": 20,
+                "prompt_per_second": 73.75528733216063,
+                "prompt_per_token_ms": 13.558349999999999
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 3847,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3827
+                },
+                "total_tokens": 3884
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T20:03:20.338595+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.829
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3883,
+                "predicted_ms": 3881.575,
+                "predicted_n": 246,
+                "predicted_per_second": 63.11870825631348,
+                "predicted_per_token_ms": 15.843163265306123,
+                "prompt_ms": 172.6,
+                "prompt_n": 31,
+                "prompt_per_second": 179.60602549246815,
+                "prompt_per_token_ms": 5.567741935483871
+              },
+              "usage": {
+                "completion_tokens": 246,
+                "prompt_tokens": 3914,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3883
+                },
+                "total_tokens": 4160
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T20:03:21.426640+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.062
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 14871,
+        "wall_seconds": 23.05
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 4,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 2,
+        "read": 1,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "list_ops.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/list_ops.py b/list_ops.py\nindex 6497809..5a2798a 100644\n--- a/list_ops.py\n+++ b/list_ops.py\n@@ -1,30 +1,58 @@\n def append(list1, list2):\n-    pass\n+    result = []\n+    for item in list1:\n+        result.append(item)\n+    for item in list2:\n+        result.append(item)\n+    return result\n \n \n def concat(lists):\n-    pass\n+    result = []\n+    for sublist in lists:\n+        for item in sublist:\n+            result.append(item)\n+    return result\n \n \n def filter(function, list):\n-    pass\n+    result = []\n+    for item in list:\n+        if function(item):\n+            result.append(item)\n+    return result\n \n \n def length(list):\n-    pass\n+    count = 0\n+    for _ in list:\n+        count += 1\n+    return count\n \n \n def map(function, list):\n-    pass\n+    result = []\n+    for item in list:\n+        result.append(function(item))\n+    return result\n \n \n def foldl(function, list, initial):\n-    pass\n+    acc = initial\n+    for item in list:\n+        acc = function(acc, item)\n+    return acc\n \n \n def foldr(function, list, initial):\n-    pass\n+    if not list:\n+        return initial\n+    head, *tail = list\n+    return function(foldr(function, tail, initial), head)\n \n \n def reverse(list):\n-    pass\n+    result = []\n+    for item in list:\n+        result = [item] + result\n+    return result\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "list_ops.py | 44 ++++++++++++++++++++++++++++++++++++--------\n 1 file changed, 36 insertions(+), 8 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "........................                                                 [100%]\n24 passed in 0.01s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-2",
+        "capture": "<scratch>/host-capture-2.jsonl",
+        "pi_events": "<scratch>/pi-events-2.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-2.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 2,
+      "attempt_id": "20261208T200303Z-19934d6e-python-list-ops/2",
+      "capture_error": null,
+      "elapsed_wall_seconds": 21.616,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 78.152,
+        "cached_prompt_tokens": 11622,
+        "failed_requests": 0,
+        "generated_tokens": 915,
+        "initial_prompt_tokens": 1723,
+        "new_prompt_tokens": 3249,
+        "requests": 5,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 822.471,
+                "predicted_n": 54,
+                "predicted_per_second": 64.43996201689785,
+                "predicted_per_token_ms": 15.518320754716981,
+                "prompt_ms": 2338.681,
+                "prompt_n": 1723,
+                "prompt_per_second": 736.7400684402875,
+                "prompt_per_token_ms": 1.3573308183401045
+              },
+              "usage": {
+                "completion_tokens": 54,
+                "prompt_tokens": 1723,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1777
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T20:03:27.795302+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.26
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1776,
+                "predicted_ms": 439.248,
+                "predicted_n": 29,
+                "predicted_per_second": 63.745310166466325,
+                "predicted_per_token_ms": 15.68742857142857,
+                "prompt_ms": 576.784,
+                "prompt_n": 332,
+                "prompt_per_second": 575.6054259480152,
+                "prompt_per_token_ms": 1.737301204819277
+              },
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 2108,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1776
+                },
+                "total_tokens": 2137
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T20:03:31.126589+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.021
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2136,
+                "predicted_ms": 8469.27,
+                "predicted_n": 549,
+                "predicted_per_second": 64.70451408444883,
+                "predicted_per_token_ms": 15.454872262773723,
+                "prompt_ms": 1453.26,
+                "prompt_n": 1143,
+                "prompt_per_second": 786.5075760703522,
+                "prompt_per_token_ms": 1.2714435695538058
+              },
+              "usage": {
+                "completion_tokens": 549,
+                "prompt_tokens": 3279,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2136
+                },
+                "total_tokens": 3828
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T20:03:32.238564+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.929
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3827,
+                "predicted_ms": 610.502,
+                "predicted_n": 37,
+                "predicted_per_second": 58.96786578913747,
+                "predicted_per_token_ms": 16.958388888888887,
+                "prompt_ms": 256.675,
+                "prompt_n": 20,
+                "prompt_per_second": 77.9195480666212,
+                "prompt_per_token_ms": 12.83375
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 3847,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3827
+                },
+                "total_tokens": 3884
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T20:03:42.264546+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.874
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3883,
+                "predicted_ms": 3832.134,
+                "predicted_n": 246,
+                "predicted_per_second": 63.93304618262305,
+                "predicted_per_token_ms": 15.641363265306122,
+                "prompt_ms": 263.699,
+                "prompt_n": 31,
+                "prompt_per_second": 117.55827667150804,
+                "prompt_per_token_ms": 8.50641935483871
+              },
+              "usage": {
+                "completion_tokens": 246,
+                "prompt_tokens": 3914,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3883
+                },
+                "total_tokens": 4160
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T20:03:43.354707+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.103
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 14871,
+        "wall_seconds": 21.616
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 4,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 2,
+        "read": 1,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "list_ops.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/list_ops.py b/list_ops.py\nindex 6497809..5a2798a 100644\n--- a/list_ops.py\n+++ b/list_ops.py\n@@ -1,30 +1,58 @@\n def append(list1, list2):\n-    pass\n+    result = []\n+    for item in list1:\n+        result.append(item)\n+    for item in list2:\n+        result.append(item)\n+    return result\n \n \n def concat(lists):\n-    pass\n+    result = []\n+    for sublist in lists:\n+        for item in sublist:\n+            result.append(item)\n+    return result\n \n \n def filter(function, list):\n-    pass\n+    result = []\n+    for item in list:\n+        if function(item):\n+            result.append(item)\n+    return result\n \n \n def length(list):\n-    pass\n+    count = 0\n+    for _ in list:\n+        count += 1\n+    return count\n \n \n def map(function, list):\n-    pass\n+    result = []\n+    for item in list:\n+        result.append(function(item))\n+    return result\n \n \n def foldl(function, list, initial):\n-    pass\n+    acc = initial\n+    for item in list:\n+        acc = function(acc, item)\n+    return acc\n \n \n def foldr(function, list, initial):\n-    pass\n+    if not list:\n+        return initial\n+    head, *tail = list\n+    return function(foldr(function, tail, initial), head)\n \n \n def reverse(list):\n-    pass\n+    result = []\n+    for item in list:\n+        result = [item] + result\n+    return result\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "list_ops.py | 44 ++++++++++++++++++++++++++++++++++++--------\n 1 file changed, 36 insertions(+), 8 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "........................                                                 [100%]\n24 passed in 0.01s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-3",
+        "capture": "<scratch>/host-capture-3.jsonl",
+        "pi_events": "<scratch>/pi-events-3.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-3.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 3,
+      "attempt_id": "20261208T200303Z-19934d6e-python-list-ops/3",
+      "capture_error": null,
+      "elapsed_wall_seconds": 21.628,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 78.152,
+        "cached_prompt_tokens": 11622,
+        "failed_requests": 0,
+        "generated_tokens": 915,
+        "initial_prompt_tokens": 1723,
+        "new_prompt_tokens": 3249,
+        "requests": 5,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 864.418,
+                "predicted_n": 54,
+                "predicted_per_second": 61.312929624325264,
+                "predicted_per_token_ms": 16.30977358490566,
+                "prompt_ms": 2360.735,
+                "prompt_n": 1723,
+                "prompt_per_second": 729.857438467257,
+                "prompt_per_token_ms": 1.3701305861868833
+              },
+              "usage": {
+                "completion_tokens": 54,
+                "prompt_tokens": 1723,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1777
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T20:03:49.739795+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.23
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1776,
+                "predicted_ms": 449.127,
+                "predicted_n": 29,
+                "predicted_per_second": 62.343167968080294,
+                "predicted_per_token_ms": 16.04025,
+                "prompt_ms": 570.146,
+                "prompt_n": 332,
+                "prompt_per_second": 582.3069880346437,
+                "prompt_per_token_ms": 1.7173072289156626
+              },
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 2108,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1776
+                },
+                "total_tokens": 2137
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T20:03:53.070594+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.024
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2136,
+                "predicted_ms": 8360.668,
+                "predicted_n": 549,
+                "predicted_per_second": 65.54500190654623,
+                "predicted_per_token_ms": 15.256693430656934,
+                "prompt_ms": 1550.417,
+                "prompt_n": 1143,
+                "prompt_per_second": 737.2210186033822,
+                "prompt_per_token_ms": 1.356445319335083
+              },
+              "usage": {
+                "completion_tokens": 549,
+                "prompt_tokens": 3279,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2136
+                },
+                "total_tokens": 3828
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T20:03:54.182594+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.917
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3827,
+                "predicted_ms": 566.932,
+                "predicted_n": 37,
+                "predicted_per_second": 63.499678973845185,
+                "predicted_per_token_ms": 15.748111111111111,
+                "prompt_ms": 252.2,
+                "prompt_n": 20,
+                "prompt_per_second": 79.30214115781126,
+                "prompt_per_token_ms": 12.61
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 3847,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3827
+                },
+                "total_tokens": 3884
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T20:04:04.208995+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.826
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3883,
+                "predicted_ms": 3715.072,
+                "predicted_n": 246,
+                "predicted_per_second": 65.94757786659316,
+                "predicted_per_token_ms": 15.16355918367347,
+                "prompt_ms": 229.962,
+                "prompt_n": 31,
+                "prompt_per_second": 134.8048808063941,
+                "prompt_per_token_ms": 7.418129032258064
+              },
+              "usage": {
+                "completion_tokens": 246,
+                "prompt_tokens": 3914,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3883
+                },
+                "total_tokens": 4160
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T20:04:05.304063+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.952
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 14871,
+        "wall_seconds": 21.628
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 4,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 2,
+        "read": 1,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "list_ops.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/list_ops.py b/list_ops.py\nindex 6497809..5a2798a 100644\n--- a/list_ops.py\n+++ b/list_ops.py\n@@ -1,30 +1,58 @@\n def append(list1, list2):\n-    pass\n+    result = []\n+    for item in list1:\n+        result.append(item)\n+    for item in list2:\n+        result.append(item)\n+    return result\n \n \n def concat(lists):\n-    pass\n+    result = []\n+    for sublist in lists:\n+        for item in sublist:\n+            result.append(item)\n+    return result\n \n \n def filter(function, list):\n-    pass\n+    result = []\n+    for item in list:\n+        if function(item):\n+            result.append(item)\n+    return result\n \n \n def length(list):\n-    pass\n+    count = 0\n+    for _ in list:\n+        count += 1\n+    return count\n \n \n def map(function, list):\n-    pass\n+    result = []\n+    for item in list:\n+        result.append(function(item))\n+    return result\n \n \n def foldl(function, list, initial):\n-    pass\n+    acc = initial\n+    for item in list:\n+        acc = function(acc, item)\n+    return acc\n \n \n def foldr(function, list, initial):\n-    pass\n+    if not list:\n+        return initial\n+    head, *tail = list\n+    return function(foldr(function, tail, initial), head)\n \n \n def reverse(list):\n-    pass\n+    result = []\n+    for item in list:\n+        result = [item] + result\n+    return result\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "list_ops.py | 44 ++++++++++++++++++++++++++++++++++++--------\n 1 file changed, 36 insertions(+), 8 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "........................                                                 [100%]\n24 passed in 0.01s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8080/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-08T20:04:10.588085+00:00",
+  "fixture": "evals/tasks/polyglot/python-list-ops",
+  "language": "python",
+  "machine_id": "personal-4060ti",
+  "model": "ggml-org/Qwen4-35B-A3B-GGUF:IQ3_XXS",
+  "record_type": "task_run",
+  "run_id": "20261208T200303Z-19934d6e-python-list-ops",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "alias": "ggml-org/Qwen4-35B-A3B-GGUF:IQ3_XXS",
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 64
+    },
+    "model_alias": "ggml-org/Qwen4-35B-A3B-GGUF:IQ3_XXS",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 3,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "4f54b738b843afac752e763201ed6d386f3397ae9d982d0a0e0043a273ad97ce",
+    "model": "ggml-org/Qwen4-35B-A3B-GGUF:IQ3_XXS",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-iq3-xxs-65536-pi-local"
+  },
+  "started_at": "2026-12-08T20:03:03.352241+00:00",
+  "summary": {
+    "attempt_count": 3,
+    "fail_count": 0,
+    "intervention_count": 0,
+    "pass_count": 3
+  },
+  "task": "python-list-ops",
+  "task_set": {
+    "id": "polyglot-10",
+    "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

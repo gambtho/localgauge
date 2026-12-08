@@ -36,16 +36,17 @@ The approved Mac comparison was not completed. The retained Qwen4 runtime has no
 
 ### Coding result versus Q4_K_M
 
-UD-IQ2_S ran the same ten Polyglot tasks, three attempts each, with a limit of 8,192 generated tokens per model request and 900 seconds per task attempt, one 65,536-token slot, MTP off and template-default reasoning.
+UD-IQ2_S and GSQ-RCO IQ3_XXS each ran the same ten Polyglot tasks, three attempts each, with a limit of 8,192 generated tokens per model request and 900 seconds per task attempt, one 65,536-token slot, MTP off and template-default reasoning. GSQ-RCO used all experts on GPU; UD-IQ2_S and Q4_K_M use the placements documented above.
 
 | Run | Pass rate · 95% Wilson | Accepted tasks/hour | Generated tokens / successful task | Generated tokens total | Failure categories | Tool calls / errors |
 |---|---:|---:|---:|---:|---|---:|
+| GSQ-RCO IQ3_XXS | 25/30 · 66.4–92.7% | **37.00** | 2,359.6 | 109,740 | out of tokens 5 | 199 / 32 |
 | UD-IQ2_S | 22/30 · 55.6–85.8% | 20.94 | 4,964.5 | 193,886 | out of tokens 8 | 266 / 31 |
 | Q4_K_M baseline | 24/30 · 62.7–90.5% | 22.60 | 2,266.0 | 104,323 | out of tokens 6 | 184 / 14 |
 
-Accepted tasks/hour uses successful attempts × 3,600 divided by summed attempt wall time. Generated tokens per successful task uses only passing attempts. The intervals overlap, so this one sample does not establish a pass-rate ranking. UD-IQ2_S's eight failures exhausted the output cap; Q4_K_M's six baseline failures did the same. UD-IQ2_S used 2.19× as many generated tokens per success on this sample.
+Accepted tasks/hour uses successful attempts × 3,600 divided by summed attempt wall time. Generated tokens per successful task uses only passing attempts. The intervals overlap, so this one sample does not establish a pass-rate ranking. GSQ-RCO IQ3_XXS's five failures, UD-IQ2_S's eight failures and the Q4_K_M baseline's six failures all exhausted the output cap. UD-IQ2_S used 2.19× as many generated tokens per success as Q4_K_M; GSQ-RCO IQ3_XXS used 1.04× as many on this sample.
 
-Raw records: [fit](../results/reference/20261208T020000Z-qwen4-small-quant-fit.json), [matched speed](../results/reference/20261208T020100Z-qwen4-small-quant-matched-speed.json), [four-slot fit](../results/reference/20261208T020200Z-qwen4-small-quant-four-slot-fit.json), [PLE swap](../results/reference/20261208T020300Z-qwen4-ud-iq2-s-ple-swap.json), and [UD-IQ2_S coding suite](../results/reference/20261208T023929Z-qwen4-35b-a3b-ud-iq2-s-polyglot-suite.json).
+Raw records: [fit](../results/reference/20261208T020000Z-qwen4-small-quant-fit.json), [matched speed](../results/reference/20261208T020100Z-qwen4-small-quant-matched-speed.json), [four-slot fit](../results/reference/20261208T020200Z-qwen4-small-quant-four-slot-fit.json), [PLE swap](../results/reference/20261208T020300Z-qwen4-ud-iq2-s-ple-swap.json), [UD-IQ2_S coding suite](../results/reference/20261208T023929Z-qwen4-35b-a3b-ud-iq2-s-polyglot-suite.json), and [GSQ-RCO IQ3_XXS coding suite](../results/reference/20261208T192558Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-polyglot-suite.json).
 
 ### PLE and unified-memory reconciliation
 

@@ -1,0 +1,713 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261208T215356Z-00fc61f2-go-octal/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 44.057,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 79.262,
+        "cached_prompt_tokens": 9880,
+        "failed_requests": 0,
+        "generated_tokens": 519,
+        "initial_prompt_tokens": 1793,
+        "new_prompt_tokens": 2585,
+        "requests": 5,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 1997.778,
+                "predicted_n": 63,
+                "predicted_per_second": 31.034479306509528,
+                "predicted_per_token_ms": 32.22222580645161,
+                "prompt_ms": 9513.017,
+                "prompt_n": 1793,
+                "prompt_per_second": 188.47858676169716,
+                "prompt_per_token_ms": 5.305642498605689
+              },
+              "usage": {
+                "completion_tokens": 63,
+                "prompt_tokens": 1793,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1856
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T21:53:58.043847+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 11.831
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1855,
+                "predicted_ms": 1001.06,
+                "predicted_n": 29,
+                "predicted_per_second": 27.970351427486868,
+                "predicted_per_token_ms": 35.75214285714286,
+                "prompt_ms": 1836.931,
+                "prompt_n": 307,
+                "prompt_per_second": 167.12658232671777,
+                "prompt_per_token_ms": 5.983488599348535
+              },
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 2162,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1855
+                },
+                "total_tokens": 2191
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T21:54:10.000782+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.844
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2190,
+                "predicted_ms": 9418.175,
+                "predicted_n": 281,
+                "predicted_per_second": 29.72975125223305,
+                "predicted_per_token_ms": 33.636339285714286,
+                "prompt_ms": 2499.953,
+                "prompt_n": 417,
+                "prompt_per_second": 166.80313589895488,
+                "prompt_per_token_ms": 5.995091127098322
+              },
+              "usage": {
+                "completion_tokens": 281,
+                "prompt_tokens": 2607,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2190
+                },
+                "total_tokens": 2888
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T21:54:12.923170+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 11.927
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2887,
+                "predicted_ms": 1334.309,
+                "predicted_n": 42,
+                "predicted_per_second": 30.727515140795724,
+                "predicted_per_token_ms": 32.54412195121951,
+                "prompt_ms": 336.682,
+                "prompt_n": 20,
+                "prompt_per_second": 59.40323510018355,
+                "prompt_per_token_ms": 16.8341
+              },
+              "usage": {
+                "completion_tokens": 42,
+                "prompt_tokens": 2907,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2887
+                },
+                "total_tokens": 2949
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T21:54:24.868316+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.679
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2948,
+                "predicted_ms": 3367.187,
+                "predicted_n": 104,
+                "predicted_per_second": 30.589331688439042,
+                "predicted_per_token_ms": 32.6911359223301,
+                "prompt_ms": 492.075,
+                "prompt_n": 48,
+                "prompt_per_second": 97.54610577655845,
+                "prompt_per_token_ms": 10.2515625
+              },
+              "usage": {
+                "completion_tokens": 104,
+                "prompt_tokens": 2996,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2948
+                },
+                "total_tokens": 3100
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T21:54:36.421548+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.866
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 12465,
+        "wall_seconds": 44.057
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 4,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 2,
+        "read": 1,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "octal.go"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/octal.go b/octal.go\nindex 9ed3def..2f2262a 100644\n--- a/octal.go\n+++ b/octal.go\n@@ -1,5 +1,21 @@\n package octal\n \n-func ParseOctal(input string, expectedNum int64, expectErr bool) {\n-\tpanic(\"Please implement the ParseOctal function\")\n-}\n+import \"errors\"\n+\n+// ParseOctal converts an octal string to its decimal (base-10) equivalent.\n+// Invalid input is treated as octal 0 and reported as an error.\n+func ParseOctal(input string) (int64, error) {\n+\tif input == \"\" {\n+\t\treturn 0, errors.New(\"invalid octal input: empty string\")\n+\t}\n+\n+\tresult := int64(0)\n+\tfor _, ch := range input {\n+\t\tif ch < '0' || ch > '7' {\n+\t\t\treturn 0, errors.New(\"invalid octal input: \" + input)\n+\t\t}\n+\t\t// Horner's method: result = result*8 + digit\n+\t\tresult = result*8 + int64(ch-'0')\n+\t}\n+\treturn result, nil\n+}\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "octal.go | 22 +++++++++++++++++++---\n 1 file changed, 19 insertions(+), 3 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 0,
+          "stderr": "failed to start telemetry sidecar: os.Executable: readlink /proc/self/exe: no such file or directory\n",
+          "stdout": "ok  \toctal\t0.003s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-2",
+        "capture": "<scratch>/host-capture-2.jsonl",
+        "pi_events": "<scratch>/pi-events-2.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-2.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 2,
+      "attempt_id": "20261208T215356Z-00fc61f2-go-octal/2",
+      "capture_error": null,
+      "elapsed_wall_seconds": 44.988,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 79.262,
+        "cached_prompt_tokens": 9880,
+        "failed_requests": 0,
+        "generated_tokens": 519,
+        "initial_prompt_tokens": 1793,
+        "new_prompt_tokens": 2585,
+        "requests": 5,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 1901.407,
+                "predicted_n": 63,
+                "predicted_per_second": 32.60743228567056,
+                "predicted_per_token_ms": 30.667854838709676,
+                "prompt_ms": 9620.405,
+                "prompt_n": 1793,
+                "prompt_per_second": 186.37469004683274,
+                "prompt_per_token_ms": 5.365535415504741
+              },
+              "usage": {
+                "completion_tokens": 63,
+                "prompt_tokens": 1793,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1856
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T21:54:51.843863+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 11.529
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1855,
+                "predicted_ms": 850.704,
+                "predicted_n": 29,
+                "predicted_per_second": 32.91391600368636,
+                "predicted_per_token_ms": 30.38228571428571,
+                "prompt_ms": 1768.07,
+                "prompt_n": 307,
+                "prompt_per_second": 173.63565922163716,
+                "prompt_per_token_ms": 5.759185667752443
+              },
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 2162,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1855
+                },
+                "total_tokens": 2191
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T21:55:03.499561+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.624
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2190,
+                "predicted_ms": 9874.82,
+                "predicted_n": 281,
+                "predicted_per_second": 28.354947229417856,
+                "predicted_per_token_ms": 35.26721428571428,
+                "prompt_ms": 2412.833,
+                "prompt_n": 417,
+                "prompt_per_second": 172.8258855876059,
+                "prompt_per_token_ms": 5.786170263788969
+              },
+              "usage": {
+                "completion_tokens": 281,
+                "prompt_tokens": 2607,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2190
+                },
+                "total_tokens": 2888
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T21:55:06.215600+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 12.294
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2887,
+                "predicted_ms": 1546.516,
+                "predicted_n": 42,
+                "predicted_per_second": 26.511203246523152,
+                "predicted_per_token_ms": 37.719902439024395,
+                "prompt_ms": 479.045,
+                "prompt_n": 20,
+                "prompt_per_second": 41.74973123610517,
+                "prompt_per_token_ms": 23.95225
+              },
+              "usage": {
+                "completion_tokens": 42,
+                "prompt_tokens": 2907,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2887
+                },
+                "total_tokens": 2949
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T21:55:18.585770+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.033
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2948,
+                "predicted_ms": 3346.474,
+                "predicted_n": 104,
+                "predicted_per_second": 30.778664349401783,
+                "predicted_per_token_ms": 32.490038834951456,
+                "prompt_ms": 492.404,
+                "prompt_n": 48,
+                "prompt_per_second": 97.48093029301143,
+                "prompt_per_token_ms": 10.258416666666667
+              },
+              "usage": {
+                "completion_tokens": 104,
+                "prompt_tokens": 2996,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2948
+                },
+                "total_tokens": 3100
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T21:55:31.223580+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.846
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 12465,
+        "wall_seconds": 44.988
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 4,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 2,
+        "read": 1,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "octal.go"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/octal.go b/octal.go\nindex 9ed3def..2f2262a 100644\n--- a/octal.go\n+++ b/octal.go\n@@ -1,5 +1,21 @@\n package octal\n \n-func ParseOctal(input string, expectedNum int64, expectErr bool) {\n-\tpanic(\"Please implement the ParseOctal function\")\n-}\n+import \"errors\"\n+\n+// ParseOctal converts an octal string to its decimal (base-10) equivalent.\n+// Invalid input is treated as octal 0 and reported as an error.\n+func ParseOctal(input string) (int64, error) {\n+\tif input == \"\" {\n+\t\treturn 0, errors.New(\"invalid octal input: empty string\")\n+\t}\n+\n+\tresult := int64(0)\n+\tfor _, ch := range input {\n+\t\tif ch < '0' || ch > '7' {\n+\t\t\treturn 0, errors.New(\"invalid octal input: \" + input)\n+\t\t}\n+\t\t// Horner's method: result = result*8 + digit\n+\t\tresult = result*8 + int64(ch-'0')\n+\t}\n+\treturn result, nil\n+}\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "octal.go | 22 +++++++++++++++++++---\n 1 file changed, 19 insertions(+), 3 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 0,
+          "stderr": "failed to start telemetry sidecar: os.Executable: readlink /proc/self/exe: no such file or directory\n",
+          "stdout": "ok  \toctal\t0.003s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-3",
+        "capture": "<scratch>/host-capture-3.jsonl",
+        "pi_events": "<scratch>/pi-events-3.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-3.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 3,
+      "attempt_id": "20261208T215356Z-00fc61f2-go-octal/3",
+      "capture_error": null,
+      "elapsed_wall_seconds": 42.868,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 79.262,
+        "cached_prompt_tokens": 9880,
+        "failed_requests": 0,
+        "generated_tokens": 519,
+        "initial_prompt_tokens": 1793,
+        "new_prompt_tokens": 2585,
+        "requests": 5,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 1886.976,
+                "predicted_n": 63,
+                "predicted_per_second": 32.85680369013702,
+                "predicted_per_token_ms": 30.43509677419355,
+                "prompt_ms": 9469.039,
+                "prompt_n": 1793,
+                "prompt_per_second": 189.353956615872,
+                "prompt_per_token_ms": 5.281114891243726
+              },
+              "usage": {
+                "completion_tokens": 63,
+                "prompt_tokens": 1793,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1856
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T21:55:46.161001+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 11.361
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1855,
+                "predicted_ms": 852.272,
+                "predicted_n": 29,
+                "predicted_per_second": 32.853361368201696,
+                "predicted_per_token_ms": 30.438285714285715,
+                "prompt_ms": 1780.358,
+                "prompt_n": 307,
+                "prompt_per_second": 172.43722891688077,
+                "prompt_per_token_ms": 5.799211726384365
+              },
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 2162,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1855
+                },
+                "total_tokens": 2191
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T21:55:57.608053+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.638
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2190,
+                "predicted_ms": 8765.851,
+                "predicted_n": 281,
+                "predicted_per_second": 31.94213545267881,
+                "predicted_per_token_ms": 31.306610714285718,
+                "prompt_ms": 2442.559,
+                "prompt_n": 417,
+                "prompt_per_second": 170.72259052903124,
+                "prompt_per_token_ms": 5.857455635491607
+              },
+              "usage": {
+                "completion_tokens": 281,
+                "prompt_tokens": 2607,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2190
+                },
+                "total_tokens": 2888
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T21:56:00.324214+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 11.215
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2887,
+                "predicted_ms": 1390.188,
+                "predicted_n": 42,
+                "predicted_per_second": 29.49241397566372,
+                "predicted_per_token_ms": 33.907024390243905,
+                "prompt_ms": 332.513,
+                "prompt_n": 20,
+                "prompt_per_second": 60.148024287772216,
+                "prompt_per_token_ms": 16.62565
+              },
+              "usage": {
+                "completion_tokens": 42,
+                "prompt_tokens": 2907,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2887
+                },
+                "total_tokens": 2949
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T21:56:11.565933+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.73
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2948,
+                "predicted_ms": 3490.523,
+                "predicted_n": 104,
+                "predicted_per_second": 29.508471939591857,
+                "predicted_per_token_ms": 33.88857281553398,
+                "prompt_ms": 513.322,
+                "prompt_n": 48,
+                "prompt_per_second": 93.50855798115023,
+                "prompt_per_token_ms": 10.694208333333334
+              },
+              "usage": {
+                "completion_tokens": 104,
+                "prompt_tokens": 2996,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2948
+                },
+                "total_tokens": 3100
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T21:56:22.954251+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.011
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 12465,
+        "wall_seconds": 42.868
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 4,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 2,
+        "read": 1,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "octal.go"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/octal.go b/octal.go\nindex 9ed3def..2f2262a 100644\n--- a/octal.go\n+++ b/octal.go\n@@ -1,5 +1,21 @@\n package octal\n \n-func ParseOctal(input string, expectedNum int64, expectErr bool) {\n-\tpanic(\"Please implement the ParseOctal function\")\n-}\n+import \"errors\"\n+\n+// ParseOctal converts an octal string to its decimal (base-10) equivalent.\n+// Invalid input is treated as octal 0 and reported as an error.\n+func ParseOctal(input string) (int64, error) {\n+\tif input == \"\" {\n+\t\treturn 0, errors.New(\"invalid octal input: empty string\")\n+\t}\n+\n+\tresult := int64(0)\n+\tfor _, ch := range input {\n+\t\tif ch < '0' || ch > '7' {\n+\t\t\treturn 0, errors.New(\"invalid octal input: \" + input)\n+\t\t}\n+\t\t// Horner's method: result = result*8 + digit\n+\t\tresult = result*8 + int64(ch-'0')\n+\t}\n+\treturn result, nil\n+}\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "octal.go | 22 +++++++++++++++++++---\n 1 file changed, 19 insertions(+), 3 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 0,
+          "stderr": "failed to start telemetry sidecar: os.Executable: readlink /proc/self/exe: no such file or directory\n",
+          "stdout": "ok  \toctal\t0.003s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8080/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-08T21:56:37.302568+00:00",
+  "fixture": "evals/tasks/polyglot/go-octal",
+  "language": "go",
+  "machine_id": "personal-4060ti",
+  "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+  "record_type": "task_run",
+  "run_id": "20261208T215356Z-00fc61f2-go-octal",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "alias": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "cpu_moe": 18,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 32768,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 64
+    },
+    "model_alias": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+    "n_ctx": 32768,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 3,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 32768,
+    "id": "987f8f150f95b60e78c7edac3cfb104e7ec863fba4e24cdd18ffece6aee26194",
+    "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-q4-k-m-32768-pi-local"
+  },
+  "started_at": "2026-12-08T21:53:56.843006+00:00",
+  "summary": {
+    "attempt_count": 3,
+    "fail_count": 0,
+    "intervention_count": 0,
+    "pass_count": 3
+  },
+  "task": "go-octal",
+  "task_set": {
+    "id": "polyglot-10",
+    "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

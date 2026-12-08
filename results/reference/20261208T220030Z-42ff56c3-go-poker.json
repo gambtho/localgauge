@@ -1,0 +1,791 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261208T220030Z-42ff56c3-go-poker/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 108.33,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 80.327,
+        "cached_prompt_tokens": 23286,
+        "failed_requests": 0,
+        "generated_tokens": 2205,
+        "initial_prompt_tokens": 1539,
+        "new_prompt_tokens": 5703,
+        "requests": 6,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 1564.929,
+                "predicted_n": 54,
+                "predicted_per_second": 33.867351170564284,
+                "predicted_per_token_ms": 29.526962264150946,
+                "prompt_ms": 8051.463,
+                "prompt_n": 1539,
+                "prompt_per_second": 191.14538562743195,
+                "prompt_per_token_ms": 5.231619883040936
+              },
+              "usage": {
+                "completion_tokens": 54,
+                "prompt_tokens": 1539,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1593
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:00:31.327553+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.622
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1592,
+                "predicted_ms": 1417.117,
+                "predicted_n": 48,
+                "predicted_per_second": 33.165927725092565,
+                "predicted_per_token_ms": 30.151425531914892,
+                "prompt_ms": 1780.065,
+                "prompt_n": 312,
+                "prompt_per_second": 175.27449840314821,
+                "prompt_per_token_ms": 5.705336538461538
+              },
+              "usage": {
+                "completion_tokens": 48,
+                "prompt_tokens": 1904,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1592
+                },
+                "total_tokens": 1952
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:00:41.070548+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.202
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1951,
+                "predicted_ms": 1318.28,
+                "predicted_n": 44,
+                "predicted_per_second": 32.6182601571745,
+                "predicted_per_token_ms": 30.65767441860465,
+                "prompt_ms": 12398.5,
+                "prompt_n": 2496,
+                "prompt_per_second": 201.31467516231803,
+                "prompt_per_token_ms": 4.967347756410256
+              },
+              "usage": {
+                "completion_tokens": 44,
+                "prompt_tokens": 4447,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1951
+                },
+                "total_tokens": 4491
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:00:44.290879+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 13.724
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4490,
+                "predicted_ms": 55744.817,
+                "predicted_n": 1819,
+                "predicted_per_second": 32.61289744659131,
+                "predicted_per_token_ms": 30.662715621562157,
+                "prompt_ms": 6555.224,
+                "prompt_n": 1288,
+                "prompt_per_second": 196.48451372523652,
+                "prompt_per_token_ms": 5.089459627329193
+              },
+              "usage": {
+                "completion_tokens": 1819,
+                "prompt_tokens": 5778,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4490
+                },
+                "total_tokens": 7597
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:00:58.130746+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 62.308
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7596,
+                "predicted_ms": 1350.763,
+                "predicted_n": 42,
+                "predicted_per_second": 30.3532151828263,
+                "predicted_per_token_ms": 32.94543902439024,
+                "prompt_ms": 333.775,
+                "prompt_n": 20,
+                "prompt_per_second": 59.920605198112504,
+                "prompt_per_token_ms": 16.68875
+              },
+              "usage": {
+                "completion_tokens": 42,
+                "prompt_tokens": 7616,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7596
+                },
+                "total_tokens": 7658
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:02:00.462890+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.693
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7657,
+                "predicted_ms": 6302.458,
+                "predicted_n": 198,
+                "predicted_per_second": 31.257645826437876,
+                "predicted_per_token_ms": 31.992172588832485,
+                "prompt_ms": 508.712,
+                "prompt_n": 48,
+                "prompt_per_second": 94.35594206545157,
+                "prompt_per_token_ms": 10.598166666666666
+              },
+              "usage": {
+                "completion_tokens": 198,
+                "prompt_tokens": 7705,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7657
+                },
+                "total_tokens": 7903
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:02:11.101466+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.82
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 28989,
+        "wall_seconds": 108.33
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 5,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 4,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "poker.go"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/poker.go b/poker.go\nindex 2d9807d..6081fa3 100644\n--- a/poker.go\n+++ b/poker.go\n@@ -1,5 +1,210 @@\n package poker\n \n+import (\n+\t\"errors\"\n+\t\"fmt\"\n+\t\"sort\"\n+\t\"strings\"\n+)\n+\n+type card struct {\n+\trank int // 2-14 (11=J, 12=Q, 13=K, 14=A)\n+\tsuit rune\n+}\n+\n+func parseCard(s string) (card, error) {\n+\tr := []rune(s)\n+\tif len(r) < 2 {\n+\t\treturn card{}, errors.New(\"invalid card: \" + s)\n+\t}\n+\trankStr := string(r[:len(r)-1])\n+\tsuit := r[len(r)-1]\n+\trank, err := rankValue(rankStr)\n+\tif err != nil {\n+\t\treturn card{}, err\n+\t}\n+\tswitch suit {\n+\tcase '\u2664', '\u2661', '\u2662', '\u2667':\n+\tdefault:\n+\t\treturn card{}, fmt.Errorf(\"invalid suit in card: %s\", s)\n+\t}\n+\treturn card{rank: rank, suit: suit}, nil\n+}\n+\n+func rankValue(s string) (int, error) {\n+\tswitch s {\n+\tcase \"2\":\n+\t\treturn 2, nil\n+\tcase \"3\":\n+\t\treturn 3, nil\n+\tcase \"4\":\n+\t\treturn 4, nil\n+\tcase \"5\":\n+\t\treturn 5, nil\n+\tcase \"6\":\n+\t\treturn 6, nil\n+\tcase \"7\":\n+\t\treturn 7, nil\n+\tcase \"8\":\n+\t\treturn 8, nil\n+\tcase \"9\":\n+\t\treturn 9, nil\n+\tcase \"10\":\n+\t\treturn 10, nil\n+\tcase \"J\":\n+\t\treturn 11, nil\n+\tcase \"Q\":\n+\t\treturn 12, nil\n+\tcase \"K\":\n+\t\treturn 13, nil\n+\tcase \"A\":\n+\t\treturn 14, nil\n+\t}\n+\treturn 0, errors.New(\"invalid rank: \" + s)\n+}\n+\n+func parseHand(s string) ([]card, error) {\n+\tparts := strings.Split(s, \" \")\n+\tif len(parts) != 5 {\n+\t\treturn nil, errors.New(\"hand must have exactly 5 cards: \" + s)\n+\t}\n+\thand := make([]card, 0, 5)\n+\tfor _, p := range parts {\n+\t\tc, err := parseCard(p)\n+\t\tif err != nil {\n+\t\t\treturn nil, err\n+\t\t}\n+\t\thand = append(hand, c)\n+\t}\n+\treturn hand, nil\n+}\n+\n+// Hand categories, from lowest to highest.\n+const (\n+\thighCard = iota\n+\tonePair\n+\ttwoPair\n+\tthreeOfAKind\n+\tstraight\n+\tflush\n+\tfullHouse\n+\tfourOfAKind\n+\tstraightFlush\n+)\n+\n+// evaluate returns the category and an ordered list of tie-breaking values.\n+func evaluate(hand []card) (int, []int) {\n+\tranks := make([]int, 0, 5)\n+\tcounts := make(map[int]int)\n+\tfor _, c := range hand {\n+\t\tranks = append(ranks, c.rank)\n+\t\tcounts[c.rank]++\n+\t}\n+\tsort.Sort(sort.Reverse(sort.IntSlice(ranks)))\n+\n+\tisFlush := true\n+\tfor _, c := range hand {\n+\t\tif c.suit != hand[0].suit {\n+\t\t\tisFlush = false\n+\t\t\tbreak\n+\t\t}\n+\t}\n+\n+\t// Straight detection: 5 distinct ranks, consecutive, or wheel A-2-3-4-5.\n+\tisStraight := false\n+\thighStraight := 0\n+\tif len(counts) == 5 {\n+\t\tif ranks[0]-ranks[4] == 4 {\n+\t\t\tisStraight = true\n+\t\t\thighStraight = ranks[0]\n+\t\t} else if ranks[0] == 14 && ranks[1] == 5 && ranks[2] == 4 && ranks[3] == 3 && ranks[4] == 2 {\n+\t\t\tisStraight = true\n+\t\t\thighStraight = 5\n+\t\t}\n+\t}\n+\n+\t// Group ranks by count, ordered by count desc then rank desc.\n+\ttype group struct {\n+\t\trank  int\n+\t\tcount int\n+\t}\n+\tgroups := make([]group, 0, len(counts))\n+\tfor r, n := range counts {\n+\t\tgroups = append(groups, group{r, n})\n+\t}\n+\tsort.Slice(groups, func(i, j int) bool {\n+\t\tif groups[i].count != groups[j].count {\n+\t\t\treturn groups[i].count > groups[j].count\n+\t\t}\n+\t\treturn groups[i].rank > groups[j].rank\n+\t})\n+\n+\tif isStraight && isFlush {\n+\t\treturn straightFlush, []int{highStraight}\n+\t}\n+\tif groups[0].count == 4 {\n+\t\treturn fourOfAKind, []int{groups[0].rank, groups[1].rank}\n+\t}\n+\tif groups[0].count == 3 && groups[1].count == 2 {\n+\t\treturn fullHouse, []int{groups[0].rank, groups[1].rank}\n+\t}\n+\tif isFlush {\n+\t\treturn flush, ranks\n+\t}\n+\tif isStraight {\n+\t\treturn straight, []int{highStraight}\n+\t}\n+\tif groups[0].count == 3 {\n+\t\treturn threeOfAKind, []int{groups[0].rank, groups[1].rank, groups[2].rank}\n+\t}\n+\tif groups[0].count == 2 && groups[1].count == 2 {\n+\t\treturn twoPair, []int{groups[0].rank, groups[1].rank, groups[2].rank}\n+\t}\n+\tif groups[0].count == 2 {\n+\t\treturn onePair, []int{groups[0].rank, groups[1].rank, groups[2].rank, groups[3].rank}\n+\t}\n+\treturn highCard, ranks\n+}\n+\n+func better(a, b []int) bool {\n+\tfor i := range a {\n+\t\tif a[i] != b[i] {\n+\t\t\treturn a[i] > b[i]\n+\t\t}\n+\t}\n+\treturn false\n+}\n+\n func BestHand(hands []string) ([]string, error) {\n-\tpanic(\"Please implement the BestHand function\")\n+\tif len(hands) == 0 {\n+\t\treturn nil, errors.New(\"no hands provided\")\n+\t}\n+\tbest := []string{}\n+\tbestCat, bestTie := 0, []int(nil)\n+\tfor _, h := range hands {\n+\t\tcards, err := parseHand(h)\n+\t\tif err != nil {\n+\t\t\treturn nil, err\n+\t\t}\n+\t\tcat, tie := evaluate(cards)\n+\t\tif len(best) == 0 || cat > bestCat || (cat == bestCat && better(tie, bestTie)) {\n+\t\t\tbestCat, bestTie = cat, tie\n+\t\t\tbest = []string{h}\n+\t\t} else if cat == bestCat && equalTies(tie, bestTie) {\n+\t\t\tbest = append(best, h)\n+\t\t}\n+\t}\n+\treturn best, nil\n }\n+\n+func equalTies(a, b []int) bool {\n+\tif len(a) != len(b) {\n+\t\treturn false\n+\t}\n+\tfor i := range a {\n+\t\tif a[i] != b[i] {\n+\t\t\treturn false\n+\t\t}\n+\t}\n+\treturn true\n+}\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "poker.go | 207 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 206 insertions(+), 1 deletion(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 0,
+          "stderr": "failed to start telemetry sidecar: os.Executable: readlink /proc/self/exe: no such file or directory\n",
+          "stdout": "ok  \tpoker\t0.003s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-2",
+        "capture": "<scratch>/host-capture-2.jsonl",
+        "pi_events": "<scratch>/pi-events-2.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-2.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 2,
+      "attempt_id": "20261208T220030Z-42ff56c3-go-poker/2",
+      "capture_error": null,
+      "elapsed_wall_seconds": 108.963,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 80.327,
+        "cached_prompt_tokens": 23286,
+        "failed_requests": 0,
+        "generated_tokens": 2205,
+        "initial_prompt_tokens": 1539,
+        "new_prompt_tokens": 5703,
+        "requests": 6,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 1578.41,
+                "predicted_n": 54,
+                "predicted_per_second": 33.5780944114647,
+                "predicted_per_token_ms": 29.781320754716983,
+                "prompt_ms": 8071.488,
+                "prompt_n": 1539,
+                "prompt_per_second": 190.67116249197173,
+                "prompt_per_token_ms": 5.244631578947368
+              },
+              "usage": {
+                "completion_tokens": 54,
+                "prompt_tokens": 1539,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1593
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:02:28.887943+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.771
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1592,
+                "predicted_ms": 1430.222,
+                "predicted_n": 48,
+                "predicted_per_second": 32.86203120914096,
+                "predicted_per_token_ms": 30.430255319148937,
+                "prompt_ms": 1817.76,
+                "prompt_n": 312,
+                "prompt_per_second": 171.6398204383417,
+                "prompt_per_token_ms": 5.826153846153846
+              },
+              "usage": {
+                "completion_tokens": 48,
+                "prompt_tokens": 1904,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1592
+                },
+                "total_tokens": 1952
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:02:38.731831+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.254
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1951,
+                "predicted_ms": 1361.918,
+                "predicted_n": 44,
+                "predicted_per_second": 31.573119673871705,
+                "predicted_per_token_ms": 31.672511627906974,
+                "prompt_ms": 12395.863,
+                "prompt_n": 2496,
+                "prompt_per_second": 201.3575012889381,
+                "prompt_per_token_ms": 4.966291266025641
+              },
+              "usage": {
+                "completion_tokens": 44,
+                "prompt_tokens": 4447,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1951
+                },
+                "total_tokens": 4491
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:02:42.052034+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 13.764
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4490,
+                "predicted_ms": 56193.416,
+                "predicted_n": 1819,
+                "predicted_per_second": 32.35254464686753,
+                "predicted_per_token_ms": 30.909469746974697,
+                "prompt_ms": 6520.011,
+                "prompt_n": 1288,
+                "prompt_per_second": 197.54567898735138,
+                "prompt_per_token_ms": 5.062120341614907
+              },
+              "usage": {
+                "completion_tokens": 1819,
+                "prompt_tokens": 5778,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4490
+                },
+                "total_tokens": 7597
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:02:55.890475+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 62.721
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7596,
+                "predicted_ms": 1259.299,
+                "predicted_n": 42,
+                "predicted_per_second": 32.557796043671914,
+                "predicted_per_token_ms": 30.71460975609756,
+                "prompt_ms": 288.297,
+                "prompt_n": 20,
+                "prompt_per_second": 69.37290363756819,
+                "prompt_per_token_ms": 14.414850000000001
+              },
+              "usage": {
+                "completion_tokens": 42,
+                "prompt_tokens": 7616,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7596
+                },
+                "total_tokens": 7658
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:03:58.724323+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.557
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7657,
+                "predicted_ms": 6130.156,
+                "predicted_n": 198,
+                "predicted_per_second": 32.136213173041604,
+                "predicted_per_token_ms": 31.11754314720812,
+                "prompt_ms": 516.197,
+                "prompt_n": 48,
+                "prompt_per_second": 92.98775467505622,
+                "prompt_per_token_ms": 10.754104166666666
+              },
+              "usage": {
+                "completion_tokens": 198,
+                "prompt_tokens": 7705,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7657
+                },
+                "total_tokens": 7903
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:04:09.283243+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.655
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 28989,
+        "wall_seconds": 108.963
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 5,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 4,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "poker.go"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/poker.go b/poker.go\nindex 2d9807d..6081fa3 100644\n--- a/poker.go\n+++ b/poker.go\n@@ -1,5 +1,210 @@\n package poker\n \n+import (\n+\t\"errors\"\n+\t\"fmt\"\n+\t\"sort\"\n+\t\"strings\"\n+)\n+\n+type card struct {\n+\trank int // 2-14 (11=J, 12=Q, 13=K, 14=A)\n+\tsuit rune\n+}\n+\n+func parseCard(s string) (card, error) {\n+\tr := []rune(s)\n+\tif len(r) < 2 {\n+\t\treturn card{}, errors.New(\"invalid card: \" + s)\n+\t}\n+\trankStr := string(r[:len(r)-1])\n+\tsuit := r[len(r)-1]\n+\trank, err := rankValue(rankStr)\n+\tif err != nil {\n+\t\treturn card{}, err\n+\t}\n+\tswitch suit {\n+\tcase '\u2664', '\u2661', '\u2662', '\u2667':\n+\tdefault:\n+\t\treturn card{}, fmt.Errorf(\"invalid suit in card: %s\", s)\n+\t}\n+\treturn card{rank: rank, suit: suit}, nil\n+}\n+\n+func rankValue(s string) (int, error) {\n+\tswitch s {\n+\tcase \"2\":\n+\t\treturn 2, nil\n+\tcase \"3\":\n+\t\treturn 3, nil\n+\tcase \"4\":\n+\t\treturn 4, nil\n+\tcase \"5\":\n+\t\treturn 5, nil\n+\tcase \"6\":\n+\t\treturn 6, nil\n+\tcase \"7\":\n+\t\treturn 7, nil\n+\tcase \"8\":\n+\t\treturn 8, nil\n+\tcase \"9\":\n+\t\treturn 9, nil\n+\tcase \"10\":\n+\t\treturn 10, nil\n+\tcase \"J\":\n+\t\treturn 11, nil\n+\tcase \"Q\":\n+\t\treturn 12, nil\n+\tcase \"K\":\n+\t\treturn 13, nil\n+\tcase \"A\":\n+\t\treturn 14, nil\n+\t}\n+\treturn 0, errors.New(\"invalid rank: \" + s)\n+}\n+\n+func parseHand(s string) ([]card, error) {\n+\tparts := strings.Split(s, \" \")\n+\tif len(parts) != 5 {\n+\t\treturn nil, errors.New(\"hand must have exactly 5 cards: \" + s)\n+\t}\n+\thand := make([]card, 0, 5)\n+\tfor _, p := range parts {\n+\t\tc, err := parseCard(p)\n+\t\tif err != nil {\n+\t\t\treturn nil, err\n+\t\t}\n+\t\thand = append(hand, c)\n+\t}\n+\treturn hand, nil\n+}\n+\n+// Hand categories, from lowest to highest.\n+const (\n+\thighCard = iota\n+\tonePair\n+\ttwoPair\n+\tthreeOfAKind\n+\tstraight\n+\tflush\n+\tfullHouse\n+\tfourOfAKind\n+\tstraightFlush\n+)\n+\n+// evaluate returns the category and an ordered list of tie-breaking values.\n+func evaluate(hand []card) (int, []int) {\n+\tranks := make([]int, 0, 5)\n+\tcounts := make(map[int]int)\n+\tfor _, c := range hand {\n+\t\tranks = append(ranks, c.rank)\n+\t\tcounts[c.rank]++\n+\t}\n+\tsort.Sort(sort.Reverse(sort.IntSlice(ranks)))\n+\n+\tisFlush := true\n+\tfor _, c := range hand {\n+\t\tif c.suit != hand[0].suit {\n+\t\t\tisFlush = false\n+\t\t\tbreak\n+\t\t}\n+\t}\n+\n+\t// Straight detection: 5 distinct ranks, consecutive, or wheel A-2-3-4-5.\n+\tisStraight := false\n+\thighStraight := 0\n+\tif len(counts) == 5 {\n+\t\tif ranks[0]-ranks[4] == 4 {\n+\t\t\tisStraight = true\n+\t\t\thighStraight = ranks[0]\n+\t\t} else if ranks[0] == 14 && ranks[1] == 5 && ranks[2] == 4 && ranks[3] == 3 && ranks[4] == 2 {\n+\t\t\tisStraight = true\n+\t\t\thighStraight = 5\n+\t\t}\n+\t}\n+\n+\t// Group ranks by count, ordered by count desc then rank desc.\n+\ttype group struct {\n+\t\trank  int\n+\t\tcount int\n+\t}\n+\tgroups := make([]group, 0, len(counts))\n+\tfor r, n := range counts {\n+\t\tgroups = append(groups, group{r, n})\n+\t}\n+\tsort.Slice(groups, func(i, j int) bool {\n+\t\tif groups[i].count != groups[j].count {\n+\t\t\treturn groups[i].count > groups[j].count\n+\t\t}\n+\t\treturn groups[i].rank > groups[j].rank\n+\t})\n+\n+\tif isStraight && isFlush {\n+\t\treturn straightFlush, []int{highStraight}\n+\t}\n+\tif groups[0].count == 4 {\n+\t\treturn fourOfAKind, []int{groups[0].rank, groups[1].rank}\n+\t}\n+\tif groups[0].count == 3 && groups[1].count == 2 {\n+\t\treturn fullHouse, []int{groups[0].rank, groups[1].rank}\n+\t}\n+\tif isFlush {\n+\t\treturn flush, ranks\n+\t}\n+\tif isStraight {\n+\t\treturn straight, []int{highStraight}\n+\t}\n+\tif groups[0].count == 3 {\n+\t\treturn threeOfAKind, []int{groups[0].rank, groups[1].rank, groups[2].rank}\n+\t}\n+\tif groups[0].count == 2 && groups[1].count == 2 {\n+\t\treturn twoPair, []int{groups[0].rank, groups[1].rank, groups[2].rank}\n+\t}\n+\tif groups[0].count == 2 {\n+\t\treturn onePair, []int{groups[0].rank, groups[1].rank, groups[2].rank, groups[3].rank}\n+\t}\n+\treturn highCard, ranks\n+}\n+\n+func better(a, b []int) bool {\n+\tfor i := range a {\n+\t\tif a[i] != b[i] {\n+\t\t\treturn a[i] > b[i]\n+\t\t}\n+\t}\n+\treturn false\n+}\n+\n func BestHand(hands []string) ([]string, error) {\n-\tpanic(\"Please implement the BestHand function\")\n+\tif len(hands) == 0 {\n+\t\treturn nil, errors.New(\"no hands provided\")\n+\t}\n+\tbest := []string{}\n+\tbestCat, bestTie := 0, []int(nil)\n+\tfor _, h := range hands {\n+\t\tcards, err := parseHand(h)\n+\t\tif err != nil {\n+\t\t\treturn nil, err\n+\t\t}\n+\t\tcat, tie := evaluate(cards)\n+\t\tif len(best) == 0 || cat > bestCat || (cat == bestCat && better(tie, bestTie)) {\n+\t\t\tbestCat, bestTie = cat, tie\n+\t\t\tbest = []string{h}\n+\t\t} else if cat == bestCat && equalTies(tie, bestTie) {\n+\t\t\tbest = append(best, h)\n+\t\t}\n+\t}\n+\treturn best, nil\n }\n+\n+func equalTies(a, b []int) bool {\n+\tif len(a) != len(b) {\n+\t\treturn false\n+\t}\n+\tfor i := range a {\n+\t\tif a[i] != b[i] {\n+\t\t\treturn false\n+\t\t}\n+\t}\n+\treturn true\n+}\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "poker.go | 207 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 206 insertions(+), 1 deletion(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 0,
+          "stderr": "failed to start telemetry sidecar: os.Executable: readlink /proc/self/exe: no such file or directory\n",
+          "stdout": "ok  \tpoker\t0.003s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-3",
+        "capture": "<scratch>/host-capture-3.jsonl",
+        "pi_events": "<scratch>/pi-events-3.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-3.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 3,
+      "attempt_id": "20261208T220030Z-42ff56c3-go-poker/3",
+      "capture_error": null,
+      "elapsed_wall_seconds": 108.079,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 80.327,
+        "cached_prompt_tokens": 23286,
+        "failed_requests": 0,
+        "generated_tokens": 2194,
+        "initial_prompt_tokens": 1539,
+        "new_prompt_tokens": 5703,
+        "requests": 6,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 1597.464,
+                "predicted_n": 54,
+                "predicted_per_second": 33.17758647456218,
+                "predicted_per_token_ms": 30.140830188679246,
+                "prompt_ms": 8118.571,
+                "prompt_n": 1539,
+                "prompt_per_second": 189.5653804099268,
+                "prompt_per_token_ms": 5.27522482131254
+              },
+              "usage": {
+                "completion_tokens": 54,
+                "prompt_tokens": 1539,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1593
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:04:26.996323+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.721
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1592,
+                "predicted_ms": 1446.956,
+                "predicted_n": 48,
+                "predicted_per_second": 32.48198286609959,
+                "predicted_per_token_ms": 30.786297872340423,
+                "prompt_ms": 1798.994,
+                "prompt_n": 312,
+                "prompt_per_second": 173.43026157952724,
+                "prompt_per_token_ms": 5.76600641025641
+              },
+              "usage": {
+                "completion_tokens": 48,
+                "prompt_tokens": 1904,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1592
+                },
+                "total_tokens": 1952
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:04:36.840880+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.251
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1951,
+                "predicted_ms": 1323.714,
+                "predicted_n": 44,
+                "predicted_per_second": 32.484358403703524,
+                "predicted_per_token_ms": 30.784046511627906,
+                "prompt_ms": 12437.769,
+                "prompt_n": 2496,
+                "prompt_per_second": 200.67907677011848,
+                "prompt_per_token_ms": 4.983080528846154
+              },
+              "usage": {
+                "completion_tokens": 44,
+                "prompt_tokens": 4447,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1951
+                },
+                "total_tokens": 4491
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:04:40.161494+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 13.768
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4490,
+                "predicted_ms": 55901.749,
+                "predicted_n": 1819,
+                "predicted_per_second": 32.52134383129945,
+                "predicted_per_token_ms": 30.74903685368537,
+                "prompt_ms": 6501.971,
+                "prompt_n": 1288,
+                "prompt_per_second": 198.09377802515579,
+                "prompt_per_token_ms": 5.048114130434782
+              },
+              "usage": {
+                "completion_tokens": 1819,
+                "prompt_tokens": 5778,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4490
+                },
+                "total_tokens": 7597
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:04:54.000733+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 62.411
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7596,
+                "predicted_ms": 1268.012,
+                "predicted_n": 42,
+                "predicted_per_second": 32.33407885729788,
+                "predicted_per_token_ms": 30.92712195121951,
+                "prompt_ms": 293.741,
+                "prompt_n": 20,
+                "prompt_per_second": 68.08719245866257,
+                "prompt_per_token_ms": 14.68705
+              },
+              "usage": {
+                "completion_tokens": 42,
+                "prompt_tokens": 7616,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7596
+                },
+                "total_tokens": 7658
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:05:56.431837+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.571
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7657,
+                "predicted_ms": 5714.016,
+                "predicted_n": 187,
+                "predicted_per_second": 32.55153643251962,
+                "predicted_per_token_ms": 30.720516129032255,
+                "prompt_ms": 499.971,
+                "prompt_n": 48,
+                "prompt_per_second": 96.00556832296272,
+                "prompt_per_token_ms": 10.4160625
+              },
+              "usage": {
+                "completion_tokens": 187,
+                "prompt_tokens": 7705,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7657
+                },
+                "total_tokens": 7892
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:06:06.993367+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.223
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 28989,
+        "wall_seconds": 108.079
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 5,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 4,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "poker.go"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/poker.go b/poker.go\nindex 2d9807d..6081fa3 100644\n--- a/poker.go\n+++ b/poker.go\n@@ -1,5 +1,210 @@\n package poker\n \n+import (\n+\t\"errors\"\n+\t\"fmt\"\n+\t\"sort\"\n+\t\"strings\"\n+)\n+\n+type card struct {\n+\trank int // 2-14 (11=J, 12=Q, 13=K, 14=A)\n+\tsuit rune\n+}\n+\n+func parseCard(s string) (card, error) {\n+\tr := []rune(s)\n+\tif len(r) < 2 {\n+\t\treturn card{}, errors.New(\"invalid card: \" + s)\n+\t}\n+\trankStr := string(r[:len(r)-1])\n+\tsuit := r[len(r)-1]\n+\trank, err := rankValue(rankStr)\n+\tif err != nil {\n+\t\treturn card{}, err\n+\t}\n+\tswitch suit {\n+\tcase '\u2664', '\u2661', '\u2662', '\u2667':\n+\tdefault:\n+\t\treturn card{}, fmt.Errorf(\"invalid suit in card: %s\", s)\n+\t}\n+\treturn card{rank: rank, suit: suit}, nil\n+}\n+\n+func rankValue(s string) (int, error) {\n+\tswitch s {\n+\tcase \"2\":\n+\t\treturn 2, nil\n+\tcase \"3\":\n+\t\treturn 3, nil\n+\tcase \"4\":\n+\t\treturn 4, nil\n+\tcase \"5\":\n+\t\treturn 5, nil\n+\tcase \"6\":\n+\t\treturn 6, nil\n+\tcase \"7\":\n+\t\treturn 7, nil\n+\tcase \"8\":\n+\t\treturn 8, nil\n+\tcase \"9\":\n+\t\treturn 9, nil\n+\tcase \"10\":\n+\t\treturn 10, nil\n+\tcase \"J\":\n+\t\treturn 11, nil\n+\tcase \"Q\":\n+\t\treturn 12, nil\n+\tcase \"K\":\n+\t\treturn 13, nil\n+\tcase \"A\":\n+\t\treturn 14, nil\n+\t}\n+\treturn 0, errors.New(\"invalid rank: \" + s)\n+}\n+\n+func parseHand(s string) ([]card, error) {\n+\tparts := strings.Split(s, \" \")\n+\tif len(parts) != 5 {\n+\t\treturn nil, errors.New(\"hand must have exactly 5 cards: \" + s)\n+\t}\n+\thand := make([]card, 0, 5)\n+\tfor _, p := range parts {\n+\t\tc, err := parseCard(p)\n+\t\tif err != nil {\n+\t\t\treturn nil, err\n+\t\t}\n+\t\thand = append(hand, c)\n+\t}\n+\treturn hand, nil\n+}\n+\n+// Hand categories, from lowest to highest.\n+const (\n+\thighCard = iota\n+\tonePair\n+\ttwoPair\n+\tthreeOfAKind\n+\tstraight\n+\tflush\n+\tfullHouse\n+\tfourOfAKind\n+\tstraightFlush\n+)\n+\n+// evaluate returns the category and an ordered list of tie-breaking values.\n+func evaluate(hand []card) (int, []int) {\n+\tranks := make([]int, 0, 5)\n+\tcounts := make(map[int]int)\n+\tfor _, c := range hand {\n+\t\tranks = append(ranks, c.rank)\n+\t\tcounts[c.rank]++\n+\t}\n+\tsort.Sort(sort.Reverse(sort.IntSlice(ranks)))\n+\n+\tisFlush := true\n+\tfor _, c := range hand {\n+\t\tif c.suit != hand[0].suit {\n+\t\t\tisFlush = false\n+\t\t\tbreak\n+\t\t}\n+\t}\n+\n+\t// Straight detection: 5 distinct ranks, consecutive, or wheel A-2-3-4-5.\n+\tisStraight := false\n+\thighStraight := 0\n+\tif len(counts) == 5 {\n+\t\tif ranks[0]-ranks[4] == 4 {\n+\t\t\tisStraight = true\n+\t\t\thighStraight = ranks[0]\n+\t\t} else if ranks[0] == 14 && ranks[1] == 5 && ranks[2] == 4 && ranks[3] == 3 && ranks[4] == 2 {\n+\t\t\tisStraight = true\n+\t\t\thighStraight = 5\n+\t\t}\n+\t}\n+\n+\t// Group ranks by count, ordered by count desc then rank desc.\n+\ttype group struct {\n+\t\trank  int\n+\t\tcount int\n+\t}\n+\tgroups := make([]group, 0, len(counts))\n+\tfor r, n := range counts {\n+\t\tgroups = append(groups, group{r, n})\n+\t}\n+\tsort.Slice(groups, func(i, j int) bool {\n+\t\tif groups[i].count != groups[j].count {\n+\t\t\treturn groups[i].count > groups[j].count\n+\t\t}\n+\t\treturn groups[i].rank > groups[j].rank\n+\t})\n+\n+\tif isStraight && isFlush {\n+\t\treturn straightFlush, []int{highStraight}\n+\t}\n+\tif groups[0].count == 4 {\n+\t\treturn fourOfAKind, []int{groups[0].rank, groups[1].rank}\n+\t}\n+\tif groups[0].count == 3 && groups[1].count == 2 {\n+\t\treturn fullHouse, []int{groups[0].rank, groups[1].rank}\n+\t}\n+\tif isFlush {\n+\t\treturn flush, ranks\n+\t}\n+\tif isStraight {\n+\t\treturn straight, []int{highStraight}\n+\t}\n+\tif groups[0].count == 3 {\n+\t\treturn threeOfAKind, []int{groups[0].rank, groups[1].rank, groups[2].rank}\n+\t}\n+\tif groups[0].count == 2 && groups[1].count == 2 {\n+\t\treturn twoPair, []int{groups[0].rank, groups[1].rank, groups[2].rank}\n+\t}\n+\tif groups[0].count == 2 {\n+\t\treturn onePair, []int{groups[0].rank, groups[1].rank, groups[2].rank, groups[3].rank}\n+\t}\n+\treturn highCard, ranks\n+}\n+\n+func better(a, b []int) bool {\n+\tfor i := range a {\n+\t\tif a[i] != b[i] {\n+\t\t\treturn a[i] > b[i]\n+\t\t}\n+\t}\n+\treturn false\n+}\n+\n func BestHand(hands []string) ([]string, error) {\n-\tpanic(\"Please implement the BestHand function\")\n+\tif len(hands) == 0 {\n+\t\treturn nil, errors.New(\"no hands provided\")\n+\t}\n+\tbest := []string{}\n+\tbestCat, bestTie := 0, []int(nil)\n+\tfor _, h := range hands {\n+\t\tcards, err := parseHand(h)\n+\t\tif err != nil {\n+\t\t\treturn nil, err\n+\t\t}\n+\t\tcat, tie := evaluate(cards)\n+\t\tif len(best) == 0 || cat > bestCat || (cat == bestCat && better(tie, bestTie)) {\n+\t\t\tbestCat, bestTie = cat, tie\n+\t\t\tbest = []string{h}\n+\t\t} else if cat == bestCat && equalTies(tie, bestTie) {\n+\t\t\tbest = append(best, h)\n+\t\t}\n+\t}\n+\treturn best, nil\n }\n+\n+func equalTies(a, b []int) bool {\n+\tif len(a) != len(b) {\n+\t\treturn false\n+\t}\n+\tfor i := range a {\n+\t\tif a[i] != b[i] {\n+\t\t\treturn false\n+\t\t}\n+\t}\n+\treturn true\n+}\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "poker.go | 207 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 206 insertions(+), 1 deletion(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 0,
+          "stderr": "failed to start telemetry sidecar: os.Executable: readlink /proc/self/exe: no such file or directory\n",
+          "stdout": "ok  \tpoker\t0.004s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8080/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-08T22:06:23.054429+00:00",
+  "fixture": "evals/tasks/polyglot/go-poker",
+  "language": "go",
+  "machine_id": "personal-4060ti",
+  "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+  "record_type": "task_run",
+  "run_id": "20261208T220030Z-42ff56c3-go-poker",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "alias": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "cpu_moe": 18,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 32768,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 64
+    },
+    "model_alias": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+    "n_ctx": 32768,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 3,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 32768,
+    "id": "987f8f150f95b60e78c7edac3cfb104e7ec863fba4e24cdd18ffece6aee26194",
+    "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-q4-k-m-32768-pi-local"
+  },
+  "started_at": "2026-12-08T22:00:30.257552+00:00",
+  "summary": {
+    "attempt_count": 3,
+    "fail_count": 0,
+    "intervention_count": 0,
+    "pass_count": 3
+  },
+  "task": "go-poker",
+  "task_set": {
+    "id": "polyglot-10",
+    "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
