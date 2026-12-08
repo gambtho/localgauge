@@ -24,9 +24,9 @@ The same-session direct HTTP probe used fixed prompts, Q8 K/V, 256 generated tok
 | Quant | Placement | 5K prefill | 5K decode | 20K prefill | 20K decode |
 |---|---:|---:|---:|---:|---:|
 | GSQ-RCO IQ3_XXS | GPU-resident, 64K, CPU MoE 0 | 1,037.8 t/s | 65.6 t/s | 1,010.2 t/s | 58.7 t/s |
-| Unsloth UD-IQ3_XXS | 64K, CPU MoE 6 | 953.5 t/s | 48.2 t/s | 1,079.5 t/s | 45.0 t/s |
-| Unsloth UD-IQ2_S | GPU-resident, 64K, CPU MoE 0 | 1,232.1 t/s | 63.9 t/s | 1,372.8 t/s | 59.7 t/s |
-| Q4_K_M | 64K, CPU MoE 14 | 760.6 t/s | 33.9 t/s | 875.2 t/s | 32.2 t/s |
+| Unsloth UD-IQ3_XXS | 64K, CPU MoE 6 | 953.5 t/s | 48.0 t/s | 1,079.5 t/s | 44.7 t/s |
+| Unsloth UD-IQ2_S | GPU-resident, 64K, CPU MoE 0 | 1,232.1 t/s | 64.0 t/s | 1,372.8 t/s | 59.7 t/s |
+| Q4_K_M | 64K, CPU MoE 14 | 760.6 t/s | 33.9 t/s | 875.2 t/s | 32.1 t/s |
 
 UD-IQ2_S also passed 4 × 32K at `--n-cpu-moe 0`: minimum free VRAM was 740 MiB, the three gated warm fault deltas were 0/0/0, and minimum warm decode was 63.39 t/s. Four 64K slots failed headroom at CPU MoE 0 (106 MiB) and 1 (75 MiB). The Q4_K_M 4 × 64K re-probe at CPU MoE 18 also failed headroom at 120 MiB; the previously published Q4 4 × 32K placement remains the accepted concurrency result for that quant.
 
@@ -36,7 +36,7 @@ The approved Mac comparison was not completed. The retained Qwen4 runtime has no
 
 ### Coding result versus Q4_K_M
 
-UD-IQ2_S ran the same ten Polyglot tasks, three attempts each, with 8,192 generated tokens and 900 seconds per attempt, one 65,536-token slot, MTP off and template-default reasoning.
+UD-IQ2_S ran the same ten Polyglot tasks, three attempts each, with a limit of 8,192 generated tokens per model request and 900 seconds per task attempt, one 65,536-token slot, MTP off and template-default reasoning.
 
 | Run | Pass rate · 95% Wilson | Accepted tasks/hour | Generated tokens / successful task | Generated tokens total | Failure categories | Tool calls / errors |
 |---|---:|---:|---:|---:|---|---:|
