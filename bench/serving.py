@@ -8,11 +8,18 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, TypedDict
 from urllib.error import HTTPError, URLError
 
 from bench.http import get_json as http_get_json
 from bench.http import model_url
+
+
+class EndpointFingerprint(TypedDict):
+    """Portable generation fingerprint required by endpoint consumers."""
+
+    sha256: str
+    identity: dict[str, Any]
 
 
 class ServingAdapter(Protocol):
@@ -24,7 +31,7 @@ class ServingAdapter(Protocol):
 
     def props(self, base_url: str, model: str | None = None, api_key: str | None = None) -> dict[str, Any]: ...
 
-    def fingerprint(self, props: dict[str, Any]) -> dict[str, Any]: ...
+    def fingerprint(self, props: dict[str, Any]) -> EndpointFingerprint: ...
 
     def inspect_identity(self, props: dict[str, Any]) -> EndpointIdentity: ...
 
@@ -83,7 +90,7 @@ class EndpointIdentity:
     execution: dict[str, Any]
     lifecycle: dict[str, Any]
     observations: dict[str, Any]
-    legacy_fingerprint: dict[str, Any]
+    legacy_fingerprint: EndpointFingerprint
 
 
 class LlamaCppAdapter:
@@ -136,7 +143,7 @@ class LlamaCppAdapter:
             separators=(",", ":"),
             allow_nan=False,
         ).encode()
-        legacy_fingerprint = {
+        legacy_fingerprint: EndpointFingerprint = {
             "sha256": hashlib.sha256(encoded).hexdigest(),
             "identity": dict(lifecycle),
         }
@@ -153,7 +160,7 @@ class LlamaCppAdapter:
             legacy_fingerprint=legacy_fingerprint,
         )
 
-    def fingerprint(self, props: dict[str, Any]) -> dict[str, Any]:
+    def fingerprint(self, props: dict[str, Any]) -> EndpointFingerprint:
         return self.inspect_identity(props).legacy_fingerprint
 
     def health(self, base_url: str, model: str | None = None, api_key: str | None = None) -> Any:

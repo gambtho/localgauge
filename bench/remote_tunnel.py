@@ -10,12 +10,13 @@ import stat
 import statistics
 import subprocess
 import time
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from bench.http import get_json, validate_api_key, validate_endpoint_transport
-from bench.serving import LlamaCppAdapter, ServingAdapter
+from bench.serving import EndpointFingerprint, LlamaCppAdapter, ServingAdapter
 
 
 class EndpointGenerationChanged(RuntimeError):
@@ -133,14 +134,14 @@ def endpoint_fingerprint(
     props: dict[str, Any],
     *,
     adapter: ServingAdapter | None = None,
-) -> dict[str, Any]:
+) -> EndpointFingerprint:
     """Hash portable model/server fields through the serving adapter."""
     selected = adapter if adapter is not None else LlamaCppAdapter()
     return selected.fingerprint(props)
 
 
-def _validated_fingerprint(value: dict[str, Any]) -> dict[str, Any]:
-    if not isinstance(value, dict):
+def _validated_fingerprint(value: object) -> EndpointFingerprint:
+    if not isinstance(value, Mapping):
         raise EndpointGenerationChanged("endpoint fingerprint must be an object with a sha256 digest")
     digest = value.get("sha256")
     if (
@@ -149,7 +150,10 @@ def _validated_fingerprint(value: dict[str, Any]) -> dict[str, Any]:
         or any(character not in "0123456789abcdef" for character in digest)
     ):
         raise EndpointGenerationChanged("endpoint fingerprint sha256 digest is missing or invalid")
-    return copy.deepcopy(value)
+    identity = value.get("identity")
+    if not isinstance(identity, dict):
+        raise EndpointGenerationChanged("endpoint fingerprint identity is missing or invalid")
+    return {"sha256": digest, "identity": copy.deepcopy(identity)}
 
 
 def _stop_process(process: Any) -> None:
@@ -170,8 +174,8 @@ class RemoteEndpoint:
     base_url: str
     model: str
     api_key: str
-    fingerprint: dict[str, Any]
-    probe: Callable[[], dict[str, Any]] | None = None
+    fingerprint: EndpointFingerprint
+    probe: Callable[[], EndpointFingerprint] | None = None
     noop_latency_ms: dict[str, Any] | None = None
 
     def assert_unchanged(self) -> None:
