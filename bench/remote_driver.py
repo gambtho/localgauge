@@ -21,6 +21,16 @@ from bench.speed_probe import build_probe_prompt
 from scripts.remote.paging_probe import phase_delta
 
 
+def snapshot_interval_seconds(before: dict[str, Any], after: dict[str, Any]) -> float:
+    """Measure the actual counter interval between two paging snapshots."""
+    start = datetime.fromisoformat(str(before.get("captured_at") or "").replace("Z", "+00:00"))
+    end = datetime.fromisoformat(str(after.get("captured_at") or "").replace("Z", "+00:00"))
+    duration = (end - start).total_seconds()
+    if duration <= 0:
+        raise ValueError("paging snapshot interval must be positive")
+    return duration
+
+
 def residency_probe(
     operation: Callable[[bool], dict[str, Any]],
     *,
@@ -37,10 +47,9 @@ def residency_probe(
     records: list[dict[str, Any]] = []
     before = snapshot()
     for phase, cache_prompt in phases:
-        started = time.monotonic()
         measured = operation(cache_prompt)
-        duration = time.monotonic() - started
         after = snapshot()
+        duration = snapshot_interval_seconds(before, after)
         records.append({
             "phase": phase,
             "cache_prompt": cache_prompt,
@@ -83,7 +92,7 @@ def collect_idle_residency_baseline(
         paging = phase_delta(
             before,
             after,
-            duration_seconds=target_seconds,
+            duration_seconds=snapshot_interval_seconds(before, after),
             platform=str(after.get("platform") or ""),
         )
         paging["target_duration_seconds"] = target_seconds

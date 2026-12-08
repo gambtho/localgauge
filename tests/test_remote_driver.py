@@ -156,8 +156,16 @@ class RemoteDriverTests(unittest.TestCase):
             {"platform": "mac", "pageins": value, "pageouts": 0,
              "swap_used_bytes": 0, "compressor_pages": 1,
              "process_physical_footprint_bytes": 8 * 1024 ** 3,
-             "page_size_bytes": 16384}
-            for value in (100, 110, 120, 130)
+             "page_size_bytes": 16384, "captured_at": captured_at}
+            for value, captured_at in zip(
+                (100, 110, 120, 130),
+                (
+                    "2026-12-08T00:00:00+00:00",
+                    "2026-12-08T00:00:02+00:00",
+                    "2026-12-08T00:00:05+00:00",
+                    "2026-12-08T00:00:09+00:00",
+                ),
+            )
         ]
         sleeps = []
 
@@ -173,6 +181,7 @@ class RemoteDriverTests(unittest.TestCase):
         ])
         self.assertEqual([item["paging"]["target_duration_seconds"] for item in baseline], [2.0, 3.0, 4.0])
         self.assertEqual([item["paging"]["pageins_delta"] for item in baseline], [10, 10, 10])
+        self.assertEqual([item["paging"]["duration_seconds"] for item in baseline], [2.0, 3.0, 4.0])
         self.assertEqual(snapshots, [])
 
     def test_residency_probe_runs_one_cold_one_warm_and_three_warm_repeats(self):
@@ -180,8 +189,9 @@ class RemoteDriverTests(unittest.TestCase):
         snapshots = [
             {"platform": "mac", "pageins": value, "pageouts": 0, "compressor_pages": 1,
              "swap_used_bytes": 0, "process_physical_footprint_bytes": 8 * 1024 ** 3,
-             "page_size_bytes": 16384}
-            for value in (100, 110, 115, 116, 117, 118)
+             "page_size_bytes": 16384,
+             "captured_at": f"2026-12-08T00:00:{second:02d}+00:00"}
+            for value, second in zip((100, 110, 115, 116, 117, 118), range(0, 12, 2))
         ]
 
         def operation(cache_prompt):

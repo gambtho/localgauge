@@ -35,7 +35,7 @@
         {
           "paging": {
             "compressor_pages_delta": -28,
-            "duration_seconds": 14.937859737081453,
+            "duration_seconds": 17.018664,
             "end": {
               "captured_at": "2026-12-08T05:45:18.934916+00:00",
               "compressor_pages": 66511,
@@ -96,7 +96,7 @@
         {
           "paging": {
             "compressor_pages_delta": -112,
-            "duration_seconds": 15.764378214953467,
+            "duration_seconds": 17.860973,
             "end": {
               "captured_at": "2026-12-08T05:45:36.795889+00:00",
               "compressor_pages": 66399,
@@ -157,7 +157,7 @@
         {
           "paging": {
             "compressor_pages_delta": -15,
-            "duration_seconds": 15.314220908097923,
+            "duration_seconds": 17.401718,
             "end": {
               "captured_at": "2026-12-08T05:45:54.197607+00:00",
               "compressor_pages": 66384,
@@ -289,7 +289,7 @@
           },
           "paging": {
             "compressor_pages_delta": -1919,
-            "duration_seconds": 110.79584412591066,
+            "duration_seconds": 112.885327,
             "end": {
               "captured_at": "2026-12-08T05:43:49.748016+00:00",
               "compressor_pages": 67120,
@@ -382,7 +382,7 @@
           },
           "paging": {
             "compressor_pages_delta": -304,
-            "duration_seconds": 15.700463054003194,
+            "duration_seconds": 17.782875,
             "end": {
               "captured_at": "2026-12-08T05:44:07.530891+00:00",
               "compressor_pages": 66816,
@@ -475,7 +475,7 @@
           },
           "paging": {
             "compressor_pages_delta": -61,
-            "duration_seconds": 14.937859737081453,
+            "duration_seconds": 17.032766,
             "end": {
               "captured_at": "2026-12-08T05:44:24.563657+00:00",
               "compressor_pages": 66755,
@@ -568,7 +568,7 @@
           },
           "paging": {
             "compressor_pages_delta": -171,
-            "duration_seconds": 15.764378214953467,
+            "duration_seconds": 17.856317,
             "end": {
               "captured_at": "2026-12-08T05:44:42.419974+00:00",
               "compressor_pages": 66584,
@@ -661,7 +661,7 @@
           },
           "paging": {
             "compressor_pages_delta": -42,
-            "duration_seconds": 15.314220908097923,
+            "duration_seconds": 17.410938,
             "end": {
               "captured_at": "2026-12-08T05:44:59.830912+00:00",
               "compressor_pages": 66542,
@@ -748,10 +748,15 @@
       },
       "verdict": {
         "decode_max_to_min_ratio": 1.0569042787746854,
+        "duration_difference_ratios": [
+          0.0008279336427211891,
+          0.0002607480590762731,
+          0.0005295521700210907
+        ],
         "duration_difference_seconds": [
-          0.0,
-          0.0,
-          0.0
+          0.014101999999997616,
+          0.00465600000000066,
+          0.00922000000000267
         ],
         "idle_pageins": [
           1454,
@@ -849,7 +854,7 @@
     "model_file_size_bytes": 13631779296,
     "model_repository": "unsloth/Inkling-2-Mini-GGUF",
     "model_revision": "8078d149286eec7193795413b9e0643da6d11fa1",
-    "pass_rule": "each warm repeat page-ins <= 1.25 times the maximum idle page-ins; warm pageouts and swap growth do not exceed idle maxima; footprint within 1 GiB; pressure not critical; decode max/min <= 1.05",
+    "pass_rule": "measured idle counter interval within 3% of its matched warm repeat; each warm repeat page-ins <= 1.25 times the maximum idle page-ins; warm pageouts and swap growth do not exceed idle maxima; footprint within 1 GiB; pressure not critical; decode max/min <= 1.05",
     "probe": "one 5K cold request, one warm request, three warm repeats, then three idle windows matched to the corresponding repeat durations",
     "row_stop_rule": "stop remaining rows after first failure",
     "ubatch_size": 256

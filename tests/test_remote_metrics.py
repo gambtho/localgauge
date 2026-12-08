@@ -22,6 +22,7 @@ def idle_windows(*, duration=10.0, pageins=1000, pageouts=0, swap=0):
             "phase": f"idle_baseline_{index}",
             "paging": {
                 "target_duration_seconds": duration,
+                "duration_seconds": duration,
                 "pageins_delta": pageins,
                 "pageouts_delta": pageouts,
                 "swap_used_bytes_delta": swap,
@@ -186,9 +187,9 @@ class RemoteMetricsTests(unittest.TestCase):
 
     def test_residency_gate_uses_idle_baseline_and_repeat_stability(self):
         idle = [
-            {"phase": "idle_baseline_1", "paging": {"target_duration_seconds": 10, "pageins_delta": 800, "pageouts_delta": 1, "swap_used_bytes_delta": 0}},
-            {"phase": "idle_baseline_2", "paging": {"target_duration_seconds": 10, "pageins_delta": 900, "pageouts_delta": 2, "swap_used_bytes_delta": 1}},
-            {"phase": "idle_baseline_3", "paging": {"target_duration_seconds": 10, "pageins_delta": 1000, "pageouts_delta": 1, "swap_used_bytes_delta": 0}},
+            {"phase": "idle_baseline_1", "paging": {"target_duration_seconds": 10, "duration_seconds": 10, "pageins_delta": 800, "pageouts_delta": 1, "swap_used_bytes_delta": 0}},
+            {"phase": "idle_baseline_2", "paging": {"target_duration_seconds": 10, "duration_seconds": 10, "pageins_delta": 900, "pageouts_delta": 2, "swap_used_bytes_delta": 1}},
+            {"phase": "idle_baseline_3", "paging": {"target_duration_seconds": 10, "duration_seconds": 10, "pageins_delta": 1000, "pageouts_delta": 1, "swap_used_bytes_delta": 0}},
         ]
         paging = {
             "duration_seconds": 10,
@@ -215,9 +216,37 @@ class RemoteMetricsTests(unittest.TestCase):
         self.assertEqual(verdict["idle_swap_growth_max_bytes"], 1)
         self.assertAlmostEqual(verdict["decode_max_to_min_ratio"], 1.05)
 
+    def test_residency_gate_rejects_mismatched_measured_idle_duration(self):
+        idle = idle_windows(duration=10, pageins=1000)
+        idle[0]["paging"]["duration_seconds"] = 10.6
+        requests = [
+            {"phase": "warm", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000}},
+            *[
+                {
+                    "phase": f"warm_repeat_{index}",
+                    "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000},
+                    "paging": {
+                        "duration_seconds": 10,
+                        "pageins_delta": 100,
+                        "pageouts_delta": 0,
+                        "swap_used_bytes_delta": 0,
+                        "pressure_level": "normal",
+                        "start": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
+                        "end": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
+                    },
+                }
+                for index in range(1, 4)
+            ],
+        ]
+
+        verdict = residency_verdict(requests, idle_baseline=idle)
+
+        self.assertFalse(verdict["passed"])
+        self.assertIn("measured duration", " ".join(verdict["reasons"]))
+
     def test_residency_gate_rejects_activity_beyond_idle_baseline_and_decode_instability(self):
         idle = [
-            {"phase": f"idle_baseline_{index}", "paging": {"target_duration_seconds": 10, "pageins_delta": 100, "pageouts_delta": 0, "swap_used_bytes_delta": 0}}
+            {"phase": f"idle_baseline_{index}", "paging": {"target_duration_seconds": 10, "duration_seconds": 10, "pageins_delta": 100, "pageouts_delta": 0, "swap_used_bytes_delta": 0}}
             for index in range(1, 4)
         ]
         requests = [

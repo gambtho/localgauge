@@ -230,19 +230,22 @@ def residency_verdict(
     baseline_pageouts: list[int] = []
     baseline_swap: list[int] = []
     duration_pairs: list[float] = []
+    duration_relative_differences: list[float] = []
     for repeat, baseline in zip(repeats, baseline_windows):
         repeat_duration = ((repeat.get("paging") or {}).get("duration_seconds"))
         baseline_paging = baseline.get("paging") or {}
-        baseline_duration = baseline_paging.get("target_duration_seconds")
+        baseline_duration = baseline_paging.get("duration_seconds")
         if (not isinstance(repeat_duration, (int, float)) or isinstance(repeat_duration, bool)
                 or repeat_duration <= 0
                 or not isinstance(baseline_duration, (int, float)) or isinstance(baseline_duration, bool)
                 or baseline_duration <= 0):
             reasons.append("idle baseline duration evidence is missing or invalid")
         else:
-            duration_pairs.append(abs(float(baseline_duration) - float(repeat_duration)))
-            if not math.isclose(float(baseline_duration), float(repeat_duration), rel_tol=0.0, abs_tol=1e-6):
-                reasons.append("idle baseline duration did not match its warm repeat")
+            difference = abs(float(baseline_duration) - float(repeat_duration))
+            duration_pairs.append(difference)
+            duration_relative_differences.append(difference / float(repeat_duration))
+            if difference / float(repeat_duration) > 0.03:
+                reasons.append("idle baseline measured duration differed from its warm repeat by more than 3%")
         pagein_delta = baseline_paging.get("pageins_delta")
         pageout_delta = baseline_paging.get("pageouts_delta")
         swap_delta = baseline_paging.get("swap_used_bytes_delta")
@@ -289,6 +292,7 @@ def residency_verdict(
         "idle_swap_growth_bytes": baseline_swap or None,
         "idle_swap_growth_max_bytes": idle_swap_max,
         "duration_difference_seconds": duration_pairs or None,
+        "duration_difference_ratios": duration_relative_differences or None,
         "warm_repeat_pageins": pageins or None,
         "warm_repeat_pageouts": pageouts or None,
         "warm_repeat_pageins_delta": sum(pageins) if len(pageins) == 3 else None,
