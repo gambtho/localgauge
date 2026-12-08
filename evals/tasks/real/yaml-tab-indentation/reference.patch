@@ -126,7 +126,7 @@ index 83e3628..4d162c6 100644
  }
  
 diff --git a/internal/libyaml/emitter.go b/internal/libyaml/emitter.go
-index c92bc17..8f69de2 100644
+index c92bc17..e12ab41 100644
 --- a/internal/libyaml/emitter.go
 +++ b/internal/libyaml/emitter.go
 @@ -92,6 +92,7 @@ type Emitter struct {
@@ -204,19 +204,39 @@ index c92bc17..8f69de2 100644
  // writeIndicator writes a YAML indicator (like ':', '-', '?') to the output.
  func (emitter *Emitter) writeIndicator(indicator []byte, need_whitespace, is_whitespace, is_indention bool) error {
  	if need_whitespace && !emitter.whitespace {
+@@ -1991,7 +2028,12 @@ func (emitter *Emitter) writeBlockScalarHints(value []byte) error {
+ 		// https://github.com/yaml/go-yaml/issues/65
+ 		// isLineBreak(value, 0) removed as the linebreak will only
+ 		// write the indentation value.
+-		indent_hint := []byte{'0' + byte(emitter.BestIndent)}
++		indent := emitter.BestIndent
++		if emitter.tabIndent {
++			// The scanner counts each structural tab as a single column.
++			indent = 1
++		}
++		indent_hint := []byte{'0' + byte(indent)}
+ 		if err := emitter.writeIndicator(indent_hint, false, false, false); err != nil {
+ 			return err
+ 		}
 diff --git a/internal/libyaml/node.go b/internal/libyaml/node.go
-index 4fee73b..4f20aa1 100644
+index 4fee73b..e1e620b 100644
 --- a/internal/libyaml/node.go
 +++ b/internal/libyaml/node.go
-@@ -375,7 +375,10 @@ func (n *Node) Dump(v any, opts ...Option) (err error) {
+@@ -374,8 +374,15 @@ func (n *Node) Dump(v any, opts ...Option) (err error) {
+ 	s.Emitter.SetOutputString(&out)
  	s.Serialize(node)
  	s.Finish()
- 	// Parse back to get styles
+-	// Parse back to get styles
 -	p := NewComposer(out, nil)
-+	p := NewComposer(out, &Options{
-+		IndentConfig: o.IndentConfig,
-+		DepthCheck:   o.DepthCheck,
-+	})
++	// Parse back to get styles, using the indentation just emitted rather
++	// than applying the caller's separate policy for external input.
++	parseOpts := &Options{DepthCheck: o.DepthCheck}
++	if o.IndentConfig != nil {
++		config := *o.IndentConfig
++		config.LoadStyle = config.DumpStyle
++		parseOpts.IndentConfig = &config
++	}
++	p := NewComposer(out, parseOpts)
  	p.Textless = true
  	defer p.Destroy()
  	doc := p.Compose()
@@ -381,7 +401,7 @@ index 27a3860..d3fd885 100644
  
  // validatePluginEvents checks structure before the recursive composer sees it.
 diff --git a/internal/libyaml/scanner.go b/internal/libyaml/scanner.go
-index ce2cac5..06d23b7 100644
+index ce2cac5..7240e02 100644
 --- a/internal/libyaml/scanner.go
 +++ b/internal/libyaml/scanner.go
 @@ -1149,6 +1149,12 @@ func (parser *Parser) fetchDirective() error {
@@ -491,7 +511,7 @@ index ce2cac5..06d23b7 100644
  				}
  			}
  		}
-+		if parser.indentConfig != nil &&
++		if parser.indentConfig != nil && parser.flow_level == 0 &&
 +			indentStyle != indentStyleUnknown &&
 +			!isZeroChar(parser.buffer, parser.buffer_pos) &&
 +			parser.buffer[parser.buffer_pos] != '#' {

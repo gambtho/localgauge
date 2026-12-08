@@ -1,9 +1,9 @@
 diff --git a/localgauge_hidden_test.go b/localgauge_hidden_test.go
 new file mode 100644
-index 0000000..b71ba17
+index 0000000..9f7a7e9
 --- /dev/null
 +++ b/localgauge_hidden_test.go
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,80 @@
 +package cli
 +
 +import (
@@ -44,6 +44,28 @@ index 0000000..b71ba17
 +		}
 +		if !strings.Contains(diag.String(), "Incorrect Usage:") || !strings.Contains(help.String(), "NAME:") {
 +			t.Fatalf("required-input diagnostic and help missing: %q / %q", diag.String(), help.String())
++		}
++	})
++	t.Run("variadic prefix leaves multiple required arguments missing", func(t *testing.T) {
++		cmd := &Command{Name: "sync", Arguments: []Argument{&StringArgs{Name: "paths", Min: 0, Max: -1}, lgRequired(t, "origin"), lgRequired(t, "target")}, Writer: io.Discard, ErrWriter: io.Discard}
++		cmd.Action = func(context.Context, *Command) error { t.Fatal("ran with exhausted input"); return nil }
++		err := cmd.Run(context.Background(), []string{"sync", "one", "two"})
++		if err == nil || err.Error() != `Required arguments "origin, target" not set` {
++			t.Fatalf("missing diagnostic: %v", err)
++		}
++	})
++	t.Run("supplied values reach the action", func(t *testing.T) {
++		cmd := &Command{Name: "sync", Arguments: []Argument{lgRequired(t, "origin"), lgRequired(t, "target")}}
++		ran := false
++		cmd.Action = func(_ context.Context, cmd *Command) error {
++			ran = true
++			if origin, target := cmd.StringArg("origin"), cmd.StringArg("target"); origin != "west" || target != "east" {
++				t.Fatalf("action received %q and %q", origin, target)
++			}
++			return nil
++		}
++		if err := cmd.Run(context.Background(), []string{"sync", "west", "east"}); err != nil || !ran {
++			t.Fatalf("action ran=%v, error=%v", ran, err)
 +		}
 +	})
 +	t.Run("usage callback on subcommand", func(t *testing.T) {

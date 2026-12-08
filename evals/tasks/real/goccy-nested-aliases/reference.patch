@@ -30,7 +30,7 @@ index 133f05e..c488662 100644
  
  func getAnchorMap(ctx context.Context) map[string]struct{} {
 diff --git a/decode.go b/decode.go
-index 786d6d5..f804862 100644
+index 786d6d5..c863839 100644
 --- a/decode.go
 +++ b/decode.go
 @@ -465,8 +465,10 @@ func (d *Decoder) nodeToValue(ctx context.Context, node ast.Node) (any, error) {
@@ -40,7 +40,7 @@ index 786d6d5..f804862 100644
 -		aliasName := n.Value.GetToken().Value
 -		return nil, errors.ErrSyntax(fmt.Sprintf("could not find alias %q", aliasName), n.Value.GetToken())
 +		if node, exists := d.anchorNodeMap[text]; exists {
-+			return d.nodeToValue(ctx, node)
++			return d.nodeToValue(withAnchor(ctx, text), node)
 +		}
 +		return nil, errors.ErrSyntax(fmt.Sprintf("could not find alias %q", text), n.Value.GetToken())
  	case *ast.LiteralNode:

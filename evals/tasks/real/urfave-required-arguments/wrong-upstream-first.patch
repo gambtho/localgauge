@@ -1,11 +1,12 @@
 diff --git a/command.go b/command.go
-index 6f80294..2b43d69 100644
+index 21e2344..2b43d69 100644
 --- a/command.go
 +++ b/command.go
-@@ -455,19 +455,9 @@ func (cmd *Command) checkRequiredFlags() requiredFlagsErr {
+@@ -454,20 +454,15 @@ func (cmd *Command) checkRequiredFlags() requiredFlagsErr {
+ 	return nil
  }
  
- func (cmd *Command) checkRequiredArguments() requiredArgumentsErr {
+-func (cmd *Command) checkRequiredArguments(remaining []Argument) requiredArgumentsErr {
 -	// The help and completion commands are allowed to run without
 -	// enforcement of required arguments, since they do not invoke user
 -	// actions that depend on those argument values.
@@ -13,21 +14,30 @@ index 6f80294..2b43d69 100644
 -		return nil
 -	}
 -
++func (cmd *Command) checkRequiredArguments() requiredArgumentsErr {
  	tracef("checking for required arguments (cmd=%[1]q)", cmd.Name)
  
  	missingArguments := []string{}
--	// This count-based precheck relies on required single-value arguments
--	// being declared before optional or multi-value arguments, as documented.
--	// Argument.Parse remains the backstop for unsupported orderings.
- 	providedArguments := cmd.Args().Len()
- 
- 	for index, arg := range cmd.Arguments {
+-	for _, arg := range remaining {
++	providedArguments := cmd.Args().Len()
++
++	for index, arg := range cmd.Arguments {
+ 		requiredArg, ok := arg.(requiredArgument)
+-		if ok && requiredArg.required() {
++		if ok && requiredArg.required() && index >= providedArguments {
+ 			missingArguments = append(missingArguments, requiredArg.name())
+ 		}
+ 	}
 diff --git a/command_run.go b/command_run.go
-index e0fd3f4..254cd48 100644
+index 5db8231..254cd48 100644
 --- a/command_run.go
 +++ b/command_run.go
-@@ -350,7 +350,20 @@ func (cmd *Command) run(ctx context.Context, osArgs []string) (_ context.Context
+@@ -346,32 +346,35 @@ func (cmd *Command) run(ctx context.Context, osArgs []string) (_ context.Context
+ 	var requiredErr error
+ 	if err := cmd.checkAllRequiredFlags(); err != nil {
  		requiredErr = err
++	} else if err := cmd.checkRequiredArguments(); err != nil {
++		requiredErr = err
  	}
  	if requiredErr != nil {
 -		return cmd.handleRequiredError(ctx, requiredErr)
@@ -48,7 +58,21 @@ index e0fd3f4..254cd48 100644
  	}
  
  	// Run the command action.
-@@ -362,9 +375,6 @@ func (cmd *Command) run(ctx context.Context, osArgs []string) (_ context.Context
+ 	if len(cmd.Arguments) > 0 {
+ 		rargs := cmd.Args().Slice()
+ 		tracef("calling argparse with %[1]v", rargs)
+-		checkedExhausted := false
+-		for i, arg := range cmd.Arguments {
+-			// Each argument decides what it consumes. Once there is no user
+-			// input left, report all remaining required names before parsing defaults.
+-			if len(rargs) == 0 && !checkedExhausted {
+-				checkedExhausted = true
+-				if err := cmd.checkRequiredArguments(cmd.Arguments[i:]); err != nil {
+-					return cmd.handleRequiredError(ctx, err)
+-				}
+-			}
++		for _, arg := range cmd.Arguments {
+ 			var err error
  			rargs, err = arg.Parse(rargs)
  			if err != nil {
  				tracef("calling with %[1]v (cmd=%[2]q)", err, cmd.Name)
@@ -58,7 +82,7 @@ index e0fd3f4..254cd48 100644
  				if cmd.OnUsageError != nil {
  					err = cmd.OnUsageError(ctx, cmd, err, cmd.parent != nil)
  				}
-@@ -384,21 +394,6 @@ func (cmd *Command) run(ctx context.Context, osArgs []string) (_ context.Context
+@@ -391,21 +394,6 @@ func (cmd *Command) run(ctx context.Context, osArgs []string) (_ context.Context
  	return ctx, deferErr
  }
  

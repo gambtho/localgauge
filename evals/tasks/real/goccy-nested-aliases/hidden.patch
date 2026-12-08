@@ -1,9 +1,9 @@
 diff --git a/localgauge_hidden_test.go b/localgauge_hidden_test.go
 new file mode 100644
-index 0000000..8666cb3
+index 0000000..753d1c6
 --- /dev/null
 +++ b/localgauge_hidden_test.go
-@@ -0,0 +1,52 @@
+@@ -0,0 +1,62 @@
 +package yaml_test
 +
 +import (
@@ -47,6 +47,16 @@ index 0000000..8666cb3
 +		want := map[string]any{"a": map[string]any{"b": map[string]any{"parent": nil}}}
 +		if err := yaml.Unmarshal([]byte(input), &got); err != nil || !reflect.DeepEqual(got, want) {
 +			t.Fatalf("recursive ancestor: %#v, error=%v", got, err)
++		}
++	})
++	t.Run("recursive alias in unmapped declaration", func(t *testing.T) {
++		input := "specs:\n  menu: &menu\n    name: lunch\n    self: *menu\nrecipe:\n  current: *menu\n"
++		var got struct {
++			Recipe any `yaml:"recipe"`
++		}
++		want := map[string]any{"current": map[string]any{"name": "lunch", "self": nil}}
++		if err := yaml.Unmarshal([]byte(input), &got); err != nil || !reflect.DeepEqual(got.Recipe, want) {
++			t.Fatalf("recipe=%#v, error=%v", got.Recipe, err)
 +		}
 +	})
 +	t.Run("unknown alias", func(t *testing.T) {

@@ -1,18 +1,22 @@
 diff --git a/pyparsing/helpers.py b/pyparsing/helpers.py
-index fffed41..1d33a04 100644
+index 0ca49a9..04d37e6 100644
 --- a/pyparsing/helpers.py
 +++ b/pyparsing/helpers.py
-@@ -177,9 +177,10 @@ def match_previous_expr(expr: ParserElement) -> ParserElement:
- 
-         # entries at or after this location belong to a branch that was
-         # abandoned on backtracking, and can never be paired
--        while match_stack and match_stack[-1][0] >= l:
--            match_stack.pop()
--        match_stack.append((l, _flatten(t.as_list())))
-+        cut = len(match_stack)
-+        while cut and match_stack[cut - 1][0] >= l:
+@@ -179,12 +179,15 @@ def match_previous_expr(expr: ParserElement) -> ParserElement:
+             source = s
+             match_stack.clear()
+             history.clear()
+-        while history and history[-1][0] >= loc:
+-            _, closed = history.pop()
++        cut = len(history)
++        while cut and history[cut - 1][0] >= loc:
 +            cut -= 1
-+        match_stack[cut:] = [(l, _flatten(t.as_list()))]
-         last_match = None
++        for _, closed in reversed(history[cut:]):
+             if closed is None:
+                 match_stack.pop()
+             else:
+                 match_stack.append(closed)
++        del history[cut:]
  
-     def must_match_these_tokens(s, l, t):
+     def copy_token_to_repeater(s, l, t):
+         rewind(s, l)

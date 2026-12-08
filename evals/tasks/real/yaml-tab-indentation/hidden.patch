@@ -1,9 +1,9 @@
 diff --git a/cmd/go-yaml/localgauge_hidden_test.go b/cmd/go-yaml/localgauge_hidden_test.go
 new file mode 100644
-index 0000000..f1c827b
+index 0000000..18fa09e
 --- /dev/null
 +++ b/cmd/go-yaml/localgauge_hidden_test.go
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,100 @@
 +package main
 +
 +import (
@@ -43,6 +43,40 @@ index 0000000..f1c827b
 +			}
 +		})
 +	}
++	t.Run("multiline plain scalar in a nested flow collection", func(t *testing.T) {
++		input := []byte("outer:\n\titems: [some\n  words]\n")
++		var got map[string]map[string][]string
++		want := map[string]map[string][]string{"outer": {"items": {"some words"}}}
++		if err := yaml.Load(input, &got, tabs); err != nil || !reflect.DeepEqual(got, want) {
++			t.Fatalf("decoded %#v: %v", got, err)
++		}
++	})
++	t.Run("block scalar preserves leading space", func(t *testing.T) {
++		want := map[string]string{"key": " foo\n"}
++		for _, indent := range []int{2, 4} {
++			out, err := yaml.Dump(want, tabs, yaml.WithIndent(indent))
++			if err != nil {
++				t.Fatal(err)
++			}
++			var got map[string]string
++			if err := yaml.Load(out, &got, tabs); err != nil || !reflect.DeepEqual(got, want) {
++				t.Fatalf("indent=%d: dump %q decoded %#v: %v", indent, out, got, err)
++			}
++		}
++	})
++	t.Run("node dump style is independent of load style", func(t *testing.T) {
++		want := map[string]map[string]string{"outer": {"key": "value"}}
++		for _, style := range []string{"load: spaces, dump: tabs", "load: tabs, dump: spaces"} {
++			var n yaml.Node
++			if err := n.Dump(want, plugin(style)); err != nil {
++				t.Fatalf("%s: %v", style, err)
++			}
++			var got map[string]map[string]string
++			if err := n.Load(&got); err != nil || !reflect.DeepEqual(got, want) {
++				t.Fatalf("%s: decoded %#v: %v", style, got, err)
++			}
++		}
++	})
 +	t.Run("strict block indentation", func(t *testing.T) {
 +		var got any
 +		if err := yaml.Load([]byte("outer:\n  wrong: 9\n"), &got, tabs); err == nil {

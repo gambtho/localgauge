@@ -1,9 +1,9 @@
 diff --git a/localgauge_hidden_test.go b/localgauge_hidden_test.go
 new file mode 100644
-index 0000000..97fa4bd
+index 0000000..8bc2db2
 --- /dev/null
 +++ b/localgauge_hidden_test.go
-@@ -0,0 +1,55 @@
+@@ -0,0 +1,71 @@
 +package goqu_test
 +
 +import (
@@ -46,6 +46,22 @@ index 0000000..97fa4bd
 +				t.Fatalf("dialect now accepts the MySQL-only join: %q", straight)
 +			}
 +		})
++	}
++}
++
++func TestLocalgaugeHiddenExportedExpressionValues(t *testing.T) {
++	// The values come from the pinned baseline; the custom type is unconstrained.
++	for _, tc := range []struct {
++		name      string
++		got, want int
++	}{
++		{"StraightJoinType", int(exp.StraightJoinType), 20},
++		{"UsingJoinCondType", int(exp.UsingJoinCondType), 20},
++		{"EqOp", int(exp.EqOp), 29},
++	} {
++		if tc.got != tc.want {
++			t.Errorf("%s = %d, want %d", tc.name, tc.got, tc.want)
++		}
 +	}
 +}
 +

@@ -1,34 +1,30 @@
 diff --git a/command.go b/command.go
-index 6f80294..7146015 100644
+index 21e2344..20c60de 100644
 --- a/command.go
 +++ b/command.go
-@@ -464,7 +464,7 @@ func (cmd *Command) checkRequiredArguments() requiredArgumentsErr {
+@@ -464,7 +464,7 @@ func (cmd *Command) checkRequiredArguments(remaining []Argument) requiredArgumen
  
  	tracef("checking for required arguments (cmd=%[1]q)", cmd.Name)
  
 -	missingArguments := []string{}
 +	var missingArguments []string
- 	// This count-based precheck relies on required single-value arguments
- 	// being declared before optional or multi-value arguments, as documented.
- 	// Argument.Parse remains the backstop for unsupported orderings.
+ 	for _, arg := range remaining {
+ 		requiredArg, ok := arg.(requiredArgument)
+ 		if ok && requiredArg.required() {
 diff --git a/command_run.go b/command_run.go
-index e0fd3f4..49ab9d1 100644
+index 5db8231..c153945 100644
 --- a/command_run.go
 +++ b/command_run.go
-@@ -343,14 +343,11 @@ func (cmd *Command) run(ctx context.Context, osArgs []string) (_ context.Context
+@@ -343,12 +343,8 @@ func (cmd *Command) run(ctx context.Context, osArgs []string) (_ context.Context
  		}
  	}
  
 -	var requiredErr error
  	if err := cmd.checkAllRequiredFlags(); err != nil {
 -		requiredErr = err
--	} else if err := cmd.checkRequiredArguments(); err != nil {
--		requiredErr = err
-+		return cmd.handleRequiredError(ctx, err)
- 	}
+-	}
 -	if requiredErr != nil {
 -		return cmd.handleRequiredError(ctx, requiredErr)
-+	if err := cmd.checkRequiredArguments(); err != nil {
 +		return cmd.handleRequiredError(ctx, err)
  	}
  

@@ -85,7 +85,7 @@ The [real-candidates-2](../real-candidates-2.json) set contains uncalibrated Go 
 
 ### Real candidates 3
 
-The [real-candidates-3](../real-candidates-3.json) set is uncalibrated. Each task checks a case that an initial upstream change missed. The reference patches isolate the relevant production changes; upstream license texts are included with each task.
+The [real-candidates-3](../real-candidates-3.json) set is uncalibrated. Each task checks a case that an initial upstream change missed. The reference patches isolate the relevant production changes and may include local corrections for cases covered by the task. Upstream license texts are included with each task.
 
 | Slug | Source | License | Start commit | Initial change | Reference commit |
 |---|---|---|---|---|---|

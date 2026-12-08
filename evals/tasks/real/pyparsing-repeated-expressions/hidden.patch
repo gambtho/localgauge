@@ -1,9 +1,9 @@
 diff --git a/localgauge_hidden_test.py b/localgauge_hidden_test.py
 new file mode 100644
-index 0000000..19d060f
+index 0000000..c75f9ea
 --- /dev/null
 +++ b/localgauge_hidden_test.py
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,39 @@
 +import unittest
 +
 +import pyparsing as pp
@@ -15,6 +15,19 @@ index 0000000..19d060f
 +        pair = word + pp.Suppress("=") + pp.match_previous_expr(word)
 +        pair.leave_whitespace(recursive=True)
 +        self.assertEqual(pair.parse_string("Ab=aB", parse_all=True).as_list(), ["ab", "ab"])
++
++    def test_failed_alternative_does_not_consume_captures(self):
++        label = pp.Word(pp.alphas)
++        closer = pp.match_previous_expr(label)
++        two_closers = closer + pp.Suppress("/") + closer
++        grammar = (
++            label + pp.Suppress(",") + label + pp.Suppress(":")
++            + ((two_closers + "!") | (two_closers + "?"))
++        )
++        self.assertEqual(
++            grammar.parse_string("a,b:b/a?", parse_all=True).as_list(),
++            ["a", "b", "b", "a", "?"],
++        )
 +
 +    def test_reuse_nested_and_sequential(self):
 +        label = pp.Word(pp.alphas)
