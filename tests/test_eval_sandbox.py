@@ -12,6 +12,8 @@ from pathlib import Path
 from unittest import mock
 
 from evals.capture_proxy import RecordingProxy
+from evals.real_tasks import RealTaskManifest
+from evals.run_frontier_task import _prepare_task, _solver_environment
 from evals.sandbox import (
     OfflineSandboxPaths,
     SandboxPaths,
@@ -30,7 +32,9 @@ VERIFIER_PATHS = (
 )
 
 
-def fixture_solver_command(root: Path, bwrap: Path, inner_command: list[str]) -> list[str]:
+def fixture_solver_command(
+    root: Path, bwrap: Path, inner_command: list[str], *, local_profile: bool = False,
+) -> list[str]:
     task = prepare_attempt(REPO_ROOT / "evals/tasks/go-bugfix-01", root / "task")
     state = root / "state"
     state.mkdir()
@@ -47,7 +51,9 @@ def fixture_solver_command(root: Path, bwrap: Path, inner_command: list[str]) ->
         python_root=unused_runtime,
         python_pluggy=unused_runtime,
     )
-    return build_bwrap_command(paths, task_dir=task, state_dir=state, inner_command=inner_command)
+    return build_bwrap_command(
+        paths, task_dir=task, state_dir=state, inner_command=inner_command, local_profile=local_profile,
+    )
 
 
 def missing_sandbox_integration_requirements() -> list[str]:
@@ -222,6 +228,64 @@ class SandboxCommandTests(unittest.TestCase):
 
 
 class SandboxIntegrationTests(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("MODEL_REAL_TASK_CACHE"), "requires the offline real-task cache")
+    @unittest.skipIf(SANDBOX_INTEGRATION_MISSING, "requires the sandbox toolchain")
+    def test_real_solver_mount_inventory(self):
+        cache = Path(os.environ["MODEL_REAL_TASK_CACHE"])
+        modcache = "/sandbox/.cache/go-mod"
+        selected = "github.com/prometheus/client_golang@v1.24.1"
+        unrelated = "github.com/prometheus/client_golang@v1.23.2"
+        self.assertTrue((cache / "go-mod" / selected).is_dir())
+        self.assertTrue((cache / "go-mod" / unrelated).is_dir())
+        probe = """
+import json, os, sys
+from pathlib import Path
+
+def readable_children(root):
+    return sorted(p.name for p in root.iterdir() if os.access(p, os.R_OK)) if root.is_dir() else []
+
+print(json.dumps({
+    'paths': {p: readable_children(Path(p)) for p in ('/', '/etc', '/opt/model', '/opt/model/bench', sys.argv[1])},
+    'has_cache': Path(sys.argv[1]).exists(),
+    'cache_is_read_only': Path(sys.argv[1]).is_dir() and bool(os.statvfs(sys.argv[1]).f_flag & os.ST_RDONLY),
+    'selected': os.access(Path(sys.argv[1]) / sys.argv[2], os.R_OK),
+    'unrelated': os.access(Path(sys.argv[1]) / sys.argv[3], os.R_OK),
+    'unrelated_zip': os.access(Path(sys.argv[1]) / 'cache/download/github.com/prometheus/client_golang/@v/v1.23.2.zip', os.R_OK),
+    'empty_identity_files': all(Path('/etc', n).is_file() and Path('/etc', n).stat().st_size == 0
+                                for n in ('hostname', 'machine-id')),
+}))
+"""
+        for slug in ("bugfix-intelligence-json", "click-runner-context"):
+            manifest = RealTaskManifest.load(REPO_ROOT / "evals/tasks/real" / slug / "task.json")
+            with tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                _, attempt, shared_cache = _prepare_task(manifest.path, manifest, root / "task", cache)
+                state = root / "state"
+                env = _solver_environment(attempt, state, shared_cache)
+                command = [
+                    "python3", str(REPO_ROOT / "profiles/pi-frontier/sandbox.py"),
+                    "--task-dir", str(attempt), "--state-dir", str(state),
+                ]
+                if "PI_FRONTIER_MODULE_CACHE" in env:
+                    command.extend(("--module-cache", env["PI_FRONTIER_MODULE_CACHE"]))
+                command.extend(("--", "/usr/bin/python3", "-c", probe, modcache, selected, unrelated))
+                completed = subprocess.run(command, text=True, capture_output=True, timeout=30, check=True)
+            inventory = json.loads(completed.stdout)
+            with self.subTest(task=slug, exposure="host config"):
+                self.assertEqual(inventory["paths"]["/etc"], ["hostname", "machine-id"], inventory)
+                self.assertTrue(inventory["empty_identity_files"], inventory)
+            with self.subTest(task=slug, exposure="harness"):
+                self.assertEqual(inventory["paths"]["/opt/model/bench"], [], inventory)
+                self.assertEqual(inventory["paths"]["/opt/model"], [], inventory)
+            with self.subTest(task=slug, exposure="shared cache"):
+                if manifest.runtime.language == "go":
+                    self.assertTrue(inventory["selected"], inventory)
+                    self.assertTrue(inventory["cache_is_read_only"], inventory)
+                    self.assertFalse(inventory["unrelated"], inventory)
+                    self.assertFalse(inventory["unrelated_zip"], inventory)
+                else:
+                    self.assertFalse(inventory["has_cache"], inventory)
+
     @unittest.skipUnless(shutil.which("bwrap"), "bwrap is required")
     def test_solver_cannot_read_verifier_data(self):
         verifier_root = REPO_ROOT / "evals"
@@ -259,6 +323,7 @@ class SandboxIntegrationTests(unittest.TestCase):
                     "--base-url", "http://127.0.0.1:8080/v1", "--model", "fixture-model",
                     "--agent-dir", "/sandbox/agent", "--context-window", "65536",
                 ],
+                local_profile=True,
             )
             completed = subprocess.run(command, text=True, capture_output=True, timeout=30, check=False)
 

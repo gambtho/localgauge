@@ -11,14 +11,14 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT))
 
-from evals.sandbox import SandboxPaths, build_bwrap_command
+from evals.sandbox import GO_MOD_CACHE, SandboxPaths, build_bwrap_command
 
 
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
     result.add_argument("--task-dir", type=Path, required=True)
     result.add_argument("--state-dir", type=Path, required=True)
-    result.add_argument("--module-cache", type=Path)
+    result.add_argument("--module-cache", type=Path, help="pre-staged, task-scoped Go module cache")
     result.add_argument("command", nargs=argparse.REMAINDER)
     return result
 
@@ -40,7 +40,7 @@ def main() -> int:
         module_cache = args.module_cache.resolve()
         if not module_cache.is_dir():
             parser().error(f"--module-cache is not a directory: {module_cache}")
-        read_only_binds = ((module_cache, "/sandbox/.cache/go-mod"),)
+        read_only_binds = ((module_cache, GO_MOD_CACHE),)
     paths = SandboxPaths.from_repo(REPO_ROOT)
     bwrap_command = build_bwrap_command(
         paths,

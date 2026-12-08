@@ -9,6 +9,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
+EMPTY_FILE = Path(__file__).resolve().parents[1] / "bench" / "empty"
+GO_MOD_CACHE = "/sandbox/.cache/go-mod"
+
+
 @dataclass(frozen=True)
 class OfflineSandboxPaths:
     bwrap: Path
@@ -99,7 +103,7 @@ class SandboxPaths:
 
 
 def build_bwrap_command(
-    paths: SandboxPaths,
+    paths: SandboxPaths | OfflineSandboxPaths,
     *,
     task_dir: Path,
     state_dir: Path,
@@ -109,6 +113,7 @@ def build_bwrap_command(
     network_isolated: bool = True,
     read_only_binds: tuple[tuple[Path | str, str], ...] = (),
     inference_socket: Path | None = None,
+    local_profile: bool = False,
 ) -> list[str]:
     """Return a bwrap command that exposes only the task, state and read-only tooling."""
     task_dir = task_dir.resolve()
@@ -118,6 +123,9 @@ def build_bwrap_command(
     if not inner_command or any(not isinstance(argument, str) for argument in inner_command):
         raise ValueError("inner_command must be a non-empty string command")
     if inference_socket is not None:
+        if not isinstance(paths, SandboxPaths):
+            raise ValueError("inference requires the full solver toolchain")
+        local_profile = True
         inference_socket = inference_socket.resolve()
         if not inference_socket.exists() or not inference_socket.parent.is_dir():
             raise ValueError("inference_socket must be an existing socket")
@@ -134,8 +142,7 @@ def build_bwrap_command(
 
     environment = {
         "HOME": "/sandbox",
-        "PATH": "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
-        "PYTHONPATH": "/opt/python-deps",
+        "PATH": "/opt/go/bin:/usr/bin:/bin",
         "LANG": "C.UTF-8",
         "LC_ALL": "C.UTF-8",
         "TMPDIR": "/tmp",
@@ -148,10 +155,15 @@ def build_bwrap_command(
         "GOFLAGS": "-mod=mod",
         "GOPROXY": "off",
         "GOCACHE": "/sandbox/.cache/go-build",
-        "GOMODCACHE": "/sandbox/.cache/go-mod",
+        "GOMODCACHE": GO_MOD_CACHE,
         "PYTHONDONTWRITEBYTECODE": "1",
         "PYTEST_ADDOPTS": "-p no:cacheprovider",
     }
+    if isinstance(paths, SandboxPaths):
+        environment.update({
+            "PATH": "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "PYTHONPATH": "/opt/python-deps",
+        })
     if extra_env:
         environment.update({str(name): str(value) for name, value in extra_env.items()})
 
@@ -161,6 +173,7 @@ def build_bwrap_command(
         "--unshare-pid",
         "--unshare-ipc",
         "--unshare-uts",
+        "--hostname", "sandbox",
     ]
     if network_isolated:
         command.append("--unshare-net")
@@ -175,10 +188,6 @@ def build_bwrap_command(
         "--dir",
         "/opt",
         "--dir",
-        "/opt/model",
-        "--dir",
-        "/opt/model/profiles",
-        "--dir",
         "/run",
         "--ro-bind",
         "/usr",
@@ -192,30 +201,30 @@ def build_bwrap_command(
         "--ro-bind",
         "/lib64",
         "/lib64",
-        "--ro-bind",
-        "/etc",
-        "/etc",
-        "--ro-bind",
-        str(paths.profile_dir),
-        "/opt/model/profiles/pi-local",
-        "--ro-bind",
-        str(paths.bench_dir),
-        "/opt/model/bench",
-        "--ro-bind",
-        str(paths.pi_release),
-        "/opt/pi",
-        "--ro-bind",
-        str(paths.node_root),
-        "/opt/node",
-        "--ro-bind",
-        str(paths.go_root),
-        "/opt/go",
-        "--ro-bind",
-        str(paths.python_root),
-        "/opt/python",
-        "--ro-bind",
-        str(paths.python_pluggy),
-        "/opt/python-deps/pluggy",
+        "--ro-bind", str(EMPTY_FILE), "/etc/hostname",
+        "--ro-bind", str(EMPTY_FILE), "/etc/machine-id",
+        "--ro-bind", str(paths.go_root), "/opt/go",
+    ])
+    if isinstance(paths, SandboxPaths):
+        command.extend([
+            "--ro-bind", str(paths.pi_release), "/opt/pi",
+            "--ro-bind", str(paths.node_root), "/opt/node",
+            "--ro-bind", str(paths.python_root), "/opt/python",
+            "--ro-bind", str(paths.python_pluggy), "/opt/python-deps/pluggy",
+        ])
+        # Hosted Pi and its Responses preload run outside the tool sandbox.
+        # Only in-sandbox consumers get individual files from bench/.
+        bench_files = []
+        if local_profile:
+            command.extend(("--ro-bind", str(paths.profile_dir), "/opt/model/profiles/pi-local"))
+            bench_files.extend(("__init__.py", "http.py", "profile.py"))  # Imported by install.py.
+        if inference_socket is not None:
+            bench_files.append("inference_bridge.py")
+        if "--require=/opt/model/bench/pi_fetch_capture.cjs" in environment.get("NODE_OPTIONS", "").split():
+            bench_files.append("pi_fetch_capture.cjs")
+        for name in bench_files:
+            command.extend(("--ro-bind", str(paths.bench_dir / name), f"/opt/model/bench/{name}"))
+    command.extend([
         "--ro-bind" if task_read_only else "--bind",
         str(task_dir),
         "/workspace",

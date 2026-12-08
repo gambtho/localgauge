@@ -18,8 +18,10 @@ from evals.real_tasks import (
     _apply_patch,
     evaluate_submission,
     make_offline_verification_runner,
+    make_solver_feedback_runner,
     prefetch_go_modules,
     prepare_real_attempt,
+    stage_solver_go_modules,
 )
 from evals.sandbox import OfflineSandboxPaths, build_offline_bwrap_command
 
@@ -129,6 +131,10 @@ def validate_manifest(
         elif not module_cache.is_dir():
             raise RuntimeError("cache-only validation requires the prefetched Go module cache")
 
+        solver_cache = None
+        if check_feedback and manifest.runtime.visible_commands:
+            solver_cache = stage_solver_go_modules(prepared.root, module_cache, run_root / "solver-go-mod")
+
         # Each call gets its own writable sandbox home. A verifier must not seed
         # feedback or change the outcome of another submission.
         def new_runner():
@@ -162,7 +168,7 @@ def validate_manifest(
             manifest.acceptance.expected_start_failure,
         )
         if check_feedback:
-            feedback = _solver_feedback(manifest, reference_root, new_runner())
+            feedback = _solver_feedback(manifest, reference_root, make_solver_feedback_runner(solver_cache, state_parent))
             row["reference"]["solver_feedback"] = feedback
             row["valid"] &= feedback["pass"]
 
@@ -182,7 +188,7 @@ def validate_manifest(
                 "result": result,
             }
             if check_feedback and not expected:
-                feedback = _solver_feedback(manifest, variant_root, new_runner())
+                feedback = _solver_feedback(manifest, variant_root, make_solver_feedback_runner(solver_cache, state_parent))
                 variant["solver_feedback"] = feedback
                 variant["valid"] &= feedback["pass"]
             row["valid"] &= variant["valid"]

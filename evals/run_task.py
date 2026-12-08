@@ -33,8 +33,9 @@ from evals.real_tasks import (
     make_offline_verification_runner,
     prefetch_go_modules,
     prepare_real_attempt,
+    stage_solver_go_modules,
 )
-from evals.sandbox import SandboxPaths, build_bwrap_command
+from evals.sandbox import GO_MOD_CACHE, SandboxPaths, build_bwrap_command
 from evals.schema2 import adapt_result, failure_category as schema2_failure_category
 from evals.task import FixtureSpec, load_fixture_spec, prepare_attempt, verify_attempt
 from evals.task import stop_process as _stop_process
@@ -564,6 +565,7 @@ def run_attempt(
     spec = load_runner_task(fixture)
     prepared = None
     module_cache = None
+    solver_cache = None
     if isinstance(spec, RealTaskManifest):
         cache_root = cache_dir.resolve() if cache_dir else run_root
         source_cache = cache_root / "sources" if cache_dir else run_root / "real-source-cache"
@@ -581,6 +583,7 @@ def run_attempt(
             if run_control is not None and run_control.cancelled.is_set():
                 raise KeyboardInterrupt
             prefetch_go_modules(attempt_root, module_cache, timeout_seconds=120)
+        solver_cache = stage_solver_go_modules(attempt_root, module_cache, run_root / f"solver-go-mod-{number}")
     else:
         if run_control is not None and run_control.cancelled.is_set():
             raise KeyboardInterrupt
@@ -637,7 +640,7 @@ def run_attempt(
                         spec.prompt if isinstance(spec, RealTaskManifest) else spec.task,
                     ],
                     extra_env=environment,
-                    read_only_binds=((module_cache, "/sandbox/.cache/go-mod"),) if module_cache else (),
+                    read_only_binds=((solver_cache, GO_MOD_CACHE),) if solver_cache else (),
                     inference_socket=socket_path,
                 )
             process = _popen_with_proxy_token(
