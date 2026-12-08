@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 import os
 import re
@@ -12,6 +13,7 @@ import tempfile
 import threading
 import time
 import unittest
+from contextlib import redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
@@ -701,12 +703,17 @@ class ResponsesTransportTests(unittest.TestCase):
                 if not headers or "Content-Length" not in headers[0]:
                     self.send_header("Content-Length", str(len(response)))
                 self.end_headers()
-                try:
-                    self.wfile.write(response)
-                except OSError:
-                    pass
+                self.wfile.write(response)
 
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        class FixtureServer(ThreadingHTTPServer):
+            def handle_error(self, request, client_address):
+                # Clients may close an unconsumed error response or abort a stalled request.
+                # TLS can report the disconnect on a read as well as a write.
+                if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError, ssl.SSLEOFError)):
+                    return
+                super().handle_error(request, client_address)
+
+        server = FixtureServer(("127.0.0.1", 0), Handler)
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         tls.minimum_version = ssl.TLSVersion.TLSv1_2
         tls.load_cert_chain(self.cert, key)
@@ -851,7 +858,7 @@ const transport = createTransport(config, { now, budget, fetch: async (...args) 
         (fixture / "test.py").write_text("from pathlib import Path\nassert Path('answer').read_text().strip() == 'good'\n")
         (fixture / "acceptance.json").write_text(json.dumps({
             "name": "sample", "language": "python", "allowed_paths": ["answer"], "test_paths": ["test.py"],
-            "test_command": [sys.executable, "test.py"],
+            "test_command": ["python3", "test.py"],
         }))
         launcher = self.root / "pi"
         launcher.write_text('''#!/usr/bin/env node
@@ -888,11 +895,11 @@ if (registered[0].id !== model) process.exit(1);
              mock.patch("evals.delegate._independent_tests", return_value={"passed": False}), \
              mock.patch.object(run_task, "SandboxPaths"), \
              mock.patch.object(run_task, "build_bwrap_command", side_effect=lambda *a, **kw: kw["inner_command"]), \
-             mock.patch("builtins.print") as summary:
+             redirect_stdout(io.StringIO()) as summary:
             status = run_hybrid.run(args)
         hosted_phase.assert_not_called()
         path, = output.glob("*.json")
-        summary.assert_called_once_with(path)
+        self.assertEqual(summary.getvalue(), f"{path}\n")
         record = json.loads(path.read_text())
         self.assertEqual(record["setup"]["route"], {"id": "implement", "sha256": hashlib.sha256(route.read_bytes()).hexdigest()})
         if model == HOSTED_EXECUTOR_MODEL:
@@ -1966,12 +1973,12 @@ func ParseOctal(input string) (int64, error) {
 
         with mock.patch.dict(os.environ, environment), \
              mock.patch.object(run_hybrid, "_run_hosted_phase", side_effect=review) as reviewer, \
-             mock.patch("builtins.print") as summary:
+             redirect_stdout(io.StringIO()) as summary:
             status = run_hybrid.run(args)
         if artifacts:
             self.assert_portable_artifacts(artifacts, denylist)
         record_path, = output.glob("*.json")
-        summary.assert_called_once_with(record_path)
+        self.assertEqual(summary.getvalue(), f"{record_path}\n")
         record = json.loads(record_path.read_text())
         row, = record["tasks"]
         self.assertEqual(status, 2 if stop_fix or all_hosted == "review-stop" else 0, record.get("aborted"))
