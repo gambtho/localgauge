@@ -166,7 +166,7 @@ def verify_attempt(
 ) -> dict[str, Any]:
     """Verify the submission; the sandbox launcher is runtime-only, not evidence."""
     root = root.resolve()
-    command = test_command or ["go", "test", "./..."]
+    command = ["go", "test", "./..."] if test_command is None else test_command
     env = os.environ.copy()
     env.update({"GOTOOLCHAIN": "local", "GOFLAGS": "-mod=mod", "GOPROXY": "off"})
     returncode, stdout, stderr, timed_out = _run_bounded(
