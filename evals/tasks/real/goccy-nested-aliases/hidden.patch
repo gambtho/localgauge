@@ -1,0 +1,68 @@
+diff --git a/localgauge_hidden_test.go b/localgauge_hidden_test.go
+new file mode 100644
+index 0000000..753d1c6
+--- /dev/null
++++ b/localgauge_hidden_test.go
+@@ -0,0 +1,62 @@
++package yaml_test
++
++import (
++	"example.invalid/go-yaml"
++	"reflect"
++	"testing"
++)
++
++func TestLocalgaugeHiddenAliasScopes(t *testing.T) {
++	t.Run("unmapped declaration", func(t *testing.T) {
++		var got struct {
++			Recipe any `yaml:"recipe"`
++		}
++		input := "specs:\n  portion: &portion [rice, beans]\nrecipe:\n  bowl:\n    filling: *portion\n"
++		want := map[string]any{"bowl": map[string]any{"filling": []any{"rice", "beans"}}}
++		if err := yaml.Unmarshal([]byte(input), &got); err != nil || !reflect.DeepEqual(got.Recipe, want) {
++			t.Fatalf("recipe=%#v, error=%v", got.Recipe, err)
++		}
++	})
++	t.Run("sibling anchors and recursion", func(t *testing.T) {
++		input := `meal: &meal
++  base: &base
++    grain: rice
++  sides:
++    - *base
++    - &sauce green
++    - *sauce
++  again: *base
++  loop: *meal
++`
++		var got map[string]any
++		wantBase := map[string]any{"grain": "rice"}
++		want := map[string]any{"meal": map[string]any{"base": wantBase, "sides": []any{wantBase, "green", "green"}, "again": wantBase, "loop": nil}}
++		if err := yaml.Unmarshal([]byte(input), &got); err != nil || !reflect.DeepEqual(got, want) {
++			t.Fatalf("meal=%#v, error=%v", got, err)
++		}
++	})
++	t.Run("recursive ancestor through another anchor", func(t *testing.T) {
++		input := "a: &outer\n  b: &inner\n    parent: *outer\n"
++		var got map[string]any
++		want := map[string]any{"a": map[string]any{"b": map[string]any{"parent": nil}}}
++		if err := yaml.Unmarshal([]byte(input), &got); err != nil || !reflect.DeepEqual(got, want) {
++			t.Fatalf("recursive ancestor: %#v, error=%v", got, err)
++		}
++	})
++	t.Run("recursive alias in unmapped declaration", func(t *testing.T) {
++		input := "specs:\n  menu: &menu\n    name: lunch\n    self: *menu\nrecipe:\n  current: *menu\n"
++		var got struct {
++			Recipe any `yaml:"recipe"`
++		}
++		want := map[string]any{"current": map[string]any{"name": "lunch", "self": nil}}
++		if err := yaml.Unmarshal([]byte(input), &got); err != nil || !reflect.DeepEqual(got.Recipe, want) {
++			t.Fatalf("recipe=%#v, error=%v", got.Recipe, err)
++		}
++	})
++	t.Run("unknown alias", func(t *testing.T) {
++		var got any
++		if err := yaml.Unmarshal([]byte("dish: *unknown\n"), &got); err == nil {
++			t.Fatal("accepted an undefined alias")
++		}
++	})
++}

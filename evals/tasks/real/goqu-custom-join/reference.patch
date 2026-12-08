@@ -1,0 +1,56 @@
+diff --git a/exp/exp.go b/exp/exp.go
+index bef33a0..c340309 100644
+--- a/exp/exp.go
++++ b/exp/exp.go
+@@ -640,6 +640,10 @@ const (
+ // (CrossJoinType + n) to keep the existing exported values stable.
+ const StraightJoinType = CrossJoinType + 1
+ 
++// CustomJoinType is a join whose text is entirely provided by the user (e.g. ClickHouse's ARRAY JOIN). It is declared
++// outside the iota block for the same reason as StraightJoinType.
++const CustomJoinType = CrossJoinType + 2
++
+ var (
+ 	ConditionedJoinTypes = map[JoinType]bool{
+ 		InnerJoinType:      true,
+@@ -772,6 +776,8 @@ func (jt JoinType) String() string {
+ 		return "CrossJoinType"
+ 	case StraightJoinType:
+ 		return "StraightJoinType"
++	case CustomJoinType:
++		return "CustomJoinType"
+ 	}
+ 	return fmt.Sprintf("%d", jt)
+ }
+diff --git a/select_dataset.go b/select_dataset.go
+index 219edb5..1945ed4 100644
+--- a/select_dataset.go
++++ b/select_dataset.go
+@@ -348,6 +348,15 @@ func (sd *SelectDataset) CrossJoin(table exp.Expression) *SelectDataset {
+ 	return sd.joinTable(exp.NewUnConditionedJoinExpression(exp.CrossJoinType, table))
+ }
+ 
++// CustomJoin adds a join clause for syntax goqu does not model, such as ClickHouse's ARRAY JOIN. The expression is
++// written exactly as given and must contain the whole join text including the join keyword (goqu.T("foo") would be
++// written as an alias, not a join). It is not validated or escaped: never build it from untrusted input, and use
++// placeholders (e.g. goqu.L("ARRAY JOIN ?", ...)) for values. Dialects built from scratch (without
++// DefaultDialectOptions) must add exp.CustomJoinType to JoinTypeLookup. See examples
++func (sd *SelectDataset) CustomJoin(expression exp.Expression) *SelectDataset {
++	return sd.joinTable(exp.NewUnConditionedJoinExpression(exp.CustomJoinType, expression))
++}
++
+ // Adds a STRAIGHT_JOIN clause. STRAIGHT_JOIN is like INNER JOIN but forces the left table to be read before the
+ // right table, which can help when the MySQL optimizer picks a poor join order. Only supported by the mysql and
+ // mysql8 dialects (other dialects return an error). It requires an On condition: Using is rejected because MySQL 5.7
+diff --git a/sqlgen/sql_dialect_options.go b/sqlgen/sql_dialect_options.go
+index 8401d65..4853dd4 100644
+--- a/sqlgen/sql_dialect_options.go
++++ b/sqlgen/sql_dialect_options.go
+@@ -558,6 +558,7 @@ func DefaultDialectOptions() *SQLDialectOptions {
+ 			exp.NaturalRightJoinType: []byte(" NATURAL RIGHT JOIN "),
+ 			exp.NaturalFullJoinType:  []byte(" NATURAL FULL JOIN "),
+ 			exp.CrossJoinType:        []byte(" CROSS JOIN "),
++			exp.CustomJoinType:       []byte(" "), // Users need to fill in the join statement themselves
+ 		},
+ 
+ 		TimeFormat: time.RFC3339Nano,

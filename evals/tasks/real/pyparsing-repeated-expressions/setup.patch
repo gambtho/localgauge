@@ -1,0 +1,23 @@
+diff --git a/localgauge_visible_test.py b/localgauge_visible_test.py
+new file mode 100644
+index 0000000..6db32cb
+--- /dev/null
++++ b/localgauge_visible_test.py
+@@ -0,0 +1,17 @@
++import unittest
++
++import pyparsing as pp
++
++
++class VisibleRepeater(unittest.TestCase):
++    def test_configured_whitespace_and_mismatch(self):
++        first = pp.Word(pp.alphas)
++        expr = first + pp.Suppress(":") + pp.match_previous_expr(first)
++        expr.leave_whitespace(recursive=True)
++        self.assertEqual(expr.parse_string("ok:ok", parse_all=True).as_list(), ["ok", "ok"])
++        with self.assertRaises(pp.ParseException):
++            expr.parse_string("ok:no", parse_all=True)
++
++
++if __name__ == "__main__":
++    unittest.main()

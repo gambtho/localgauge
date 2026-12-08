@@ -1,0 +1,44 @@
+diff --git a/localgauge_hidden_test.py b/localgauge_hidden_test.py
+new file mode 100644
+index 0000000..24e9d1f
+--- /dev/null
++++ b/localgauge_hidden_test.py
+@@ -0,0 +1,38 @@
++import signal
++import unittest
++
++from rich.cells import split_graphemes
++
++
++class HiddenGraphemes(unittest.TestCase):
++    def test_total_coverage_and_width(self):
++        def timeout(*args):
++            raise AssertionError("grapheme splitting did not advance")
++
++        signal.signal(signal.SIGALRM, timeout)
++        for text, width in [("", 0), ("\x00\x07", 0), ("\ufe0f\ufe0f", 0), ("\u200d\ufe0f", 0),
++                            ("q\u200d", 1), ("界\u200d", 2), ("\x07\ufe0f界", 2),
++                            ("👩\u200d💻x", 3), ("♻\ufe0f!", 3)]:
++            with self.subTest(text=text):
++                signal.alarm(1)
++                try:
++                    spans, total = split_graphemes(text)
++                finally:
++                    signal.alarm(0)
++                cursor = measured = 0
++                for start, end, span_width in spans:
++                    self.assertEqual(start, cursor)
++                    self.assertLess(start, end)
++                    self.assertLessEqual(end, len(text))
++                    self.assertGreaterEqual(span_width, 0)
++                    cursor = end
++                    measured += span_width
++                self.assertEqual(cursor, len(text))
++                self.assertEqual((total, measured), (width, width))
++
++    def test_existing_sequences_stay_together(self):
++        self.assertEqual(split_graphemes("a\u0301👩\u200d💻"), ([(0, 2, 1), (2, 5, 2)], 3))
++
++
++if __name__ == "__main__":
++    unittest.main()

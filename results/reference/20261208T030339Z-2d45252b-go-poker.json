@@ -1,0 +1,1985 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261208T030339Z-2d45252b-go-poker/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 98.276,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 92.129,
+        "cached_prompt_tokens": 138649,
+        "failed_requests": 0,
+        "generated_tokens": 4545,
+        "initial_prompt_tokens": 1539,
+        "new_prompt_tokens": 11845,
+        "requests": 14,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 809.488,
+                "predicted_n": 54,
+                "predicted_per_second": 65.47348447413673,
+                "predicted_per_token_ms": 15.27335849056604,
+                "prompt_ms": 1703.573,
+                "prompt_n": 1539,
+                "prompt_per_second": 903.3953930943962,
+                "prompt_per_token_ms": 1.1069350227420403
+              },
+              "usage": {
+                "completion_tokens": 54,
+                "prompt_tokens": 1539,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1593
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:03:39.848821+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.929
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1592,
+                "predicted_ms": 827.839,
+                "predicted_n": 56,
+                "predicted_per_second": 66.43803928058475,
+                "predicted_per_token_ms": 15.051618181818183,
+                "prompt_ms": 493.318,
+                "prompt_n": 312,
+                "prompt_per_second": 632.4520897271132,
+                "prompt_per_token_ms": 1.5811474358974358
+              },
+              "usage": {
+                "completion_tokens": 56,
+                "prompt_tokens": 1904,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1592
+                },
+                "total_tokens": 1960
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:03:42.882685+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.327
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1959,
+                "predicted_ms": 30109.068,
+                "predicted_n": 1935,
+                "predicted_per_second": 64.23314066048141,
+                "predicted_per_token_ms": 15.568287487073423,
+                "prompt_ms": 3540.395,
+                "prompt_n": 3773,
+                "prompt_per_second": 1065.7002961533954,
+                "prompt_per_token_ms": 0.9383501192684867
+              },
+              "usage": {
+                "completion_tokens": 1935,
+                "prompt_tokens": 5732,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1959
+                },
+                "total_tokens": 7667
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:03:44.297402+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 33.657
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7666,
+                "predicted_ms": 3628.204,
+                "predicted_n": 236,
+                "predicted_per_second": 64.77033816180126,
+                "predicted_per_token_ms": 15.439165957446809,
+                "prompt_ms": 168.153,
+                "prompt_n": 20,
+                "prompt_per_second": 118.93929932858767,
+                "prompt_per_token_ms": 8.40765
+              },
+              "usage": {
+                "completion_tokens": 236,
+                "prompt_tokens": 7686,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7666
+                },
+                "total_tokens": 7922
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:04:18.071169+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.805
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7921,
+                "predicted_ms": 722.675,
+                "predicted_n": 42,
+                "predicted_per_second": 56.73366312657834,
+                "predicted_per_token_ms": 17.62621951219512,
+                "prompt_ms": 167.099,
+                "prompt_n": 26,
+                "prompt_per_second": 155.5963829825433,
+                "prompt_per_token_ms": 6.426884615384615
+              },
+              "usage": {
+                "completion_tokens": 42,
+                "prompt_tokens": 7947,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7921
+                },
+                "total_tokens": 7989
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:04:21.888025+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.898
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7988,
+                "predicted_ms": 2439.364,
+                "predicted_n": 149,
+                "predicted_per_second": 60.67155209308656,
+                "predicted_per_token_ms": 16.48218918918919,
+                "prompt_ms": 3847.61,
+                "prompt_n": 4005,
+                "prompt_per_second": 1040.9059130213302,
+                "prompt_per_token_ms": 0.9607016229712859
+              },
+              "usage": {
+                "completion_tokens": 149,
+                "prompt_tokens": 11993,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7988
+                },
+                "total_tokens": 12142
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:04:31.743290+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.297
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 12141,
+                "predicted_ms": 1832.996,
+                "predicted_n": 112,
+                "predicted_per_second": 60.55659695929506,
+                "predicted_per_token_ms": 16.51347747747748,
+                "prompt_ms": 221.932,
+                "prompt_n": 38,
+                "prompt_per_second": 171.22361804516697,
+                "prompt_per_token_ms": 5.840315789473684
+              },
+              "usage": {
+                "completion_tokens": 112,
+                "prompt_tokens": 12179,
+                "prompt_tokens_details": {
+                  "cached_tokens": 12141
+                },
+                "total_tokens": 12291
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:04:38.071011+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.067
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 12290,
+                "predicted_ms": 2247.124,
+                "predicted_n": 139,
+                "predicted_per_second": 61.411831300809396,
+                "predicted_per_token_ms": 16.28350724637681,
+                "prompt_ms": 423.459,
+                "prompt_n": 289,
+                "prompt_per_second": 682.4745725087907,
+                "prompt_per_token_ms": 1.4652560553633218
+              },
+              "usage": {
+                "completion_tokens": 139,
+                "prompt_tokens": 12579,
+                "prompt_tokens_details": {
+                  "cached_tokens": 12290
+                },
+                "total_tokens": 12718
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:04:40.187074+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.682
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 12717,
+                "predicted_ms": 7891.397,
+                "predicted_n": 486,
+                "predicted_per_second": 61.45933349950586,
+                "predicted_per_token_ms": 16.270921649484535,
+                "prompt_ms": 184.158,
+                "prompt_n": 55,
+                "prompt_per_second": 298.65658836433937,
+                "prompt_per_token_ms": 3.3483272727272726
+              },
+              "usage": {
+                "completion_tokens": 486,
+                "prompt_tokens": 12772,
+                "prompt_tokens_details": {
+                  "cached_tokens": 12717
+                },
+                "total_tokens": 13258
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:04:42.907000+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 8.088
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 13257,
+                "predicted_ms": 1904.476,
+                "predicted_n": 111,
+                "predicted_per_second": 57.7586695763034,
+                "predicted_per_token_ms": 17.313418181818182,
+                "prompt_ms": 181.544,
+                "prompt_n": 26,
+                "prompt_per_second": 143.21596968228087,
+                "prompt_per_token_ms": 6.982461538461539
+              },
+              "usage": {
+                "completion_tokens": 111,
+                "prompt_tokens": 13283,
+                "prompt_tokens_details": {
+                  "cached_tokens": 13257
+                },
+                "total_tokens": 13394
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:04:51.031595+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.098
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 13393,
+                "predicted_ms": 11159.176,
+                "predicted_n": 675,
+                "predicted_per_second": 60.39872478039597,
+                "predicted_per_token_ms": 16.556640949554897,
+                "prompt_ms": 1820.806,
+                "prompt_n": 1687,
+                "prompt_per_second": 926.5127641275348,
+                "prompt_per_token_ms": 1.0793159454653232
+              },
+              "usage": {
+                "completion_tokens": 675,
+                "prompt_tokens": 15080,
+                "prompt_tokens_details": {
+                  "cached_tokens": 13393
+                },
+                "total_tokens": 15755
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:04:53.441463+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 12.994
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 15754,
+                "predicted_ms": 1821.742,
+                "predicted_n": 109,
+                "predicted_per_second": 59.28391616375974,
+                "predicted_per_token_ms": 16.867981481481483,
+                "prompt_ms": 222.776,
+                "prompt_n": 26,
+                "prompt_per_second": 116.70916077135777,
+                "prompt_per_token_ms": 8.568307692307693
+              },
+              "usage": {
+                "completion_tokens": 109,
+                "prompt_tokens": 15780,
+                "prompt_tokens_details": {
+                  "cached_tokens": 15754
+                },
+                "total_tokens": 15889
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:05:06.472328+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.058
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 15888,
+                "predicted_ms": 2748.761,
+                "predicted_n": 170,
+                "predicted_per_second": 61.482246001016456,
+                "predicted_per_token_ms": 16.26485798816568,
+                "prompt_ms": 214.625,
+                "prompt_n": 26,
+                "prompt_per_second": 121.1415259172976,
+                "prompt_per_token_ms": 8.254807692307692
+              },
+              "usage": {
+                "completion_tokens": 170,
+                "prompt_tokens": 15914,
+                "prompt_tokens_details": {
+                  "cached_tokens": 15888
+                },
+                "total_tokens": 16084
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:05:08.582815+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.977
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 16083,
+                "predicted_ms": 4502.613,
+                "predicted_n": 271,
+                "predicted_per_second": 59.96518021868634,
+                "predicted_per_token_ms": 16.676344444444446,
+                "prompt_ms": 214.993,
+                "prompt_n": 23,
+                "prompt_per_second": 106.98022726321324,
+                "prompt_per_token_ms": 9.347521739130434
+              },
+              "usage": {
+                "completion_tokens": 271,
+                "prompt_tokens": 16106,
+                "prompt_tokens_details": {
+                  "cached_tokens": 16083
+                },
+                "total_tokens": 16377
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:05:11.870391+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.732
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 150494,
+        "wall_seconds": 98.276
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 14,
+      "tool_errors": 2,
+      "tools_by_name": {
+        "bash": 7,
+        "edit": 4,
+        "read": 2,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "poker.go"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/poker.go b/poker.go\nindex 2d9807d..c4a33ae 100644\n--- a/poker.go\n+++ b/poker.go\n@@ -1,5 +1,219 @@\n package poker\n \n+import (\n+\t\"errors\"\n+\t\"fmt\"\n+\t\"sort\"\n+\t\"strings\"\n+)\n+\n+// rankValue maps a card rank to its numeric value.\n+var rankValue = map[string]int{\n+\t\"2\": 2, \"3\": 3, \"4\": 4, \"5\": 5, \"6\": 6, \"7\": 7, \"8\": 8,\n+\t\"9\": 9, \"10\": 10, \"J\": 11, \"Q\": 12, \"K\": 13, \"A\": 14,\n+}\n+\n+var validSuits = map[string]bool{\"\u2664\": true, \"\u2661\": true, \"\u2662\": true, \"\u2667\": true}\n+\n+// handScore represents the strength of a poker hand.\n+// Higher category always beats lower category; ties are broken by\n+// comparing the tiebreak values in order.\n+type handScore struct {\n+\tcategory  int\n+\ttiebreaks []int\n+}\n+\n+func (s handScore) less(other handScore) bool {\n+\tif s.category != other.category {\n+\t\treturn s.category < other.category\n+\t}\n+\tfor i := range s.tiebreaks {\n+\t\tif i >= len(other.tiebreaks) {\n+\t\t\treturn false\n+\t\t}\n+\t\tif s.tiebreaks[i] != other.tiebreaks[i] {\n+\t\t\treturn s.tiebreaks[i] < other.tiebreaks[i]\n+\t\t}\n+\t}\n+\treturn false\n+}\n+\n+// categories, from weakest to strongest.\n+const (\n+\tcatHighCard = iota\n+\tcatOnePair\n+\tcatTwoPair\n+\tcatThreeOfAKind\n+\tcatStraight\n+\tcatFlush\n+\tcatFullHouse\n+\tcatFourOfAKind\n+\tcatStraightFlush\n+)\n+\n+func parseCard(token string) (rank int, suit string, err error) {\n+\trunes := []rune(token)\n+\tif len(runes) < 2 {\n+\t\treturn 0, \"\", fmt.Errorf(\"invalid card %q\", token)\n+\t}\n+\trankStr := string(runes[:len(runes)-1])\n+\tsuitStr := string(runes[len(runes)-1:])\n+\trank, ok := rankValue[rankStr]\n+\tif !ok {\n+\t\treturn 0, \"\", fmt.Errorf(\"invalid card %q\", token)\n+\t}\n+\tif !validSuits[suitStr] {\n+\t\treturn 0, \"\", fmt.Errorf(\"invalid card %q\", token)\n+\t}\n+\treturn rank, suitStr, nil\n+}\n+\n+func parseHand(hand string) ([]int, string, error) {\n+\ttokens := strings.Fields(hand)\n+\tif len(tokens) != 5 {\n+\t\treturn nil, \"\", errors.New(\"hand must have exactly 5 cards\")\n+\t}\n+\tranks := make([]int, 5)\n+\tsuit := \"\"\n+\tfor i, tok := range tokens {\n+\t\tr, s, err := parseCard(tok)\n+\t\tif err != nil {\n+\t\t\treturn nil, \"\", err\n+\t\t}\n+\t\tranks[i] = r\n+\t\tif i == 0 {\n+\t\t\tsuit = s\n+\t\t} else if s != suit {\n+\t\t\tsuit = \"\" // mixed suits, not a flush\n+\t\t}\n+\t}\n+\treturn ranks, suit, nil\n+}\n+\n+// evaluate scores a hand given its card ranks (any order) and whether it is a flush.\n+func evaluate(ranks []int, flush bool) handScore {\n+\t// Count occurrences of each rank.\n+\tcounts := map[int]int{}\n+\tfor _, r := range ranks {\n+\t\tcounts[r]++\n+\t}\n+\n+\t// Group ranks by count, descending by count then by rank.\n+\ttype group struct {\n+\t\trank  int\n+\t\tcount int\n+\t}\n+\tgroups := make([]group, 0, len(counts))\n+\tfor r, c := range counts {\n+\t\tgroups = append(groups, group{r, c})\n+\t}\n+\tsort.Slice(groups, func(i, j int) bool {\n+\t\tif groups[i].count != groups[j].count {\n+\t\t\treturn groups[i].count > groups[j].count\n+\t\t}\n+\t\treturn groups[i].rank > groups[j].rank\n+\t})\n+\n+\t// Check for a straight.\n+\tstraightHigh := 0\n+\tsortedRanks := make([]int, len(ranks))\n+\tcopy(sortedRanks, ranks)\n+\tsort.Sort(sort.Reverse(sort.IntSlice(sortedRanks)))\n+\t// A-2-3-4-5 straight: treat ace as 1.\n+\tunique := make([]int, 0, 5)\n+\tfor _, r := range sortedRanks {\n+\t\tif len(unique) == 0 || unique[len(unique)-1] != r {\n+\t\t\tunique = append(unique, r)\n+\t\t}\n+\t}\n+\tif len(unique) == 5 {\n+\t\tisStraight := true\n+\t\tfor i := 1; i < 5; i++ {\n+\t\t\tif unique[i-1]-1 != unique[i] {\n+\t\t\t\tisStraight = false\n+\t\t\t\tbreak\n+\t\t\t}\n+\t\t}\n+\t\tif isStraight {\n+\t\t\tstraightHigh = unique[0]\n+\t\t} else if len(unique) == 5 && unique[0] == 14 && unique[1] == 5 && unique[2] == 4 && unique[3] == 3 && unique[4] == 2 {\n+\t\t\tstraightHigh = 5 // wheel: A-2-3-4-5\n+\t\t}\n+\t}\n+\n+\tif flush && straightHigh > 0 {\n+\t\treturn handScore{catStraightFlush, []int{straightHigh}}\n+\t}\n+\tif groups[0].count == 4 {\n+\t\tkicker := 0\n+\t\tfor r, c := range counts {\n+\t\t\tif c == 1 {\n+\t\t\t\tkicker = r\n+\t\t\t}\n+\t\t}\n+\t\treturn handScore{catFourOfAKind, []int{groups[0].rank, kicker}}\n+\t}\n+\tif groups[0].count == 3 && groups[1].count == 2 {\n+\t\treturn handScore{catFullHouse, []int{groups[0].rank, groups[1].rank}}\n+\t}\n+\tif flush {\n+\t\treturn handScore{catFlush, sortedRanks}\n+\t}\n+\tif straightHigh > 0 {\n+\t\treturn handScore{catStraight, []int{straightHigh}}\n+\t}\n+\tif groups[0].count == 3 {\n+\t\tkickers := []int{}\n+\t\tfor _, g := range groups[1:] {\n+\t\t\tkickers = append(kickers, g.rank)\n+\t\t}\n+\t\treturn handScore{catThreeOfAKind, append([]int{groups[0].rank}, kickers...)}\n+\t}\n+\tif groups[0].count == 2 && groups[1].count == 2 {\n+\t\treturn handScore{catTwoPair, []int{groups[0].rank, groups[1].rank, groups[2].rank}}\n+\t}\n+\tif groups[0].count == 2 {\n+\t\tkickers := []int{}\n+\t\tfor _, g := range groups[1:] {\n+\t\t\tkickers = append(kickers, g.rank)\n+\t\t}\n+\t\treturn handScore{catOnePair, append([]int{groups[0].rank}, kickers...)}\n+\t}\n+\treturn handScore{catHighCard, sortedRanks}\n+}\n+\n+// BestHand returns the best hand(s) from the given list.\n func BestHand(hands []string) ([]string, error) {\n-\tpanic(\"Please implement the BestHand function\")\n+\tif len(hands) == 0 {\n+\t\treturn nil, errors.New(\"no hands provided\")\n+\t}\n+\tbest := handScore{category: -1}\n+\tvar winners []string\n+\tfor _, h := range hands {\n+\t\tranks, suit, err := parseHand(h)\n+\t\tif err != nil {\n+\t\t\treturn nil, fmt.Errorf(\"invalid hand %q: %w\", h, err)\n+\t\t}\n+\t\tscore := evaluate(ranks, suit != \"\")\n+\t\tswitch {\n+\t\tcase best.less(score):\n+\t\t\tbest = score\n+\t\t\twinners = []string{h}\n+\t\tcase score.category == best.category && tiebreaksEqual(score.tiebreaks, best.tiebreaks):\n+\t\t\twinners = append(winners, h)\n+\t\t}\n+\t}\n+\treturn winners, nil\n }\n+\n+func tiebreaksEqual(a, b []int) bool {\n+\tif len(a) != len(b) {\n+\t\treturn false\n+\t}\n+\tfor i := range a {\n+\t\tif a[i] != b[i] {\n+\t\t\treturn false\n+\t\t}\n+\t}\n+\treturn true\n+}\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "poker.go | 216 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 215 insertions(+), 1 deletion(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-1",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-1",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "ok  \tpoker\t0.004s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-2",
+        "capture": "<scratch>/host-capture-2.jsonl",
+        "pi_events": "<scratch>/pi-events-2.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-2.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 2,
+      "attempt_id": "20261208T030339Z-2d45252b-go-poker/2",
+      "capture_error": null,
+      "elapsed_wall_seconds": 134.855,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 93.101,
+        "cached_prompt_tokens": 222684,
+        "failed_requests": 0,
+        "generated_tokens": 6253,
+        "initial_prompt_tokens": 1539,
+        "new_prompt_tokens": 16501,
+        "requests": 18,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 799.97,
+                "predicted_n": 54,
+                "predicted_per_second": 66.25248446816755,
+                "predicted_per_token_ms": 15.09377358490566,
+                "prompt_ms": 1830.036,
+                "prompt_n": 1539,
+                "prompt_per_second": 840.967062943024,
+                "prompt_per_token_ms": 1.1891072124756337
+              },
+              "usage": {
+                "completion_tokens": 54,
+                "prompt_tokens": 1539,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1593
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:05:27.427180+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.924
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1592,
+                "predicted_ms": 883.781,
+                "predicted_n": 56,
+                "predicted_per_second": 62.23261192535255,
+                "predicted_per_token_ms": 16.068745454545454,
+                "prompt_ms": 466.351,
+                "prompt_n": 312,
+                "prompt_per_second": 669.0239755034298,
+                "prompt_per_token_ms": 1.4947147435897437
+              },
+              "usage": {
+                "completion_tokens": 56,
+                "prompt_tokens": 1904,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1592
+                },
+                "total_tokens": 1960
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:05:30.458462+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.355
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1959,
+                "predicted_ms": 29684.348,
+                "predicted_n": 1935,
+                "predicted_per_second": 65.15218053635539,
+                "predicted_per_token_ms": 15.348680455015513,
+                "prompt_ms": 3544.385,
+                "prompt_n": 3773,
+                "prompt_per_second": 1064.500611530632,
+                "prompt_per_token_ms": 0.9394076331831435
+              },
+              "usage": {
+                "completion_tokens": 1935,
+                "prompt_tokens": 5732,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1959
+                },
+                "total_tokens": 7667
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:05:31.873806+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 33.236
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7666,
+                "predicted_ms": 3625.233,
+                "predicted_n": 236,
+                "predicted_per_second": 64.82341962571785,
+                "predicted_per_token_ms": 15.42652340425532,
+                "prompt_ms": 274.955,
+                "prompt_n": 20,
+                "prompt_per_second": 72.7391755014457,
+                "prompt_per_token_ms": 13.74775
+              },
+              "usage": {
+                "completion_tokens": 236,
+                "prompt_tokens": 7686,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7666
+                },
+                "total_tokens": 7922
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:06:05.144652+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.908
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7921,
+                "predicted_ms": 646.856,
+                "predicted_n": 42,
+                "predicted_per_second": 63.38350421113818,
+                "predicted_per_token_ms": 15.776975609756098,
+                "prompt_ms": 277.827,
+                "prompt_n": 26,
+                "prompt_per_second": 93.58341701850432,
+                "prompt_per_token_ms": 10.685653846153846
+              },
+              "usage": {
+                "completion_tokens": 42,
+                "prompt_tokens": 7947,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7921
+                },
+                "total_tokens": 7989
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:06:09.163186+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.933
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7988,
+                "predicted_ms": 2427.79,
+                "predicted_n": 149,
+                "predicted_per_second": 60.960791501736146,
+                "predicted_per_token_ms": 16.403986486486485,
+                "prompt_ms": 3828.853,
+                "prompt_n": 4005,
+                "prompt_per_second": 1046.0051613368285,
+                "prompt_per_token_ms": 0.9560182272159801
+              },
+              "usage": {
+                "completion_tokens": 149,
+                "prompt_tokens": 11993,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7988
+                },
+                "total_tokens": 12142
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:06:19.098382+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.267
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 12141,
+                "predicted_ms": 1958.148,
+                "predicted_n": 120,
+                "predicted_per_second": 60.77170877788604,
+                "predicted_per_token_ms": 16.455025210084035,
+                "prompt_ms": 218.946,
+                "prompt_n": 38,
+                "prompt_per_second": 173.55877705004886,
+                "prompt_per_token_ms": 5.761736842105263
+              },
+              "usage": {
+                "completion_tokens": 120,
+                "prompt_tokens": 12179,
+                "prompt_tokens_details": {
+                  "cached_tokens": 12141
+                },
+                "total_tokens": 12299
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:06:25.424642+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.188
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 12298,
+                "predicted_ms": 3103.357,
+                "predicted_n": 196,
+                "predicted_per_second": 62.83518138583476,
+                "predicted_per_token_ms": 15.914651282051281,
+                "prompt_ms": 470.18,
+                "prompt_n": 289,
+                "prompt_per_second": 614.658216002382,
+                "prompt_per_token_ms": 1.6269204152249135
+              },
+              "usage": {
+                "completion_tokens": 196,
+                "prompt_tokens": 12587,
+                "prompt_tokens_details": {
+                  "cached_tokens": 12298
+                },
+                "total_tokens": 12783
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:06:27.641558+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.585
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 12583,
+                "predicted_ms": 5502.596,
+                "predicted_n": 345,
+                "predicted_per_second": 62.51594701846184,
+                "predicted_per_token_ms": 15.99591860465116,
+                "prompt_ms": 522.192,
+                "prompt_n": 253,
+                "prompt_per_second": 484.49612403100775,
+                "prompt_per_token_ms": 2.064
+              },
+              "usage": {
+                "completion_tokens": 345,
+                "prompt_tokens": 12836,
+                "prompt_tokens_details": {
+                  "cached_tokens": 12583
+                },
+                "total_tokens": 13181
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:06:31.262302+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.036
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 13180,
+                "predicted_ms": 1821.088,
+                "predicted_n": 112,
+                "predicted_per_second": 60.95257340666678,
+                "predicted_per_token_ms": 16.406198198198197,
+                "prompt_ms": 286.32,
+                "prompt_n": 26,
+                "prompt_per_second": 90.80748812517463,
+                "prompt_per_token_ms": 11.012307692307692
+              },
+              "usage": {
+                "completion_tokens": 112,
+                "prompt_tokens": 13206,
+                "prompt_tokens_details": {
+                  "cached_tokens": 13180
+                },
+                "total_tokens": 13318
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:06:37.381990+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.119
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 13317,
+                "predicted_ms": 6433.759,
+                "predicted_n": 393,
+                "predicted_per_second": 60.92861109656113,
+                "predicted_per_token_ms": 16.41265051020408,
+                "prompt_ms": 1792.458,
+                "prompt_n": 1687,
+                "prompt_per_second": 941.1657065325938,
+                "prompt_per_token_ms": 1.0625121517486664
+              },
+              "usage": {
+                "completion_tokens": 393,
+                "prompt_tokens": 15004,
+                "prompt_tokens_details": {
+                  "cached_tokens": 13317
+                },
+                "total_tokens": 15397
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:06:39.863310+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 8.239
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 15396,
+                "predicted_ms": 5994.445,
+                "predicted_n": 367,
+                "predicted_per_second": 61.056528168996465,
+                "predicted_per_token_ms": 16.378265027322403,
+                "prompt_ms": 247.977,
+                "prompt_n": 26,
+                "prompt_per_second": 104.84843352407684,
+                "prompt_per_token_ms": 9.537576923076923
+              },
+              "usage": {
+                "completion_tokens": 367,
+                "prompt_tokens": 15422,
+                "prompt_tokens_details": {
+                  "cached_tokens": 15396
+                },
+                "total_tokens": 15789
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:06:48.185317+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.256
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 15788,
+                "predicted_ms": 2198.063,
+                "predicted_n": 131,
+                "predicted_per_second": 59.14298179806493,
+                "predicted_per_token_ms": 16.908176923076923,
+                "prompt_ms": 245.22,
+                "prompt_n": 26,
+                "prompt_per_second": 106.02724084495556,
+                "prompt_per_token_ms": 9.431538461538462
+              },
+              "usage": {
+                "completion_tokens": 131,
+                "prompt_tokens": 15814,
+                "prompt_tokens_details": {
+                  "cached_tokens": 15788
+                },
+                "total_tokens": 15945
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:06:54.504584+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.457
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 15944,
+                "predicted_ms": 11278.178,
+                "predicted_n": 670,
+                "predicted_per_second": 59.31809198258797,
+                "predicted_per_token_ms": 16.85826307922272,
+                "prompt_ms": 3687.334,
+                "prompt_n": 3596,
+                "prompt_per_second": 975.2303425727098,
+                "prompt_per_token_ms": 1.0253987764182424
+              },
+              "usage": {
+                "completion_tokens": 670,
+                "prompt_tokens": 19540,
+                "prompt_tokens_details": {
+                  "cached_tokens": 15944
+                },
+                "total_tokens": 20210
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:06:57.306179+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 14.982
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 20209,
+                "predicted_ms": 2636.121,
+                "predicted_n": 157,
+                "predicted_per_second": 59.177860196857424,
+                "predicted_per_token_ms": 16.89821153846154,
+                "prompt_ms": 239.425,
+                "prompt_n": 26,
+                "prompt_per_second": 108.59350527305003,
+                "prompt_per_token_ms": 9.208653846153847
+              },
+              "usage": {
+                "completion_tokens": 157,
+                "prompt_tokens": 20235,
+                "prompt_tokens_details": {
+                  "cached_tokens": 20209
+                },
+                "total_tokens": 20392
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:07:12.341394+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.892
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 20391,
+                "predicted_ms": 15490.49,
+                "predicted_n": 890,
+                "predicted_per_second": 57.390050282463626,
+                "predicted_per_token_ms": 17.424623172103487,
+                "prompt_ms": 1030.163,
+                "prompt_n": 810,
+                "prompt_per_second": 786.283335743955,
+                "prompt_per_token_ms": 1.2718061728395063
+              },
+              "usage": {
+                "completion_tokens": 890,
+                "prompt_tokens": 21201,
+                "prompt_tokens_details": {
+                  "cached_tokens": 20391
+                },
+                "total_tokens": 22091
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:07:15.520571+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 16.538
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 22090,
+                "predicted_ms": 1872.807,
+                "predicted_n": 106,
+                "predicted_per_second": 56.06557429569625,
+                "predicted_per_token_ms": 17.836257142857143,
+                "prompt_ms": 297.824,
+                "prompt_n": 26,
+                "prompt_per_second": 87.29988180939078,
+                "prompt_per_token_ms": 11.454769230769232
+              },
+              "usage": {
+                "completion_tokens": 106,
+                "prompt_tokens": 22116,
+                "prompt_tokens_details": {
+                  "cached_tokens": 22090
+                },
+                "total_tokens": 22222
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:07:32.160491+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.19
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 22221,
+                "predicted_ms": 5099.767,
+                "predicted_n": 294,
+                "predicted_per_second": 57.453605233337136,
+                "predicted_per_token_ms": 17.405348122866894,
+                "prompt_ms": 186.22,
+                "prompt_n": 23,
+                "prompt_per_second": 123.50982708624208,
+                "prompt_per_token_ms": 8.096521739130434
+              },
+              "usage": {
+                "completion_tokens": 294,
+                "prompt_tokens": 22244,
+                "prompt_tokens_details": {
+                  "cached_tokens": 22221
+                },
+                "total_tokens": 22538
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:07:35.516099+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.305
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 239185,
+        "wall_seconds": 134.855
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 18,
+      "tool_errors": 4,
+      "tools_by_name": {
+        "bash": 9,
+        "edit": 6,
+        "read": 2,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "poker.go"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/poker.go b/poker.go\nindex 2d9807d..36b2aee 100644\n--- a/poker.go\n+++ b/poker.go\n@@ -1,5 +1,219 @@\n package poker\n \n+import (\n+\t\"errors\"\n+\t\"fmt\"\n+\t\"sort\"\n+\t\"strings\"\n+)\n+\n+// rankValue maps a card rank to its numeric value.\n+var rankValue = map[string]int{\n+\t\"2\": 2, \"3\": 3, \"4\": 4, \"5\": 5, \"6\": 6, \"7\": 7, \"8\": 8,\n+\t\"9\": 9, \"10\": 10, \"J\": 11, \"Q\": 12, \"K\": 13, \"A\": 14,\n+}\n+\n+var validSuits = map[string]bool{\"\u2664\": true, \"\u2661\": true, \"\u2662\": true, \"\u2667\": true}\n+\n+// handScore represents the strength of a poker hand.\n+// Higher category always beats lower category; ties are broken by\n+// comparing the tiebreak values in order.\n+type handScore struct {\n+\tcategory  int\n+\ttiebreaks []int\n+}\n+\n+func (s handScore) less(other handScore) bool {\n+\tif s.category != other.category {\n+\t\treturn s.category < other.category\n+\t}\n+\tfor i := range s.tiebreaks {\n+\t\tif i >= len(other.tiebreaks) {\n+\t\t\treturn false\n+\t\t}\n+\t\tif s.tiebreaks[i] != other.tiebreaks[i] {\n+\t\t\treturn s.tiebreaks[i] < other.tiebreaks[i]\n+\t\t}\n+\t}\n+\treturn false\n+}\n+\n+// categories, from weakest to strongest.\n+const (\n+\tcatHighCard = iota\n+\tcatOnePair\n+\tcatTwoPair\n+\tcatThreeOfAKind\n+\tcatStraight\n+\tcatFlush\n+\tcatFullHouse\n+\tcatFourOfAKind\n+\tcatStraightFlush\n+)\n+\n+func parseCard(token string) (rank int, suit string, err error) {\n+\trunes := []rune(token)\n+\tif len(runes) < 2 {\n+\t\treturn 0, \"\", fmt.Errorf(\"invalid card %q\", token)\n+\t}\n+\trankStr := string(runes[:len(runes)-1])\n+\tsuitStr := string(runes[len(runes)-1:])\n+\trank, ok := rankValue[rankStr]\n+\tif !ok {\n+\t\treturn 0, \"\", fmt.Errorf(\"invalid card %q\", token)\n+\t}\n+\tif !validSuits[suitStr] {\n+\t\treturn 0, \"\", fmt.Errorf(\"invalid card %q\", token)\n+\t}\n+\treturn rank, suitStr, nil\n+}\n+\n+func parseHand(hand string) ([]int, string, error) {\n+\ttokens := strings.Fields(hand)\n+\tif len(tokens) != 5 {\n+\t\treturn nil, \"\", errors.New(\"hand must have exactly 5 cards\")\n+\t}\n+\tranks := make([]int, 5)\n+\tsuit := \"\"\n+\tfor i, tok := range tokens {\n+\t\tr, s, err := parseCard(tok)\n+\t\tif err != nil {\n+\t\t\treturn nil, \"\", err\n+\t\t}\n+\t\tranks[i] = r\n+\t\tif i == 0 {\n+\t\t\tsuit = s\n+\t\t} else if s != suit {\n+\t\t\tsuit = \"\" // mixed suits, not a flush\n+\t\t}\n+\t}\n+\treturn ranks, suit, nil\n+}\n+\n+// evaluate scores a hand given its card ranks (any order) and whether it is a flush.\n+func evaluate(ranks []int, flush bool) handScore {\n+\t// Count occurrences of each rank.\n+\tcounts := map[int]int{}\n+\tfor _, r := range ranks {\n+\t\tcounts[r]++\n+\t}\n+\n+\t// Group ranks by count, descending by count then by rank.\n+\ttype group struct {\n+\t\trank  int\n+\t\tcount int\n+\t}\n+\tgroups := make([]group, 0, len(counts))\n+\tfor r, c := range counts {\n+\t\tgroups = append(groups, group{r, c})\n+\t}\n+\tsort.Slice(groups, func(i, j int) bool {\n+\t\tif groups[i].count != groups[j].count {\n+\t\t\treturn groups[i].count > groups[j].count\n+\t\t}\n+\t\treturn groups[i].rank > groups[j].rank\n+\t})\n+\n+\t// Check for a straight.\n+\tstraightHigh := 0\n+\tsortedRanks := make([]int, len(ranks))\n+\tcopy(sortedRanks, ranks)\n+\tsort.Sort(sort.Reverse(sort.IntSlice(sortedRanks)))\n+\t// A-2-3-4-5 straight: treat ace as 1.\n+\tunique := make([]int, 0, 5)\n+\tfor _, r := range sortedRanks {\n+\t\tif len(unique) == 0 || unique[len(unique)-1] != r {\n+\t\t\tunique = append(unique, r)\n+\t\t}\n+\t}\n+\tif len(unique) == 5 {\n+\t\tisStraight := true\n+\t\tfor i := 1; i < 5; i++ {\n+\t\t\tif unique[i-1]-1 != unique[i] {\n+\t\t\t\tisStraight = false\n+\t\t\t\tbreak\n+\t\t\t}\n+\t\t}\n+\t\tif isStraight {\n+\t\t\tstraightHigh = unique[0]\n+\t\t} else if len(unique) == 5 && unique[0] == 14 && unique[1] == 5 && unique[2] == 4 && unique[3] == 3 && unique[4] == 2 {\n+\t\t\tstraightHigh = 5 // wheel: A-2-3-4-5\n+\t\t}\n+\t}\n+\n+\tif flush && straightHigh > 0 {\n+\t\treturn handScore{catStraightFlush, []int{straightHigh}}\n+\t}\n+\tif groups[0].count == 4 {\n+\t\tkicker := 0\n+\t\tfor r, c := range counts {\n+\t\t\tif c == 1 {\n+\t\t\t\tkicker = r\n+\t\t\t}\n+\t\t}\n+\t\treturn handScore{catFourOfAKind, []int{groups[0].rank, kicker}}\n+\t}\n+\tif groups[0].count == 3 && groups[1].count == 2 {\n+\t\treturn handScore{catFullHouse, []int{groups[0].rank, groups[1].rank}}\n+\t}\n+\tif flush {\n+\t\treturn handScore{catFlush, sortedRanks}\n+\t}\n+\tif straightHigh > 0 {\n+\t\treturn handScore{catStraight, []int{straightHigh}}\n+\t}\n+\tif groups[0].count == 3 {\n+\t\tkickers := []int{}\n+\t\tfor _, g := range groups[1:] {\n+\t\t\tkickers = append(kickers, g.rank)\n+\t\t}\n+\t\treturn handScore{catThreeOfAKind, append([]int{groups[0].rank}, kickers...)}\n+\t}\n+\tif groups[0].count == 2 && groups[1].count == 2 {\n+\t\treturn handScore{catTwoPair, []int{groups[0].rank, groups[1].rank, groups[2].rank}}\n+\t}\n+\tif groups[0].count == 2 {\n+\t\tkickers := []int{}\n+\t\tfor _, g := range groups[1:] {\n+\t\t\tkickers = append(kickers, g.rank)\n+\t\t}\n+\t\treturn handScore{catOnePair, append([]int{groups[0].rank}, kickers...)}\n+\t}\n+\treturn handScore{catHighCard, sortedRanks}\n+}\n+\n+// BestHand returns the best hand(s) from the given list.\n func BestHand(hands []string) ([]string, error) {\n-\tpanic(\"Please implement the BestHand function\")\n+\tif len(hands) == 0 {\n+\t\treturn nil, errors.New(\"no hands provided\")\n+\t}\n+\tbest := handScore{category: -1}\n+\tvar winners []string\n+\tfor _, h := range hands {\n+\t\tranks, suit, err := parseHand(h)\n+\t\tif err != nil {\n+\t\t\treturn nil, fmt.Errorf(\"invalid hand %q: %w\", h, err)\n+\t\t}\n+\t\tscore := evaluate(ranks, suit != \"\")\n+\t\tswitch {\n+\t\tcase best.category < 0 || best.less(score):\n+\t\t\tbest = score\n+\t\t\twinners = []string{h}\n+\t\tcase tiebreaksEqual(score.tiebreaks, best.tiebreaks):\n+\t\t\twinners = append(winners, h)\n+\t\t}\n+\t}\n+\treturn winners, nil\n }\n+\n+func tiebreaksEqual(a, b []int) bool {\n+\tif len(a) != len(b) {\n+\t\treturn false\n+\t}\n+\tfor i := range a {\n+\t\tif a[i] != b[i] {\n+\t\t\treturn false\n+\t\t}\n+\t}\n+\treturn true\n+}\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "poker.go | 216 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 215 insertions(+), 1 deletion(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-2",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-2",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "ok  \tpoker\t0.004s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-3",
+        "capture": "<scratch>/host-capture-3.jsonl",
+        "pi_events": "<scratch>/pi-events-3.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-3.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 3,
+      "attempt_id": "20261208T030339Z-2d45252b-go-poker/3",
+      "capture_error": null,
+      "elapsed_wall_seconds": 108.766,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 91.887,
+        "cached_prompt_tokens": 177417,
+        "failed_requests": 0,
+        "generated_tokens": 4778,
+        "initial_prompt_tokens": 1539,
+        "new_prompt_tokens": 15665,
+        "requests": 16,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 826.709,
+                "predicted_n": 54,
+                "predicted_per_second": 64.1096201928369,
+                "predicted_per_token_ms": 15.598283018867923,
+                "prompt_ms": 1994.406,
+                "prompt_n": 1539,
+                "prompt_per_second": 771.6583283443792,
+                "prompt_per_token_ms": 1.2959103313840155
+              },
+              "usage": {
+                "completion_tokens": 54,
+                "prompt_tokens": 1539,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1593
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:07:51.565511+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.546
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1592,
+                "predicted_ms": 834.954,
+                "predicted_n": 56,
+                "predicted_per_second": 65.87189234376984,
+                "predicted_per_token_ms": 15.180981818181817,
+                "prompt_ms": 505.511,
+                "prompt_n": 312,
+                "prompt_per_second": 617.197251889672,
+                "prompt_per_token_ms": 1.620227564102564
+              },
+              "usage": {
+                "completion_tokens": 56,
+                "prompt_tokens": 1904,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1592
+                },
+                "total_tokens": 1960
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:07:55.201779+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.346
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1959,
+                "predicted_ms": 29940.524,
+                "predicted_n": 1935,
+                "predicted_per_second": 64.59472786782221,
+                "predicted_per_token_ms": 15.481139607032059,
+                "prompt_ms": 3316.056,
+                "prompt_n": 3773,
+                "prompt_per_second": 1137.7974316477164,
+                "prompt_per_token_ms": 0.878891068115558
+              },
+              "usage": {
+                "completion_tokens": 1935,
+                "prompt_tokens": 5732,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1959
+                },
+                "total_tokens": 7667
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:07:56.616738+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 33.264
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7666,
+                "predicted_ms": 3636.039,
+                "predicted_n": 236,
+                "predicted_per_second": 64.63076991198389,
+                "predicted_per_token_ms": 15.472506382978723,
+                "prompt_ms": 278.71,
+                "prompt_n": 20,
+                "prompt_per_second": 71.75917620465718,
+                "prompt_per_token_ms": 13.9355
+              },
+              "usage": {
+                "completion_tokens": 236,
+                "prompt_tokens": 7686,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7666
+                },
+                "total_tokens": 7922
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:08:29.988850+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.923
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7921,
+                "predicted_ms": 676.445,
+                "predicted_n": 42,
+                "predicted_per_second": 60.61098832868895,
+                "predicted_per_token_ms": 16.498658536585367,
+                "prompt_ms": 243.714,
+                "prompt_n": 26,
+                "prompt_per_second": 106.6824228398861,
+                "prompt_per_token_ms": 9.373615384615384
+              },
+              "usage": {
+                "completion_tokens": 42,
+                "prompt_tokens": 7947,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7921
+                },
+                "total_tokens": 7989
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:08:34.007786+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.929
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7988,
+                "predicted_ms": 2357.174,
+                "predicted_n": 149,
+                "predicted_per_second": 62.78704923777371,
+                "predicted_per_token_ms": 15.92685135135135,
+                "prompt_ms": 3898.104,
+                "prompt_n": 4005,
+                "prompt_per_second": 1027.4225623533903,
+                "prompt_per_token_ms": 0.9733093632958801
+              },
+              "usage": {
+                "completion_tokens": 149,
+                "prompt_tokens": 11993,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7988
+                },
+                "total_tokens": 12142
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:08:43.892108+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.266
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 12141,
+                "predicted_ms": 1979.48,
+                "predicted_n": 120,
+                "predicted_per_second": 60.1167983510821,
+                "predicted_per_token_ms": 16.634285714285713,
+                "prompt_ms": 256.299,
+                "prompt_n": 38,
+                "prompt_per_second": 148.26433189360864,
+                "prompt_per_token_ms": 6.744710526315789
+              },
+              "usage": {
+                "completion_tokens": 120,
+                "prompt_tokens": 12179,
+                "prompt_tokens_details": {
+                  "cached_tokens": 12141
+                },
+                "total_tokens": 12299
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:08:50.218891+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.247
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 12298,
+                "predicted_ms": 3099.993,
+                "predicted_n": 196,
+                "predicted_per_second": 62.90336784631449,
+                "predicted_per_token_ms": 15.8974,
+                "prompt_ms": 487.885,
+                "prompt_n": 289,
+                "prompt_per_second": 592.3527060680283,
+                "prompt_per_token_ms": 1.6881833910034603
+              },
+              "usage": {
+                "completion_tokens": 196,
+                "prompt_tokens": 12587,
+                "prompt_tokens_details": {
+                  "cached_tokens": 12298
+                },
+                "total_tokens": 12783
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:08:52.535395+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.599
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 12583,
+                "predicted_ms": 5631.617,
+                "predicted_n": 345,
+                "predicted_per_second": 61.083699406404946,
+                "predicted_per_token_ms": 16.37097965116279,
+                "prompt_ms": 450.054,
+                "prompt_n": 253,
+                "prompt_per_second": 562.1547636505842,
+                "prompt_per_token_ms": 1.7788695652173911
+              },
+              "usage": {
+                "completion_tokens": 345,
+                "prompt_tokens": 12836,
+                "prompt_tokens_details": {
+                  "cached_tokens": 12583
+                },
+                "total_tokens": 13181
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:08:56.155905+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.093
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 13180,
+                "predicted_ms": 1800.152,
+                "predicted_n": 112,
+                "predicted_per_second": 61.66145969895875,
+                "predicted_per_token_ms": 16.217585585585585,
+                "prompt_ms": 218.501,
+                "prompt_n": 26,
+                "prompt_per_second": 118.99259042292712,
+                "prompt_per_token_ms": 8.403884615384616
+              },
+              "usage": {
+                "completion_tokens": 112,
+                "prompt_tokens": 13206,
+                "prompt_tokens_details": {
+                  "cached_tokens": 13180
+                },
+                "total_tokens": 13318
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:09:02.276053+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.031
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 13317,
+                "predicted_ms": 6444.804,
+                "predicted_n": 393,
+                "predicted_per_second": 60.82419263642463,
+                "predicted_per_token_ms": 16.440826530612245,
+                "prompt_ms": 1758.535,
+                "prompt_n": 1687,
+                "prompt_per_second": 959.3212532022393,
+                "prompt_per_token_ms": 1.0424036751630112
+              },
+              "usage": {
+                "completion_tokens": 393,
+                "prompt_tokens": 15004,
+                "prompt_tokens_details": {
+                  "cached_tokens": 13317
+                },
+                "total_tokens": 15397
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:09:04.653738+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 8.217
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 15396,
+                "predicted_ms": 5973.776,
+                "predicted_n": 367,
+                "predicted_per_second": 61.26778104836874,
+                "predicted_per_token_ms": 16.321792349726774,
+                "prompt_ms": 215.603,
+                "prompt_n": 26,
+                "prompt_per_second": 120.59201402577885,
+                "prompt_per_token_ms": 8.292423076923077
+              },
+              "usage": {
+                "completion_tokens": 367,
+                "prompt_tokens": 15422,
+                "prompt_tokens_details": {
+                  "cached_tokens": 15396
+                },
+                "total_tokens": 15789
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:09:12.976293+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.204
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 15788,
+                "predicted_ms": 2249.946,
+                "predicted_n": 131,
+                "predicted_per_second": 57.779164477725246,
+                "predicted_per_token_ms": 17.307276923076923,
+                "prompt_ms": 295.869,
+                "prompt_n": 26,
+                "prompt_per_second": 87.87672922813812,
+                "prompt_per_token_ms": 11.379576923076923
+              },
+              "usage": {
+                "completion_tokens": 131,
+                "prompt_tokens": 15814,
+                "prompt_tokens_details": {
+                  "cached_tokens": 15788
+                },
+                "total_tokens": 15945
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:09:19.193518+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.559
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 15944,
+                "predicted_ms": 3510.463,
+                "predicted_n": 205,
+                "predicted_per_second": 58.1119926345898,
+                "predicted_per_token_ms": 17.208151960784313,
+                "prompt_ms": 3693.512,
+                "prompt_n": 3596,
+                "prompt_per_second": 973.5991110899328,
+                "prompt_per_token_ms": 1.0271167964404895
+              },
+              "usage": {
+                "completion_tokens": 205,
+                "prompt_tokens": 19540,
+                "prompt_tokens_details": {
+                  "cached_tokens": 15944
+                },
+                "total_tokens": 19745
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:09:22.071337+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 7.219
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 19744,
+                "predicted_ms": 2200.482,
+                "predicted_n": 131,
+                "predicted_per_second": 59.07796564570853,
+                "predicted_per_token_ms": 16.926784615384616,
+                "prompt_ms": 220.554,
+                "prompt_n": 26,
+                "prompt_per_second": 117.88496241283315,
+                "prompt_per_token_ms": 8.482846153846154
+              },
+              "usage": {
+                "completion_tokens": 131,
+                "prompt_tokens": 19770,
+                "prompt_tokens_details": {
+                  "cached_tokens": 19744
+                },
+                "total_tokens": 19901
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:09:29.390692+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.437
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 19900,
+                "predicted_ms": 5382.002,
+                "predicted_n": 306,
+                "predicted_per_second": 56.670361698119024,
+                "predicted_per_token_ms": 17.64590819672131,
+                "prompt_ms": 283.909,
+                "prompt_n": 23,
+                "prompt_per_second": 81.01187352285416,
+                "prompt_per_token_ms": 12.34386956521739
+              },
+              "usage": {
+                "completion_tokens": 306,
+                "prompt_tokens": 19923,
+                "prompt_tokens_details": {
+                  "cached_tokens": 19900
+                },
+                "total_tokens": 20229
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:09:33.008507+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.683
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 193082,
+        "wall_seconds": 108.766
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 16,
+      "tool_errors": 3,
+      "tools_by_name": {
+        "bash": 8,
+        "edit": 5,
+        "read": 2,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "poker.go"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/poker.go b/poker.go\nindex 2d9807d..36b2aee 100644\n--- a/poker.go\n+++ b/poker.go\n@@ -1,5 +1,219 @@\n package poker\n \n+import (\n+\t\"errors\"\n+\t\"fmt\"\n+\t\"sort\"\n+\t\"strings\"\n+)\n+\n+// rankValue maps a card rank to its numeric value.\n+var rankValue = map[string]int{\n+\t\"2\": 2, \"3\": 3, \"4\": 4, \"5\": 5, \"6\": 6, \"7\": 7, \"8\": 8,\n+\t\"9\": 9, \"10\": 10, \"J\": 11, \"Q\": 12, \"K\": 13, \"A\": 14,\n+}\n+\n+var validSuits = map[string]bool{\"\u2664\": true, \"\u2661\": true, \"\u2662\": true, \"\u2667\": true}\n+\n+// handScore represents the strength of a poker hand.\n+// Higher category always beats lower category; ties are broken by\n+// comparing the tiebreak values in order.\n+type handScore struct {\n+\tcategory  int\n+\ttiebreaks []int\n+}\n+\n+func (s handScore) less(other handScore) bool {\n+\tif s.category != other.category {\n+\t\treturn s.category < other.category\n+\t}\n+\tfor i := range s.tiebreaks {\n+\t\tif i >= len(other.tiebreaks) {\n+\t\t\treturn false\n+\t\t}\n+\t\tif s.tiebreaks[i] != other.tiebreaks[i] {\n+\t\t\treturn s.tiebreaks[i] < other.tiebreaks[i]\n+\t\t}\n+\t}\n+\treturn false\n+}\n+\n+// categories, from weakest to strongest.\n+const (\n+\tcatHighCard = iota\n+\tcatOnePair\n+\tcatTwoPair\n+\tcatThreeOfAKind\n+\tcatStraight\n+\tcatFlush\n+\tcatFullHouse\n+\tcatFourOfAKind\n+\tcatStraightFlush\n+)\n+\n+func parseCard(token string) (rank int, suit string, err error) {\n+\trunes := []rune(token)\n+\tif len(runes) < 2 {\n+\t\treturn 0, \"\", fmt.Errorf(\"invalid card %q\", token)\n+\t}\n+\trankStr := string(runes[:len(runes)-1])\n+\tsuitStr := string(runes[len(runes)-1:])\n+\trank, ok := rankValue[rankStr]\n+\tif !ok {\n+\t\treturn 0, \"\", fmt.Errorf(\"invalid card %q\", token)\n+\t}\n+\tif !validSuits[suitStr] {\n+\t\treturn 0, \"\", fmt.Errorf(\"invalid card %q\", token)\n+\t}\n+\treturn rank, suitStr, nil\n+}\n+\n+func parseHand(hand string) ([]int, string, error) {\n+\ttokens := strings.Fields(hand)\n+\tif len(tokens) != 5 {\n+\t\treturn nil, \"\", errors.New(\"hand must have exactly 5 cards\")\n+\t}\n+\tranks := make([]int, 5)\n+\tsuit := \"\"\n+\tfor i, tok := range tokens {\n+\t\tr, s, err := parseCard(tok)\n+\t\tif err != nil {\n+\t\t\treturn nil, \"\", err\n+\t\t}\n+\t\tranks[i] = r\n+\t\tif i == 0 {\n+\t\t\tsuit = s\n+\t\t} else if s != suit {\n+\t\t\tsuit = \"\" // mixed suits, not a flush\n+\t\t}\n+\t}\n+\treturn ranks, suit, nil\n+}\n+\n+// evaluate scores a hand given its card ranks (any order) and whether it is a flush.\n+func evaluate(ranks []int, flush bool) handScore {\n+\t// Count occurrences of each rank.\n+\tcounts := map[int]int{}\n+\tfor _, r := range ranks {\n+\t\tcounts[r]++\n+\t}\n+\n+\t// Group ranks by count, descending by count then by rank.\n+\ttype group struct {\n+\t\trank  int\n+\t\tcount int\n+\t}\n+\tgroups := make([]group, 0, len(counts))\n+\tfor r, c := range counts {\n+\t\tgroups = append(groups, group{r, c})\n+\t}\n+\tsort.Slice(groups, func(i, j int) bool {\n+\t\tif groups[i].count != groups[j].count {\n+\t\t\treturn groups[i].count > groups[j].count\n+\t\t}\n+\t\treturn groups[i].rank > groups[j].rank\n+\t})\n+\n+\t// Check for a straight.\n+\tstraightHigh := 0\n+\tsortedRanks := make([]int, len(ranks))\n+\tcopy(sortedRanks, ranks)\n+\tsort.Sort(sort.Reverse(sort.IntSlice(sortedRanks)))\n+\t// A-2-3-4-5 straight: treat ace as 1.\n+\tunique := make([]int, 0, 5)\n+\tfor _, r := range sortedRanks {\n+\t\tif len(unique) == 0 || unique[len(unique)-1] != r {\n+\t\t\tunique = append(unique, r)\n+\t\t}\n+\t}\n+\tif len(unique) == 5 {\n+\t\tisStraight := true\n+\t\tfor i := 1; i < 5; i++ {\n+\t\t\tif unique[i-1]-1 != unique[i] {\n+\t\t\t\tisStraight = false\n+\t\t\t\tbreak\n+\t\t\t}\n+\t\t}\n+\t\tif isStraight {\n+\t\t\tstraightHigh = unique[0]\n+\t\t} else if len(unique) == 5 && unique[0] == 14 && unique[1] == 5 && unique[2] == 4 && unique[3] == 3 && unique[4] == 2 {\n+\t\t\tstraightHigh = 5 // wheel: A-2-3-4-5\n+\t\t}\n+\t}\n+\n+\tif flush && straightHigh > 0 {\n+\t\treturn handScore{catStraightFlush, []int{straightHigh}}\n+\t}\n+\tif groups[0].count == 4 {\n+\t\tkicker := 0\n+\t\tfor r, c := range counts {\n+\t\t\tif c == 1 {\n+\t\t\t\tkicker = r\n+\t\t\t}\n+\t\t}\n+\t\treturn handScore{catFourOfAKind, []int{groups[0].rank, kicker}}\n+\t}\n+\tif groups[0].count == 3 && groups[1].count == 2 {\n+\t\treturn handScore{catFullHouse, []int{groups[0].rank, groups[1].rank}}\n+\t}\n+\tif flush {\n+\t\treturn handScore{catFlush, sortedRanks}\n+\t}\n+\tif straightHigh > 0 {\n+\t\treturn handScore{catStraight, []int{straightHigh}}\n+\t}\n+\tif groups[0].count == 3 {\n+\t\tkickers := []int{}\n+\t\tfor _, g := range groups[1:] {\n+\t\t\tkickers = append(kickers, g.rank)\n+\t\t}\n+\t\treturn handScore{catThreeOfAKind, append([]int{groups[0].rank}, kickers...)}\n+\t}\n+\tif groups[0].count == 2 && groups[1].count == 2 {\n+\t\treturn handScore{catTwoPair, []int{groups[0].rank, groups[1].rank, groups[2].rank}}\n+\t}\n+\tif groups[0].count == 2 {\n+\t\tkickers := []int{}\n+\t\tfor _, g := range groups[1:] {\n+\t\t\tkickers = append(kickers, g.rank)\n+\t\t}\n+\t\treturn handScore{catOnePair, append([]int{groups[0].rank}, kickers...)}\n+\t}\n+\treturn handScore{catHighCard, sortedRanks}\n+}\n+\n+// BestHand returns the best hand(s) from the given list.\n func BestHand(hands []string) ([]string, error) {\n-\tpanic(\"Please implement the BestHand function\")\n+\tif len(hands) == 0 {\n+\t\treturn nil, errors.New(\"no hands provided\")\n+\t}\n+\tbest := handScore{category: -1}\n+\tvar winners []string\n+\tfor _, h := range hands {\n+\t\tranks, suit, err := parseHand(h)\n+\t\tif err != nil {\n+\t\t\treturn nil, fmt.Errorf(\"invalid hand %q: %w\", h, err)\n+\t\t}\n+\t\tscore := evaluate(ranks, suit != \"\")\n+\t\tswitch {\n+\t\tcase best.category < 0 || best.less(score):\n+\t\t\tbest = score\n+\t\t\twinners = []string{h}\n+\t\tcase tiebreaksEqual(score.tiebreaks, best.tiebreaks):\n+\t\t\twinners = append(winners, h)\n+\t\t}\n+\t}\n+\treturn winners, nil\n }\n+\n+func tiebreaksEqual(a, b []int) bool {\n+\tif len(a) != len(b) {\n+\t\treturn false\n+\t}\n+\tfor i := range a {\n+\t\tif a[i] != b[i] {\n+\t\t\treturn false\n+\t\t}\n+\t}\n+\treturn true\n+}\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "poker.go | 216 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 215 insertions(+), 1 deletion(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-3",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-3",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "ok  \tpoker\t0.004s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8080/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-08T03:09:48.692055+00:00",
+  "fixture": "evals/tasks/polyglot/go-poker",
+  "language": "go",
+  "machine_id": "personal-4060ti",
+  "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_S",
+  "record_type": "task_run",
+  "run_id": "20261208T030339Z-2d45252b-go-poker",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "alias": "<home>/.cache/huggingface/hub/models--unsloth--Qwen4-35B-A3B-GGUF/snapshots/85a51187d937d87d799be9a10fa30732ee31432c/UD-IQ2_S/Qwen4-35B-A3B-UD-IQ2_S-00001-of-00002.gguf",
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 64
+    },
+    "model_alias": "<home>/.cache/huggingface/hub/models--unsloth--Qwen4-35B-A3B-GGUF/snapshots/85a51187d937d87d799be9a10fa30732ee31432c/UD-IQ2_S/Qwen4-35B-A3B-UD-IQ2_S-00001-of-00002.gguf",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 3,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "52584f4ba9db785cd64497f24135cb07d6b8074b3afdc6a0885e539b95b5bc69",
+    "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_S",
+    "profile": "pi-local",
+    "quant": "IQ2_S",
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-ud-iq2-s-65536-pi-local"
+  },
+  "started_at": "2026-12-08T03:03:39.069161+00:00",
+  "summary": {
+    "attempt_count": 3,
+    "fail_count": 0,
+    "intervention_count": 0,
+    "pass_count": 3
+  },
+  "task": "go-poker",
+  "task_set": {
+    "id": "polyglot-10",
+    "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

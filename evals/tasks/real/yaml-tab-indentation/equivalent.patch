@@ -1,0 +1,19 @@
+diff --git a/internal/libyaml/scanner.go b/internal/libyaml/scanner.go
+index 7240e02..23a4451 100644
+--- a/internal/libyaml/scanner.go
++++ b/internal/libyaml/scanner.go
+@@ -2953,9 +2953,10 @@ func (parser *Parser) scanToNextToken() error {
+ 		if parser.mark.Column == 1 && isBOM(parser.buffer, parser.buffer_pos) {
+ 			parser.skip()
+ 		}
+-		if parser.mark.Column == 1 && parser.flow_level == 0 &&
+-			parser.indentConfig != nil {
+-			if err := parser.scanIndentation(); err != nil {
+-				return err
++		if parser.indentConfig != nil && parser.mark.Column == 1 {
++			if parser.flow_level == 0 {
++				if err := parser.scanIndentation(); err != nil {
++					return err
++				}
+ 			}
+ 		}

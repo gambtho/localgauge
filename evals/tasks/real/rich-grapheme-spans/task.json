@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "name": "rich-grapheme-spans",
+  "category": "small-bugfix",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/Textualize/rich.git",
+    "license": "MIT",
+    "start_commit": "27701029082052c6541031b6f139097230253900",
+    "reference_commit": "7338cb9dafd0d0e916585f191ae505b3e602bb51"
+  },
+  "runtime": {
+    "language": "python",
+    "commands": [
+      [
+        "python3",
+        "-B",
+        "localgauge_hidden_test.py"
+      ]
+    ],
+    "solver_commands": [
+      [
+        "python3",
+        "-B",
+        "localgauge_visible_test.py"
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "rich/cells.py"
+    ],
+    "protected": [
+      "localgauge_visible_test.py"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch",
+    "equivalent": "equivalent.patch",
+    "wrong-upstream-first": "wrong-upstream-first.patch",
+    "wrong-partial": "wrong-partial.patch"
+  },
+  "acceptance": {
+    "kind": "workspace",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "rich/cells.py": 45
+    }
+  },
+  "validation_variants": {
+    "equivalent": [],
+    "wrong-upstream-first": [
+      "behavioral_test_failed"
+    ],
+    "wrong-partial": [
+      "behavioral_test_failed"
+    ]
+  }
+}

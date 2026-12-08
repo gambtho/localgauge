@@ -8,12 +8,7 @@ from collections.abc import Iterable
 from statistics import median
 from typing import Any, TextIO
 
-
-def _number(payload: dict[str, Any], key: str) -> int | float | None:
-    value = payload.get(key)
-    if not isinstance(value, (int, float)) or isinstance(value, bool):
-        return None
-    return value if math.isfinite(value) else None
+from bench.serving import ServingAdapter, llama_adapter
 
 
 def extract_metrics(
@@ -21,49 +16,15 @@ def extract_metrics(
     *,
     wall_seconds: float | None = None,
     ttft_seconds: float | None = None,
+    adapter: ServingAdapter | None = None,
 ) -> dict[str, int | float | None]:
-    """Shape one OpenAI-compatible response into stable benchmark fields."""
-    usage = payload.get("usage") or {}
-    timings = payload.get("timings") or {}
-
-    input_tokens = _number(usage, "prompt_tokens")
-    generated_tokens = _number(usage, "completion_tokens")
-    cached_tokens = _number(timings, "cache_n")
-    new_tokens = _number(timings, "prompt_n")
-    estimated_ttft_seconds = None
-    if ttft_seconds is None:
-        prompt_ms = _number(timings, "prompt_ms")
-        generated_token_ms = _number(timings, "predicted_per_token_ms")
-        if prompt_ms is not None and generated_token_ms is not None:
-            estimated_ttft_seconds = (prompt_ms + generated_token_ms) / 1000
-    if new_tokens is None and input_tokens is not None and cached_tokens is not None:
-        new_tokens = max(0, input_tokens - cached_tokens)
-
-    server_generation_rate = _number(timings, "predicted_per_second")
-    estimated_generation_rate = None
-    if (
-        server_generation_rate is None
-        and generated_tokens is not None
-        and wall_seconds is not None
-        and ttft_seconds is not None
-        and wall_seconds > ttft_seconds
-    ):
-        estimated_generation_rate = generated_tokens / (wall_seconds - ttft_seconds)
-    metrics: dict[str, int | float | None] = {
-        "input_tokens": input_tokens,
-        "cached_tokens": cached_tokens,
-        "new_tokens": new_tokens,
-        "generated_tokens": generated_tokens if generated_tokens is not None else _number(timings, "predicted_n"),
-        "prefill_tokens_per_second": _number(timings, "prompt_per_second"),
-        "generation_tokens_per_second": server_generation_rate,
-        "wall_seconds": wall_seconds,
-        "time_to_first_token_seconds": ttft_seconds,
-    }
-    if estimated_ttft_seconds is not None:
-        metrics["estimated_time_to_first_token_seconds"] = estimated_ttft_seconds
-    if estimated_generation_rate is not None:
-        metrics["estimated_generation_tokens_per_second"] = estimated_generation_rate
-    return metrics
+    """Shape a serving response through the selected backend adapter."""
+    selected = adapter if adapter is not None else llama_adapter()
+    return selected.normalize_metrics(
+        payload,
+        wall_seconds=wall_seconds,
+        ttft_seconds=ttft_seconds,
+    )
 
 
 def parse_sse_events(stream: TextIO) -> list[dict[str, Any]]:

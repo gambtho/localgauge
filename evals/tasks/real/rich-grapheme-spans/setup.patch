@@ -1,0 +1,27 @@
+diff --git a/localgauge_visible_test.py b/localgauge_visible_test.py
+new file mode 100644
+index 0000000..5d059e7
+--- /dev/null
++++ b/localgauge_visible_test.py
+@@ -0,0 +1,21 @@
++import signal
++import unittest
++
++from rich.cells import split_graphemes
++
++
++class VisibleGraphemes(unittest.TestCase):
++    def test_leading_zero_width_and_wide_text(self):
++        def timeout(*args):
++            raise AssertionError("grapheme splitting did not advance")
++
++        signal.signal(signal.SIGALRM, timeout)
++        signal.alarm(2)
++        try:
++            self.assertEqual(split_graphemes("\x07界a"), ([(0, 1, 0), (1, 2, 2), (2, 3, 1)], 3))
++        finally:
++            signal.alarm(0)
++
++
++if __name__ == "__main__":
++    unittest.main()

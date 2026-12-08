@@ -10,10 +10,12 @@ from bench.remote_tunnel import (
     RemoteEndpoint,
     build_tunnel_argv,
     endpoint_fingerprint,
+    start_endpoint,
     timed_operation,
     read_private_key,
     write_private_key,
 )
+from bench.serving import EndpointFingerprint, LlamaCppAdapter
 
 
 class RemoteTunnelTests(unittest.TestCase):
@@ -68,6 +70,95 @@ class RemoteTunnelTests(unittest.TestCase):
         changed = dict(props, total_slots=1)
         self.assertNotEqual(first["sha256"], endpoint_fingerprint(changed)["sha256"])
 
+    def test_adapter_fingerprint_is_copied_before_endpoint_handoff(self):
+        fingerprint: EndpointFingerprint = {"sha256": "a" * 64, "identity": {"model": "portable"}}
+
+        class Adapter(LlamaCppAdapter):
+            def health(self, base_url, model=None, api_key=None):
+                return {"status": "ok"}
+
+            def props(self, base_url, model=None, api_key=None):
+                return {}
+
+            def fingerprint(self, props) -> EndpointFingerprint:
+                return fingerprint
+
+        process = mock.Mock()
+        process.poll.return_value = None
+        with tempfile.TemporaryDirectory() as temporary, mock.patch(
+            "bench.remote_tunnel.subprocess.Popen",
+            return_value=process,
+        ):
+            endpoint = start_endpoint(
+                host_ref="opaque-host",
+                local_port=18080,
+                remote_port=8080,
+                model="portable-model",
+                api_key="secret",
+                log_path=Path(temporary) / "tunnel.log",
+                adapter=Adapter(),
+            )
+
+        fingerprint["sha256"] = "b" * 64
+        with self.assertRaisesRegex(EndpointGenerationChanged, "generation"):
+            endpoint.assert_unchanged()
+
+    def test_rejects_missing_adapter_digest_and_reaps_tunnel(self):
+        class Adapter(LlamaCppAdapter):
+            def health(self, base_url, model=None, api_key=None):
+                return {"status": "ok"}
+
+            def props(self, base_url, model=None, api_key=None):
+                return {}
+
+            def fingerprint(self, props):  # type: ignore[override]
+                return {"revision": "missing-digest"}
+
+        process = mock.Mock()
+        process.poll.return_value = None
+        with tempfile.TemporaryDirectory() as temporary, mock.patch(
+            "bench.remote_tunnel.subprocess.Popen",
+            return_value=process,
+        ):
+            with self.assertRaisesRegex(EndpointGenerationChanged, "digest"):
+                start_endpoint(
+                    host_ref="opaque-host",
+                    local_port=18080,
+                    remote_port=8080,
+                    model="portable-model",
+                    api_key="secret",
+                    log_path=Path(temporary) / "tunnel.log",
+                    adapter=Adapter(),
+                )
+
+        process.terminate.assert_called_once_with()
+        process.wait.assert_called_once_with(timeout=5)
+
+    def test_reaps_tunnel_when_injected_adapter_raises(self):
+        class Adapter(LlamaCppAdapter):
+            def health(self, base_url, model=None, api_key=None):
+                raise RuntimeError("adapter failed")
+
+        process = mock.Mock()
+        process.poll.return_value = None
+        with tempfile.TemporaryDirectory() as temporary, mock.patch(
+            "bench.remote_tunnel.subprocess.Popen",
+            return_value=process,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "adapter failed"):
+                start_endpoint(
+                    host_ref="opaque-host",
+                    local_port=18080,
+                    remote_port=8080,
+                    model="portable-model",
+                    api_key="secret",
+                    log_path=Path(temporary) / "tunnel.log",
+                    adapter=Adapter(),
+                )
+
+        process.terminate.assert_called_once_with()
+        process.wait.assert_called_once_with(timeout=5)
+
     def test_asserts_generation_before_and_during_a_run(self):
         process = mock.Mock()
         process.poll.return_value = None
@@ -76,12 +167,12 @@ class RemoteTunnelTests(unittest.TestCase):
             base_url="http://127.0.0.1:18080/v1",
             model="portable-model",
             api_key="secret",
-            fingerprint={"sha256": "a" * 64},
-            probe=lambda: {"sha256": "a" * 64},
+            fingerprint={"sha256": "a" * 64, "identity": {}},
+            probe=lambda: {"sha256": "a" * 64, "identity": {}},
         )
 
         endpoint.assert_unchanged()
-        endpoint.probe = lambda: {"sha256": "b" * 64}
+        endpoint.probe = lambda: {"sha256": "b" * 64, "identity": {}}
         with self.assertRaisesRegex(EndpointGenerationChanged, "generation"):
             endpoint.assert_unchanged()
         process.poll.return_value = 7
@@ -97,7 +188,7 @@ class RemoteTunnelTests(unittest.TestCase):
             base_url="http://127.0.0.1:18080/v1",
             model="portable-model",
             api_key="secret",
-            fingerprint={"sha256": "a" * 64},
+            fingerprint={"sha256": "a" * 64, "identity": {}},
         )
 
         endpoint.close()

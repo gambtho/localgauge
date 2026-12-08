@@ -1,0 +1,13 @@
+diff --git a/command.go b/command.go
+index 21e2344..3547255 100644
+--- a/command.go
++++ b/command.go
+@@ -465,7 +465,7 @@ func (cmd *Command) checkRequiredArguments(remaining []Argument) requiredArgumen
+ 	tracef("checking for required arguments (cmd=%[1]q)", cmd.Name)
+ 
+ 	missingArguments := []string{}
+-	for _, arg := range remaining {
++	for _, arg := range remaining[1:] {
+ 		requiredArg, ok := arg.(requiredArgument)
+ 		if ok && requiredArg.required() {
+ 			missingArguments = append(missingArguments, requiredArg.name())

@@ -1,0 +1,22 @@
+diff --git a/pyparsing/helpers.py b/pyparsing/helpers.py
+index 0ca49a9..04d37e6 100644
+--- a/pyparsing/helpers.py
++++ b/pyparsing/helpers.py
+@@ -179,12 +179,15 @@ def match_previous_expr(expr: ParserElement) -> ParserElement:
+             source = s
+             match_stack.clear()
+             history.clear()
+-        while history and history[-1][0] >= loc:
+-            _, closed = history.pop()
++        cut = len(history)
++        while cut and history[cut - 1][0] >= loc:
++            cut -= 1
++        for _, closed in reversed(history[cut:]):
+             if closed is None:
+                 match_stack.pop()
+             else:
+                 match_stack.append(closed)
++        del history[cut:]
+ 
+     def copy_token_to_repeater(s, l, t):
+         rewind(s, l)
