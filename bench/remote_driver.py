@@ -75,19 +75,23 @@ def collect_idle_residency_baseline(
     *,
     snapshot: Callable[[], dict[str, Any]],
     sleep: Callable[[float], None] = time.sleep,
+    monotonic: Callable[[], float] = time.monotonic,
 ) -> list[dict[str, Any]]:
     """Measure three idle windows matched to the observed warm-repeat durations."""
     repeats = [request for request in requests if str(request.get("phase") or "").startswith("warm_repeat_")]
     if len(repeats) != 3:
         raise ValueError("three warm repeats are required before measuring idle baseline")
     records: list[dict[str, Any]] = []
+    before_started = monotonic()
     before = snapshot()
     for index, repeat in enumerate(repeats, start=1):
         target = ((repeat.get("paging") or {}).get("duration_seconds"))
         if not isinstance(target, (int, float)) or isinstance(target, bool) or target <= 0:
             raise ValueError(f"warm repeat {index} duration is missing or invalid")
         target_seconds = float(target)
-        sleep(target_seconds)
+        remaining = max(0.0, target_seconds - (monotonic() - before_started))
+        sleep(remaining)
+        after_started = monotonic()
         after = snapshot()
         paging = phase_delta(
             before,
@@ -98,7 +102,18 @@ def collect_idle_residency_baseline(
         paging["target_duration_seconds"] = target_seconds
         records.append({"phase": f"idle_baseline_{index}", "paging": paging})
         before = after
+        before_started = after_started
     return records
+
+
+def paging_delta_from_timestamps(start: dict[str, Any], end: dict[str, Any]) -> dict[str, Any]:
+    """Calculate a paging window directly from its measured snapshot interval."""
+    return phase_delta(
+        start,
+        end,
+        duration_seconds=snapshot_interval_seconds(start, end),
+        platform=str(end.get("platform") or ""),
+    )
 
 
 def run_residency_step(
@@ -134,7 +149,12 @@ def runner_environment(run: RemoteRun) -> dict[str, str]:
     environment = os.environ.copy()
     environment["LOCALGAUGE_REMOTE_API_KEY"] = run.key_path.read_text(encoding="utf-8")
     if run.plan.document["machine"]["backend"] == "metal":
-        environment["XDG_RUNTIME_DIR"] = "/run/user/1000"
+        runtime = environment.get("XDG_RUNTIME_DIR")
+        if not runtime or not os.access(runtime, os.W_OK):
+            candidate = f"/run/user/{os.getuid()}"
+            if not os.access(candidate, os.W_OK):
+                raise RuntimeError("Metal coding requires a writable local runtime directory")
+            environment["XDG_RUNTIME_DIR"] = candidate
     return environment
 
 

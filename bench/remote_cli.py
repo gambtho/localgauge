@@ -30,6 +30,7 @@ from bench.remote import (
 from bench.remote_driver import (
     collect_private_run,
     load_or_save_paging_start,
+    paging_delta_from_timestamps,
     record_cost,
     run_coding_smoke,
     run_coding_step,
@@ -189,7 +190,17 @@ def _run_fit_matrix(
                     raise RuntimeError("1x32K residency reference was not established")
                 verdict = residency_verdict(requests, idle_baseline=idle_baseline)
                 final_snapshot = requests[-1]["paging"]["end"]
+                observed_context = (endpoint.fingerprint.get("identity") or {}).get("n_ctx")
+                requested_context = int(row["context_tokens"])
+                effective_context = (
+                    min(requested_context, int(observed_context))
+                    if isinstance(observed_context, int) and not isinstance(observed_context, bool) and observed_context > 0
+                    else requested_context
+                )
                 records.append({
+                    "requested_context_tokens": requested_context,
+                    "effective_context_tokens": effective_context,
+                    "context_cap_applied": effective_context != requested_context,
                     "row": row,
                     "endpoint": endpoint.fingerprint,
                     "load": load_delta,
@@ -254,6 +265,36 @@ def _run_fit_matrix(
             break
     _write_private(run.run_dir / "fit-matrix.json", {"schema_version": 1, "rows": records})
     run.mark_step("fit")
+
+
+def _reuse_completed_coding_smoke(
+    run: RemoteRun,
+    generation: dict[str, Any],
+    fingerprint: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Reuse a complete smoke only on the same endpoint generation and context."""
+    metadata_dir = run.run_dir / "coding-smoke"
+    manifest_path = metadata_dir / "suite" / "suite-run.json"
+    if not manifest_path.is_file():
+        return None
+    manifest = json.loads(manifest_path.read_text())
+    fixtures = manifest.get("fixtures") or []
+    completed = manifest.get("completed_results") or {}
+    if len(fixtures) != 8 or len(completed) < len(fixtures):
+        return None
+    generation_path = metadata_dir / "endpoint-generation.json"
+    if not generation_path.is_file():
+        raise RuntimeError("completed smoke lacks endpoint generation")
+    saved = json.loads(generation_path.read_text())
+    if saved.get("sha256") != fingerprint.get("sha256"):
+        raise RuntimeError("completed smoke endpoint generation does not match")
+    summary = json.loads((metadata_dir / "suite" / "summary.json").read_text())
+    context = ((summary.get("server") or {}).get("n_ctx"))
+    if context != generation.get("context_tokens"):
+        raise RuntimeError("completed smoke context does not match")
+    if not coding_smoke_qualifies(summary):
+        return summary
+    return summary
 
 
 def _reuse_completed_coding_row(
@@ -329,7 +370,6 @@ def _run_coding_matrix(
         override["server"]["args"]["ctx_size"] = generation["server_ctx_size"]
         endpoint = None
         started_server = False
-        started = time.monotonic()
         try:
             start_remote_server(
                 run,
@@ -353,13 +393,15 @@ def _run_coding_matrix(
                 raise RuntimeError(f"coding endpoint has {slots} slots; expected {generation['concurrency']}")
             if residency_matrix and generation["concurrency"] == 1:
                 smoke_started = time.monotonic()
-                smoke_output = run_coding_smoke(
-                    run,
-                    endpoint,
-                    repo_root=repo_root,
-                    context_window=generation["context_tokens"],
-                )
-                smoke_summary = json.loads((smoke_output / "summary.json").read_text())
+                smoke_summary = _reuse_completed_coding_smoke(run, generation, endpoint.fingerprint)
+                if smoke_summary is None:
+                    smoke_output = run_coding_smoke(
+                        run,
+                        endpoint,
+                        repo_root=repo_root,
+                        context_window=generation["context_tokens"],
+                    )
+                    smoke_summary = json.loads((smoke_output / "summary.json").read_text())
                 smoke_passed = coding_smoke_qualifies(smoke_summary)
                 _write_private(run.run_dir / "coding-smoke-decision.json", {
                     "summary": smoke_summary,
@@ -397,12 +439,7 @@ def _run_coding_matrix(
             paging_end = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
             _write_private(
                 run.run_dir / f"paging-coding-c{generation['concurrency']}-ctx{generation['context_tokens']}.json",
-                phase_delta(
-                    paging_start,
-                    paging_end,
-                    duration_seconds=time.monotonic() - started,
-                    platform=str(paging_end["platform"]),
-                ),
+                paging_delta_from_timestamps(paging_start, paging_end),
             )
         finally:
             stop_owned_endpoint(run, endpoint, started_server)

@@ -336,40 +336,44 @@ def residency_coding_generations(matrix: dict[str, Any]) -> list[dict[str, Any]]
     ]
     if not one_slot:
         return []
+    def effective_context(record: dict[str, Any]) -> int:
+        configured = (record.get("row") or {}).get("context_tokens")
+        observed = record.get("effective_context_tokens")
+        value = observed if isinstance(observed, int) and not isinstance(observed, bool) else configured
+        return int(value or 0)
+
     two_slot_contexts = {
-        int((record.get("row") or {}).get("context_tokens") or 0)
+        effective_context(record)
         for record in passing
         if (record.get("row") or {}).get("slots") == 2
     }
-    paired = [
-        record for record in one_slot
-        if int((record.get("row") or {}).get("context_tokens") or 0) in two_slot_contexts
-    ]
+    paired = [record for record in one_slot if effective_context(record) in two_slot_contexts]
     best = max(
         paired or one_slot,
         key=lambda record: (
             float(record["warm_rate"]),
-            int((record.get("row") or {}).get("context_tokens") or 0),
+            effective_context(record),
         ),
     )
     best_row = best.get("row") or {}
+    best_context = effective_context(best)
     result = [{
         "concurrency": 1,
-        "context_tokens": int(best_row["context_tokens"]),
-        "server_ctx_size": int(best_row["context_tokens"]),
+        "context_tokens": best_context,
+        "server_ctx_size": best_context,
         "fit_id": str(best_row["id"]),
     }]
     two_slot = next((
         record for record in passing
         if (record.get("row") or {}).get("slots") == 2
-        and (record.get("row") or {}).get("context_tokens") == best_row.get("context_tokens")
+        and effective_context(record) == best_context
     ), None)
     if two_slot:
         row = two_slot.get("row") or {}
         result.append({
             "concurrency": 2,
-            "context_tokens": int(row["context_tokens"]),
-            "server_ctx_size": int(row["context_tokens"]) * 2,
+            "context_tokens": best_context,
+            "server_ctx_size": best_context * 2,
             "fit_id": str(row["id"]),
         })
     return result

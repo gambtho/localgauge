@@ -151,14 +151,17 @@ class RemoteMetricsTests(unittest.TestCase):
     def test_residency_coding_selects_best_c1_and_matching_passing_c2(self):
         matrix = {"rows": [
             {"row": {"id": "1x32k", "context_tokens": 32768, "slots": 1}, "warm_rate": 24, "verdict": {"passed": True}},
-            {"row": {"id": "1x64k", "context_tokens": 65536, "slots": 1}, "warm_rate": 25, "verdict": {"passed": True}},
-            {"row": {"id": "2x32k", "context_tokens": 32768, "slots": 2}, "warm_rate": 22, "verdict": {"passed": True}},
-            {"row": {"id": "2x64k", "context_tokens": 65536, "slots": 2}, "warm_rate": 21, "verdict": {"passed": False}},
+            {"row": {"id": "1x64k", "context_tokens": 65536, "slots": 1}, "effective_context_tokens": 40960,
+             "warm_rate": 25, "verdict": {"passed": True}},
+            {"row": {"id": "2x32k", "context_tokens": 32768, "slots": 2}, "effective_context_tokens": 32768,
+             "warm_rate": 22, "verdict": {"passed": True}},
+            {"row": {"id": "2x64k", "context_tokens": 65536, "slots": 2}, "effective_context_tokens": 40960,
+             "warm_rate": 26, "verdict": {"passed": True}},
         ]}
 
         self.assertEqual(residency_coding_generations(matrix), [
-            {"concurrency": 1, "context_tokens": 32768, "server_ctx_size": 32768, "fit_id": "1x32k"},
-            {"concurrency": 2, "context_tokens": 32768, "server_ctx_size": 65536, "fit_id": "2x32k"},
+            {"concurrency": 1, "context_tokens": 40960, "server_ctx_size": 40960, "fit_id": "1x64k"},
+            {"concurrency": 2, "context_tokens": 40960, "server_ctx_size": 81920, "fit_id": "2x64k"},
         ])
 
     def test_fit_matrix_adds_the_same_context_c1_32k_denominator(self):
