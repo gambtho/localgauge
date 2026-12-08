@@ -90,6 +90,18 @@ Every fit and run records phase-specific evidence:
 
 Initial model-load page-ins are reported but are not treated like sustained decode. A sustained decode window with increasing Mac page-ins or Linux major faults fails the fit. Swap staying at zero, normal memory pressure or a healthy final process alone does not establish a real fit. The record must also show stable process residency, acceptable speed and no sustained disk-backed weight paging.
 
+### 24 GiB Mac residency results
+
+The 24 GiB M6 does not pass the resident-endpoint rule for either tested Qwen-class fit. Qwen4-35B-A3B UD-IQ2_S captured initial model load separately, then failed every prior Metal fit row on sustained paging: 20,586 sustained page-ins at 1×32K, 3,576 at 1×64K, 3,849 at 2×64K and 2,414 at 4×32K. A 2×64K speed window also produced 699,976 page-ins, 199,177 pageouts and 224 MiB of swap growth. Successful load and decode did not make those rows resident. Caveling-2-Mini Q4_K_M was then tested as the smaller 18,398,579,616-byte model. Its load and decode phases were separated, and no row passed:
+
+| Configuration | Initial-load page-in delta | Sustained warm-request page-in delta | Other load evidence | Verdict |
+|---|---:|---:|---|---|
+| Caveling 1×32K, auto-fit | 59,732 | about 1,290,318 | warn pressure; swap 3,986.31 → 4,499.44 MiB | fail |
+| Caveling 1×64K, auto-fit | 402,776 | about 2,145,721 | warn pressure; swap 3,508.75 → 5,594.25 MiB | fail |
+| Caveling 2×32K, auto-fit | 217,422 | about 834,977 | warn pressure; swap 2,097.69 → 2,924.06 MiB | fail |
+
+The explicit all-layer 1×32K attempt also reached health but failed its first compute with a Metal out-of-memory command-buffer error. Auto-fit completed requests at about 7.6–9.4 t/s decode, but sustained host-wide page-ins during warmed requests fail the operational fit gate. They are consistent with, but do not alone identify, model-weight paging because `vm_stat` includes other processes and files. Process physical footprint rose during all sustained windows (for example, 1,965 → 2,602 MiB at 1×32K); mapped clean model pages are not fully represented by physical footprint. Load success and useful throughput therefore do not establish resident fit, while the precise paged object remains untraced. The 24 GiB M6 is therefore not viable as a resident endpoint for either tested model. Coding and combined-endpoint rows were not run on it after that failure.
+
 A dedicated-GPU fit requires at least 300 MiB measured VRAM margin. A multi-slot fit also requires one-stream warm decode at least 85% of the C1 reference with the same per-slot context. Coding rows require that the candidate pass rate fall inside the 95% Wilson interval for C1 at the same context: concurrent rows preserve raw tasks/hour but are quality-qualified only when their pass rate remains in that interval. The fit command creates a separate 1×32K denominator before testing 4×32K.
 
 For a 128 GiB Mac, each fit row must say whether the measured footprint would fit inside a 64 GiB budget. Do not infer that answer from model file size alone.
