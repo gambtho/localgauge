@@ -1054,7 +1054,9 @@ class ServerMetadataTests(unittest.TestCase):
             "model_alias": "Dirk-Qwen3.8-27B-UD-Q4_K_XL",
             "total_slots": None,
         })
+        health_url = get_json.call_args_list[0][0][0]
         props_url = get_json.call_args_list[1][0][0]
+        self.assertEqual(health_url, "http://127.0.0.1:8080/health")
         self.assertIn("model=Dirk-Qwen3.8-27B-UD-Q4_K_XL", props_url)
 
     def test_without_a_model_props_stays_bare(self):
