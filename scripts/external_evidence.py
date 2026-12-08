@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import html
 import re
 import sys
 from collections import defaultdict
@@ -103,8 +104,8 @@ def _quant_class(value: str) -> str:
 
 def _depth_band(value: str) -> str:
     depths = []
-    for number, suffix in re.findall(r"(\d[\d,]*)(K)?", value, re.IGNORECASE):
-        depths.append(int(number.replace(",", "")) * (1024 if suffix else 1))
+    for number, suffix in re.findall(r"([0-9][0-9,]*(?:\.[0-9]+)?)(K)?", value, re.IGNORECASE):
+        depths.append(float(number.replace(",", "")) * (1024 if suffix else 1))
     if not depths:
         return "unknown-depth"
     maximum = max(depths)
@@ -124,7 +125,7 @@ def comparability_group(row: dict[str, str]) -> str:
     else:
         model_family = _slug(row["model"][:24])
     settings = f"{row['quant']} {row['flags']}".lower()
-    if re.search(r"mtp.{0,12}(off|no)", settings):
+    if re.search(r"\bmtp[^a-z0-9]{0,12}(off|disabled|no(?:[- ]draft)?)\b", settings):
         mtp = "mtp-off"
     elif "mtp" in settings or "spec" in settings:
         mtp = "mtp-on"
@@ -193,6 +194,13 @@ def _cell(value: str) -> str:
     return str(value).replace("|", "\\|").replace("\n", " ")
 
 
+def _plain(value: str) -> str:
+    escaped = html.escape(str(value), quote=True).replace("\n", " ")
+    for character in ("\\", "`", "*", "_", "[", "]"):
+        escaped = escaped.replace(character, f"\\{character}")
+    return escaped
+
+
 def _source_cell(url: str) -> str:
     return f"[source]({url})"
 
@@ -234,9 +242,10 @@ def render_grouped_markdown(rows: list[dict[str, str]]) -> str:
         parts.extend([f"### {group}", ""])
         for row in grouped[group]:
             parts.append(
-                f"- `{row['row_id']}` — {row['hardware']}; {row['engine']}; "
-                f"{row['metric']} **{row['value']} {row['unit']}** at {row['context_depth']}; "
-                f"concurrency {row['concurrency']}; {row['resident']}; {row['label']}; "
+                f"- `{_plain(row['row_id'])}` — {_plain(row['hardware'])}; {_plain(row['engine'])}; "
+                f"{_plain(row['metric'])} **{_plain(row['value'])} {_plain(row['unit'])}** "
+                f"at {_plain(row['context_depth'])}; concurrency {_plain(row['concurrency'])}; "
+                f"{_plain(row['resident'])}; {_plain(row['label'])}; "
                 f"[source]({row['source_url']})"
             )
         parts.append("")

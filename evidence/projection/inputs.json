@@ -12,7 +12,7 @@
     "quality_multiplier": "Accepted-attempt pass-rate multiplier for a different quantization; low 0.85 through 0.95, high 1.0 unless noted.",
     "prefill_interference": "Fraction of each additional concurrent prefill serialized into an attempt's prefill phase; adverse to optimistic order.",
     "host_limit_c4": "Residual host CPU/verifier capacity multiplier applied only at C4.",
-    "batch_scaling": "Aggregate decode scaling at C2 and C4, bounded by the referenced published concurrency evidence."
+    "batch_scaling": "Aggregate decode scaling at C2 and C4. Published candidate factors are exploratory assumptions because their cited rate rows do not establish the full concurrent ranges."
   },
   "candidates": [
     {
@@ -30,9 +30,10 @@
     {
       "name": "RTX 3090 IQ4_XS",
       "source_type": "published",
-      "corpus_row_ids": {"prefill": "GP-C1-P", "decode": "GP-C1-D"},
-      "prefill_tps": [2800, 3500],
-      "decode_tps": [100, 121],
+      "corpus_row_ids": {"prefill": ["GP-C1-P", "GP-C1-P130K"], "decode": ["GP-C1-D130K", "GP-C1-D"]},
+      "prefill_tps": [3051, 3500],
+      "decode_tps": [98.2, 121],
+      "rate_provenance": "The bounds are published 130K and 1K/pp512 points from the cited RTX 3090 source; concurrency and quality factors are exploratory assumptions.",
       "batch_scaling": {"2": [1.5, 1.8], "4": [2.2, 2.8]},
       "overlap_credit": {"2": [1.0, 1.15], "4": [1.0, 1.15]},
       "prefill_interference": [0.12, 0.0],
@@ -42,9 +43,10 @@
     {
       "name": "Radeon AI PRO R9700 Q4",
       "source_type": "published",
-      "corpus_row_ids": {"prefill": "GP-R5-P", "decode": "GP-R6-D"},
-      "prefill_tps": [2000, 2800],
-      "decode_tps": [110, 180],
+      "corpus_row_ids": {"prefill": "GP-R5-P", "decode": ["GP-R3-D", "GP-R6-D"]},
+      "prefill_tps": [2818, 2818],
+      "decode_tps": [75.5, 180.4],
+      "rate_provenance": "The rate bounds are the cited published prefill and contrasting decode reports; concurrency, quality, overlap, and host factors are exploratory assumptions.",
       "batch_scaling": {"2": [1.2, 1.7], "4": [1.6, 2.6]},
       "overlap_credit": {"2": [1.0, 1.1], "4": [1.0, 1.1]},
       "prefill_interference": [0.18, 0.02],
@@ -54,9 +56,10 @@
     {
       "name": "M5 Max oMLX Q4",
       "source_type": "published",
-      "corpus_row_ids": {"prefill": "AP-A3-P", "decode": "AP-A6-D"},
-      "prefill_tps": [5600, 6100],
-      "decode_tps": [100, 124],
+      "corpus_row_ids": {"prefill": ["AP-A3-P64K", "AP-A3-P"], "decode": ["AP-A6-D4K", "AP-A6-D"]},
+      "prefill_tps": [5625, 6103],
+      "decode_tps": [75.9, 123.9],
+      "rate_provenance": "The prefill bounds are the cited oMLX 64K and 8K points; decode bounds are the cited MTP-off 4K and 1K points. Concurrency and quality factors are exploratory assumptions.",
       "batch_scaling": {"2": [1.5, 1.55], "4": [2.2, 2.35]},
       "overlap_credit": {"2": [1.0, 1.1], "4": [1.0, 1.1]},
       "prefill_interference": [0.12, 0.0],

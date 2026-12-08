@@ -9,15 +9,21 @@ The full field set, including hardware bandwidth, operating system, driver, engi
 ### comparable-moe/llama-cpp/mxfp4/decode/medium-depth/unknown/mtp-unknown
 
 - `AP-B3-D` — M2 Ultra / n/s (likely 76) / n/s / 800; llama.cpp b7948 (b828e18c7), FA on, ub 2048; decode **130 tokens/s** at d0/4K/8K/16K/32K; batched B=1..32; concurrency 1; unknown; developer-vendor; [source](https://github.com/ggml-org/llama.cpp/blob/master/benches/mac-m2-ultra/mac-m2-ultra.md)
-- `GP-P1-D` — 5090 / 4090 / 3090 / PRO 6000 / PRO 6000 Max-Q; llama.cpp a094f38 (b6210) / a6d3cfe; decode **5090 tokens/s** at pp2048 / 8K / 16K / 32K, tg128 @0; concurrency 1; unknown; developer-vendor; [source](https://github.com/ggml-org/llama.cpp/discussions/15396)
 - `GP-P8-D` — 4090, 7950X; llama.cpp b11669; decode **238.6 tokens/s** at ~15K document; concurrency 1; unknown; independent; [source](https://measuredlocally.com/rtx-4090-desktop.html)
+
+### comparable-moe/llama-cpp/mxfp4/decode/short-depth/unknown/mtp-unknown
+
+- `GP-P1-D` — RTX 5090; llama.cpp a094f38 (b6210) / a6d3cfe; decode **282.51 tokens/s** at tg128; concurrency 1; unknown; developer-vendor; [source](https://github.com/ggml-org/llama.cpp/discussions/15396)
 
 ### comparable-moe/llama-cpp/mxfp4/prefill/medium-depth/unknown/mtp-unknown
 
 - `AP-B3-P` — M2 Ultra / n/s (likely 76) / n/s / 800; llama.cpp b7948 (b828e18c7), FA on, ub 2048; prefill **2713 tokens/s** at d0/4K/8K/16K/32K; batched B=1..32; concurrency 1; unknown; developer-vendor; [source](https://github.com/ggml-org/llama.cpp/blob/master/benches/mac-m2-ultra/mac-m2-ultra.md)
-- `GP-P1-P` — 5090 / 4090 / 3090 / PRO 6000 / PRO 6000 Max-Q; llama.cpp a094f38 (b6210) / a6d3cfe; prefill **5090 tokens/s** at pp2048 / 8K / 16K / 32K, tg128 @0; concurrency 1; unknown; developer-vendor; [source](https://github.com/ggml-org/llama.cpp/discussions/15396)
 - `GP-P8-P` — 4090, 7950X; llama.cpp b11669; prefill **9940 tokens/s** at ~15K document; concurrency 1; unknown; independent; [source](https://measuredlocally.com/rtx-4090-desktop.html)
 - `GP-P19-P` — GMKtec EVO-X2 (395) ROCm vs Spark; llama.cpp ~b6816; prefill **999.6 tokens/s** at d0 / d32768; concurrency 1; unknown; independent; [source](https://github.com/ggml-org/llama.cpp/discussions/16578)
+
+### comparable-moe/llama-cpp/mxfp4/prefill/short-depth/unknown/mtp-unknown
+
+- `GP-P1-P` — RTX 5090; llama.cpp a094f38 (b6210) / a6d3cfe; prefill **9848.38 tokens/s** at pp2048; concurrency 1; unknown; developer-vendor; [source](https://github.com/ggml-org/llama.cpp/discussions/15396)
 
 ### comparable-moe/llama-cpp/nvfp4/decode/medium-depth/unknown/mtp-unknown
 
@@ -74,21 +80,18 @@ The full field set, including hardware bandwidth, operating system, driver, engi
 
 - `GP-P14-D` — 7900 XTX; llama.cpp ROCm; decode **87.2 tokens/s** at 2K / 16K / 64K / 245K; concurrency 1; unknown; independent; [source](https://gist.github.com/AshyIsMe/ef9dc0e57d7af5626f3935f55c38543a)
 
-### comparable-moe/llama-cpp/q4-k-xl/decode/medium-depth/unknown/mtp-unknown
-
-- `GP-P3-D` — 5090 (9900X) vs R9700 (Vulkan, 7500F); llama.cpp 244641955; decode **5090 tokens/s** at pp at 512 → 32K; concurrency 1; unknown; independent; [source](https://github.com/ggml-org/llama.cpp/discussions/19890)
-
 ### comparable-moe/llama-cpp/q4-k-xl/decode/unknown-depth/unknown/mtp-unknown
 
 - `AP-B5-D` — M4 Max / n/s / 128 GB; MLX, llama.cpp, Ollama (no versions), macOS 26.3; decode **126 tokens/s** at short; concurrency 1; unknown; independent; [source](https://antekapetanovic.com/blog/qwen3.5-apple-silicon-benchmark/)
+- `GP-P3-D` — RTX 5090 (9900X); llama.cpp 244641955; decode **194.0 tokens/s** at tg n/s; concurrency 1; unknown; independent; [source](https://github.com/ggml-org/llama.cpp/discussions/19890)
 
 ### comparable-moe/llama-cpp/q4-k-xl/prefill/long-depth/unknown/mtp-on
 
 - `GP-P14-P` — 7900 XTX; llama.cpp ROCm; prefill **2724 tokens/s** at 2K / 16K / 64K / 245K; concurrency 1; unknown; independent; [source](https://gist.github.com/AshyIsMe/ef9dc0e57d7af5626f3935f55c38543a)
 
-### comparable-moe/llama-cpp/q4-k-xl/prefill/medium-depth/unknown/mtp-unknown
+### comparable-moe/llama-cpp/q4-k-xl/prefill/short-depth/unknown/mtp-unknown
 
-- `GP-P3-P` — 5090 (9900X) vs R9700 (Vulkan, 7500F); llama.cpp 244641955; prefill **5090 tokens/s** at pp at 512 → 32K; concurrency 1; unknown; independent; [source](https://github.com/ggml-org/llama.cpp/discussions/19890)
+- `GP-P3-P` — RTX 5090 (9900X); llama.cpp 244641955; prefill **7026 tokens/s** at pp512; concurrency 1; unknown; independent; [source](https://github.com/ggml-org/llama.cpp/discussions/19890)
 
 ### comparable-moe/llama-cpp/q4/decode/long-depth/unknown/mtp-unknown
 
@@ -138,7 +141,7 @@ The full field set, including hardware bandwidth, operating system, driver, engi
 
 ### comparable-moe/mlx/fp8/decode/long-depth/unknown/mtp-unknown
 
-- `AP-B8-D` — M3 Ultra 512 GB vs M5 Ultra 512 GB; 2–4× M5 Ultra over RDMA/TB5; MLX (jaccl ≥0.30.1), mlx_lm.benchmark -b 1, 128 gen; decode **12 tokens/s** at 8,192 (65K for some); concurrency 1; unknown; developer-vendor; [source](https://machinelearning.apple.com/research/mlx-distributed-inference)
+- `AP-B8-D` — M3 Ultra 512 GB vs M5 Ultra 512 GB; 2–4× M5 Ultra over RDMA/TB5; MLX (jaccl ≥0.30.1), mlx\_lm.benchmark -b 1, 128 gen; decode **12 tokens/s** at 8,192 (65K for some); concurrency 1; unknown; developer-vendor; [source](https://machinelearning.apple.com/research/mlx-distributed-inference)
 
 ### comparable-moe/omlx/4-bit/decode/medium-depth/unknown/mtp-unknown
 
@@ -200,51 +203,65 @@ The full field set, including hardware bandwidth, operating system, driver, engi
 
 ### qwen4-exact/llama-cpp/4-bit/decode/long-depth/unknown/mtp-on
 
-- `GP-E1-D` — RX 7900 XTX 24 GB | 7900 XTX; llama.cpp ROCm ("10.2"); decode **118 tokens/s** at 128K ctx, vision on; concurrency 1; unknown; independent; [source](https://x.com/jaredctate/status/2128704099705311560)
+- `GP-E1-D` — RX 7900 XTX 24 GB | 7900 XTX; llama.cpp ROCm (&quot;10.2&quot;); decode **118 tokens/s** at 128K ctx, vision on; concurrency 1; unknown; independent; [source](https://x.com/jaredctate/status/2128704099705311560)
 
 ### qwen4-exact/llama-cpp/4-bit/prefill/long-depth/unknown/mtp-on
 
-- `GP-E1-P` — RX 7900 XTX 24 GB | 7900 XTX; llama.cpp ROCm ("10.2"); prefill **3200 tokens/s** at 128K ctx, vision on; concurrency 1; unknown; independent; [source](https://x.com/jaredctate/status/2128704099705311560)
+- `GP-E1-P` — RX 7900 XTX 24 GB | 7900 XTX; llama.cpp ROCm (&quot;10.2&quot;); prefill **3200 tokens/s** at 128K ctx, vision on; concurrency 1; unknown; independent; [source](https://x.com/jaredctate/status/2128704099705311560)
 
 ### qwen4-exact/llama-cpp/4-bit/prefill/unknown-depth/spill/mtp-unknown
 
 - `GP-R1-P` — Radeon AI PRO R9700 32 GB (and 2× R9700) | R9700; n/s (mostly llama.cpp); prefill **9400 tokens/s** at n/r; concurrency 1; spill; aggregator-unverified; [source](https://llamaperf.com/model/qwen4)
 
-### qwen4-exact/llama-cpp/iq2-m/decode/long-depth/unknown/mtp-off
+### qwen4-exact/llama-cpp/iq2-m/decode/long-depth/unknown/mtp-on
 
-- `AP-A23-D` — M5 (base) / 10 / 24 GB / 154; llama.cpp b13005 Metal, -ub 256, KV q4_0, Engram lazy from SSD; decode **39 tokens/s** at 2K / 48K / 98K; concurrency 1; unknown; independent; [source](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/discussions/44)
+- `AP-A23-D` — M5 (base) / 10 / 24 GB / 154; llama.cpp b13005 Metal, -ub 256, KV q4\_0, Engram lazy from SSD; decode **39 tokens/s** at 2K / 48K / 98K; concurrency 1; unknown; independent; [source](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/discussions/44)
 
-### qwen4-exact/llama-cpp/iq2-m/prefill/long-depth/unknown/mtp-off
+### qwen4-exact/llama-cpp/iq2-m/prefill/long-depth/unknown/mtp-on
 
-- `AP-A23-P` — M5 (base) / 10 / 24 GB / 154; llama.cpp b13005 Metal, -ub 256, KV q4_0, Engram lazy from SSD; prefill **495 tokens/s** at 2K / 48K / 98K; concurrency 1; unknown; independent; [source](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/discussions/44)
+- `AP-A23-P` — M5 (base) / 10 / 24 GB / 154; llama.cpp b13005 Metal, -ub 256, KV q4\_0, Engram lazy from SSD; prefill **495 tokens/s** at 2K / 48K / 98K; concurrency 1; unknown; independent; [source](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/discussions/44)
 
 ### qwen4-exact/llama-cpp/iq4-nl/decode/long-depth/unknown/mtp-unknown
 
-- `GP-A2-D` — RTX 5090 32 GB | 5090, 32 GB+ RAM; llama.cpp 1.1.0-dev CUDA 13; decode **198 tokens/s** at 131K ctx, q8_0 KV, -np 1; concurrency 1; unknown; independent; [source](https://akitaonrails.com/en/2026/12/04/llm-open-source-benchmark-qwen-4-35b-the-new-champion/)
+- `GP-A2-D` — RTX 5090 32 GB | 5090, 32 GB+ RAM; llama.cpp 1.1.0-dev CUDA 13; decode **198 tokens/s** at 131K ctx, q8\_0 KV, -np 1; concurrency 1; unknown; independent; [source](https://akitaonrails.com/en/2026/12/04/llm-open-source-benchmark-qwen-4-35b-the-new-champion/)
 - `GP-F3-D` — Strix Halo, 64 GB carve-out + 31 GB GTT; llama.cpp ROCm 7.2.1; decode **44.9 tokens/s** at 4K / 32K / 101K; concurrency 1; unknown; independent; [source](https://akitaonrails.com/en/2026/12/04/llm-open-source-benchmark-qwen-4-35b-the-new-champion/)
 
 ### qwen4-exact/llama-cpp/iq4-nl/prefill/long-depth/unknown/mtp-unknown
 
-- `GP-A2-P` — RTX 5090 32 GB | 5090, 32 GB+ RAM; llama.cpp 1.1.0-dev CUDA 13; prefill **8300 tokens/s** at 131K ctx, q8_0 KV, -np 1; concurrency 1; unknown; independent; [source](https://akitaonrails.com/en/2026/12/04/llm-open-source-benchmark-qwen-4-35b-the-new-champion/)
+- `GP-A2-P` — RTX 5090 32 GB | 5090, 32 GB+ RAM; llama.cpp 1.1.0-dev CUDA 13; prefill **8300 tokens/s** at 131K ctx, q8\_0 KV, -np 1; concurrency 1; unknown; independent; [source](https://akitaonrails.com/en/2026/12/04/llm-open-source-benchmark-qwen-4-35b-the-new-champion/)
 - `GP-F3-P` — Strix Halo, 64 GB carve-out + 31 GB GTT; llama.cpp ROCm 7.2.1; prefill **1157 tokens/s** at 4K / 32K / 101K; concurrency 1; unknown; independent; [source](https://akitaonrails.com/en/2026/12/04/llm-open-source-benchmark-qwen-4-35b-the-new-champion/)
+
+### qwen4-exact/llama-cpp/iq4-xs/decode/long-depth/unknown/mtp-off
+
+- `GP-C1-D130K` — RTX 3090 24 GB (single) and 2× 3090 | 3090, 390 W limit, Linux; llama.cpp b12974 (72a780e); decode **98.2 tokens/s** at 130K; concurrency 1; unknown; independent; [source](https://github.com/sudoingX/qwen4-35b-mtp)
 
 ### qwen4-exact/llama-cpp/iq4-xs/decode/long-depth/unknown/mtp-on
 
 - `GP-B2-D` — RTX 4090 24 GB | same; llama.cpp b12966; decode **202.5 tokens/s** at 56K / 88K / 120K filled; concurrency 1; unknown; independent; [source](https://github.com/adeism/qwen4-35b-a3b-rtx4090-audit)
-- `GP-C1-D` — RTX 3090 24 GB (single) and 2× 3090 | 3090, 390 W limit, Linux; llama.cpp b12974 (72a780e); decode **127 tokens/s** at llama-bench / chat / real-code depth 1K, 32K, 130K, 262K; concurrency 1; unknown; independent; [source](https://github.com/sudoingX/qwen4-35b-mtp)
 
-### qwen4-exact/llama-cpp/iq4-xs/decode/short-depth/unknown/mtp-unknown
+### qwen4-exact/llama-cpp/iq4-xs/decode/medium-depth/unknown/mtp-unknown
 
-- `AP-A24-D` — M5 / ? / 32 GB / 153; llama.cpp b12977, -fa on, KV q8_0, lazy Engram, per_layer_token_embd on CPU; decode **30 tokens/s** at 10.2K prompt; concurrency 1; unknown; independent; [source](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/discussions/44)
+- `AP-A24-D` — M5 / ? / 32 GB / 153; llama.cpp b12977, -fa on, KV q8\_0, lazy Engram, per\_layer\_token\_embd on CPU; decode **30 tokens/s** at 10.2K prompt; concurrency 1; unknown; independent; [source](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/discussions/44)
+
+### qwen4-exact/llama-cpp/iq4-xs/decode/short-depth/unknown/mtp-off
+
+- `GP-C1-D` — RTX 3090 24 GB (single) and 2× 3090 | 3090, 390 W limit, Linux; llama.cpp b12974 (72a780e); decode **121.0 tokens/s** at 1K; concurrency 1; unknown; independent; [source](https://github.com/sudoingX/qwen4-35b-mtp)
+
+### qwen4-exact/llama-cpp/iq4-xs/prefill/long-depth/unknown/mtp-off
+
+- `GP-C1-P130K` — RTX 3090 24 GB (single) and 2× 3090 | 3090, 390 W limit, Linux; llama.cpp b12974 (72a780e); prefill **3500 tokens/s** at 130K prompt TTFT; concurrency 1; unknown; independent; [source](https://github.com/sudoingX/qwen4-35b-mtp)
 
 ### qwen4-exact/llama-cpp/iq4-xs/prefill/long-depth/unknown/mtp-on
 
 - `GP-B2-P` — RTX 4090 24 GB | same; llama.cpp b12966; prefill **7538 tokens/s** at 56K / 88K / 120K filled; concurrency 1; unknown; independent; [source](https://github.com/adeism/qwen4-35b-a3b-rtx4090-audit)
-- `GP-C1-P` — RTX 3090 24 GB (single) and 2× 3090 | 3090, 390 W limit, Linux; llama.cpp b12974 (72a780e); prefill **3051 tokens/s** at llama-bench / chat / real-code depth 1K, 32K, 130K, 262K; concurrency 1; unknown; independent; [source](https://github.com/sudoingX/qwen4-35b-mtp)
 
-### qwen4-exact/llama-cpp/iq4-xs/prefill/short-depth/unknown/mtp-unknown
+### qwen4-exact/llama-cpp/iq4-xs/prefill/medium-depth/unknown/mtp-unknown
 
-- `AP-A24-P` — M5 / ? / 32 GB / 153; llama.cpp b12977, -fa on, KV q8_0, lazy Engram, per_layer_token_embd on CPU; prefill **293 tokens/s** at 10.2K prompt; concurrency 1; unknown; independent; [source](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/discussions/44)
+- `AP-A24-P` — M5 / ? / 32 GB / 153; llama.cpp b12977, -fa on, KV q8\_0, lazy Engram, per\_layer\_token\_embd on CPU; prefill **293 tokens/s** at 10.2K prompt; concurrency 1; unknown; independent; [source](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/discussions/44)
+
+### qwen4-exact/llama-cpp/iq4-xs/prefill/short-depth/unknown/mtp-off
+
+- `GP-C1-P` — RTX 3090 24 GB (single) and 2× 3090 | 3090, 390 W limit, Linux; llama.cpp b12974 (72a780e); prefill **3051 tokens/s** at pp512; concurrency 1; unknown; independent; [source](https://github.com/sudoingX/qwen4-35b-mtp)
 
 ### qwen4-exact/llama-cpp/q4-k-m/decode/long-depth/spill/mtp-on
 
@@ -256,7 +273,7 @@ The full field set, including hardware bandwidth, operating system, driver, engi
 
 ### qwen4-exact/llama-cpp/q4-k-m/decode/long-depth/unknown/mtp-on
 
-- `AP-A20-D` — M5 Ultra Mac Studio / 80 / 96 GB / 1,228; wired limit 84 GiB; macOS 27.2.1; llama.cpp b12977 (+b13004/5, b13043/4), oMLX 0.8.5 & 0.8.6rc1, Splash 1.7.7, Strata 0.2.28, LM Studio 0.4.29–30, mlx-lm PR #2141; decode **100 tokens/s** at 4K→977K; concurrency 1; unknown; independent; [source](https://libre-software.net/ai/qwen4-35b-a3b-mac-studio-m5-ultra/)
+- `AP-A20-D` — M5 Ultra Mac Studio / 80 / 96 GB / 1,228; wired limit 84 GiB; macOS 27.2.1; llama.cpp b12977 (+b13004/5, b13043/4), oMLX 0.8.5 &amp; 0.8.6rc1, Splash 1.7.7, Strata 0.2.28, LM Studio 0.4.29–30, mlx-lm PR #2141; decode **100 tokens/s** at 4K→977K; concurrency 1; unknown; independent; [source](https://libre-software.net/ai/qwen4-35b-a3b-mac-studio-m5-ultra/)
 
 ### qwen4-exact/llama-cpp/q4-k-m/decode/medium-depth/unknown/mtp-on
 
@@ -264,7 +281,7 @@ The full field set, including hardware bandwidth, operating system, driver, engi
 
 ### qwen4-exact/llama-cpp/q4-k-m/prefill/long-depth/unknown/mtp-on
 
-- `AP-A20-P` — M5 Ultra Mac Studio / 80 / 96 GB / 1,228; wired limit 84 GiB; macOS 27.2.1; llama.cpp b12977 (+b13004/5, b13043/4), oMLX 0.8.5 & 0.8.6rc1, Splash 1.7.7, Strata 0.2.28, LM Studio 0.4.29–30, mlx-lm PR #2141; prefill **3087 tokens/s** at 4K→977K; concurrency 1; unknown; independent; [source](https://libre-software.net/ai/qwen4-35b-a3b-mac-studio-m5-ultra/)
+- `AP-A20-P` — M5 Ultra Mac Studio / 80 / 96 GB / 1,228; wired limit 84 GiB; macOS 27.2.1; llama.cpp b12977 (+b13004/5, b13043/4), oMLX 0.8.5 &amp; 0.8.6rc1, Splash 1.7.7, Strata 0.2.28, LM Studio 0.4.29–30, mlx-lm PR #2141; prefill **3087 tokens/s** at 4K→977K; concurrency 1; unknown; independent; [source](https://libre-software.net/ai/qwen4-35b-a3b-mac-studio-m5-ultra/)
 
 ### qwen4-exact/llama-cpp/q4-k-xl/decode/long-depth/spill/mtp-unknown
 
@@ -286,7 +303,7 @@ The full field set, including hardware bandwidth, operating system, driver, engi
 ### qwen4-exact/llama-cpp/q4-k-xl/decode/unknown-depth/unknown/mtp-on
 
 - `GP-A1-D` — RTX 5090 32 GB; llama.cpp mainline ≥ PR #33626, CUDA; decode **174.9 tokens/s** at short (not stated); concurrency 1; unknown; developer-vendor; [source](https://unsloth.ai/docs/models/qwen4)
-- `GP-G7-D` — DGX Spark / GB10 128 GB (~273 GB/s) | "RTX Spark (128 GB)"; llama.cpp; decode **62.8 tokens/s** at short; concurrency 1; unknown; developer-vendor; [source](https://unsloth.ai/docs/models/qwen4)
+- `GP-G7-D` — DGX Spark / GB10 128 GB (~273 GB/s) | &quot;RTX Spark (128 GB)&quot;; llama.cpp; decode **62.8 tokens/s** at short; concurrency 1; unknown; developer-vendor; [source](https://unsloth.ai/docs/models/qwen4)
 
 ### qwen4-exact/llama-cpp/q4-k-xl/decode/unknown-depth/unknown/mtp-unknown
 
@@ -308,11 +325,11 @@ The full field set, including hardware bandwidth, operating system, driver, engi
 
 - `AP-A32-P` — M5 Max 128 GB; llama.cpp (n/s); prefill **1557 tokens/s** at 0.5K / 32K; concurrency 1; unknown; independent; [source](https://llmcheck.net/benchmarks)
 
-### qwen4-exact/llama-cpp/q6-k-xl/decode/medium-depth/unknown/mtp-on
+### qwen4-exact/llama-cpp/q6-k-xl/decode/long-depth/unknown/mtp-on
 
 - `GP-F2-D` — Strix Halo (Ryzen AI Max+ 395, 8060S, ~256 GB/s) | 395, 96 GB (48 GB carve-out), Windows; llama.cpp a274a3948 Vulkan; decode **42 tokens/s** at llama-bench pp512 / 2K / 8K / 32K. Server 6.2K / 24.5K / 74.5K; concurrency 1; unknown; independent; [source](https://blog.zakaria.lu/qwen4-35b-a3b-on-a-strix-halo-apu-41-tok-s-37-with-mtp-and-a-75k-token-needle)
 
-### qwen4-exact/llama-cpp/q6-k-xl/prefill/medium-depth/unknown/mtp-on
+### qwen4-exact/llama-cpp/q6-k-xl/prefill/long-depth/unknown/mtp-on
 
 - `GP-F2-P` — Strix Halo (Ryzen AI Max+ 395, 8060S, ~256 GB/s) | 395, 96 GB (48 GB carve-out), Windows; llama.cpp a274a3948 Vulkan; prefill **784 tokens/s** at llama-bench pp512 / 2K / 8K / 32K. Server 6.2K / 24.5K / 74.5K; concurrency 1; unknown; independent; [source](https://blog.zakaria.lu/qwen4-35b-a3b-on-a-strix-halo-apu-41-tok-s-37-with-mtp-and-a-75k-token-needle)
 
@@ -326,11 +343,11 @@ The full field set, including hardware bandwidth, operating system, driver, engi
 
 ### qwen4-exact/mlx/unknown-quant/decode/short-depth/unknown/mtp-unknown
 
-- `AP-A1-D` — M5 Max MBP / 40? (not stated) / 128 GB / 614; mlx 0.32.5 (mlx_lm); decode **75 tokens/s** at 512, 4096 prompt; 128 gen; concurrency 1; unknown; developer-vendor; [source](https://unsloth.ai/docs/models/qwen4)
+- `AP-A1-D` — M5 Max MBP / 40? (not stated) / 128 GB / 614; mlx 0.32.5 (mlx\_lm); decode **75 tokens/s** at 512, 4096 prompt; 128 gen; concurrency 1; unknown; developer-vendor; [source](https://unsloth.ai/docs/models/qwen4)
 
 ### qwen4-exact/mlx/unknown-quant/prefill/short-depth/unknown/mtp-unknown
 
-- `AP-A1-P` — M5 Max MBP / 40? (not stated) / 128 GB / 614; mlx 0.32.5 (mlx_lm); prefill **2711 tokens/s** at 512, 4096 prompt; 128 gen; concurrency 1; unknown; developer-vendor; [source](https://unsloth.ai/docs/models/qwen4)
+- `AP-A1-P` — M5 Max MBP / 40? (not stated) / 128 GB / 614; mlx 0.32.5 (mlx\_lm); prefill **2711 tokens/s** at 512, 4096 prompt; 128 gen; concurrency 1; unknown; developer-vendor; [source](https://unsloth.ai/docs/models/qwen4)
 
 ### qwen4-exact/n-s/4-bit/decode/unknown-depth/unknown/mtp-unknown
 
@@ -340,78 +357,80 @@ The full field set, including hardware bandwidth, operating system, driver, engi
 
 - `GP-A9-D` — RTX 5090 32 GB | 5090; not named; decode **512.9 tokens/s** at n/r; concurrency 1; unknown; aggregator-unverified; [source](https://llamaperf.com/model/qwen4)
 
-### qwen4-exact/omlx/oq3e-mtp/decode/long-depth/unknown/mtp-off
+### qwen4-exact/omlx/oq3e-mtp/decode/long-depth/unknown/mtp-on
 
 - `AP-A29-D` — M6 / 12 / 32 GB; oMLX 0.8.5; decode **62 tokens/s** at 1K…64K TG; concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/gpus/apple-m6/)
 
-### qwen4-exact/omlx/oq3e-mtp/decode/short-depth/unknown/mtp-off
+### qwen4-exact/omlx/oq3e-mtp/decode/short-depth/unknown/mtp-on
 
 - `AP-A27-D` — M6 / 12 / 24 GB / 170; oMLX v0.8.5, macOS 27.2.1, TurboQuant KV 4-bit; decode **49 tokens/s** at 4K; concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/gpus/apple-m6/)
 
-### qwen4-exact/omlx/oq3e-mtp/prefill/short-depth/unknown/mtp-off
+### qwen4-exact/omlx/oq3e-mtp/prefill/short-depth/unknown/mtp-on
 
 - `AP-A27-P` — M6 / 12 / 24 GB / 170; oMLX v0.8.5, macOS 27.2.1, TurboQuant KV 4-bit; prefill **1312 tokens/s** at 4K; concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/gpus/apple-m6/)
 
-### qwen4-exact/omlx/oq3e-oq4e-oq6e-mtp/prefill/long-depth/unknown/mtp-off
+### qwen4-exact/omlx/oq3e-oq4e-oq6e-mtp/prefill/long-depth/unknown/mtp-on
 
-- `AP-A22-P` — M5 Ultra / 64 & 80 / 96–512 GB; oMLX 0.8.5; prefill **5539 tokens/s** at 1K→195K (TG); concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/gpus/apple-m5-ultra/)
+- `AP-A22-P` — M5 Ultra / 64 &amp; 80 / 96–512 GB; oMLX 0.8.5; prefill **5539 tokens/s** at 1K→195K (TG); concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/gpus/apple-m5-ultra/)
 
-### qwen4-exact/omlx/oq4e-mtp-oq6e/decode/short-depth/unknown/mtp-off
+### qwen4-exact/omlx/oq4e-mtp-oq6e/decode/short-depth/unknown/mtp-on
 
 - `AP-A30-D` — M2 Max 96 GB; M2 Ultra 60c 192 GB; M1 Max 64 GB; M5 Pro 64 GB; oMLX 0.8.5; decode **75 tokens/s** at 4K; concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/mac/)
 
-### qwen4-exact/omlx/oq4e-mtp-oq6e/prefill/short-depth/unknown/mtp-off
+### qwen4-exact/omlx/oq4e-mtp-oq6e/prefill/short-depth/unknown/mtp-on
 
 - `AP-A30-P` — M2 Max 96 GB; M2 Ultra 60c 192 GB; M1 Max 64 GB; M5 Pro 64 GB; oMLX 0.8.5; prefill **856 tokens/s** at 4K; concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/mac/)
 
 ### qwen4-exact/omlx/oq4e-mtp/decode/long-depth/unknown/mtp-off
 
-- `AP-A3-D` — M5 Max / 40 / 64 GB / 614; oMLX v0.8.5, macOS 27.2.1; decode **166 tokens/s** at 1K→195K sweep; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/z5gi0tqt)
-- `AP-A11-D` — M1 Ultra Mac Studio / n/s / 128 GB / 800; oMLX 0.8.5; decode **100 tokens/s** at 1K(4K PP)/262K/524K/1,048K; concurrency 1; unknown; independent; [source](https://thomaswildetech.com/software-development/ai-agents/hardware-comparison/qwen4-35b-a3b/)
 - `AP-A12-D` — M4 Max / 40 / 48 GB / 546; oMLX v0.8.5, macOS 27.2.1; decode **118 tokens/s** at 1K→128K; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/32i8nj70)
 - `AP-A13-D` — M4 Max / 40 / 128 GB / 546; oMLX v0.8.5, macOS 15.3.2; decode **81 tokens/s** at 1K→64K; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/qprf6wk2)
 - `AP-A16-D` — M3 Max / 40 / 128 GB / 400; oMLX v0.8.5, macOS 26.6.2; decode **93 tokens/s** at 1K→195K; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/wd3nqrme)
-- `AP-A17-D` — M3 Ultra / 80 / 512 GB / 819; oMLX v0.8.5, macOS 26.3.1; decode **127 tokens/s** at 1K→195K; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/oyte7r7s)
-- `AP-A21-D` — M5 Ultra / 80 / 256 GB; oMLX 0.8.5; decode **207 tokens/s** at 4K/16K/32K/64K; concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/gpus/apple-m5-ultra/)
 
 ### qwen4-exact/omlx/oq4e-mtp/decode/long-depth/unknown/mtp-on
 
+- `AP-A3-D` — M5 Max / 40 / 64 GB / 614; oMLX v0.8.5, macOS 27.2.1; decode **166 tokens/s** at 1K→195K sweep; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/z5gi0tqt)
 - `AP-A4-D` — M5 Max / 40 / 128 GB / 614; oMLX v0.8.5, macOS 26.7; decode **152 tokens/s** at 1K→195K; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/7z53oi16)
+- `AP-A11-D` — M1 Ultra Mac Studio / n/s / 128 GB / 800; oMLX 0.8.5; decode **100 tokens/s** at 1K(4K PP)/262K/524K/1,048K; concurrency 1; unknown; independent; [source](https://thomaswildetech.com/software-development/ai-agents/hardware-comparison/qwen4-35b-a3b/)
+- `AP-A17-D` — M3 Ultra / 80 / 512 GB / 819; oMLX v0.8.5, macOS 26.3.1; decode **127 tokens/s** at 1K→195K; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/oyte7r7s)
+- `AP-A21-D` — M5 Ultra / 80 / 256 GB; oMLX 0.8.5; decode **207 tokens/s** at 4K/16K/32K/64K; concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/gpus/apple-m5-ultra/)
 
-### qwen4-exact/omlx/oq4e-mtp/decode/medium-depth/unknown/mtp-off
+### qwen4-exact/omlx/oq4e-mtp/decode/medium-depth/unknown/mtp-on
 
 - `AP-A28-D` — M6 / 12 / 32 GB / 170; oMLX v0.8.5, macOS 27.0; decode **34 tokens/s** at 1K→32K; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/v2uvyzpu)
 
 ### qwen4-exact/omlx/oq4e-mtp/prefill/long-depth/unknown/mtp-off
 
-- `AP-A3-P` — M5 Max / 40 / 64 GB / 614; oMLX v0.8.5, macOS 27.2.1; prefill **3654 tokens/s** at 1K→195K sweep; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/z5gi0tqt)
-- `AP-A11-P` — M1 Ultra Mac Studio / n/s / 128 GB / 800; oMLX 0.8.5; prefill **1258 tokens/s** at 1K(4K PP)/262K/524K/1,048K; concurrency 1; unknown; independent; [source](https://thomaswildetech.com/software-development/ai-agents/hardware-comparison/qwen4-35b-a3b/)
 - `AP-A12-P` — M4 Max / 40 / 48 GB / 546; oMLX v0.8.5, macOS 27.2.1; prefill **1624 tokens/s** at 1K→128K; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/32i8nj70)
 - `AP-A13-P` — M4 Max / 40 / 128 GB / 546; oMLX v0.8.5, macOS 15.3.2; prefill **1447 tokens/s** at 1K→64K; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/qprf6wk2)
 - `AP-A16-P` — M3 Max / 40 / 128 GB / 400; oMLX v0.8.5, macOS 26.6.2; prefill **1401 tokens/s** at 1K→195K; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/wd3nqrme)
-- `AP-A17-P` — M3 Ultra / 80 / 512 GB / 819; oMLX v0.8.5, macOS 26.3.1; prefill **2013 tokens/s** at 1K→195K; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/oyte7r7s)
-- `AP-A21-P` — M5 Ultra / 80 / 256 GB; oMLX 0.8.5; prefill **10913 tokens/s** at 4K/16K/32K/64K; concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/gpus/apple-m5-ultra/)
 
 ### qwen4-exact/omlx/oq4e-mtp/prefill/long-depth/unknown/mtp-on
 
 - `AP-A4-P` — M5 Max / 40 / 128 GB / 614; oMLX v0.8.5, macOS 26.7; prefill **1637 tokens/s** at 1K→195K; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/7z53oi16)
+- `AP-A11-P` — M1 Ultra Mac Studio / n/s / 128 GB / 800; oMLX 0.8.5; prefill **1258 tokens/s** at 1K(4K PP)/262K/524K/1,048K; concurrency 1; unknown; independent; [source](https://thomaswildetech.com/software-development/ai-agents/hardware-comparison/qwen4-35b-a3b/)
+- `AP-A17-P` — M3 Ultra / 80 / 512 GB / 819; oMLX v0.8.5, macOS 26.3.1; prefill **2013 tokens/s** at 1K→195K; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/oyte7r7s)
+- `AP-A21-P` — M5 Ultra / 80 / 256 GB; oMLX 0.8.5; prefill **10913 tokens/s** at 4K/16K/32K/64K; concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/gpus/apple-m5-ultra/)
+- `AP-A3-P64K` — M5 Max / 40 / 64 GB / 614; oMLX v0.8.5, macOS 27.2.1; prefill **5625 tokens/s** at 64K prompt; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/z5gi0tqt)
 
-### qwen4-exact/omlx/oq4e-mtp/prefill/medium-depth/unknown/mtp-off
+### qwen4-exact/omlx/oq4e-mtp/prefill/medium-depth/unknown/mtp-on
 
 - `AP-A28-P` — M6 / 12 / 32 GB / 170; oMLX v0.8.5, macOS 27.0; prefill **250 tokens/s** at 1K→32K; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/v2uvyzpu)
 
-### qwen4-exact/omlx/oq4e-oq6e/decode/short-depth/unknown/mtp-off
+### qwen4-exact/omlx/oq4e-mtp/prefill/short-depth/unknown/mtp-on
 
-- `AP-A14-D` — M4 Max / 40 / 64 & 128 GB; oMLX 0.8.5; decode **64 tokens/s** at 1K (PP 1,343@4K for 0rzmvdin); concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/gpus/apple-m4-max/)
+- `AP-A3-P` — M5 Max / 40 / 64 GB / 614; oMLX v0.8.5, macOS 27.2.1; prefill **6103 tokens/s** at 8K prompt; concurrency 1; unknown; independent; [source](https://omlx.ai/benchmarks/performance/z5gi0tqt)
 
 ### qwen4-exact/omlx/oq4e/decode/short-depth/unknown/mtp-off
 
-- `AP-A6-D` — M5 Max / 40 / 64 GB; oMLX 0.8.5; decode **123 tokens/s** at 1K, 4K, 8K; concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/gpus/apple-m5-max/)
+- `AP-A6-D` — M5 Max / 40 / 64 GB; oMLX 0.8.5; decode **123.9 tokens/s** at 1K; concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/gpus/apple-m5-max/)
+- `AP-A14-D` — M4 Max / 40 / 64 GB; oMLX 0.8.5; decode **104.7 tokens/s** at 1K; concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/gpus/apple-m4-max/)
 - `AP-A15-D` — M4 Max / 32 / 36 GB / 410; oMLX 0.8.5; decode **87 tokens/s** at 1K; concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/gpus/apple-m4-max/)
+- `AP-A6-D4K` — M5 Max / 40 / 64 GB; oMLX 0.8.5; decode **75.9 tokens/s** at 4K; concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/gpus/apple-m5-max/)
 
 ### qwen4-exact/omlx/oq6e-oq4e/decode/long-depth/unknown/mtp-unknown
 
-- `AP-A18-D` — M3 Ultra / 60 / 256 & 96 GB / 819; oMLX 0.8.5; decode **127 tokens/s** at 1K→195K (TG only); concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/gpus/apple-m3-ultra/)
+- `AP-A18-D` — M3 Ultra / 60 / 256 &amp; 96 GB / 819; oMLX 0.8.5; decode **127 tokens/s** at 1K→195K (TG only); concurrency 1; unknown; aggregator-unverified; [source](https://getrigbase.com/gpus/apple-m3-ultra/)
 
 ### qwen4-exact/omlx/oq6e/decode/long-depth/unknown/mtp-off
 

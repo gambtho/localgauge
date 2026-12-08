@@ -5,11 +5,18 @@ from __future__ import annotations
 
 import argparse
 import csv
+import html
 import io
 import json
+import math
 import sys
 from pathlib import Path
 from typing import TypedDict
+
+try:
+    from scripts.external_evidence import load_rows
+except ModuleNotFoundError:  # direct script execution starts import lookup in scripts/
+    from external_evidence import load_rows
 
 CAVEAT = "projection, exploratory scenario, not a measurement or a purchasing guarantee"
 CSV_FIELDS = ("candidate", "concurrency", "low_tasks_per_hour", "high_tasks_per_hour", "label")
@@ -40,18 +47,35 @@ def _mapping_pair(candidate: dict, key: str, concurrency: int) -> list[float]:
     return _pair({**candidate, key: mapping[str(concurrency)]}, key)
 
 
-def _validate_reference_ids(candidate: dict, corpus_ids: set[str] | None) -> None:
+def _validate_reference_ids(
+    candidate: dict, corpus_ids: set[str] | dict[str, float] | None
+) -> None:
     if candidate.get("source_type") == "measured":
         return
     references = candidate.get("corpus_row_ids")
     if not isinstance(references, dict):
         raise TypeError(f"{candidate.get('name', 'candidate')}: corpus_row_ids must be an object")
     for kind in ("prefill", "decode"):
-        row_id = references.get(kind)
-        if not isinstance(row_id, str) or not row_id:
+        row_ids = references.get(kind)
+        if isinstance(row_ids, str):
+            row_ids = [row_ids]
+        if not isinstance(row_ids, list) or not row_ids or not all(isinstance(row_id, str) and row_id for row_id in row_ids):
             raise ValueError(f"{candidate.get('name', 'candidate')}: missing corpus_row_ids.{kind}")
-        if corpus_ids is not None and row_id not in corpus_ids:
-            raise ValueError(f"{candidate.get('name', 'candidate')}: corpus_row_ids.{kind} not found: {row_id}")
+        for row_id in row_ids:
+            if corpus_ids is not None and row_id not in corpus_ids:
+                raise ValueError(f"{candidate.get('name', 'candidate')}: corpus_row_ids.{kind} not found: {row_id}")
+        if isinstance(corpus_ids, dict):
+            expected = _pair(candidate, f"{kind}_tps")
+            observed = [float(corpus_ids[row_id]) for row_id in row_ids]
+            if len(observed) == 1:
+                observed *= 2
+            if len(observed) != 2 or any(
+                not math.isclose(actual, wanted, rel_tol=1e-9, abs_tol=1e-9)
+                for actual, wanted in zip(observed, expected, strict=True)
+            ):
+                raise ValueError(
+                    f"{candidate.get('name', 'candidate')}: {kind}_tps does not match cited corpus rows"
+                )
 
 
 def project_concurrency(model: dict, candidate: dict, concurrency: int, side: int) -> float:
@@ -95,7 +119,9 @@ def project_concurrency(model: dict, candidate: dict, concurrency: int, side: in
 
 
 def project_candidate(
-    model: dict, candidate: dict, corpus_ids: set[str] | None = None
+    model: dict,
+    candidate: dict,
+    corpus_ids: set[str] | dict[str, float] | None = None,
 ) -> list[Scenario]:
     _validate_reference_ids(candidate, corpus_ids)
     rows: list[Scenario] = []
@@ -114,7 +140,9 @@ def project_candidate(
     return rows
 
 
-def project_model(model: dict, corpus_ids: set[str] | None = None) -> list[Scenario]:
+def project_model(
+    model: dict, corpus_ids: set[str] | dict[str, float] | None = None
+) -> list[Scenario]:
     fractions = sum(float(model["baseline"][field]) for field in ("prefill_fraction", "decode_fraction", "residual_fraction"))
     if abs(fractions - 1.0) > 1e-9:
         raise ValueError("baseline phase fractions must sum to 1")
@@ -141,20 +169,28 @@ def render_scenarios_csv(rows: list[Scenario]) -> str:
     return output.getvalue()
 
 
+def _plain(value: object) -> str:
+    escaped = html.escape(str(value), quote=True)
+    for character in ("\\", "`", "*", "_", "[", "]"):
+        escaped = escaped.replace(character, f"\\{character}")
+    return escaped
+
+
 def render_projection_markdown(rows: list[Scenario]) -> str:
     parts = [
         "# Hardware projection scenarios",
         "",
         f"> **{CAVEAT}.**",
         "",
-        ("The model projects accepted tasks per hour from explicit published prefill/decode and concurrency inputs. "
-         "It is calibrated only to Localgauge's measured RTX 4060 Ti rows; it is not a hardware ranking, purchase recommendation, or guarantee."),
+        ("The model projects accepted tasks per hour from explicit prefill/decode bounds and scenario assumptions. "
+         "The cited external rows are published measurements; phase-fit, batch-scaling, overlap-credit, quality, interference, and host-limit ranges are exploratory assumptions. "
+         "The calibration uses Localgauge's measured RTX 4060 Ti rows; none of the candidate outputs is a hardware ranking, purchase recommendation, or guarantee."),
         "",
         "## Method",
         "",
         "The baseline attempt uses phase fractions for prefill, decode, and residual agent/tool time. At concurrency, decode uses the stated engine batch-scaling factor and a calibrated overlap credit; prefill is serialized by the interference input; the quality multiplier and C4 host limit reduce accepted throughput. C1 uses the same phase model with no batching or host cap.",
         "",
-        "The published inputs are identified by external corpus row IDs in `evidence/projection/inputs.json`. The model ignores prices, power, thermals, used-card condition, model behavior changes, and any quality effect not represented by the explicit pass-rate multiplier.",
+        "The [projection inputs](../evidence/projection/inputs.json) identify external corpus row IDs and the assumptions for every bound. The model ignores prices, power, thermals, used-card condition, model behavior changes, and any quality effect not represented by the explicit pass-rate multiplier.",
         "",
         "## Scenarios",
         "",
@@ -163,16 +199,16 @@ def render_projection_markdown(rows: list[Scenario]) -> str:
     ]
     for row in rows:
         parts.append(
-            f"| {row['candidate']} | C{row['concurrency']} | {float(row['low']):.1f} | {float(row['high']):.1f} | {row['label']} |"
+            f"| {_plain(row['candidate'])} | C{row['concurrency']} | {float(row['low']):.1f} | {float(row['high']):.1f} | {_plain(row['label'])} |"
         )
     parts.extend(
         [
             "",
-            "The RTX 3090, Radeon AI PRO R9700, and M5 Max ranges overlap at C2. That overlap is a reason to treat the outputs as scenarios rather than a ranking.",
+            "The RTX 4060 Ti C1/C2 calibration uses 64K context. Its C4 value is raw measured throughput at 32K context without a matched same-context quality baseline, so it is not comparable as a quality-qualified rate. The RTX 3090, Radeon AI PRO R9700, and M5 Max ranges overlap at C2; treat all outputs as scenarios rather than a ranking.",
             "",
             "## Sensitivity analysis",
             "",
-            "Low/high values vary four independent inputs: quantization quality (pass-rate multiplier), prefill interference, host CPU/verifier capacity at C4, and concurrency scaling. Each dimension is explicit in the input file; calibration is tested separately from those candidate sensitivities.",
+            "Low/high values vary prefill throughput, decode throughput, aggregate batch scaling, overlap credit, quantization quality (pass-rate multiplier), prefill interference, and host CPU/verifier capacity at C4. The rate pairs are tied to cited published rows where available; all other factors are explicit exploratory assumptions. Calibration is tested separately from candidate sensitivities.",
             "",
             "## Rerun",
             "",
@@ -188,9 +224,8 @@ def render_projection_markdown(rows: list[Scenario]) -> str:
     return "\n".join(parts)
 
 
-def _corpus_ids(path: Path) -> set[str]:
-    with path.open(newline="", encoding="utf-8") as source:
-        return {row["row_id"] for row in csv.DictReader(source)}
+def _corpus_ids(path: Path) -> dict[str, float]:
+    return {row["row_id"]: float(row["value"]) for row in load_rows(path)}
 
 
 def main(argv: list[str] | None = None) -> int:

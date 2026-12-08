@@ -69,6 +69,18 @@ class ExternalEvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "direct URL"):
             validate_rows([self.row(source_url="example report")])
 
+    def test_decimal_depth_stays_in_the_medium_band(self):
+        self.assertIn("medium-depth", self.row(context_depth="10.2K prompt")["group"])
+
+    def test_mtp_on_does_not_match_no_inside_none(self):
+        group = self.row(quant="oQ4e-mtp, MTP ON", flags="none")["group"]
+        self.assertTrue(group.endswith("/mtp-on"))
+
+    def test_grouped_document_escapes_corpus_markup(self):
+        document = render_grouped_markdown([self.row(hardware="<script>alert(1)</script>")])
+        self.assertNotIn("<script>", document)
+        self.assertIn("&lt;script&gt;", document)
+
     def test_table_refuses_rows_from_mixed_groups(self):
         rows = [self.row(), self.row(row_id="EXT-2", metric="decode", value="121")]
         with self.assertRaisesRegex(ValueError, "comparability group"):
@@ -89,6 +101,14 @@ class ExternalEvidenceTest(unittest.TestCase):
         self.assertIn(f"### {rows[0]['group']}", document)
         self.assertIn(f"### {rows[1]['group']}", document)
         self.assertEqual(document.count("- `EXT-"), 2)
+
+    def test_committed_corpus_page_is_current(self):
+        root = Path(__file__).resolve().parents[1]
+        rows = load_rows(root / "evidence" / "external" / "rows.csv")
+        self.assertEqual(
+            (root / "docs" / "published-benchmarks.md").read_text(),
+            render_grouped_markdown(rows),
+        )
 
     def test_load_rows_rejects_unknown_columns(self):
         with tempfile.TemporaryDirectory() as temporary:
