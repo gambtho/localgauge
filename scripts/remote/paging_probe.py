@@ -78,6 +78,7 @@ def parse_mac_snapshot(
     footprint: str,
     iostat: str,
     ps: str,
+    ioreg: str = "",
     captured_at: str | None = None,
 ) -> dict[str, Any]:
     page_match = re.search(r"page size of (\d+) bytes", vm_stat)
@@ -88,6 +89,8 @@ def parse_mac_snapshot(
     peak_match = re.search(r"phys_footprint_peak:\s*([^\n]+)", footprint)
     ps_fields = ps.split()
     rss_kib = int(ps_fields[0]) if ps_fields and ps_fields[0].isdigit() else None
+    metal_allocated = re.search(r'"Alloc system memory"\s*=\s*([0-9]+)', ioreg)
+    metal_in_use = sum(map(int, re.findall(r'"In use system memory(?: \(driver\))?"\s*=\s*([0-9]+)', ioreg)))
     snapshot = {
         "platform": "mac",
         "captured_at": captured_at or datetime.now(timezone.utc).isoformat(),
@@ -95,6 +98,9 @@ def parse_mac_snapshot(
         "pageins": _integer_counter(vm_stat, "Pageins"),
         "pageouts": _integer_counter(vm_stat, "Pageouts"),
         "compressor_pages": _integer_counter(vm_stat, "Pages occupied by compressor"),
+        "wired_pages": _integer_counter(vm_stat, "Pages wired down"),
+        "metal_allocated_system_memory_bytes": int(metal_allocated.group(1)) if metal_allocated else None,
+        "metal_in_use_system_memory_bytes": metal_in_use or None,
         "swap_total_bytes": _swap_bytes(swap, "total"),
         "swap_used_bytes": _swap_bytes(swap, "used"),
         "pressure_level": pressure_name,
@@ -104,7 +110,11 @@ def parse_mac_snapshot(
         "process_rss_bytes": rss_kib * 1024 if rss_kib is not None else None,
         "iostat_mb_per_second": _iostat_mb_per_second(iostat),
     }
-    missing = [key for key in ("pageins", "pageouts", "compressor_pages", "pressure_value", "iostat_mb_per_second") if snapshot.get(key) is None]
+    missing = [key for key in (
+        "pageins", "pageouts", "compressor_pages", "wired_pages", "pressure_value",
+        "iostat_mb_per_second", "metal_allocated_system_memory_bytes",
+        "metal_in_use_system_memory_bytes",
+    ) if snapshot.get(key) is None]
     snapshot["unknown_reasons"] = {key: "host command did not report this value" for key in missing}
     return snapshot
 
@@ -160,8 +170,11 @@ def phase_delta(start: dict[str, Any], end: dict[str, Any], *, duration_seconds:
         "start": start,
         "end": end,
     }
-    fields = ("pageins", "pageouts", "compressor_pages", "swap_used_bytes", "major_faults",
-              "read_bytes", "process_physical_footprint_bytes")
+    fields = (
+        "pageins", "pageouts", "compressor_pages", "wired_pages", "swap_used_bytes",
+        "major_faults", "read_bytes", "process_physical_footprint_bytes",
+        "metal_allocated_system_memory_bytes", "metal_in_use_system_memory_bytes",
+    )
     for field in fields:
         before, after = start.get(field), end.get(field)
         result[f"{field}_delta"] = after - before if isinstance(before, int) and isinstance(after, int) else None
@@ -192,6 +205,7 @@ def snapshot(pid: int, *, operating_system: str | None = None) -> dict[str, Any]
             footprint=_run(["footprint", "-p", str(pid)], timeout=45) if pid else "",
             iostat=_run(["iostat", "-d", "-w", "1", "-c", "2"], timeout=10),
             ps=_run(["ps", "-o", "rss=", "-p", str(pid)]) if pid else "",
+            ioreg=_run(["ioreg", "-r", "-c", "IOAccelerator", "-d", "1"], timeout=45),
             captured_at=captured_at,
         )
     if not pid:

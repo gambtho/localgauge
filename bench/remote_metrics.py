@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from itertools import pairwise
 from typing import Any, Sequence
 
 from evals.verdicts import wilson_interval
@@ -153,6 +154,78 @@ def fit_verdict(evidence: dict[str, Any], *, platform: str) -> dict[str, Any]:
     }
 
 
+def residency_verdict(
+    requests: Sequence[dict[str, Any]],
+    *,
+    warm_reference_tokens_per_second: float,
+) -> dict[str, Any]:
+    """Apply the M6 repeat-phase residency gate without gating cold/load paging."""
+    repeats = [request for request in requests if str(request.get("phase") or "").startswith("warm_repeat_")]
+    reasons: list[str] = []
+    if len(repeats) != 3:
+        reasons.append("three warm repeats are required")
+    pageins: list[int] = []
+    rates: list[float] = []
+    swap_deltas: list[int] = []
+    pressures: list[str] = []
+    footprints: list[int] = []
+    for request in repeats:
+        paging = request.get("paging") or {}
+        metrics = request.get("metrics") or {}
+        delta = paging.get("pageins_delta")
+        swap = paging.get("swap_used_bytes_delta")
+        rate = metrics.get("generation_tokens_per_second") or metrics.get("estimated_generation_tokens_per_second")
+        pressure = str(paging.get("pressure_level") or "")
+        footprint = ((paging.get("end") or {}).get("process_physical_footprint_bytes"))
+        if not isinstance(delta, int) or isinstance(delta, bool):
+            reasons.append("warm page-ins are missing")
+        else:
+            pageins.append(delta)
+        if not isinstance(swap, int) or isinstance(swap, bool):
+            reasons.append("warm swap deltas are missing")
+        else:
+            swap_deltas.append(swap)
+        if not isinstance(rate, (int, float)) or isinstance(rate, bool):
+            reasons.append("warm decode rate is missing")
+        else:
+            rates.append(float(rate))
+        if pressure:
+            pressures.append(pressure)
+        else:
+            reasons.append("memory pressure is missing")
+        if not isinstance(footprint, int) or isinstance(footprint, bool):
+            reasons.append("process physical footprint is missing")
+        else:
+            footprints.append(footprint)
+    if len(pageins) == 3:
+        if sum(pageins) > 2000:
+            reasons.append("warm repeat page-ins exceeded 2,000 pages")
+        if any(current > previous for previous, current in pairwise(pageins)):
+            reasons.append("warm page-ins rose repeat to repeat")
+    if any(delta > 0 for delta in swap_deltas):
+        reasons.append("swap grew during warm repeats")
+    if any(value == "critical" for value in pressures):
+        reasons.append("memory pressure reached critical")
+    elif any(value not in {"normal", "warn", "critical"} for value in pressures):
+        reasons.append("memory pressure level is unknown")
+    if len(footprints) == 3 and max(footprints) - min(footprints) > 1024 ** 3:
+        reasons.append("process physical footprint drifted by more than 1 GiB")
+    if rates and warm_reference_tokens_per_second > 0 and min(rates) < warm_reference_tokens_per_second * 0.85:
+        reasons.append("warm repeat decode was below 85% of the 1x32K reference")
+    return {
+        "passed": not reasons,
+        "reasons": reasons,
+        "warm_repeat_pageins_delta": sum(pageins) if len(pageins) == 3 else None,
+        "warm_repeat_pageins": pageins or None,
+        "warm_repeat_swap_delta_bytes": sum(swap_deltas) if len(swap_deltas) == 3 else None,
+        "warm_repeat_rates_tokens_per_second": rates or None,
+        "minimum_warm_tokens_per_second": min(rates) if rates else None,
+        "warm_reference_tokens_per_second": warm_reference_tokens_per_second,
+        "warm_repeat_pressure_levels": pressures or None,
+        "warm_repeat_footprint_span_bytes": max(footprints) - min(footprints) if len(footprints) == 3 else None,
+    }
+
+
 def valid_warm_rate(document: dict[str, Any], target_tokens: int) -> float | None:
     """Use only an actual successful warm-cache sample as a fit reference."""
     medians = ((document.get("medians") or {}).get(str(target_tokens)) or {}).get("direct_warm") or {}
@@ -228,15 +301,18 @@ def mac_64gb_annotation(ram_mib: Any, snapshot: dict[str, Any]) -> dict[str, Any
 
 
 def expanded_fit_rows(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Add the missing same-context 1x32K denominator and total server ctx."""
+    """Add the standard denominator or preserve the exact Metal residency matrix."""
     required = [dict(row) for row in rows]
-    identifiers = {row.get("id") for row in required}
-    if identifiers != {"1x64k", "2x64k", "4x32k", "4x64k"}:
-        raise ValueError("fit rows must contain the fixed four-row matrix")
-    result = [
-        {"id": "1x32k", "slots": 1, "context_tokens": 32768},
-        *required,
-    ]
+    identifiers = [row.get("id") for row in required]
+    if identifiers == ["1x32k", "1x64k", "2x32k", "2x64k"]:
+        result = required
+    elif set(identifiers) == {"1x64k", "2x64k", "4x32k", "4x64k"}:
+        result = [
+            {"id": "1x32k", "slots": 1, "context_tokens": 32768},
+            *required,
+        ]
+    else:
+        raise ValueError("fit rows must contain a supported fixed four-row matrix")
     for row in result:
         slots = row.get("slots")
         context = row.get("context_tokens")

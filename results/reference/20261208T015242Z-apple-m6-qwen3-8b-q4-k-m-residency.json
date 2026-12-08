@@ -1,0 +1,94 @@
+{
+  "schema_version": 2,
+  "record_type": "fit_probe",
+  "run_id": "20261208T015242Z-apple-m6-qwen3-8b-q4-k-m-residency",
+  "evidence": "measured",
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "Qwen/Qwen3-8B-GGUF:Q4_K_M",
+  "model_quant": "Q4_K_M",
+  "profile": "direct-http",
+  "question": "Is Qwen3-8B Q4_K_M genuinely resident on a 24 GiB M6 at the ordered 1x32K, 1x64K, 2x32K and 2x64K rows?",
+  "configuration": {
+    "engine": "llama.cpp",
+    "build": "b13034-04a0341f2",
+    "model_revision": "7c41481f57cb95916b40956ab2f0b139b296d974",
+    "model_file_sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+    "model_file_size_bytes": 5027783488,
+    "batch_size": 2048,
+    "ubatch_size": 256,
+    "cache_type_k": "q8_0",
+    "cache_type_v": "q8_0",
+    "flash_attention": true,
+    "gpu_layers": 999,
+    "cpu_moe": 0,
+    "metal_limits": "default; unchanged",
+    "probe": "one 5K cold request, one warm request, then three warm repeats; 256-token target",
+    "pass_rule": "three warm repeats total page-ins <=2000 and non-rising; no swap growth; pressure not critical; physical footprint span <=1 GiB; minimum warm decode >=85% of 1x32K warm rate",
+    "row_stop_rule": "stop remaining rows after the first failure"
+  },
+  "attempts": [
+    {
+      "row": "1x32k",
+      "slots": 1,
+      "context_per_slot": 32768,
+      "loaded": true,
+      "initial_load": {
+        "duration_seconds": 17.2655194381,
+        "pageins_delta": 311510,
+        "pageouts_delta": 0,
+        "page_size_bytes": 16384,
+        "swap_used_bytes_delta": 0,
+        "pressure": "normal",
+        "iostat_mb_per_second": 1.98,
+        "process_physical_footprint_bytes": 7679770624,
+        "metal_allocated_system_memory_bytes": 8370831360,
+        "metal_in_use_system_memory_bytes": 7804059648,
+        "compressor_pages_delta": -48,
+        "wired_pages_delta": 453099
+      },
+      "requests": [
+        {"phase": "cold", "cached_tokens": 0, "generated_tokens": 256, "decode_tokens_per_second": 23.5710076606, "pageins_delta": 814, "pageouts_delta": 8, "swap_bytes_delta": 0, "pressure": "normal", "iostat_mb_per_second": 3.71, "process_footprint_bytes_delta": 16777216},
+        {"phase": "warm", "cached_tokens": 5013, "generated_tokens": 256, "decode_tokens_per_second": 23.7220468238, "pageins_delta": 519, "pageouts_delta": 0, "swap_bytes_delta": 0, "pressure": "normal", "iostat_mb_per_second": 1.92, "process_footprint_bytes_delta": 1048576},
+        {"phase": "warm_repeat_1", "cached_tokens": 5013, "generated_tokens": 256, "decode_tokens_per_second": 23.3232034411, "pageins_delta": 2539, "pageouts_delta": 0, "swap_bytes_delta": 0, "pressure": "normal", "iostat_mb_per_second": 5.58, "process_footprint_bytes_delta": 1048576, "compressor_pages_delta": -14, "wired_pages_delta": -852},
+        {"phase": "warm_repeat_2", "cached_tokens": 5013, "generated_tokens": 256, "decode_tokens_per_second": 23.7429239104, "pageins_delta": 796, "pageouts_delta": 0, "swap_bytes_delta": 0, "pressure": "normal", "iostat_mb_per_second": 1.94, "process_footprint_bytes_delta": 0, "compressor_pages_delta": -8, "wired_pages_delta": -305},
+        {"phase": "warm_repeat_3", "cached_tokens": 5013, "generated_tokens": 256, "decode_tokens_per_second": 23.7677648896, "pageins_delta": 2192, "pageouts_delta": 0, "swap_bytes_delta": 0, "pressure": "normal", "iostat_mb_per_second": 68.95, "process_footprint_bytes_delta": 0, "compressor_pages_delta": -9, "wired_pages_delta": 4150}
+      ],
+      "verdict": {
+        "passed": false,
+        "warm_reference_tokens_per_second": 23.7220468238,
+        "minimum_warm_repeat_tokens_per_second": 23.3232034411,
+        "warm_repeat_pageins": [2539, 796, 2192],
+        "warm_repeat_pageins_total": 5527,
+        "warm_repeat_swap_bytes_delta": 0,
+        "warm_repeat_footprint_span_bytes": 0,
+        "reasons": ["warm repeat page-ins exceeded 2,000 pages", "warm page-ins rose repeat to repeat"]
+      }
+    },
+    {"row": "1x64k", "slots": 1, "context_per_slot": 65536, "tested": false, "reason": "skipped after 1x32k residency failure"},
+    {"row": "2x32k", "slots": 2, "context_per_slot": 32768, "tested": false, "reason": "skipped after 1x32k residency failure"},
+    {"row": "2x64k", "slots": 2, "context_per_slot": 65536, "tested": false, "reason": "skipped after 1x32k residency failure"}
+  ],
+  "assessment": {
+    "resident": false,
+    "coding_run": false,
+    "combined_endpoint_candidate": false,
+    "basis": "No row passed the residency gate; coding and combined-endpoint tests were not eligible."
+  },
+  "restoration": {
+    "completed": true,
+    "health": "ok",
+    "original_bind": "restored",
+    "original_model": "Qwen4-35B-A3B-UD-IQ2_S",
+    "original_slots": 2,
+    "original_context_total": 131072
+  },
+  "runtime": {"name": "llama.cpp", "backend": "Metal", "build": "b13034-04a0341f2", "load_mode": "none"},
+  "server": {"build_info": "b13034-04a0341f2", "evidence": "measured", "launch": {"n_ctx": 32768, "slots": 1, "batch": 2048, "ubatch": 256, "cache_type_k": "q8_0", "cache_type_v": "q8_0", "flash_attention": true, "gpu_layers": 999, "cpu_moe": 0}},
+  "setup": {"context": 32768, "id": "e87269f16b3edce30b956c046d7d70db8b72267e4df86204229fbb42fe13597b", "model": "Qwen/Qwen3-8B-GGUF:Q4_K_M", "profile": "direct-http", "quant": "Q4_K_M", "sampling": {"temperature": 0.0, "max_tokens": 256}, "slug": "qwen3-8b-q4-k-m-32768-direct-http"},
+  "task_set": {"id": "fit-probe", "version": "m6-residency-1x32k-stop-on-fail"},
+  "token_source": "llama.cpp",
+  "unknown_reasons": {
+    "pageins.object": "vm_stat Pageins is host-wide and does not identify the paged object",
+    "metal.in_use": "ioreg Metal system-memory counters are device-wide, not attributed to one process"
+  }
+}

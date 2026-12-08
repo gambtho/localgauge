@@ -8,6 +8,7 @@ from bench.remote_metrics import (
     fit_verdict,
     mac_64gb_annotation,
     quality_gate,
+    residency_verdict,
     same_context_c1_rate,
     valid_warm_rate,
 )
@@ -136,6 +137,65 @@ class RemoteMetricsTests(unittest.TestCase):
         self.assertEqual(rows[0]["server_ctx_size"], 32768)
         self.assertEqual(rows[2]["server_ctx_size"], 131072)
         self.assertEqual(rows[4]["server_ctx_size"], 262144)
+
+    def test_residency_matrix_preserves_the_exact_m6_order(self):
+        rows = expanded_fit_rows([
+            {"id": "1x32k", "slots": 1, "context_tokens": 32768},
+            {"id": "1x64k", "slots": 1, "context_tokens": 65536},
+            {"id": "2x32k", "slots": 2, "context_tokens": 32768},
+            {"id": "2x64k", "slots": 2, "context_tokens": 65536},
+        ])
+
+        self.assertEqual([row["id"] for row in rows], ["1x32k", "1x64k", "2x32k", "2x64k"])
+        self.assertEqual([row["server_ctx_size"] for row in rows], [32768, 65536, 65536, 131072])
+
+    def test_residency_gate_checks_only_the_three_warm_repeats(self):
+        requests = [
+            {"phase": "cold", "paging": {"pageins_delta": 9000}},
+            {"phase": "warm", "paging": {"pageins_delta": 3000}},
+            {"phase": "warm_repeat_1", "metrics": {"generation_tokens_per_second": 10},
+             "paging": {"pageins_delta": 900, "swap_used_bytes_delta": 0, "pressure_level": "warn",
+                        "process_footprint_bytes_delta": 1000, "end": {"process_physical_footprint_bytes": 9 * 1024 ** 3}}},
+            {"phase": "warm_repeat_2", "metrics": {"generation_tokens_per_second": 11},
+             "paging": {"pageins_delta": 800, "swap_used_bytes_delta": 0, "pressure_level": "normal",
+                        "process_footprint_bytes_delta": 500, "end": {"process_physical_footprint_bytes": 9 * 1024 ** 3 + 500}}},
+            {"phase": "warm_repeat_3", "metrics": {"generation_tokens_per_second": 12},
+             "paging": {"pageins_delta": 200, "swap_used_bytes_delta": 0, "pressure_level": "normal",
+                        "process_footprint_bytes_delta": -400, "end": {"process_physical_footprint_bytes": 9 * 1024 ** 3 + 100}}},
+        ]
+
+        passing = residency_verdict(requests, warm_reference_tokens_per_second=10)
+
+        self.assertTrue(passing["passed"])
+        self.assertEqual(passing["warm_repeat_pageins_delta"], 1900)
+        failing = residency_verdict(
+            [*requests[:4], dict(requests[4], paging=dict(requests[4]["paging"], pageins_delta=900))],
+            warm_reference_tokens_per_second=20,
+        )
+        self.assertFalse(failing["passed"])
+        self.assertIn("warm page-ins rose", " ".join(failing["reasons"]))
+        self.assertIn("below 85%", " ".join(failing["reasons"]))
+
+    def test_residency_gate_rejects_swap_pressure_and_footprint_drift(self):
+        requests = [
+            {"phase": "warm_repeat_1", "metrics": {"generation_tokens_per_second": 20},
+             "paging": {"pageins_delta": 100, "swap_used_bytes_delta": 1, "pressure_level": "critical",
+                        "end": {"process_physical_footprint_bytes": 8 * 1024 ** 3}}},
+            {"phase": "warm_repeat_2", "metrics": {"generation_tokens_per_second": 20},
+             "paging": {"pageins_delta": 100, "swap_used_bytes_delta": 0, "pressure_level": "critical",
+                        "end": {"process_physical_footprint_bytes": 9 * 1024 ** 3 + 1}}},
+            {"phase": "warm_repeat_3", "metrics": {"generation_tokens_per_second": 20},
+             "paging": {"pageins_delta": 100, "swap_used_bytes_delta": 0, "pressure_level": "critical",
+                        "end": {"process_physical_footprint_bytes": 9 * 1024 ** 3}}},
+        ]
+
+        verdict = residency_verdict(requests, warm_reference_tokens_per_second=20)
+
+        self.assertFalse(verdict["passed"])
+        reasons = " ".join(verdict["reasons"])
+        self.assertIn("swap grew", reasons)
+        self.assertIn("critical", reasons)
+        self.assertIn("footprint drifted", reasons)
 
     def test_warm_reference_rejects_cache_miss_samples(self):
         document = {"medians": {}, "runs": [{

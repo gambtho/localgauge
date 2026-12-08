@@ -4,8 +4,8 @@
 from __future__ import annotations
 
 import argparse
-import json
 import copy
+import json
 import shutil
 import subprocess
 import sys
@@ -26,14 +26,41 @@ from bench.remote import (
     stop_remote_server,
     stream_remote_script,
 )
-from bench.remote_driver import collect_private_run, load_or_save_paging_start, record_cost, run_coding_smoke, run_coding_step, run_interference_step, run_speed_step
-from bench.remote_metrics import coding_generations, expanded_fit_rows, fit_verdict, mac_64gb_annotation, quality_gate, same_context_c1_rate, valid_warm_rate
+from bench.remote_driver import (
+    collect_private_run,
+    load_or_save_paging_start,
+    record_cost,
+    run_coding_smoke,
+    run_coding_step,
+    run_interference_step,
+    run_residency_step,
+    run_speed_step,
+)
+from bench.remote_metrics import (
+    coding_generations,
+    expanded_fit_rows,
+    fit_verdict,
+    mac_64gb_annotation,
+    quality_gate,
+    residency_verdict,
+    same_context_c1_rate,
+    valid_warm_rate,
+)
 from bench.remote_tunnel import read_private_key, start_endpoint, timed_operation
 from scripts.remote.paging_probe import phase_delta
 
-
 MIN_MAC_MAIN_FREE = 40 * 1024 ** 3
 MIN_LOCAL_HOME_FREE = 200 * 1024 ** 3
+
+
+def minimum_mac_main_free(plan: dict[str, Any]) -> int:
+    """Keep the M6 residency lane's prompt-specific 15 GiB stop below the workflow default."""
+    rows = [row.get("id") for row in plan.get("fit") or []]
+    if plan.get("machine", {}).get("backend") == "metal" and rows == [
+        "1x32k", "1x64k", "2x32k", "2x64k",
+    ]:
+        return 15 * 1024 ** 3
+    return MIN_MAC_MAIN_FREE
 
 
 def _write_private(path: Path, document: dict[str, Any]) -> None:
@@ -99,7 +126,13 @@ def _run_fit_matrix(
     reference_rates: dict[int, float] = {}
     backend = run.plan.document["machine"]["backend"]
     manifest = json.loads((run.run_dir / "manifest.json").read_text())
-    for row in expanded_fit_rows(run.plan.document["fit"]):
+    rows = expanded_fit_rows(run.plan.document["fit"])
+    residency_matrix = backend == "metal" and [row["id"] for row in rows] == [
+        "1x32k", "1x64k", "2x32k", "2x64k",
+    ]
+    residency_reference: float | None = None
+    for row in rows:
+        row_failed = False
         override = copy.deepcopy(run.plan.document)
         override["server"]["args"]["parallel"] = row["slots"]
         override["server"]["args"]["ctx_size"] = row["server_ctx_size"]
@@ -132,53 +165,91 @@ def _run_fit_matrix(
                 duration_seconds=time.monotonic() - started_at,
                 platform=str(after_load["platform"]),
             )
-            output_dir = run.run_dir / "fit" / row["id"]
-            run_speed_step(
-                run,
-                endpoint,
-                repo_root=repo_root,
-                prompt_token_targets=[5000],
-                repetitions=1,
-                output_dir=output_dir,
-                step_name=f"fit-{row['id']}",
-            )
-            speed_end = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
-            sustained = phase_delta(
-                after_load,
-                speed_end,
-                duration_seconds=time.monotonic() - started_at,
-                platform=str(speed_end["platform"]),
-            )
-            speed_path = max(output_dir.glob("*.json"), key=lambda path: path.stat().st_mtime_ns)
-            speed = json.loads(speed_path.read_text())
-            warm_rate = valid_warm_rate(speed, 5000)
-            reference = float(warm_rate) if row["slots"] == 1 and isinstance(warm_rate, (int, float)) else reference_rates.get(row["context_tokens"])
-            verdict = fit_verdict({
-                "load": load_delta,
-                "sustained": {**sustained, "warm_tokens_per_second": warm_rate},
-                "warm_reference_tokens_per_second": reference,
-                "memory": {
-                    "pressure": speed_end.get("pressure_level"),
-                    "process_physical_footprint_bytes": speed_end.get("process_physical_footprint_bytes"),
-                    "vram_free_mib": speed_end.get("vram_free_mib"),
-                },
-            }, platform="mac" if backend in {"metal", "mlx"} else "linux")
-            if verdict.get("passed") is True and row["slots"] == 1 and isinstance(warm_rate, (int, float)):
-                reference_rates[row["context_tokens"]] = float(warm_rate)
-            records.append({
-                "row": row,
-                "endpoint": endpoint.fingerprint,
-                "load": load_delta,
-                "sustained": sustained,
-                "verdict": verdict,
-                "warm_rate": warm_rate,
-                "warm_reference": reference,
-                "64gb_budget": mac_64gb_annotation(manifest.get("ram_mib"), speed_end),
-            })
+            if residency_matrix:
+                requests = run_residency_step(
+                    run,
+                    endpoint,
+                    snapshot=lambda: remote_paging_snapshot(run, repo_root=repo_root, server_started=True),
+                )
+                warm = next((request for request in requests if request["phase"] == "warm"), None) or {}
+                warm_metrics = warm.get("metrics") or {}
+                warm_rate = (
+                    warm_metrics.get("generation_tokens_per_second")
+                    or warm_metrics.get("estimated_generation_tokens_per_second")
+                )
+                if row["id"] == "1x32k":
+                    if not isinstance(warm_rate, (int, float)) or isinstance(warm_rate, bool):
+                        raise RuntimeError("1x32K warm reference rate is missing")
+                    residency_reference = float(warm_rate)
+                if residency_reference is None:
+                    raise RuntimeError("1x32K residency reference was not established")
+                verdict = residency_verdict(
+                    requests,
+                    warm_reference_tokens_per_second=residency_reference,
+                )
+                final_snapshot = requests[-1]["paging"]["end"]
+                records.append({
+                    "row": row,
+                    "endpoint": endpoint.fingerprint,
+                    "load": load_delta,
+                    "requests": requests,
+                    "verdict": verdict,
+                    "warm_rate": warm_rate,
+                    "warm_reference": residency_reference,
+                    "64gb_budget": mac_64gb_annotation(manifest.get("ram_mib"), final_snapshot),
+                })
+                row_failed = verdict.get("passed") is not True
+            else:
+                output_dir = run.run_dir / "fit" / row["id"]
+                run_speed_step(
+                    run,
+                    endpoint,
+                    repo_root=repo_root,
+                    prompt_token_targets=[5000],
+                    repetitions=1,
+                    output_dir=output_dir,
+                    step_name=f"fit-{row['id']}",
+                )
+                speed_end = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
+                sustained = phase_delta(
+                    after_load,
+                    speed_end,
+                    duration_seconds=time.monotonic() - started_at,
+                    platform=str(speed_end["platform"]),
+                )
+                speed_path = max(output_dir.glob("*.json"), key=lambda path: path.stat().st_mtime_ns)
+                speed = json.loads(speed_path.read_text())
+                warm_rate = valid_warm_rate(speed, 5000)
+                reference = float(warm_rate) if row["slots"] == 1 and isinstance(warm_rate, (int, float)) else reference_rates.get(row["context_tokens"])
+                verdict = fit_verdict({
+                    "load": load_delta,
+                    "sustained": {**sustained, "warm_tokens_per_second": warm_rate},
+                    "warm_reference_tokens_per_second": reference,
+                    "memory": {
+                        "pressure": speed_end.get("pressure_level"),
+                        "process_physical_footprint_bytes": speed_end.get("process_physical_footprint_bytes"),
+                        "vram_free_mib": speed_end.get("vram_free_mib"),
+                    },
+                }, platform="mac" if backend in {"metal", "mlx"} else "linux")
+                if verdict.get("passed") is True and row["slots"] == 1 and isinstance(warm_rate, (int, float)):
+                    reference_rates[row["context_tokens"]] = float(warm_rate)
+                records.append({
+                    "row": row,
+                    "endpoint": endpoint.fingerprint,
+                    "load": load_delta,
+                    "sustained": sustained,
+                    "verdict": verdict,
+                    "warm_rate": warm_rate,
+                    "warm_reference": reference,
+                    "64gb_budget": mac_64gb_annotation(manifest.get("ram_mib"), speed_end),
+                })
         except (OSError, RuntimeError, TimeoutError, subprocess.TimeoutExpired, ValueError, json.JSONDecodeError) as error:
             records.append({"row": row, "verdict": {"passed": False, "reasons": [f"{type(error).__name__}: {error}"]}})
+            row_failed = True
         finally:
             stop_owned_endpoint(run, endpoint, started_server)
+        if residency_matrix and row_failed:
+            break
     _write_private(run.run_dir / "fit-matrix.json", {"schema_version": 1, "rows": records})
     run.mark_step("fit")
 
@@ -320,8 +391,9 @@ def run_private(
     manifest = _manifest(run, repo_root=repo_root)
     local_port = run.select_local_port(local_port)
     backend = run.plan.document["machine"]["backend"]
-    if backend in {"metal", "mlx"} and int(manifest.get("disk_free_bytes") or 0) < MIN_MAC_MAIN_FREE:
-        raise RuntimeError("Mac main drive is below 40 GiB; stopped before server changes")
+    main_free_floor = minimum_mac_main_free(run.plan.document)
+    if backend in {"metal", "mlx"} and int(manifest.get("disk_free_bytes") or 0) < main_free_floor:
+        raise RuntimeError(f"Mac main drive is below {main_free_floor // 1024 ** 3} GiB; stopped before server changes")
     if "fit" in steps and ("speed" in steps or "interference" in steps or "coding" in steps or "coding-smoke" in steps or "batch" in steps):
         raise RuntimeError("fit must run as its own step so every row gets a fresh endpoint generation")
     if ({"coding", "coding-smoke"} & set(steps)) and not coding_released:

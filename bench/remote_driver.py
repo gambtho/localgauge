@@ -7,12 +7,85 @@ import json
 import os
 import subprocess
 import sys
+import time
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from bench.metrics import extract_metrics
 from bench.remote import RemoteRun
 from bench.remote_tunnel import EndpointGenerationChanged
+from bench.run import direct_completion
+from bench.speed_probe import build_probe_prompt
+from scripts.remote.paging_probe import phase_delta
+
+
+def residency_probe(
+    operation: Callable[[bool], dict[str, Any]],
+    *,
+    snapshot: Callable[[], dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Run one cold, one warm and three measured warm repeats with paging deltas."""
+    phases = (
+        ("cold", False),
+        ("warm", True),
+        ("warm_repeat_1", True),
+        ("warm_repeat_2", True),
+        ("warm_repeat_3", True),
+    )
+    records: list[dict[str, Any]] = []
+    before = snapshot()
+    for phase, cache_prompt in phases:
+        started = time.monotonic()
+        measured = operation(cache_prompt)
+        duration = time.monotonic() - started
+        after = snapshot()
+        records.append({
+            "phase": phase,
+            "cache_prompt": cache_prompt,
+            "metrics": extract_metrics(
+                measured["payload"],
+                wall_seconds=measured.get("wall_seconds"),
+                ttft_seconds=measured.get("ttft_seconds"),
+            ),
+            "payload": measured["payload"],
+            "paging": phase_delta(
+                before,
+                after,
+                duration_seconds=duration,
+                platform=str(after.get("platform") or ""),
+            ),
+        })
+        before = after
+    return records
+
+
+def run_residency_step(
+    run: RemoteRun,
+    endpoint: Any,
+    *,
+    snapshot: Callable[[], dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Run the prompt's fixed five-request residency sequence through a remote tunnel."""
+    endpoint.assert_unchanged()
+    prompt = build_probe_prompt(5000, "m6-residency")
+    api_key = run.key_path.read_text(encoding="utf-8")
+
+    def operation(cache_prompt: bool) -> dict[str, Any]:
+        return direct_completion(
+            endpoint.base_url,
+            run.plan.document["server"]["model_alias"],
+            prompt,
+            api_key=api_key,
+            max_tokens=int(run.plan.document["speed"]["max_tokens"]),
+            temperature=0.0,
+            cache_prompt=cache_prompt,
+        )
+
+    records = residency_probe(operation, snapshot=snapshot)
+    endpoint.assert_unchanged()
+    return records
 
 
 def runner_environment(run: RemoteRun) -> dict[str, str]:

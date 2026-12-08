@@ -1,8 +1,13 @@
 import unittest
-
 from unittest import mock
 
-from scripts.remote.paging_probe import phase_delta, parse_mac_snapshot, parse_ps_snapshot, parse_rocm_vram_free, nvidia_smi_path
+from scripts.remote.paging_probe import (
+    nvidia_smi_path,
+    parse_mac_snapshot,
+    parse_ps_snapshot,
+    parse_rocm_vram_free,
+    phase_delta,
+)
 
 
 class RemotePagingTests(unittest.TestCase):
@@ -12,6 +17,7 @@ class RemotePagingTests(unittest.TestCase):
                 "Mach Virtual Memory Statistics: (page size of 16384 bytes)\n"
                 "Pageins: 100.\nPageouts: 5.\n"
                 "Pages occupied by compressor: 2000.\n"
+                "Pages wired down: 300.\n"
             ),
             swap="vm.swapusage: total = 4096.00M used = 100.00M free = 3996.00M",
             pressure="kern.memorystatus_vm_pressure_level: 1\n",
@@ -22,6 +28,10 @@ class RemotePagingTests(unittest.TestCase):
                 " 20 10 1.25\n"
             ),
             ps="2048000 2048000",
+            ioreg=(
+                '"PerformanceStatistics" = {"In use system memory (driver)"=100,'
+                '"Alloc system memory"=12000,"In use system memory"=800}'
+            ),
             captured_at="2026-12-06T00:00:00+00:00",
         )
 
@@ -32,6 +42,9 @@ class RemotePagingTests(unittest.TestCase):
         self.assertAlmostEqual(snapshot["iostat_mb_per_second"], 1.25)
         self.assertEqual(snapshot["process_physical_footprint_bytes"], 12 * 1024 ** 3)
         self.assertEqual(snapshot["process_rss_bytes"], 2048000 * 1024)
+        self.assertEqual(snapshot["wired_pages"], 300)
+        self.assertEqual(snapshot["metal_allocated_system_memory_bytes"], 12000)
+        self.assertEqual(snapshot["metal_in_use_system_memory_bytes"], 900)
 
     def test_mac_delta_separates_disk_pagein_rate_from_static_iostat_sample(self):
         start = {"pageins": 100, "pageouts": 5, "compressor_pages": 2000, "page_size_bytes": 16384,

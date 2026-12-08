@@ -102,6 +102,20 @@ The 24 GiB M6 does not pass the resident-endpoint rule for either tested Qwen-cl
 
 The explicit all-layer 1×32K attempt also reached health but failed its first compute with a Metal out-of-memory command-buffer error. Auto-fit completed requests at about 7.6–9.4 t/s decode, but sustained host-wide page-ins during warmed requests fail the operational fit gate. They are consistent with, but do not alone identify, model-weight paging because `vm_stat` includes other processes and files. Process physical footprint rose during all sustained windows (for example, 1,965 → 2,602 MiB at 1×32K); mapped clean model pages are not fully represented by physical footprint. Load success and useful throughput therefore do not establish resident fit, while the precise paged object remains untraced. The 24 GiB M6 is therefore not viable as a resident endpoint for either tested model. Coding and combined-endpoint rows were not run on it after that failure.
 
+A later residency-first pass tested three smaller candidates in order under llama.cpp b13034 with default Metal limits. Each row used one 5K cold request, one warm request and three warm repeats. The measured pass rule was no more than 2,000 host-wide page-ins across the three repeats, no page-in increase repeat to repeat, no swap growth, pressure below critical, physical-footprint span no larger than 1 GiB and repeat decode at least 85% of that model's 1×32K warm rate. Initial load was recorded separately. The model was stopped before larger rows after its first failed row.
+
+| Model | 1×32K warm repeat decode | Warm-repeat page-ins | Physical footprint at load/end | Verdict |
+|---|---:|---:|---:|---|
+| Qwen3-8B Q4_K_M | 23.323–23.768 t/s | 2,539 / 796 / 2,192; 5,527 total | 7.15 GiB / 7.17 GiB | fail: total and rising |
+| Inkling-2-Mini UD-Q3_K_XL | 11.911–12.212 t/s | 20,890 / 3,021 / 1,747; 25,658 total | 13.00 GiB / 14.00 GiB | fail: total |
+| Qwen3-14B Q4_K_M | 12.792–13.457 t/s | 788 / 1,455 / 4,304; 6,547 total | 11.00 GiB / 11.00 GiB | fail: total and rising |
+
+All tested rows kept swap unchanged and pressure normal, and the process footprint stayed flat during the three repeats. That did not establish residency because the required sustained page-in gate failed. The host-wide counters do not identify which object paged. **Measured:** none of the three candidates had a passing row, so there is no M6 coding-smoke or accepted-tasks/hour result to compare with the 4060 Ti coding rows. Their direct 5K rates are not a like-for-like coding comparison. **Inferred:** the current 24 GiB M6 configuration is not worth a combined-endpoint coding run because it did not retain even the smallest one-slot 32K row under the resident rule.
+
+- [Qwen3-8B Q4_K_M residency evidence](../results/reference/20261208T015242Z-apple-m6-qwen3-8b-q4-k-m-residency.json)
+- [Inkling-2-Mini UD-Q3_K_XL residency evidence](../results/reference/20261208T015437Z-apple-m6-inkling-2-mini-q3-k-xl-residency.json)
+- [Qwen3-14B Q4_K_M residency evidence](../results/reference/20261208T015826Z-apple-m6-qwen3-14b-q4-k-m-residency.json)
+
 A dedicated-GPU fit requires at least 300 MiB measured VRAM margin. A multi-slot fit also requires one-stream warm decode at least 85% of the C1 reference with the same per-slot context. Coding rows require that the candidate pass rate fall inside the 95% Wilson interval for C1 at the same context: concurrent rows preserve raw tasks/hour but are quality-qualified only when their pass rate remains in that interval. The fit command creates a separate 1×32K denominator before testing 4×32K.
 
 For a 128 GiB Mac, each fit row must say whether the measured footprint would fit inside a 64 GiB budget. Do not infer that answer from model file size alone.

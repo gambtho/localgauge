@@ -9,11 +9,12 @@ from bench.remote_cli import stop_owned_endpoint
 from bench.remote_driver import (
     bind_output_generation,
     collect_private_run,
-    record_cost,
-    runner_environment,
     load_or_save_paging_start,
+    record_cost,
+    residency_probe,
     run_coding_smoke,
     run_speed_step,
+    runner_environment,
 )
 from tests.test_remote_benchmark import plan_document
 
@@ -138,6 +139,37 @@ class RemoteDriverTests(unittest.TestCase):
         self.assertEqual(argv[argv.index("--concurrency") + 1], "1")
         self.assertEqual(Path(argv[argv.index("--output-dir") + 1]).name, "suite")
         self.assertNotIn(self.run.key_path.read_text(), " ".join(argv))
+
+    def test_residency_probe_runs_one_cold_one_warm_and_three_warm_repeats(self):
+        cache_modes = []
+        snapshots = [
+            {"platform": "mac", "pageins": value, "pageouts": 0, "compressor_pages": 1,
+             "swap_used_bytes": 0, "process_physical_footprint_bytes": 8 * 1024 ** 3,
+             "page_size_bytes": 16384}
+            for value in (100, 110, 115, 116, 117, 118)
+        ]
+
+        def operation(cache_prompt):
+            cache_modes.append(cache_prompt)
+            return {
+                "payload": {
+                    "usage": {"prompt_tokens": 5000, "completion_tokens": 2},
+                    "timings": {"cache_n": 4990 if cache_prompt else 0, "prompt_n": 10,
+                                "predicted_per_second": 20.0, "predicted_n": 2},
+                },
+                "wall_seconds": 1.0,
+                "ttft_seconds": 0.2,
+            }
+
+        result = residency_probe(operation, snapshot=lambda: snapshots.pop(0))
+
+        self.assertEqual(cache_modes, [False, True, True, True, True])
+        self.assertEqual([item["phase"] for item in result], [
+            "cold", "warm", "warm_repeat_1", "warm_repeat_2", "warm_repeat_3",
+        ])
+        self.assertEqual([item["paging"]["pageins_delta"] for item in result], [10, 5, 1, 1, 1])
+        self.assertEqual([item["metrics"]["cached_tokens"] for item in result], [0, 4990, 4990, 4990, 4990])
+        self.assertEqual(snapshots, [])
 
     def test_speed_step_creates_nested_fit_output_directory(self):
         endpoint = mock.Mock()

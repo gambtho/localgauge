@@ -1,0 +1,94 @@
+{
+  "schema_version": 2,
+  "record_type": "fit_probe",
+  "run_id": "20261208T015437Z-apple-m6-inkling-2-mini-q3-k-xl-residency",
+  "evidence": "measured",
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL",
+  "model_quant": "UD-Q3_K_XL",
+  "profile": "direct-http",
+  "question": "Is Inkling-2-Mini UD-Q3_K_XL genuinely resident on a 24 GiB M6 at the ordered 1x32K, 1x64K, 2x32K and 2x64K rows?",
+  "configuration": {
+    "engine": "llama.cpp",
+    "build": "b13034-04a0341f2",
+    "model_revision": "8078d149286eec7193795413b9e0643da6d11fa1",
+    "model_file_sha256": "e2d03e8c92ac21cff0e3309b95f40dfd27d1825184f0d2bc09db249797273639",
+    "model_file_size_bytes": 13631779296,
+    "batch_size": 2048,
+    "ubatch_size": 256,
+    "cache_type_k": "q8_0",
+    "cache_type_v": "q8_0",
+    "flash_attention": true,
+    "gpu_layers": 999,
+    "cpu_moe": 0,
+    "metal_limits": "default; unchanged",
+    "probe": "one 5K cold request, one warm request, then three warm repeats; 256-token target",
+    "pass_rule": "three warm repeats total page-ins <=2000 and non-rising; no swap growth; pressure not critical; physical footprint span <=1 GiB; minimum warm decode >=85% of 1x32K warm rate",
+    "row_stop_rule": "stop remaining rows after the first failure"
+  },
+  "attempts": [
+    {
+      "row": "1x32k",
+      "slots": 1,
+      "context_per_slot": 32768,
+      "loaded": true,
+      "initial_load": {
+        "duration_seconds": 31.295139187,
+        "pageins_delta": 1676125,
+        "pageouts_delta": 52,
+        "page_size_bytes": 16384,
+        "swap_used_bytes_delta": 0,
+        "pressure": "normal",
+        "iostat_mb_per_second": 1.99,
+        "process_physical_footprint_bytes": 13958643712,
+        "metal_allocated_system_memory_bytes": 15000223744,
+        "metal_in_use_system_memory_bytes": 14459125760,
+        "compressor_pages_delta": 80994,
+        "wired_pages_delta": 854807
+      },
+      "requests": [
+        {"phase": "cold", "cached_tokens": 0, "generated_tokens": 173, "decode_tokens_per_second": 12.4576485218, "pageins_delta": 22724, "pageouts_delta": 3, "swap_bytes_delta": 0, "pressure": "normal", "iostat_mb_per_second": 1.97, "process_footprint_bytes_delta": 1073741824},
+        {"phase": "warm", "cached_tokens": 5018, "generated_tokens": 175, "decode_tokens_per_second": 12.3307218660, "pageins_delta": 1807, "pageouts_delta": 0, "swap_bytes_delta": 0, "pressure": "normal", "iostat_mb_per_second": 34.28, "process_footprint_bytes_delta": 0},
+        {"phase": "warm_repeat_1", "cached_tokens": 5018, "generated_tokens": 175, "decode_tokens_per_second": 12.2117929144, "pageins_delta": 20890, "pageouts_delta": 0, "swap_bytes_delta": 0, "pressure": "normal", "iostat_mb_per_second": 0.09, "process_footprint_bytes_delta": 0, "compressor_pages_delta": 4258, "wired_pages_delta": 11952},
+        {"phase": "warm_repeat_2", "cached_tokens": 5018, "generated_tokens": 175, "decode_tokens_per_second": 12.0955742224, "pageins_delta": 3021, "pageouts_delta": 11, "swap_bytes_delta": 0, "pressure": "normal", "iostat_mb_per_second": 1.93, "process_footprint_bytes_delta": 0, "compressor_pages_delta": 22519, "wired_pages_delta": 5146},
+        {"phase": "warm_repeat_3", "cached_tokens": 5018, "generated_tokens": 175, "decode_tokens_per_second": 11.9108982666, "pageins_delta": 1747, "pageouts_delta": 0, "swap_bytes_delta": 0, "pressure": "normal", "iostat_mb_per_second": 1.98, "process_footprint_bytes_delta": 0, "compressor_pages_delta": 7392, "wired_pages_delta": 1518}
+      ],
+      "verdict": {
+        "passed": false,
+        "warm_reference_tokens_per_second": 12.3307218660,
+        "minimum_warm_repeat_tokens_per_second": 11.9108982666,
+        "warm_repeat_pageins": [20890, 3021, 1747],
+        "warm_repeat_pageins_total": 25658,
+        "warm_repeat_swap_bytes_delta": 0,
+        "warm_repeat_footprint_span_bytes": 0,
+        "reasons": ["warm repeat page-ins exceeded 2,000 pages"]
+      }
+    },
+    {"row": "1x64k", "slots": 1, "context_per_slot": 65536, "tested": false, "reason": "skipped after 1x32k residency failure"},
+    {"row": "2x32k", "slots": 2, "context_per_slot": 32768, "tested": false, "reason": "skipped after 1x32k residency failure"},
+    {"row": "2x64k", "slots": 2, "context_per_slot": 65536, "tested": false, "reason": "skipped after 1x32k residency failure"}
+  ],
+  "assessment": {
+    "resident": false,
+    "coding_run": false,
+    "combined_endpoint_candidate": false,
+    "basis": "No row passed the residency gate; coding and combined-endpoint tests were not eligible."
+  },
+  "restoration": {
+    "completed": true,
+    "health": "ok",
+    "original_bind": "restored",
+    "original_model": "Qwen4-35B-A3B-UD-IQ2_S",
+    "original_slots": 2,
+    "original_context_total": 131072
+  },
+  "runtime": {"name": "llama.cpp", "backend": "Metal", "build": "b13034-04a0341f2", "load_mode": "none"},
+  "server": {"build_info": "b13034-04a0341f2", "evidence": "measured", "launch": {"n_ctx": 32768, "slots": 1, "batch": 2048, "ubatch": 256, "cache_type_k": "q8_0", "cache_type_v": "q8_0", "flash_attention": true, "gpu_layers": 999, "cpu_moe": 0}},
+  "setup": {"context": 32768, "id": "5f8d72b9fae3e6835c129a9ecc34638db91da80b15d2265484dc5407a1c28fd8", "model": "unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL", "profile": "direct-http", "quant": "UD-Q3_K_XL", "sampling": {"temperature": 0.0, "max_tokens": 256}, "slug": "inkling-2-mini-ud-q3-k-xl-32768-direct-http"},
+  "task_set": {"id": "fit-probe", "version": "m6-residency-1x32k-stop-on-fail"},
+  "token_source": "llama.cpp",
+  "unknown_reasons": {
+    "pageins.object": "vm_stat Pageins is host-wide and does not identify the paged object",
+    "metal.in_use": "ioreg Metal system-memory counters are device-wide, not attributed to one process"
+  }
+}
