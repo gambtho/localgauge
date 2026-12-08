@@ -1,0 +1,74 @@
+diff --git a/pyparsing/helpers.py b/pyparsing/helpers.py
+index ac9d725..0ca49a9 100644
+--- a/pyparsing/helpers.py
++++ b/pyparsing/helpers.py
+@@ -151,23 +151,58 @@ def match_previous_expr(expr: ParserElement) -> ParserElement:
+     in ``"1:10"``; the expressions are evaluated first, and then
+     compared, so ``"1"`` is compared with ``"10"``. Do *not* use
+     with packrat parsing enabled.
++
++    Matches may be nested, so that an inner match is paired with the
++    nearest enclosing occurrence of ``expr``:
++
++    .. testcode::
++
++       tag_name = Word(alphas)
++       open_tag = "<" + tag_name + ">"
++       close_tag = "</" + match_previous_expr(tag_name) + ">"
++
++    will match ``"<a><b></b></a>"``, but not ``"<a><b></a></b>"``.
+     """
+     rep = Forward()
+     e2 = expr.copy()
+     rep <<= e2
+ 
+-    def copy_token_to_repeater(s, l, t):
+-        matchTokens = _flatten(t.as_list())
+-
+-        def must_match_these_tokens(s, l, t):
+-            theseTokens = _flatten(t.as_list())
+-            if theseTokens != matchTokens:
+-                raise ParseException(
+-                    s, l, f"Expected {matchTokens}, found{theseTokens}"
+-                )
+-
+-        rep.set_parse_action(must_match_these_tokens, call_during_try=True)
++    # Open captures, innermost last. Keep enough history to undo both
++    # openings and closings when a later branch retries an earlier position.
++    match_stack: list[list] = []
++    history: list[tuple[int, typing.Optional[list]]] = []
++    source: typing.Optional[str] = None
++
++    def rewind(s, loc):
++        nonlocal source
++        if source is not s:
++            source = s
++            match_stack.clear()
++            history.clear()
++        while history and history[-1][0] >= loc:
++            _, closed = history.pop()
++            if closed is None:
++                match_stack.pop()
++            else:
++                match_stack.append(closed)
+ 
++    def copy_token_to_repeater(s, l, t):
++        rewind(s, l)
++        match_stack.append(_flatten(t.as_list()))
++        history.append((l, None))
++
++    def must_match_these_tokens(s, l, t):
++        rewind(s, l)
++        these_tokens = _flatten(t.as_list())
++        if not match_stack:
++            raise ParseException(s, l, "no previous expression to match")
++
++        match_tokens = match_stack[-1]
++        if these_tokens != match_tokens:
++            raise ParseException(s, l, f"Expected {match_tokens}, found{these_tokens}")
++        history.append((l, match_stack.pop()))
++
++    e2.add_parse_action(must_match_these_tokens, call_during_try=True)
+     expr.add_parse_action(copy_token_to_repeater, call_during_try=True)
+     rep.set_name(f"(prev) {expr}")
+     return rep

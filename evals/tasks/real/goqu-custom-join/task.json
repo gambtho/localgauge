@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "name": "goqu-custom-join",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/doug-martin/goqu.git",
+    "license": "MIT",
+    "start_commit": "7172d6ec59cc93a9edea9d345fed6bb01f1958d5",
+    "reference_commit": "4af4b2c6b4d3850a19cc4304107e4613760daaea"
+  },
+  "runtime": {
+    "language": "go",
+    "commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeHidden",
+        "."
+      ]
+    ],
+    "solver_commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeVisible",
+        "."
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "exp/exp.go",
+      "select_dataset.go",
+      "sqlgen/sql_dialect_options.go"
+    ],
+    "protected": [
+      "localgauge_visible_test.go"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch",
+    "equivalent": "equivalent.patch",
+    "wrong-upstream-first": "wrong-upstream-first.patch",
+    "wrong-partial": "wrong-partial.patch"
+  },
+  "acceptance": {
+    "kind": "workspace",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "exp/exp.go": 6,
+      "select_dataset.go": 9,
+      "sqlgen/sql_dialect_options.go": 1
+    }
+  },
+  "validation_variants": {
+    "equivalent": [],
+    "wrong-upstream-first": [
+      "behavioral_test_failed"
+    ],
+    "wrong-partial": [
+      "behavioral_test_failed"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+diff --git a/localgauge_visible_test.go b/localgauge_visible_test.go
+new file mode 100644
+index 0000000..ae61d9f
+--- /dev/null
++++ b/localgauge_visible_test.go
+@@ -0,0 +1,18 @@
++package yaml_test
++
++import (
++	"example.invalid/go-yaml"
++	"reflect"
++	"testing"
++)
++
++func TestLocalgaugeVisibleUnmappedAlias(t *testing.T) {
++	input := "metadata:\n  title: &title draft\noptions:\n  nested:\n    heading: *title\n"
++	var got struct {
++		Options any `yaml:"options"`
++	}
++	want := map[string]any{"nested": map[string]any{"heading": "draft"}}
++	if err := yaml.Unmarshal([]byte(input), &got); err != nil || !reflect.DeepEqual(got.Options, want) {
++		t.Fatalf("options=%#v, error=%v", got.Options, err)
++	}
++}

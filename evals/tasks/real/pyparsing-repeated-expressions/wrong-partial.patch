@@ -1,0 +1,13 @@
+diff --git a/pyparsing/helpers.py b/pyparsing/helpers.py
+index 0ca49a9..2873fe6 100644
+--- a/pyparsing/helpers.py
++++ b/pyparsing/helpers.py
+@@ -197,7 +197,7 @@ def match_previous_expr(expr: ParserElement) -> ParserElement:
+         if not match_stack:
+             raise ParseException(s, l, "no previous expression to match")
+ 
+-        match_tokens = match_stack[-1]
++        match_tokens = match_stack[0]
+         if these_tokens != match_tokens:
+             raise ParseException(s, l, f"Expected {match_tokens}, found{these_tokens}")
+         history.append((l, match_stack.pop()))

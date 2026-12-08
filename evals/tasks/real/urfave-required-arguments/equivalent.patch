@@ -1,0 +1,31 @@
+diff --git a/command.go b/command.go
+index 21e2344..20c60de 100644
+--- a/command.go
++++ b/command.go
+@@ -464,7 +464,7 @@ func (cmd *Command) checkRequiredArguments(remaining []Argument) requiredArgumen
+ 
+ 	tracef("checking for required arguments (cmd=%[1]q)", cmd.Name)
+ 
+-	missingArguments := []string{}
++	var missingArguments []string
+ 	for _, arg := range remaining {
+ 		requiredArg, ok := arg.(requiredArgument)
+ 		if ok && requiredArg.required() {
+diff --git a/command_run.go b/command_run.go
+index 5db8231..c153945 100644
+--- a/command_run.go
++++ b/command_run.go
+@@ -343,12 +343,8 @@ func (cmd *Command) run(ctx context.Context, osArgs []string) (_ context.Context
+ 		}
+ 	}
+ 
+-	var requiredErr error
+ 	if err := cmd.checkAllRequiredFlags(); err != nil {
+-		requiredErr = err
+-	}
+-	if requiredErr != nil {
+-		return cmd.handleRequiredError(ctx, requiredErr)
++		return cmd.handleRequiredError(ctx, err)
+ 	}
+ 
+ 	// Run the command action.

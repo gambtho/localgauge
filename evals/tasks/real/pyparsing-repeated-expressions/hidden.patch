@@ -1,0 +1,45 @@
+diff --git a/localgauge_hidden_test.py b/localgauge_hidden_test.py
+new file mode 100644
+index 0000000..c75f9ea
+--- /dev/null
++++ b/localgauge_hidden_test.py
+@@ -0,0 +1,39 @@
++import unittest
++
++import pyparsing as pp
++
++
++class HiddenRepeater(unittest.TestCase):
++    def test_actions_compare_parsed_values(self):
++        word = pp.Word(pp.alphas).add_parse_action(lambda tokens: tokens[0].casefold())
++        pair = word + pp.Suppress("=") + pp.match_previous_expr(word)
++        pair.leave_whitespace(recursive=True)
++        self.assertEqual(pair.parse_string("Ab=aB", parse_all=True).as_list(), ["ab", "ab"])
++
++    def test_failed_alternative_does_not_consume_captures(self):
++        label = pp.Word(pp.alphas)
++        closer = pp.match_previous_expr(label)
++        two_closers = closer + pp.Suppress("/") + closer
++        grammar = (
++            label + pp.Suppress(",") + label + pp.Suppress(":")
++            + ((two_closers + "!") | (two_closers + "?"))
++        )
++        self.assertEqual(
++            grammar.parse_string("a,b:b/a?", parse_all=True).as_list(),
++            ["a", "b", "b", "a", "?"],
++        )
++
++    def test_reuse_nested_and_sequential(self):
++        label = pp.Word(pp.alphas)
++        closer = pp.match_previous_expr(label)
++        block = pp.Forward()
++        block <<= pp.Suppress("{") + label + pp.Suppress("|") + pp.ZeroOrMore(block) + closer + pp.Suppress("}")
++        blocks = pp.OneOrMore(block)
++        self.assertEqual(blocks.parse_string("{a|{b|b}a}{z|z}", parse_all=True).as_list(), ["a", "b", "b", "a", "z", "z"])
++        with self.assertRaises(pp.ParseException):
++            blocks.parse_string("{a|{b|a}b}", parse_all=True)
++        self.assertEqual(blocks.parse_string("{c|c}", parse_all=True).as_list(), ["c", "c"])
++
++
++if __name__ == "__main__":
++    unittest.main()

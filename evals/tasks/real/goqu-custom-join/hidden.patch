@@ -1,0 +1,77 @@
+diff --git a/localgauge_hidden_test.go b/localgauge_hidden_test.go
+new file mode 100644
+index 0000000..8bc2db2
+--- /dev/null
++++ b/localgauge_hidden_test.go
+@@ -0,0 +1,71 @@
++package goqu_test
++
++import (
++	"example.invalid/goqu/v9"
++	_ "example.invalid/goqu/v9/dialect/mysql"
++	_ "example.invalid/goqu/v9/dialect/postgres"
++	_ "example.invalid/goqu/v9/dialect/sqlite3"
++	_ "example.invalid/goqu/v9/dialect/sqlserver"
++	"example.invalid/goqu/v9/exp"
++	"reflect"
++	"strings"
++	"testing"
++)
++
++func lgJoin(t *testing.T, ds *goqu.SelectDataset, e exp.Expression) *goqu.SelectDataset {
++	t.Helper()
++	join, ok := any(ds).(interface {
++		CustomJoin(exp.Expression) *goqu.SelectDataset
++	})
++	if !ok {
++		t.Fatal("custom join API unavailable")
++	}
++	return join.CustomJoin(e)
++}
++
++func TestLocalgaugeHiddenCustomJoinDialects(t *testing.T) {
++	for _, dialect := range []string{"default", "mysql", "postgres", "sqlite3", "sqlserver"} {
++		t.Run(dialect, func(t *testing.T) {
++			ds := goqu.Dialect(dialect).From("events")
++			got, args, err := lgJoin(t, ds, goqu.L("ARRAY JOIN labels")).ToSQL()
++			if err != nil || len(args) != 0 || !strings.HasSuffix(got, " ARRAY JOIN labels") {
++				t.Fatalf("SQL %q, arguments %v, error %v", got, args, err)
++			}
++			straight, _, err := ds.StraightJoin(goqu.T("labels"), goqu.On(goqu.L("true"))).ToSQL()
++			if dialect == "mysql" {
++				if err != nil || !strings.Contains(straight, " STRAIGHT_JOIN ") {
++					t.Fatalf("straight SQL %q: %v", straight, err)
++				}
++			} else if err == nil {
++				t.Fatalf("dialect now accepts the MySQL-only join: %q", straight)
++			}
++		})
++	}
++}
++
++func TestLocalgaugeHiddenExportedExpressionValues(t *testing.T) {
++	// The values come from the pinned baseline; the custom type is unconstrained.
++	for _, tc := range []struct {
++		name      string
++		got, want int
++	}{
++		{"StraightJoinType", int(exp.StraightJoinType), 20},
++		{"UsingJoinCondType", int(exp.UsingJoinCondType), 20},
++		{"EqOp", int(exp.EqOp), 29},
++	} {
++		if tc.got != tc.want {
++			t.Errorf("%s = %d, want %d", tc.name, tc.got, tc.want)
++		}
++	}
++}
++
++func TestLocalgaugeHiddenPreparedJoinOrder(t *testing.T) {
++	ds := goqu.Dialect("postgres").From("events")
++	ds = lgJoin(t, ds, goqu.L("ARRAY JOIN lookup(?)", 7)).CrossJoin(goqu.T("labels"))
++	ds = lgJoin(t, ds, goqu.L("LEFT ARRAY JOIN ?", goqu.I("kinds")))
++	got, args, err := ds.Where(goqu.C("color").Eq("green")).Prepared(true).ToSQL()
++	want := `SELECT * FROM "events" ARRAY JOIN lookup($1) CROSS JOIN "labels" LEFT ARRAY JOIN "kinds" WHERE ("color" = $2)`
++	if err != nil || got != want || !reflect.DeepEqual(args, []any{int64(7), "green"}) {
++		t.Fatalf("SQL %q, arguments %v, error %v", got, args, err)
++	}
++}
