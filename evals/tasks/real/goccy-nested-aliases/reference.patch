@@ -1,0 +1,48 @@
+diff --git a/context.go b/context.go
+index 133f05e..c488662 100644
+--- a/context.go
++++ b/context.go
+@@ -1,6 +1,9 @@
+ package yaml
+ 
+-import "context"
++import (
++	"context"
++	"maps"
++)
+ 
+ type (
+ 	ctxMergeKey  struct{}
+@@ -21,11 +24,10 @@ func isMerge(ctx context.Context) bool {
+ 
+ func withAnchor(ctx context.Context, name string) context.Context {
+ 	anchorMap := getAnchorMap(ctx)
+-	if anchorMap == nil {
+-		anchorMap = make(map[string]struct{})
+-	}
+-	anchorMap[name] = struct{}{}
+-	return context.WithValue(ctx, ctxAnchorKey{}, anchorMap)
++	newMap := make(map[string]struct{}, len(anchorMap)+1)
++	maps.Copy(newMap, anchorMap)
++	newMap[name] = struct{}{}
++	return context.WithValue(ctx, ctxAnchorKey{}, newMap)
+ }
+ 
+ func getAnchorMap(ctx context.Context) map[string]struct{} {
+diff --git a/decode.go b/decode.go
+index 786d6d5..f804862 100644
+--- a/decode.go
++++ b/decode.go
+@@ -465,8 +465,10 @@ func (d *Decoder) nodeToValue(ctx context.Context, node ast.Node) (any, error) {
+ 			}
+ 			return v.Interface(), nil
+ 		}
+-		aliasName := n.Value.GetToken().Value
+-		return nil, errors.ErrSyntax(fmt.Sprintf("could not find alias %q", aliasName), n.Value.GetToken())
++		if node, exists := d.anchorNodeMap[text]; exists {
++			return d.nodeToValue(ctx, node)
++		}
++		return nil, errors.ErrSyntax(fmt.Sprintf("could not find alias %q", text), n.Value.GetToken())
+ 	case *ast.LiteralNode:
+ 		return n.Value.GetValue(), nil
+ 	case *ast.MappingKeyNode:

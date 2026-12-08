@@ -1,0 +1,13 @@
+diff --git a/rich/cells.py b/rich/cells.py
+index 9d590b0..16e11eb 100644
+--- a/rich/cells.py
++++ b/rich/cells.py
+@@ -194,7 +194,7 @@ def split_graphemes(
+             if character == "\u200d":
+                 # zero width joiner
+                 # The condition handles the case where a ZWJ is at the end of the string, and has nothing to join
+-                index += 2 if index < (codepoint_count - 1) else 1
++                index = min(codepoint_count, index + 2)
+                 start, _end, cell_length = spans[-1]
+                 spans[-1] = (start, index, cell_length)
+             else:

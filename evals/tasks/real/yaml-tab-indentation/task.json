@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "name": "yaml-tab-indentation",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/yaml/go-yaml.git",
+    "license": "Apache-2.0",
+    "start_commit": "63b7f55ac9e2fe9e683597b655cc955419065fbb",
+    "reference_commit": "b25eca510069425553bfde10c7e93eb089d91367"
+  },
+  "runtime": {
+    "language": "go",
+    "commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeHidden",
+        "./cmd/go-yaml"
+      ]
+    ],
+    "solver_commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeVisible",
+        "./cmd/go-yaml"
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "cmd/go-yaml/main.go",
+      "cmd/go-yaml/parser.go",
+      "cmd/go-yaml/token.go",
+      "internal/libyaml/composer.go",
+      "internal/libyaml/emitter.go",
+      "internal/libyaml/node.go",
+      "internal/libyaml/options.go",
+      "internal/libyaml/parser.go",
+      "internal/libyaml/plugin_parser.go",
+      "internal/libyaml/scanner.go",
+      "internal/libyaml/serializer.go",
+      "plugin.go",
+      "plugin/doc.go",
+      "plugin/tabindent/plugin.go",
+      "util/build-cli/main.go",
+      "yaml.go"
+    ],
+    "protected": [
+      "cmd/go-yaml/localgauge_visible_test.go"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch",
+    "equivalent": "equivalent.patch",
+    "wrong-upstream-first": "wrong-upstream-first.patch",
+    "wrong-partial": "wrong-partial.patch"
+  },
+  "acceptance": {
+    "kind": "workspace",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "cmd/go-yaml/main.go": 15,
+      "cmd/go-yaml/parser.go": 8,
+      "cmd/go-yaml/token.go": 13,
+      "internal/libyaml/composer.go": 1,
+      "internal/libyaml/emitter.go": 39,
+      "internal/libyaml/node.go": 5,
+      "internal/libyaml/options.go": 3,
+      "internal/libyaml/parser.go": 12,
+      "internal/libyaml/plugin_parser.go": 84,
+      "internal/libyaml/scanner.go": 138,
+      "internal/libyaml/serializer.go": 5,
+      "plugin.go": 31,
+      "plugin/doc.go": 3,
+      "plugin/tabindent/plugin.go": 129,
+      "util/build-cli/main.go": 25,
+      "yaml.go": 13
+    }
+  },
+  "validation_variants": {
+    "equivalent": [],
+    "wrong-upstream-first": [
+      "behavioral_test_failed"
+    ],
+    "wrong-partial": [
+      "behavioral_test_failed"
+    ]
+  }
+}

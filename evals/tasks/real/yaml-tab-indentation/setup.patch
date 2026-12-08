@@ -1,0 +1,35 @@
+diff --git a/cmd/go-yaml/localgauge_visible_test.go b/cmd/go-yaml/localgauge_visible_test.go
+new file mode 100644
+index 0000000..a49e573
+--- /dev/null
++++ b/cmd/go-yaml/localgauge_visible_test.go
+@@ -0,0 +1,29 @@
++package main
++
++import (
++	"bytes"
++	"reflect"
++	"testing"
++
++	"example.invalid/v4"
++)
++
++func TestLocalgaugeVisibleTabRoundTrip(t *testing.T) {
++	if err := registerCompiledPlugins(); err != nil {
++		t.Fatal(err)
++	}
++	var got map[string]any
++	plugin, err := yaml.OptsYAML("plugin: {tab-indent: {mode: auto}}")
++	if err != nil {
++		t.Fatal(err)
++	}
++	in := []byte("outer:\n\tinner: blue\n")
++	want := map[string]any{"outer": map[string]any{"inner": "blue"}}
++	if err := yaml.Load(in, &got, plugin); err != nil || !reflect.DeepEqual(got, want) {
++		t.Fatalf("decoded %v: %v", got, err)
++	}
++	data, err := yaml.Dump(got, plugin)
++	if err != nil || !bytes.Equal(data, in) {
++		t.Fatalf("tab dump %q: %v", data, err)
++	}
++}

@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "name": "goccy-nested-aliases",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/goccy/go-yaml.git",
+    "license": "MIT",
+    "start_commit": "b0ab06985557a2d84913ecba6dda0dbedbd5e154",
+    "reference_commit": "18d36e38e365d3f63b4fe33a6612d1520c1b99da"
+  },
+  "runtime": {
+    "language": "go",
+    "commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeHidden",
+        "."
+      ]
+    ],
+    "solver_commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeVisible",
+        "."
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "context.go",
+      "decode.go"
+    ],
+    "protected": [
+      "localgauge_visible_test.go"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch",
+    "equivalent": "equivalent.patch",
+    "wrong-upstream-first": "wrong-upstream-first.patch",
+    "wrong-partial": "wrong-partial.patch"
+  },
+  "acceptance": {
+    "kind": "workspace",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "context.go": 14,
+      "decode.go": 6
+    }
+  },
+  "validation_variants": {
+    "equivalent": [],
+    "wrong-upstream-first": [
+      "behavioral_test_failed"
+    ],
+    "wrong-partial": [
+      "behavioral_test_failed"
+    ]
+  }
+}

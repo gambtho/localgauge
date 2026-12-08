@@ -1,0 +1,13 @@
+diff --git a/exp/exp.go b/exp/exp.go
+index c340309..2d753a3 100644
+--- a/exp/exp.go
++++ b/exp/exp.go
+@@ -642,7 +642,7 @@ const StraightJoinType = CrossJoinType + 1
+ 
+ // CustomJoinType is a join whose text is entirely provided by the user (e.g. ClickHouse's ARRAY JOIN). It is declared
+ // outside the iota block for the same reason as StraightJoinType.
+-const CustomJoinType = CrossJoinType + 2
++const CustomJoinType = StraightJoinType + 1
+ 
+ var (
+ 	ConditionedJoinTypes = map[JoinType]bool{

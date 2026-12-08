@@ -21,12 +21,17 @@ class TaskSetTests(unittest.TestCase):
         self.assertEqual(calibration.identity, {
             "id": "hosted-calibration", "version": hashlib.sha256(path.read_bytes()).hexdigest(),
         })
-        candidates = load_task_set(tasks / "real-candidates-2.json", ROOT)
-        self.assertEqual(candidates.id, "real-candidates-2")
-        self.assertEqual(len(candidates.fixtures), 5)
-        self.assertTrue(set(candidates.fixtures) <= manifests)
-        self.assertTrue(set(calibration.fixtures).isdisjoint(candidates.fixtures))
-        self.assertEqual(set(calibration.fixtures) | set(candidates.fixtures), manifests | fixtures)
+        covered = set(calibration.fixtures)
+        for set_id, count in (("real-candidates-2", 5), ("real-candidates-3", 6)):
+            with self.subTest(set_id=set_id):
+                candidates = load_task_set(tasks / f"{set_id}.json", ROOT)
+                self.assertEqual(candidates.id, set_id)
+                self.assertEqual(len(candidates.fixtures), count)
+                members = set(candidates.fixtures)
+                self.assertTrue(members <= manifests)
+                self.assertTrue(covered.isdisjoint(members))
+                covered.update(members)
+        self.assertEqual(covered, manifests | fixtures)
         self.assertEqual(len(calibration.fixtures), 21)
         self.assertEqual(calibration.select("refactor-shared-helpers").name, "task.json")
 

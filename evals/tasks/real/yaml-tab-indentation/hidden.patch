@@ -1,0 +1,72 @@
+diff --git a/cmd/go-yaml/localgauge_hidden_test.go b/cmd/go-yaml/localgauge_hidden_test.go
+new file mode 100644
+index 0000000..f1c827b
+--- /dev/null
++++ b/cmd/go-yaml/localgauge_hidden_test.go
+@@ -0,0 +1,66 @@
++package main
++
++import (
++	"reflect"
++	"testing"
++
++	"example.invalid/v4"
++)
++
++func TestLocalgaugeHiddenTabStructure(t *testing.T) {
++	if err := registerCompiledPlugins(); err != nil {
++		t.Fatal(err)
++	}
++	plugin := func(config string) yaml.Option {
++		t.Helper()
++		opt, err := yaml.OptsYAML("plugin: {tab-indent: {" + config + "}}")
++		if err != nil {
++			t.Fatal(err)
++		}
++		return opt
++	}
++	auto, tabs, spaces := plugin("mode: auto"), plugin("load: tabs"), plugin("load: spaces")
++	for _, tc := range []struct {
++		name, input string
++		option      yaml.Option
++	}{
++		{"multiline map in tabs mode", "inner: {\n  x: 3,\n  y: 5\n}\nouter:\n\tvalue: yes\n", tabs},
++		{"flow whitespace before auto tabs", "inner: {\n  x: 3,\n\t y: 5\n}\nouter:\n\tvalue: yes\n", auto},
++		{"reused plugin with auto spaces", "inner: {\n\tx: 3,\n\ty: 5\n}\nouter:\n  value: yes\n", auto},
++		{"flow tabs in strict spaces mode", "inner: {\n\tx: 3,\n\ty: 5\n}\nouter:\n  value: yes\n", spaces},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			var got map[string]any
++			want := map[string]any{"inner": map[string]any{"x": 3, "y": 5}, "outer": map[string]any{"value": "yes"}}
++			if err := yaml.Load([]byte(tc.input), &got, tc.option); err != nil || !reflect.DeepEqual(got, want) {
++				t.Fatalf("decoded %#v: %v", got, err)
++			}
++		})
++	}
++	t.Run("strict block indentation", func(t *testing.T) {
++		var got any
++		if err := yaml.Load([]byte("outer:\n  wrong: 9\n"), &got, tabs); err == nil {
++			t.Fatal("accepted spaces for block indentation in tabs mode")
++		}
++		if err := yaml.Load([]byte("outer:\n\twrong: 9\n"), &got); err == nil {
++			t.Fatal("changed behavior with no plugin")
++		}
++	})
++	t.Run("compact sequences keep layout", func(t *testing.T) {
++		value := map[string][]string{"colors": {"blue", "red"}}
++		out, err := yaml.Dump(value, auto)
++		if err != nil || string(out) != "colors:\n- blue\n- red\n" {
++			t.Fatalf("dump %q: %v", out, err)
++		}
++	})
++	t.Run("document and stream detection", func(t *testing.T) {
++		data := []byte("---\nouter:\n\tvalue: blue\n---\nouter:\n  value: green\n")
++		var got []any
++		if err := yaml.Load(data, &got, yaml.WithAllDocuments(), auto); err != nil || len(got) != 2 {
++			t.Fatalf("document-scoped load %v: %v", got, err)
++		}
++		if err := yaml.Load(data, &got, yaml.WithAllDocuments(), plugin("auto: stream")); err == nil {
++			t.Fatal("stream-scoped load accepted changing indentation")
++		}
++	})
++}

@@ -1,0 +1,27 @@
+diff --git a/localgauge_visible_test.go b/localgauge_visible_test.go
+new file mode 100644
+index 0000000..3d0367a
+--- /dev/null
++++ b/localgauge_visible_test.go
+@@ -0,0 +1,21 @@
++package goqu_test
++
++import (
++	"example.invalid/goqu/v9"
++	"example.invalid/goqu/v9/exp"
++	"testing"
++)
++
++func TestLocalgaugeVisibleCustomJoin(t *testing.T) {
++	ds := goqu.From("records")
++	withJoin, ok := any(ds).(interface {
++		CustomJoin(exp.Expression) *goqu.SelectDataset
++	})
++	if !ok {
++		t.Fatal("select dataset does not accept custom joins")
++	}
++	got, args, err := withJoin.CustomJoin(goqu.L("ARRAY JOIN ?", goqu.I("labels"))).ToSQL()
++	if err != nil || len(args) != 0 || got != `SELECT * FROM "records" ARRAY JOIN "labels"` {
++		t.Fatalf("SQL %q, arguments %v, error %v", got, args, err)
++	}
++}

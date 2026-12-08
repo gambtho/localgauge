@@ -1,6 +1,6 @@
 # Real-world coding tasks
 
-This corpus contains ten pinned, public-repository tasks across eight coding categories. It is model-agnostic: later Pi, hosted-model, and hybrid runs can consume the same `task.json` manifest and acceptance rules. Validation here never runs a model and never contacts an inference server.
+This corpus contains pinned, public-repository tasks across eight coding categories. It is model-agnostic: later Pi, hosted-model, and hybrid runs can consume the same `task.json` manifest and acceptance rules. Validation here never runs a model and never contacts an inference server.
 
 ## Validate offline
 
@@ -82,3 +82,16 @@ The [real-candidates-2](../real-candidates-2.json) set contains uncalibrated Go 
 | `packaging-syntax-details` | [packaging](https://github.com/pypa/packaging) | Apache-2.0 OR BSD-2-Clause | `46167dcdb1c8ae42c2dd72d3fdb91564be65a0db` | `0efe21aa398df645c259ee31e54a8a4400b1fc6b` |
 | `pflag-numeric-errors` | [pflag](https://github.com/spf13/pflag) | BSD-3-Clause | `d77ebfaebd65f3d860d1351b6b4b01827e54e8e5` | `eef4aa0ccde11adacf2490d59c640d11c3fff432` |
 | `toml-local-times` | [BurntSushi/toml](https://github.com/BurntSushi/toml) | MIT | `277ecb0abd5e5945cf4c0a5cf3668759a27aa7fd` | `c6d720d83547bb8d7afb067ba9df8bad0323e2d1` |
+
+### Real candidates 3
+
+The [real-candidates-3](../real-candidates-3.json) set is uncalibrated. Each task checks a case that an initial upstream change missed. The reference patches isolate the relevant production changes; upstream license texts are included with each task.
+
+| Slug | Source | License | Start commit | Initial change | Reference commit |
+|---|---|---|---|---|---|
+| `goccy-nested-aliases` | [goccy/go-yaml](https://github.com/goccy/go-yaml) | MIT | `b0ab06985557a2d84913ecba6dda0dbedbd5e154` | [92bc79c](https://github.com/goccy/go-yaml/commit/92bc79cb5f685e999ad131473168fc45215d12d9) | [18d36e3](https://github.com/goccy/go-yaml/commit/18d36e38e365d3f63b4fe33a6612d1520c1b99da) |
+| `goqu-custom-join` | [goqu](https://github.com/doug-martin/goqu) | MIT | `7172d6ec59cc93a9edea9d345fed6bb01f1958d5` | [95f448a](https://github.com/doug-martin/goqu/commit/95f448a35acdd5b617d5998f5d112d9231ec312a) | [4af4b2c](https://github.com/doug-martin/goqu/commit/4af4b2c6b4d3850a19cc4304107e4613760daaea) |
+| `pyparsing-repeated-expressions` | [pyparsing](https://github.com/pyparsing/pyparsing) | MIT | `77c50a89cd0b91005b570a1c926900f484ca4421` | [d067348](https://github.com/pyparsing/pyparsing/commit/d0673488e389b36989f495d5006b78f0b9ff9527) | [efd56db](https://github.com/pyparsing/pyparsing/commit/efd56db4e59f36b1673ce0eb0823e3afaa9d1201) |
+| `rich-grapheme-spans` | [Rich](https://github.com/Textualize/rich) | MIT | `27701029082052c6541031b6f139097230253900` | [60b064a7](https://github.com/Textualize/rich/commit/60b064a70a9db813e96955b7b344f61f62817f4c) | [7338cb9d](https://github.com/Textualize/rich/commit/7338cb9dafd0d0e916585f191ae505b3e602bb51) |
+| `urfave-required-arguments` | [urfave/cli](https://github.com/urfave/cli) | MIT | `4c19740af571db4fa063de81c7ab0e56c5085fa2` | [11b3f89](https://github.com/urfave/cli/commit/11b3f894480106cf4f3e34f01078286912e30b72) | [7187b7d](https://github.com/urfave/cli/commit/7187b7dcbdc7b6960fe7a03fa3dd84e93401ede8) |
+| `yaml-tab-indentation` | [yaml/go-yaml](https://github.com/yaml/go-yaml) | Apache-2.0 | `63b7f55ac9e2fe9e683597b655cc955419065fbb` | [01b5d01](https://github.com/yaml/go-yaml/commit/01b5d012158d40951bfcb78fdf8c42cef7a75934) | [b25eca5](https://github.com/yaml/go-yaml/commit/b25eca510069425553bfde10c7e93eb089d91367) |

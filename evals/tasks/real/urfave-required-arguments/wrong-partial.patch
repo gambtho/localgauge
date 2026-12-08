@@ -1,0 +1,13 @@
+diff --git a/command.go b/command.go
+index 6f80294..d966ebe 100644
+--- a/command.go
++++ b/command.go
+@@ -472,7 +472,7 @@ func (cmd *Command) checkRequiredArguments() requiredArgumentsErr {
+ 
+ 	for index, arg := range cmd.Arguments {
+ 		requiredArg, ok := arg.(requiredArgument)
+-		if ok && requiredArg.required() && index >= providedArguments {
++		if ok && requiredArg.required() && index > providedArguments {
+ 			missingArguments = append(missingArguments, requiredArg.name())
+ 		}
+ 	}

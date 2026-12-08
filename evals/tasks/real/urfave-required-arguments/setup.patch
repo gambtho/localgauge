@@ -1,0 +1,33 @@
+diff --git a/localgauge_visible_test.go b/localgauge_visible_test.go
+new file mode 100644
+index 0000000..7834b55
+--- /dev/null
++++ b/localgauge_visible_test.go
+@@ -0,0 +1,27 @@
++package cli
++
++import (
++	"context"
++	"io"
++	"reflect"
++	"strings"
++	"testing"
++)
++
++func TestLocalgaugeVisibleRequiredArguments(t *testing.T) {
++	name := &StringArg{Name: "source", Value: "default"}
++	required := reflect.ValueOf(name).Elem().FieldByName("Required")
++	if !required.IsValid() {
++		t.Fatal("single-value arguments cannot be marked required")
++	}
++	required.SetBool(true)
++	if name.Usage() != "source" || (&StringArg{Name: "dest"}).Usage() != "[dest]" {
++		t.Fatal("usage does not distinguish required input")
++	}
++	ran := false
++	cmd := &Command{Name: "copy", Arguments: []Argument{name}, Writer: io.Discard, ErrWriter: io.Discard, Action: func(context.Context, *Command) error { ran = true; return nil }}
++	err := cmd.Run(context.Background(), []string{"copy"})
++	if ran || err == nil || !strings.Contains(err.Error(), "source") {
++		t.Fatalf("action ran=%v, error=%v", ran, err)
++	}
++}

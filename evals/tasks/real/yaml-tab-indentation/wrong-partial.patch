@@ -1,0 +1,15 @@
+diff --git a/internal/libyaml/scanner.go b/internal/libyaml/scanner.go
+index 06d23b7..f66f057 100644
+--- a/internal/libyaml/scanner.go
++++ b/internal/libyaml/scanner.go
+@@ -3084,10 +3084,6 @@ func (parser *Parser) validateIndentStyle(style byte, start Mark) error {
+ 	if parser.indentConfig == nil || style == indentStyleUnknown {
+ 		return nil
+ 	}
+-	if parser.indentConfig.LoadStyle == IndentStyleTabs && style != '\t' {
+-		return formatScannerError(
+-			"found spaces where tab indentation is required", start)
+-	}
+ 	if parser.indentConfig.LoadStyle == IndentStyleSpaces && style != ' ' {
+ 		return formatScannerError(
+ 			"found tabs where space indentation is required", start)

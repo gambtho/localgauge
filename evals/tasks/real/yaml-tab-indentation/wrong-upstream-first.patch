@@ -1,0 +1,714 @@
+diff --git a/cmd/go-yaml/main.go b/cmd/go-yaml/main.go
+index d916006..8ef4db7 100644
+--- a/cmd/go-yaml/main.go
++++ b/cmd/go-yaml/main.go
+@@ -20,7 +20,7 @@ import (
+ 	"example.invalid/v4"
+ 	"example.invalid/v4/internal/libyaml"
+ 	pluginreg "example.invalid/v4/internal/plugin"
+-	"example.invalid/v4/plugin/tabindent"
++	tabindent "example.invalid/v4/plugin/tabindent"
+ )
+ 
+ // version is the current version of the go-yaml CLI tool.
+@@ -510,7 +510,7 @@ func main() {
+ 		(*tokenMode || *tokenProfuseMode || unmarshalMode || decodeMode) {
+ 		log.Fatal("parser plugins are not supported with token output or legacy loading modes")
+ 	}
+-	if configured.IndentConfig != nil &&
++	if configured.TabIndent != nil &&
+ 		(unmarshalMode || decodeMode || marshalMode || encodeMode) {
+ 		log.Fatal("tab-indent is not supported with legacy loading or dumping modes")
+ 	}
+diff --git a/cmd/go-yaml/parser.go b/cmd/go-yaml/parser.go
+index 07445a7..306a198 100644
+--- a/cmd/go-yaml/parser.go
++++ b/cmd/go-yaml/parser.go
+@@ -33,7 +33,7 @@ func NewParser(reader io.Reader, opts ...yaml.Option) (*Parser, error) {
+ 		parser: libyaml.NewParser(),
+ 	}
+ 	p.parser.SetInputReader(reader)
+-	p.parser.SetIndentConfig(options.IndentConfig)
++	p.parser.SetTabIndent(options.TabIndent)
+ 	return p, nil
+ }
+ 
+diff --git a/internal/libyaml/composer.go b/internal/libyaml/composer.go
+index 4d162c6..123751c 100644
+--- a/internal/libyaml/composer.go
++++ b/internal/libyaml/composer.go
+@@ -61,7 +61,7 @@ func (c *Composer) configureInput(r io.Reader) {
+ 	}
+ 	if c.opts != nil {
+ 		c.Parser.depthCheck = c.opts.DepthCheck
+-		c.Parser.indentConfig = c.opts.IndentConfig
++		c.Parser.tabIndent = c.opts.TabIndent
+ 	}
+ }
+ 
+diff --git a/internal/libyaml/emitter.go b/internal/libyaml/emitter.go
+index 8f69de2..e964ca7 100644
+--- a/internal/libyaml/emitter.go
++++ b/internal/libyaml/emitter.go
+@@ -92,7 +92,7 @@ type Emitter struct {
+ 	indent int // The current indentation level.
+ 
+ 	CompactSequenceIndent bool // Is '- ' is considered part of the indentation for sequence elements?
+-	tabIndent             bool // Use tabs for structural indentation.
++	tabIndent             bool
+ 
+ 	flow_level int // The current flow level.
+ 
+diff --git a/internal/libyaml/node.go b/internal/libyaml/node.go
+index 4f20aa1..ae13b46 100644
+--- a/internal/libyaml/node.go
++++ b/internal/libyaml/node.go
+@@ -376,8 +376,8 @@ func (n *Node) Dump(v any, opts ...Option) (err error) {
+ 	s.Finish()
+ 	// Parse back to get styles
+ 	p := NewComposer(out, &Options{
+-		IndentConfig: o.IndentConfig,
+-		DepthCheck:   o.DepthCheck,
++		TabIndent:  o.TabIndent,
++		DepthCheck: o.DepthCheck,
+ 	})
+ 	p.Textless = true
+ 	defer p.Destroy()
+diff --git a/internal/libyaml/options.go b/internal/libyaml/options.go
+index 0002911..2ad0f71 100644
+--- a/internal/libyaml/options.go
++++ b/internal/libyaml/options.go
+@@ -39,8 +39,8 @@ type Options struct {
+ 	// JSONComments sanitizes JSON-style comments before parsing.
+ 	JSONComments JSONCommentsPlugin
+ 
+-	// IndentConfig enables tab-aware structural indentation.
+-	IndentConfig *IndentConfig
++	// TabIndent enables tab-aware structural indentation.
++	TabIndent *TabIndentConfig
+ 
+ 	// Safety limit checks (set by ApplyOptions or WithPlugin(limit.New(...)))
+ 	DepthCheck func(depth int, ctx *DepthContext) error
+diff --git a/internal/libyaml/parser.go b/internal/libyaml/parser.go
+index 46993c3..aff1c3d 100644
+--- a/internal/libyaml/parser.go
++++ b/internal/libyaml/parser.go
+@@ -176,8 +176,6 @@ type Comment struct {
+ 	Foot []byte
+ }
+ 
+-const indentStyleUnknown byte = 0
+-
+ // Parser structure holds all information about the current
+ // state of the parser.
+ type Parser struct {
+@@ -242,10 +240,8 @@ type Parser struct {
+ 
+ 	depthCheck func(int, *DepthContext) error // Depth limit check function
+ 
+-	indentConfig *IndentConfig
+-	// indentStyle is parser-local auto-detection state.
+-	// Keeping it here leaves reusable indentation configuration immutable.
+-	indentStyle byte
++	tabIndent      *TabIndentConfig
++	tabIndentStyle byte
+ 
+ 	// Parser stuff
+ 
+@@ -266,9 +262,9 @@ type Parser struct {
+ 	events_head int
+ }
+ 
+-// SetIndentConfig configures tab-aware indentation scanning.
+-func (parser *Parser) SetIndentConfig(config *IndentConfig) {
+-	parser.indentConfig = config
++// SetTabIndent configures tab-aware indentation scanning.
++func (parser *Parser) SetTabIndent(config *TabIndentConfig) {
++	parser.tabIndent = config
+ }
+ 
+ // NewParser creates a new parser object.
+diff --git a/internal/libyaml/plugin_parser.go b/internal/libyaml/plugin_parser.go
+index d3fd885..10eef6c 100644
+--- a/internal/libyaml/plugin_parser.go
++++ b/internal/libyaml/plugin_parser.go
+@@ -21,77 +21,79 @@ type JSONCommentsPlugin interface {
+ 	Sanitize(input []byte) ([]byte, error)
+ }
+ 
+-// IndentMode supplies loading and dumping defaults.
+-type IndentMode string
++// TabIndentMode supplies loading and dumping defaults.
++type TabIndentMode string
+ 
+ const (
+-	IndentModeAuto IndentMode = "auto"
+-	IndentModeTabs IndentMode = "tabs"
++	TabIndentModeAuto TabIndentMode = "auto"
++	TabIndentModeTabs TabIndentMode = "tabs"
+ )
+ 
+-// IndentStyle identifies the characters used for structural indentation.
+-type IndentStyle string
++// TabIndentLoad controls accepted structural indentation.
++type TabIndentLoad string
+ 
+ const (
+-	IndentStyleAuto   IndentStyle = "auto"
+-	IndentStyleSpaces IndentStyle = "spaces"
+-	IndentStyleTabs   IndentStyle = "tabs"
++	TabIndentLoadTabs   TabIndentLoad = "tabs"
++	TabIndentLoadSpaces TabIndentLoad = "spaces"
++	TabIndentLoadAuto   TabIndentLoad = "auto"
+ )
+ 
+-// IndentScope controls how long an auto-detected style remains active.
+-type IndentScope string
++// TabIndentDump controls emitted structural indentation.
++type TabIndentDump string
+ 
+ const (
+-	IndentScopeDocument IndentScope = "document"
+-	IndentScopeStream   IndentScope = "stream"
++	TabIndentDumpTabs   TabIndentDump = "tabs"
++	TabIndentDumpSpaces TabIndentDump = "spaces"
+ )
+ 
+-// IndentConfig configures tab-indentation loading and dumping.
+-type IndentConfig struct {
+-	Mode      IndentMode
+-	LoadStyle IndentStyle
+-	DumpStyle IndentStyle
+-	Scope     IndentScope
++// TabIndentAuto controls how long an auto-detected style remains active.
++type TabIndentAuto string
++
++const (
++	TabIndentAutoDocument TabIndentAuto = "document"
++	TabIndentAutoStream   TabIndentAuto = "stream"
++)
++
++// TabIndentConfig configures tab-indentation loading and dumping.
++type TabIndentConfig struct {
++	Mode TabIndentMode
++	Load TabIndentLoad
++	Dump TabIndentDump
++	Auto TabIndentAuto
+ }
+ 
+ // Normalize fills defaults and validates a tab-indentation configuration.
+-func (c IndentConfig) Normalize() (IndentConfig, error) {
+-	switch c.Mode {
+-	case "":
+-		c.Mode = IndentModeAuto
+-	case IndentModeAuto, IndentModeTabs:
+-	default:
++func (c TabIndentConfig) Normalize() (TabIndentConfig, error) {
++	if c.Mode == "" {
++		c.Mode = TabIndentModeAuto
++	}
++	if c.Mode != TabIndentModeAuto && c.Mode != TabIndentModeTabs {
+ 		return c, fmt.Errorf(
+ 			"yaml: tab-indent mode must be auto or tabs")
+ 	}
+-	if c.LoadStyle == "" {
+-		if c.Mode == IndentModeTabs {
+-			c.LoadStyle = IndentStyleTabs
++	if c.Load == "" {
++		if c.Mode == TabIndentModeTabs {
++			c.Load = TabIndentLoadTabs
+ 		} else {
+-			c.LoadStyle = IndentStyleAuto
++			c.Load = TabIndentLoadAuto
+ 		}
+ 	}
+-	if c.DumpStyle == "" {
+-		c.DumpStyle = IndentStyleTabs
++	if c.Dump == "" {
++		c.Dump = TabIndentDumpTabs
+ 	}
+-	if c.Scope == "" {
+-		c.Scope = IndentScopeDocument
++	if c.Auto == "" {
++		c.Auto = TabIndentAutoDocument
+ 	}
+-	switch c.LoadStyle {
+-	case IndentStyleAuto, IndentStyleSpaces, IndentStyleTabs:
+-	default:
++	if c.Load != TabIndentLoadTabs && c.Load != TabIndentLoadSpaces &&
++		c.Load != TabIndentLoadAuto {
+ 		return c, fmt.Errorf(
+ 			"yaml: tab-indent load must be auto, spaces, or tabs")
+ 	}
+-	switch c.DumpStyle {
+-	case IndentStyleSpaces, IndentStyleTabs:
+-	default:
++	if c.Dump != TabIndentDumpTabs && c.Dump != TabIndentDumpSpaces {
+ 		return c, fmt.Errorf(
+ 			"yaml: tab-indent dump must be spaces or tabs")
+ 	}
+-	switch c.Scope {
+-	case IndentScopeDocument, IndentScopeStream:
+-	default:
++	if c.Auto != TabIndentAutoDocument && c.Auto != TabIndentAutoStream {
+ 		return c, fmt.Errorf(
+ 			"yaml: tab-indent auto must be document or stream")
+ 	}
+@@ -100,7 +102,7 @@ func (c IndentConfig) Normalize() (IndentConfig, error) {
+ 
+ // TabIndentPlugin enables tab-aware structural indentation.
+ type TabIndentPlugin interface {
+-	TabIndentConfig() IndentConfig
++	TabIndentConfig() TabIndentConfig
+ }
+ 
+ // hasInputPlugins reports whether input must pass through EventReader.
+@@ -183,7 +185,7 @@ func (e *EventReader) initialize() {
+ 		e.reader = nil
+ 		if e.opts != nil {
+ 			e.parser.depthCheck = e.opts.DepthCheck
+-			e.parser.indentConfig = e.opts.IndentConfig
++			e.parser.tabIndent = e.opts.TabIndent
+ 		}
+ 		return
+ 	}
+@@ -215,7 +217,7 @@ func (e *EventReader) initialize() {
+ 	e.parser = NewParser()
+ 	e.parser.SetInputString(input)
+ 	e.parser.depthCheck = e.opts.DepthCheck
+-	e.parser.indentConfig = e.opts.IndentConfig
++	e.parser.tabIndent = e.opts.TabIndent
+ }
+ 
+ // validatePluginEvents checks structure before the recursive composer sees it.
+diff --git a/internal/libyaml/scanner.go b/internal/libyaml/scanner.go
+index 06d23b7..a38a0e2 100644
+--- a/internal/libyaml/scanner.go
++++ b/internal/libyaml/scanner.go
+@@ -1149,10 +1149,10 @@ func (parser *Parser) fetchDirective() error {
+ 
+ // Produce the DOCUMENT-START or DOCUMENT-END token.
+ func (parser *Parser) fetchDocumentIndicator(typ TokenType) error {
+-	if typ == DOCUMENT_START_TOKEN && parser.indentConfig != nil &&
+-		parser.indentConfig.LoadStyle == IndentStyleAuto &&
+-		parser.indentConfig.Scope == IndentScopeDocument {
+-		parser.indentStyle = indentStyleUnknown
++	if typ == DOCUMENT_START_TOKEN && parser.tabIndent != nil &&
++		parser.tabIndent.Load == TabIndentLoadAuto &&
++		parser.tabIndent.Auto == TabIndentAutoDocument {
++		parser.tabIndentStyle = 0
+ 	}
+ 
+ 	// Reset the indentation level.
+@@ -1766,7 +1766,7 @@ func (parser *Parser) scanBlockScalarBreaks(indent *int, breaks *[]byte, start_m
+ 	// Eat the indentation spaces and line breaks.
+ 	max_indent := 0
+ 	for {
+-		style := indentStyleUnknown
++		style := byte(0)
+ 		indentMark := parser.mark
+ 		mixedMark := Mark{}
+ 		mixed := false
+@@ -1778,10 +1778,10 @@ func (parser *Parser) scanBlockScalarBreaks(indent *int, breaks *[]byte, start_m
+ 		}
+ 		for (*indent == 0 || parser.mark.Column < *indent) &&
+ 			(isSpace(parser.buffer, parser.buffer_pos) ||
+-				(parser.indentConfig != nil &&
++				(parser.tabIndent != nil &&
+ 					isTab(parser.buffer, parser.buffer_pos))) {
+ 			char := parser.buffer[parser.buffer_pos]
+-			if style == indentStyleUnknown {
++			if style == 0 {
+ 				style = char
+ 			} else if style != char && !mixed {
+ 				mixedMark = parser.mark
+@@ -1809,8 +1809,8 @@ func (parser *Parser) scanBlockScalarBreaks(indent *int, breaks *[]byte, start_m
+ 			return formatScannerError(
+ 				"found mixed spaces and tabs in indentation", mixedMark)
+ 		}
+-		if style != indentStyleUnknown && !blankLine {
+-			if err := parser.validateIndentStyle(style, indentMark); err != nil {
++		if style != 0 && !blankLine {
++			if err := parser.validateTabIndentStyle(style, indentMark); err != nil {
+ 				return err
+ 			}
+ 		}
+@@ -2571,7 +2571,7 @@ func (parser *Parser) scanPlainScalar(token *Token) error {
+ 			}
+ 		}
+ 
+-		indentStyle := indentStyleUnknown
++		indentStyle := byte(0)
+ 		indentMark := Mark{}
+ 		mixedIndent := false
+ 		mixedMark := Mark{}
+@@ -2580,9 +2580,9 @@ func (parser *Parser) scanPlainScalar(token *Token) error {
+ 
+ 				// Check for tab characters that abuse indentation.
+ 				if leading_blanks && parser.mark.Column < indent {
+-					if parser.indentConfig != nil {
++					if parser.tabIndent != nil {
+ 						char := parser.buffer[parser.buffer_pos]
+-						if indentStyle == indentStyleUnknown {
++						if indentStyle == 0 {
+ 							indentStyle = char
+ 							indentMark = parser.mark
+ 						} else if indentStyle != char && !mixedIndent {
+@@ -2618,7 +2618,7 @@ func (parser *Parser) scanPlainScalar(token *Token) error {
+ 				} else {
+ 					trailing_breaks = parser.readLine(trailing_breaks)
+ 				}
+-				indentStyle = indentStyleUnknown
++				indentStyle = 0
+ 				mixedIndent = false
+ 			}
+ 			if parser.unread < 1 {
+@@ -2627,15 +2627,14 @@ func (parser *Parser) scanPlainScalar(token *Token) error {
+ 				}
+ 			}
+ 		}
+-		if parser.indentConfig != nil &&
+-			indentStyle != indentStyleUnknown &&
++		if parser.tabIndent != nil && indentStyle != 0 &&
+ 			!isZeroChar(parser.buffer, parser.buffer_pos) &&
+ 			parser.buffer[parser.buffer_pos] != '#' {
+ 			if mixedIndent {
+ 				return formatScannerError(
+ 					"found mixed spaces and tabs in indentation", mixedMark)
+ 			}
+-			if err := parser.validateIndentStyle(
++			if err := parser.validateTabIndentStyle(
+ 				indentStyle, indentMark); err != nil {
+ 				return err
+ 			}
+@@ -2953,9 +2952,8 @@ func (parser *Parser) scanToNextToken() error {
+ 		if parser.mark.Column == 1 && isBOM(parser.buffer, parser.buffer_pos) {
+ 			parser.skip()
+ 		}
+-		if parser.mark.Column == 1 && parser.flow_level == 0 &&
+-			parser.indentConfig != nil {
+-			if err := parser.scanIndentation(); err != nil {
++		if parser.mark.Column == 1 && parser.tabIndent != nil {
++			if err := parser.scanTabIndentation(); err != nil {
+ 				return err
+ 			}
+ 		}
+@@ -3043,9 +3041,9 @@ func (parser *Parser) scanToNextToken() error {
+ 	return nil
+ }
+ 
+-// scanIndentation consumes and validates structural line indentation.
+-func (parser *Parser) scanIndentation() error {
+-	style := indentStyleUnknown
++// scanTabIndentation consumes and validates structural line indentation.
++func (parser *Parser) scanTabIndentation() error {
++	style := byte(0)
+ 	start := parser.mark
+ 	mixedMark := Mark{}
+ 	mixed := false
+@@ -3059,7 +3057,7 @@ func (parser *Parser) scanIndentation() error {
+ 		if char != ' ' && char != '\t' {
+ 			break
+ 		}
+-		if style == indentStyleUnknown {
++		if style == 0 {
+ 			style = char
+ 		} else if style != char && !mixed {
+ 			mixedMark = parser.mark
+@@ -3067,8 +3065,7 @@ func (parser *Parser) scanIndentation() error {
+ 		}
+ 		parser.skip()
+ 	}
+-	if style == indentStyleUnknown ||
+-		isLineBreak(parser.buffer, parser.buffer_pos) ||
++	if style == 0 || isLineBreak(parser.buffer, parser.buffer_pos) ||
+ 		isZeroChar(parser.buffer, parser.buffer_pos) ||
+ 		parser.buffer[parser.buffer_pos] == '#' {
+ 		return nil
+@@ -3077,25 +3074,25 @@ func (parser *Parser) scanIndentation() error {
+ 		return formatScannerError(
+ 			"found mixed spaces and tabs in indentation", mixedMark)
+ 	}
+-	return parser.validateIndentStyle(style, start)
++	return parser.validateTabIndentStyle(style, start)
+ }
+ 
+-func (parser *Parser) validateIndentStyle(style byte, start Mark) error {
+-	if parser.indentConfig == nil || style == indentStyleUnknown {
++func (parser *Parser) validateTabIndentStyle(style byte, start Mark) error {
++	if parser.tabIndent == nil || style == 0 {
+ 		return nil
+ 	}
+-	if parser.indentConfig.LoadStyle == IndentStyleTabs && style != '\t' {
++	if parser.tabIndent.Load == TabIndentLoadTabs && style != '\t' {
+ 		return formatScannerError(
+ 			"found spaces where tab indentation is required", start)
+ 	}
+-	if parser.indentConfig.LoadStyle == IndentStyleSpaces && style != ' ' {
++	if parser.tabIndent.Load == TabIndentLoadSpaces && style != ' ' {
+ 		return formatScannerError(
+ 			"found tabs where space indentation is required", start)
+ 	}
+-	if parser.indentConfig.LoadStyle == IndentStyleAuto {
+-		if parser.indentStyle == indentStyleUnknown {
+-			parser.indentStyle = style
+-		} else if parser.indentStyle != style {
++	if parser.tabIndent.Load == TabIndentLoadAuto {
++		if parser.tabIndentStyle == 0 {
++			parser.tabIndentStyle = style
++		} else if parser.tabIndentStyle != style {
+ 			return formatScannerError(
+ 				"found indentation style that differs from earlier lines",
+ 				start)
+diff --git a/internal/libyaml/serializer.go b/internal/libyaml/serializer.go
+index 8f1cafb..f360809 100644
+--- a/internal/libyaml/serializer.go
++++ b/internal/libyaml/serializer.go
+@@ -30,9 +30,9 @@ type Serializer struct {
+ // NewSerializer creates a new Serializer with the given options.
+ func NewSerializer(w io.Writer, opts *Options) *Serializer {
+ 	emitter := NewEmitter()
+-	tabs := opts.IndentConfig != nil &&
+-		opts.IndentConfig.DumpStyle == IndentStyleTabs
+-	emitter.CompactSequenceIndent = opts.CompactSeqIndent
++	tabs := opts.TabIndent != nil &&
++		opts.TabIndent.Dump == TabIndentDumpTabs
++	emitter.CompactSequenceIndent = opts.CompactSeqIndent && !tabs
+ 	emitter.quotePreference = opts.QuotePreference
+ 	emitter.SetWidth(opts.LineWidth)
+ 	emitter.SetUnicode(opts.Unicode)
+@@ -42,7 +42,9 @@ func NewSerializer(w io.Writer, opts *Options) *Serializer {
+ 
+ 	// Set indentation (defaults to 2 if not specified)
+ 	indent := opts.Indent
+-	if tabs || indent == 0 {
++	if tabs {
++		indent = 2
++	} else if indent == 0 {
+ 		indent = 2
+ 	}
+ 	emitter.BestIndent = indent
+diff --git a/plugin.go b/plugin.go
+index 5f08d2d..813f7b1 100644
+--- a/plugin.go
++++ b/plugin.go
+@@ -38,33 +38,41 @@ type ParserPlugin = libyaml.ParserPlugin
+ // JSONCommentsPlugin sanitizes JSON-style comments before parsing.
+ type JSONCommentsPlugin = libyaml.JSONCommentsPlugin
+ 
+-// IndentMode supplies loading and dumping defaults.
+-type IndentMode = libyaml.IndentMode
++// TabIndentMode supplies loading and dumping defaults.
++type TabIndentMode = libyaml.TabIndentMode
+ 
+ const (
+-	IndentModeAuto = libyaml.IndentModeAuto
+-	IndentModeTabs = libyaml.IndentModeTabs
++	TabIndentModeAuto = libyaml.TabIndentModeAuto
++	TabIndentModeTabs = libyaml.TabIndentModeTabs
+ )
+ 
+-// IndentStyle identifies the characters used for structural indentation.
+-type IndentStyle = libyaml.IndentStyle
++// TabIndentLoad controls accepted structural indentation.
++type TabIndentLoad = libyaml.TabIndentLoad
+ 
+ const (
+-	IndentStyleAuto   = libyaml.IndentStyleAuto
+-	IndentStyleSpaces = libyaml.IndentStyleSpaces
+-	IndentStyleTabs   = libyaml.IndentStyleTabs
++	TabIndentLoadTabs   = libyaml.TabIndentLoadTabs
++	TabIndentLoadSpaces = libyaml.TabIndentLoadSpaces
++	TabIndentLoadAuto   = libyaml.TabIndentLoadAuto
+ )
+ 
+-// IndentScope controls how long an auto-detected style remains active.
+-type IndentScope = libyaml.IndentScope
++// TabIndentDump controls emitted structural indentation.
++type TabIndentDump = libyaml.TabIndentDump
+ 
+ const (
+-	IndentScopeDocument = libyaml.IndentScopeDocument
+-	IndentScopeStream   = libyaml.IndentScopeStream
++	TabIndentDumpTabs   = libyaml.TabIndentDumpTabs
++	TabIndentDumpSpaces = libyaml.TabIndentDumpSpaces
+ )
+ 
+-// IndentConfig configures tab-indentation loading and dumping.
+-type IndentConfig = libyaml.IndentConfig
++// TabIndentAuto controls how long an auto-detected style remains active.
++type TabIndentAuto = libyaml.TabIndentAuto
++
++const (
++	TabIndentAutoDocument = libyaml.TabIndentAutoDocument
++	TabIndentAutoStream   = libyaml.TabIndentAutoStream
++)
++
++// TabIndentConfig configures tab-indentation loading and dumping.
++type TabIndentConfig = libyaml.TabIndentConfig
+ 
+ // TabIndentPlugin enables tab-aware structural indentation.
+ type TabIndentPlugin = libyaml.TabIndentPlugin
+diff --git a/plugin/tabindent/plugin.go b/plugin/tabindent/plugin.go
+index 2abb979..cf632ac 100644
+--- a/plugin/tabindent/plugin.go
++++ b/plugin/tabindent/plugin.go
+@@ -15,33 +15,41 @@ import (
+ )
+ 
+ // Mode supplies loading and dumping defaults.
+-type Mode = yaml.IndentMode
++type Mode = yaml.TabIndentMode
+ 
+ const (
+-	ModeAuto = yaml.IndentModeAuto
+-	ModeTabs = yaml.IndentModeTabs
++	ModeAuto = yaml.TabIndentModeAuto
++	ModeTabs = yaml.TabIndentModeTabs
+ )
+ 
+-// Style identifies the characters used for structural indentation.
+-type Style = yaml.IndentStyle
++// Load controls accepted structural indentation.
++type Load = yaml.TabIndentLoad
+ 
+ const (
+-	StyleAuto   = yaml.IndentStyleAuto
+-	StyleSpaces = yaml.IndentStyleSpaces
+-	StyleTabs   = yaml.IndentStyleTabs
++	LoadTabs   = yaml.TabIndentLoadTabs
++	LoadSpaces = yaml.TabIndentLoadSpaces
++	LoadAuto   = yaml.TabIndentLoadAuto
+ )
+ 
+-// Scope controls how long an auto-detected style remains active.
+-type Scope = yaml.IndentScope
++// Dump controls emitted structural indentation.
++type Dump = yaml.TabIndentDump
+ 
+ const (
+-	ScopeDocument = yaml.IndentScopeDocument
+-	ScopeStream   = yaml.IndentScopeStream
++	DumpTabs   = yaml.TabIndentDumpTabs
++	DumpSpaces = yaml.TabIndentDumpSpaces
++)
++
++// Auto controls how long auto-detected indentation remains active.
++type Auto = yaml.TabIndentAuto
++
++const (
++	AutoDocument = yaml.TabIndentAutoDocument
++	AutoStream   = yaml.TabIndentAutoStream
+ )
+ 
+ // Plugin configures tab-aware YAML loading and dumping.
+ type Plugin struct {
+-	config yaml.IndentConfig
++	config yaml.TabIndentConfig
+ }
+ 
+ var _ yaml.TabIndentPlugin = (*Plugin)(nil)
+@@ -51,9 +59,9 @@ type Option func(*Plugin)
+ 
+ // New creates a tab-indentation plugin.
+ func New(opts ...Option) *Plugin {
+-	p := &Plugin{config: yaml.IndentConfig{
+-		Mode:  ModeAuto,
+-		Scope: ScopeDocument,
++	p := &Plugin{config: yaml.TabIndentConfig{
++		Mode: ModeAuto,
++		Auto: AutoDocument,
+ 	}}
+ 	for _, opt := range opts {
+ 		opt(p)
+@@ -67,22 +75,22 @@ func WithMode(mode Mode) Option {
+ }
+ 
+ // WithLoad sets accepted structural indentation.
+-func WithLoad(style Style) Option {
+-	return func(p *Plugin) { p.config.LoadStyle = style }
++func WithLoad(load Load) Option {
++	return func(p *Plugin) { p.config.Load = load }
+ }
+ 
+ // WithDump sets emitted structural indentation.
+-func WithDump(style Style) Option {
+-	return func(p *Plugin) { p.config.DumpStyle = style }
++func WithDump(dump Dump) Option {
++	return func(p *Plugin) { p.config.Dump = dump }
+ }
+ 
+ // WithAuto sets the auto-detection scope.
+-func WithAuto(scope Scope) Option {
+-	return func(p *Plugin) { p.config.Scope = scope }
++func WithAuto(auto Auto) Option {
++	return func(p *Plugin) { p.config.Auto = auto }
+ }
+ 
+ // TabIndentConfig implements [yaml.TabIndentPlugin].
+-func (p *Plugin) TabIndentConfig() yaml.IndentConfig {
++func (p *Plugin) TabIndentConfig() yaml.TabIndentConfig {
+ 	return p.config
+ }
+ 
+@@ -99,11 +107,11 @@ func NewFromYAML(cfg map[string]any) (*Plugin, error) {
+ 		case "mode":
+ 			p.config.Mode = Mode(text)
+ 		case "load":
+-			p.config.LoadStyle = Style(text)
++			p.config.Load = Load(text)
+ 		case "dump":
+-			p.config.DumpStyle = Style(text)
++			p.config.Dump = Dump(text)
+ 		case "auto":
+-			p.config.Scope = Scope(text)
++			p.config.Auto = Auto(text)
+ 		default:
+ 			return nil, fmt.Errorf("tab-indent: unknown key %q", key)
+ 		}
+diff --git a/util/build-cli/main.go b/util/build-cli/main.go
+index 05113c9..6fb0f3c 100644
+--- a/util/build-cli/main.go
++++ b/util/build-cli/main.go
+@@ -19,7 +19,7 @@ import (
+ 	"example.invalid/v4"
+ 	"example.invalid/v4/internal/libyaml"
+ 	pluginreg "example.invalid/v4/internal/plugin"
+-	"example.invalid/v4/plugin/tabindent"
++	tabindent "example.invalid/v4/plugin/tabindent"
+ )
+ 
+ func main() {
+@@ -181,9 +181,7 @@ func inspectConfig(data []byte) (buildConfig, error) {
+ 				}
+ 				delete(plugins, api)
+ 			case "tab-indent":
+-				switch name {
+-				case "", "tab-indent":
+-				default:
++				if name != "" && name != "tab-indent" {
+ 					return selection, fmt.Errorf(
+ 						"no CLI build provider for plugin %q implementation %q",
+ 						api, name)
+diff --git a/yaml.go b/yaml.go
+index e9a7a51..6b42b1e 100644
+--- a/yaml.go
++++ b/yaml.go
+@@ -316,7 +316,7 @@ func WithPlugin(plugins ...any) Option {
+ 				registered = true
+ 			}
+ 			if tabs, ok := p.(TabIndentPlugin); ok {
+-				if o.IndentConfig != nil {
++				if o.TabIndent != nil {
+ 					return errors.New(
+ 						"yaml: multiple tab-indent plugins")
+ 				}
+@@ -324,7 +324,7 @@ func WithPlugin(plugins ...any) Option {
+ 				if err != nil {
+ 					return err
+ 				}
+-				o.IndentConfig = &config
++				o.TabIndent = &config
+ 				registered = true
+ 			}
+ 			if !registered {
