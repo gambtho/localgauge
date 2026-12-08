@@ -642,6 +642,7 @@ def run_attempt(
                     extra_env=environment,
                     read_only_binds=((solver_cache, GO_MOD_CACHE),) if solver_cache else (),
                     inference_socket=socket_path,
+                    include_pytest=not isinstance(spec, RealTaskManifest),
                 )
             process = _popen_with_proxy_token(
                 proxy_token,

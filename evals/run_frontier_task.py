@@ -190,10 +190,15 @@ def _prepare_task(
     return None, prepare_attempt(fixture, destination), None
 
 
-def _solver_environment(attempt_root: Path, state_dir: Path, module_cache: Path | None) -> dict[str, str]:
+def _solver_environment(
+    attempt_root: Path, state_dir: Path, module_cache: Path | None, *, include_pytest: bool = True,
+) -> dict[str, str]:
     environment = os.environ.copy()
     environment["PI_FRONTIER_STATE_DIR"] = str(state_dir)
     environment.pop("PI_FRONTIER_MODULE_CACHE", None)
+    environment.pop("PI_FRONTIER_STDLIB_ONLY", None)
+    if not include_pytest:
+        environment["PI_FRONTIER_STDLIB_ONLY"] = "1"
     if module_cache is not None:
         solver_cache = stage_solver_go_modules(attempt_root, module_cache, state_dir.parent / "solver-go-mod")
         if solver_cache is not None:
@@ -335,7 +340,9 @@ def run_one(args: argparse.Namespace) -> int:
     process: subprocess.Popen[str] | None = None
     try:
         prepared, attempt_root, module_cache = _prepare_task(fixture, spec, attempt_root, cache_dir)
-        environment = _solver_environment(attempt_root, state_dir, module_cache)
+        environment = _solver_environment(
+            attempt_root, state_dir, module_cache, include_pytest=not isinstance(spec, RealTaskManifest),
+        )
         environment["PI_FRONTIER_MODEL"] = args.model
         process = subprocess.Popen(
             [str(REPO_ROOT / "profiles" / "pi-frontier" / "pi-frontier"), "--mode", "json", "--thinking", "medium", "-p", prompt],

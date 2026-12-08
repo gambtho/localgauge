@@ -19,6 +19,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--task-dir", type=Path, required=True)
     result.add_argument("--state-dir", type=Path, required=True)
     result.add_argument("--module-cache", type=Path, help="pre-staged, task-scoped Go module cache")
+    result.add_argument("--stdlib-only", action="store_true", help="omit third-party Python test tools")
     result.add_argument("command", nargs=argparse.REMAINDER)
     return result
 
@@ -49,6 +50,7 @@ def main() -> int:
         inner_command=command,
         network_isolated=True,
         read_only_binds=read_only_binds,
+        include_pytest=not args.stdlib_only,
     )
     completed = subprocess.run(bwrap_command, stdin=sys.stdin.buffer, check=False)
     return completed.returncode

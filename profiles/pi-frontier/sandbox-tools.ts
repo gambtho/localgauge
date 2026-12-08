@@ -43,6 +43,7 @@ function sandboxArgs(taskDir: string, stateDir: string, command: string[]): stri
   if (process.env.PI_FRONTIER_MODULE_CACHE) {
     args.push("--module-cache", process.env.PI_FRONTIER_MODULE_CACHE);
   }
+  if (process.env.PI_FRONTIER_STDLIB_ONLY === "1") args.push("--stdlib-only");
   return [...args, "--", ...command];
 }
 

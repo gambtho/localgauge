@@ -49,7 +49,6 @@ def fixture_solver_command(
         node_root=unused_runtime,
         go_root=unused_runtime,
         python_root=unused_runtime,
-        python_pluggy=unused_runtime,
     )
     return build_bwrap_command(
         paths, task_dir=task, state_dir=state, inner_command=inner_command, local_profile=local_profile,
@@ -117,7 +116,6 @@ class SandboxCommandTests(unittest.TestCase):
                 node_root=root / "node",
                 go_root=root / "go",
                 python_root=root / "python",
-                python_pluggy=root / "pluggy",
             )
             task = root / "task"
             state = root / "state"
@@ -184,7 +182,6 @@ class SandboxCommandTests(unittest.TestCase):
                 node_root=root / "node",
                 go_root=root / "go",
                 python_root=root / "python",
-                python_pluggy=root / "pluggy",
             )
             task = root / "task"
             state = root / "state"
@@ -200,7 +197,8 @@ class SandboxCommandTests(unittest.TestCase):
             )
 
         text = command
-        self.assertEqual(text[1:3], ["--unshare-user", "--unshare-pid"])
+        self.assertEqual(text[1], "--unshare-user")
+        self.assertIn("--unshare-pid", text)
         self.assertTrue(text[0].endswith("/bwrap"))
         self.assertIn("--clearenv", text)
         self.assertIn("--unshare-net", text)
@@ -238,13 +236,41 @@ class SandboxIntegrationTests(unittest.TestCase):
         self.assertTrue((cache / "go-mod" / selected).is_dir())
         self.assertTrue((cache / "go-mod" / unrelated).is_dir())
         probe = """
-import json, os, sys
+import grp, importlib.util, json, os, pwd, sys
 from pathlib import Path
 
 def readable_children(root):
     return sorted(p.name for p in root.iterdir() if os.access(p, os.R_OK)) if root.is_dir() else []
 
+def neutral_identity():
+    try:
+        user, group = pwd.getpwuid(os.getuid()), grp.getgrgid(os.getgid())
+        return (user.pw_name == group.gr_name == 'sandbox' and user.pw_dir == '/sandbox'
+                and [record.pw_name for record in pwd.getpwall()] == ['sandbox']
+                and [record.gr_name for record in grp.getgrall()] == ['sandbox'])
+    except KeyError:
+        return False
+
+package = sys.argv[4]
+os.chdir('/tmp')
+package_paths = []
+if package:
+    # Check source directly: vendored copies need not be on Python's import path.
+    for root in ('/usr', '/lib', '/lib64', '/bin', '/opt'):
+        for directory, _, files in os.walk(root):
+            path = Path(directory)
+            if path.name == package and '__init__.py' in files:
+                package_paths.append(str(path / '__init__.py'))
+            if package == 'packaging' and path.name == '_bundled':
+                package_paths.extend(str(path / name) for name in files if name.endswith('.whl'))
+    if importlib.util.find_spec(package) is not None:
+        package_paths.append('importable outside the workspace')
+mountinfo_paths = list(Path('/proc').glob('[0-9]*/mountinfo'))
+mountinfo_paths.extend(Path('/proc', p, 'mountinfo') for p in ('self', 'thread-self'))
 print(json.dumps({
+    'package_paths': package_paths,
+    'has_mountinfo': any(os.access(path, os.R_OK) for path in mountinfo_paths),
+    'neutral_identity': neutral_identity(),
     'paths': {p: readable_children(Path(p)) for p in ('/', '/etc', '/opt/model', '/opt/model/bench', sys.argv[1])},
     'has_cache': Path(sys.argv[1]).exists(),
     'cache_is_read_only': Path(sys.argv[1]).is_dir() and bool(os.statvfs(sys.argv[1]).f_flag & os.ST_RDONLY),
@@ -255,25 +281,36 @@ print(json.dumps({
                                 for n in ('hostname', 'machine-id')),
 }))
 """
-        for slug in ("bugfix-intelligence-json", "click-runner-context"):
+        for slug, package in (("bugfix-intelligence-json", ""), ("click-runner-context", "click"),
+                              ("packaging-syntax-details", "packaging")):
             manifest = RealTaskManifest.load(REPO_ROOT / "evals/tasks/real" / slug / "task.json")
             with tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 _, attempt, shared_cache = _prepare_task(manifest.path, manifest, root / "task", cache)
                 state = root / "state"
-                env = _solver_environment(attempt, state, shared_cache)
+                env = _solver_environment(attempt, state, shared_cache, include_pytest=False)
                 command = [
                     "python3", str(REPO_ROOT / "profiles/pi-frontier/sandbox.py"),
                     "--task-dir", str(attempt), "--state-dir", str(state),
                 ]
                 if "PI_FRONTIER_MODULE_CACHE" in env:
                     command.extend(("--module-cache", env["PI_FRONTIER_MODULE_CACHE"]))
-                command.extend(("--", "/usr/bin/python3", "-c", probe, modcache, selected, unrelated))
+                if env.get("PI_FRONTIER_STDLIB_ONLY") == "1":
+                    command.append("--stdlib-only")
+                command.extend(("--", "python3", "-c", probe, modcache, selected, unrelated, package))
                 completed = subprocess.run(command, text=True, capture_output=True, timeout=30, check=True)
             inventory = json.loads(completed.stdout)
             with self.subTest(task=slug, exposure="host config"):
-                self.assertEqual(inventory["paths"]["/etc"], ["hostname", "machine-id"], inventory)
+                self.assertEqual(set(inventory["paths"]["/etc"]) - {"passwd", "group"},
+                                 {"hostname", "machine-id"}, inventory)
                 self.assertTrue(inventory["empty_identity_files"], inventory)
+            with self.subTest(task=slug, exposure="host identity"):
+                self.assertTrue(inventory["neutral_identity"], inventory)
+            with self.subTest(task=slug, exposure="mount sources"):
+                self.assertFalse(inventory["has_mountinfo"], inventory)
+            if package:
+                with self.subTest(task=slug, exposure="upstream Python package"):
+                    self.assertEqual(inventory["package_paths"], [], inventory)
             with self.subTest(task=slug, exposure="harness"):
                 self.assertEqual(inventory["paths"]["/opt/model/bench"], [], inventory)
                 self.assertEqual(inventory["paths"]["/opt/model"], [], inventory)
@@ -450,7 +487,9 @@ print(json.dumps({
                     state_dir=state,
                     inner_command=[
                         "node", "-e",
-                        "const fs=require('node:fs'); let link=''; try { link=fs.readlinkSync('/proc/self/fd/' + process.env.SAVED_FD) } catch {} process.stdout.write(JSON.stringify([process.env.PI_BENCH_TOKEN_FD || '', link.startsWith('pipe:')]))",
+                        "const fs=require('node:fs'); let pipe=false; "
+                        "try { pipe=fs.fstatSync(Number(process.env.SAVED_FD)).isFIFO() } catch {} "
+                        "process.stdout.write(JSON.stringify([process.env.PI_BENCH_TOKEN_FD || '', pipe]))",
                     ],
                     extra_env={
                         "NODE_OPTIONS": "--require=/opt/model/bench/pi_fetch_capture.cjs",

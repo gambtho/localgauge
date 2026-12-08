@@ -549,6 +549,7 @@ def _run_local_worker(attempt: Path, prompt: str, request: DelegationRequest) ->
                     extra_env=environment,
                     read_only_binds=((request.module_cache, GO_MOD_CACHE),) if request.module_cache else (),
                     inference_socket=socket_path,
+                    include_pytest=request.solver_dependency_root is None,
                 )
             process = _popen_with_proxy_token(
                 proxy_token,
@@ -617,6 +618,7 @@ def _independent_tests(verification_root: Path, state_dir: Path, request: Delega
         state_dir=state_dir,
         inner_command=list(request.test_command),
         task_read_only=True,
+        include_pytest=request.solver_dependency_root is None,
         read_only_binds=(
             (request.module_cache, GO_MOD_CACHE),
         ) if request.module_cache else (),
@@ -794,6 +796,7 @@ def delegate(
             worker = run_hosted_worker(
                 attempt_root, _worker_prompt(request), hosted=hosted_executor,
                 timeout_seconds=request.timeout_seconds, max_tokens=request.max_tokens, module_cache=solver_cache,
+                include_pytest=request.solver_dependency_root is None,
             )
         else:
             worker_request = replace(request, module_cache=solver_cache)

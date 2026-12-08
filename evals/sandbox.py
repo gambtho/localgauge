@@ -9,7 +9,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-EMPTY_FILE = Path(__file__).resolve().parents[1] / "bench" / "empty"
+BENCH_DIR = Path(__file__).resolve().parents[1] / "bench"
+EMPTY_FILE = BENCH_DIR / "empty"
+SANDBOX_ID = "65534"
 GO_MOD_CACHE = "/sandbox/.cache/go-mod"
 
 
@@ -43,7 +45,7 @@ class SandboxPaths:
     node_root: Path
     go_root: Path
     python_root: Path
-    python_pluggy: Path
+    python_test_packages: tuple[Path, ...] = ()
 
     @classmethod
     def from_repo(cls, repo_root: Path) -> SandboxPaths:
@@ -69,10 +71,16 @@ class SandboxPaths:
         go = Path(go_name).resolve()
         python = Path(python_name).resolve()
         pytest = Path(pytest_name).resolve()
-        pluggy_spec = importlib.util.find_spec("pluggy")
-        if pluggy_spec is None or pluggy_spec.submodule_search_locations is None:
-            raise RuntimeError("pytest dependency pluggy was not found")
-        python_pluggy = Path(next(iter(pluggy_spec.submodule_search_locations))).resolve()
+        python_test_packages = []
+        required = ("pytest", "_pytest", "pluggy", "iniconfig", "packaging", "pygments")
+        for name in (*required, "py", "exceptiongroup", "tomli"):
+            spec = importlib.util.find_spec(name)
+            if spec is None or spec.origin is None:
+                if name in required:
+                    raise RuntimeError(f"pytest package {name} was not found")
+                continue
+            location = Path(spec.origin).resolve()
+            python_test_packages.append(location.parent if spec.submodule_search_locations is not None else location)
         if python.parent.parent != pytest.parent.parent:
             raise RuntimeError("python3 and pytest must come from the same install root")
         pi_override = os.environ.get("PI_EVAL_PI_RELEASE")
@@ -94,12 +102,32 @@ class SandboxPaths:
             node_root=node.parent.parent,
             go_root=go.parent.parent,
             python_root=python.parent.parent,
-            python_pluggy=python_pluggy,
+            python_test_packages=tuple(python_test_packages),
         )
         for name, path in result.__dict__.items():
-            if not path.exists():
+            if isinstance(path, Path) and not path.exists():
                 raise FileNotFoundError(f"required sandbox {name} path does not exist: {path}")
         return result
+
+
+def _toolchain_bind(source: Path | str, target: str) -> list[str]:
+    """Keep the runtime and stdlib; mask installed third-party Python packages on every alias."""
+    root = Path(source)
+    library_roots = ("", "lib/", "lib64/", "local/lib/", "local/lib64/")
+    package_dirs = ("python*/*-packages", "python*/ensurepip/_bundled")
+    patterns = [lib + packages for lib in library_roots for packages in package_dirs]
+    patterns.extend(("share/python-wheels", "local/share/python-wheels"))
+    # node-gyp can ship a second copy of packaging outside Python's package dirs.
+    for prefix in ("", "local/"):
+        for modules in ("lib/node_modules/", "lib64/node_modules/", "share/nodejs/"):
+            patterns.extend(prefix + modules + layout + "node-gyp/gyp/pylib/packaging"
+                            for layout in ("", "npm/node_modules/"))
+    masked = sorted({str(Path(target) / child.relative_to(root))
+                     for pattern in patterns for child in root.glob(pattern) if child.is_dir()})
+    command = ["--ro-bind", str(root), target]
+    for path in masked:
+        command.extend(("--tmpfs", path, "--remount-ro", path))
+    return command
 
 
 def build_bwrap_command(
@@ -114,6 +142,7 @@ def build_bwrap_command(
     read_only_binds: tuple[tuple[Path | str, str], ...] = (),
     inference_socket: Path | None = None,
     local_profile: bool = False,
+    include_pytest: bool = True,
 ) -> list[str]:
     """Return a bwrap command that exposes only the task, state and read-only tooling."""
     task_dir = task_dir.resolve()
@@ -151,6 +180,7 @@ def build_bwrap_command(
         "XDG_DATA_HOME": "/sandbox/.local/share",
         "XDG_RUNTIME_DIR": "/sandbox/.runtime",
         "PI_LOCAL_AGENT_DIR": "/sandbox/.pi-local/agent",
+        "GOROOT": "/opt/go",
         "GOTOOLCHAIN": "local",
         "GOFLAGS": "-mod=mod",
         "GOPROXY": "off",
@@ -170,6 +200,10 @@ def build_bwrap_command(
     command = [
         str(paths.bwrap),
         "--unshare-user",
+        "--uid", SANDBOX_ID,
+        "--gid", SANDBOX_ID,
+        # A nested user namespace could otherwise mount another procfs.
+        "--disable-userns",
         "--unshare-pid",
         "--unshare-ipc",
         "--unshare-uts",
@@ -189,29 +223,21 @@ def build_bwrap_command(
         "/opt",
         "--dir",
         "/run",
-        "--ro-bind",
-        "/usr",
-        "/usr",
-        "--ro-bind",
-        "/bin",
-        "/bin",
-        "--ro-bind",
-        "/lib",
-        "/lib",
-        "--ro-bind",
-        "/lib64",
-        "/lib64",
         "--ro-bind", str(EMPTY_FILE), "/etc/hostname",
         "--ro-bind", str(EMPTY_FILE), "/etc/machine-id",
-        "--ro-bind", str(paths.go_root), "/opt/go",
+        "--ro-bind", str(BENCH_DIR / "sandbox.passwd"), "/etc/passwd",
+        "--ro-bind", str(BENCH_DIR / "sandbox.group"), "/etc/group",
     ])
+    for system_root in ("/usr", "/bin", "/lib", "/lib64"):
+        command.extend(_toolchain_bind(system_root, system_root))
+    command.extend(_toolchain_bind(paths.go_root, "/opt/go"))
     if isinstance(paths, SandboxPaths):
-        command.extend([
-            "--ro-bind", str(paths.pi_release), "/opt/pi",
-            "--ro-bind", str(paths.node_root), "/opt/node",
-            "--ro-bind", str(paths.python_root), "/opt/python",
-            "--ro-bind", str(paths.python_pluggy), "/opt/python-deps/pluggy",
-        ])
+        for source, target in ((paths.pi_release, "/opt/pi"), (paths.node_root, "/opt/node"),
+                               (paths.python_root, "/opt/python")):
+            command.extend(_toolchain_bind(source, target))
+        if include_pytest:
+            for package in paths.python_test_packages:
+                command.extend(("--ro-bind", str(package), f"/opt/python-deps/{package.name}"))
         # Hosted Pi and its Responses preload run outside the tool sandbox.
         # Only in-sandbox consumers get individual files from bench/.
         bench_files = []
@@ -248,7 +274,8 @@ def build_bwrap_command(
     command.extend([
         "--tmpfs",
         "/tmp",
-        "--proc",
+        # Even a fresh procfs shows host source paths in each PID's mountinfo.
+        "--dir",
         "/proc",
         "--dev",
         "/dev",
@@ -306,12 +333,13 @@ def build_offline_bwrap_command(
         "--dir", "/home",
         "--dir", "/sandbox",
         "--dir", "/opt",
-        "--ro-bind", "/usr", "/usr",
-        "--ro-bind", "/bin", "/bin",
-        "--ro-bind", "/lib", "/lib",
-        "--ro-bind", "/lib64", "/lib64",
         "--ro-bind", "/etc", "/etc",
-        "--ro-bind", str(paths.go_root), "/opt/go",
+    ])
+    # Real-task verifier commands, like their solver feedback, use stdlib Python.
+    for system_root in ("/usr", "/bin", "/lib", "/lib64"):
+        command.extend(_toolchain_bind(system_root, system_root))
+    command.extend(_toolchain_bind(paths.go_root, "/opt/go"))
+    command.extend([
         "--ro-bind", str(task_dir), "/workspace",
         "--bind", str(state_dir), "/sandbox",
         "--ro-bind", str(module_cache), "/sandbox/.cache/go-mod",
