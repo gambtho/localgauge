@@ -141,15 +141,21 @@ class FrontierVerificationTests(unittest.TestCase):
             attempt.mkdir()
             state.mkdir()
             with mock.patch("evals.run_frontier_task.SandboxPaths.from_repo", return_value=mock.Mock()), \
-                 mock.patch("evals.run_frontier_task.build_bwrap_command", side_effect=lambda *a, **kw: list(kw["inner_command"])) as build, \
-                 mock.patch("evals.run_frontier_task.verify_attempt", return_value={"pass": True}) as verify:
+                 mock.patch("evals.run_frontier_task.build_bwrap_command",
+                            side_effect=lambda *a, **kw: ["bwrap", str(state), "--", *kw["inner_command"]]) as build, \
+                 mock.patch("evals.task._run_bounded", return_value=(0, "", "", False)) as test, \
+                 mock.patch("evals.task.subprocess.run", return_value=mock.Mock(stdout="")) as git:
                 result = _verify(spec, None, attempt, None, state, [])
 
-        self.assertTrue(result["pass"])
         self.assertEqual(build.call_count, 3)
-        kwargs = verify.call_args.kwargs
-        self.assertEqual(kwargs["git_diff_command"][-3:], ["--binary", "HEAD", "--"])
-        self.assertEqual(kwargs["git_stat_command"][-3:], ["--stat", "HEAD", "--"])
+        prefix = ["bwrap", str(state), "--"]
+        self.assertEqual(test.call_args.args[0], [*prefix, *spec.test_command])
+        diff, stat = [call.args[0] for call in git.call_args_list]
+        self.assertEqual(diff[:3], prefix)
+        self.assertEqual(stat[:3], prefix)
+        self.assertEqual(diff[-3:], ["--binary", "HEAD", "--"])
+        self.assertEqual(stat[-3:], ["--stat", "HEAD", "--"])
+        self.assertEqual(result["test"]["command"], list(spec.test_command))
 
 
 class FrontierMetricsTests(unittest.TestCase):

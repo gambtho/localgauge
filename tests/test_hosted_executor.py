@@ -30,6 +30,7 @@ from evals.routes import (
 )
 from evals.sandbox import SandboxPaths
 from evals.schema2 import build_setup
+from evals.task import load_fixture_spec
 from tests.test_eval_sandbox import SANDBOX_INTEGRATION_MISSING
 
 ROOT = ROUTES_DIR.parents[1]
@@ -828,7 +829,7 @@ const transport = createTransport(config, { now, budget, fetch: async (...args) 
         return result.stdout.splitlines()
 
     def run_implement(self, *, route_cap=4, list_cap=4, total=4, alias=None, turns=1, change="good",
-                      model=EXTERNAL_MODEL, tool_name="", denylist=None):
+                      model=EXTERNAL_MODEL, tool_name="", denylist=None, artifacts=None):
         self.received.clear()
         self.budget.write_text(json.dumps(ZERO_BUDGET))
         self.write_resolver(initial_expiry=int(time.time()) + 500, refresh_expiry=int(time.time()) + 1000,
@@ -872,9 +873,10 @@ if (registered[0].id !== model) process.exit(1);
 })().catch(() => console.log(JSON.stringify({type: 'agent_settled', aborted: false})));
 '''.replace("TURNS", str(turns)).replace("CHANGE", json.dumps(change + "\n")).replace("TOOL_NAME", json.dumps(tool_name)))
         launcher.chmod(0o700)
-        output = Path(tempfile.mkdtemp(dir=self.root))
+        output = artifacts / "records" if artifacts else Path(tempfile.mkdtemp(dir=self.root))
+        scratch = artifacts / "host-scratch-sentinel" if artifacts else self.root
         args = run_hybrid.parser().parse_args([
-            "--route", str(route), "--cache-dir", str(self.root), "--scratch-dir", str(self.root),
+            "--route", str(route), "--cache-dir", str(self.root), "--scratch-dir", str(scratch),
             "--budget-file", str(self.budget), "--output-dir", str(output),
         ])
         args.denylist = denylist
@@ -886,10 +888,11 @@ if (registered[0].id !== model) process.exit(1);
              mock.patch("evals.delegate._independent_tests", return_value={"passed": False}), \
              mock.patch.object(run_task, "SandboxPaths"), \
              mock.patch.object(run_task, "build_bwrap_command", side_effect=lambda *a, **kw: kw["inner_command"]), \
-             mock.patch("builtins.print"):
+             mock.patch("builtins.print") as summary:
             status = run_hybrid.run(args)
         hosted_phase.assert_not_called()
         path, = output.glob("*.json")
+        summary.assert_called_once_with(path)
         record = json.loads(path.read_text())
         self.assertEqual(record["setup"]["route"], {"id": "implement", "sha256": hashlib.sha256(route.read_bytes()).hexdigest()})
         if model == HOSTED_EXECUTOR_MODEL:
@@ -901,6 +904,17 @@ if (registered[0].id !== model) process.exit(1);
             })
         self.assertTrue(all(json.loads(body)["model"] == model.split("/")[1] for _, body, _ in self.received))
         return status, record, fixture
+
+    def test_implement_artifacts_have_no_checkout_paths(self):
+        for strict in (False, True):
+            with self.subTest(strict=strict):
+                artifacts, denylist = self.sentinel_artifact_root(f"implement-{strict}")
+                status, record, _ = self.run_implement(artifacts=artifacts, denylist=denylist if strict else None)
+                self.assert_portable_artifacts(artifacts, denylist)
+                self.assertEqual(status, 0, record.get("aborted"))
+                row, = record["tasks"]
+                self.assertTrue(row["pass"])
+                self.assertEqual(row["executor"]["repo"], f"git:{row['executor']['ref']}")
 
     def test_implement_and_run_task_have_the_same_acceptance_and_distinct_setups(self):
         for change, passed in (("good", True), ("wrong", False)):
@@ -1566,8 +1580,32 @@ if (registered[0].id !== model) process.exit(1);
     def assert_neutral_requests(self, denylist):
         self.assertTrue(self.received, "no request reached the fixture transport")
         for _, raw, _ in self.received:
-            self.assertFalse(b"host-install-sentinel" in raw, "outbound request exposes the Pi install path")
+            self.assertTrue(b"host-install-sentinel" not in raw, "outbound request exposes the Pi install path")
+            self.assertTrue(b"host-scratch-sentinel" not in raw, "outbound request exposes a checkout path")
             scan_document(json.loads(raw), denylist, text_only=True)
+
+    def sentinel_artifact_root(self, name, install_denylist=None):
+        artifacts = self.root / name
+        artifacts.mkdir()
+        self.budget = artifacts / "budget.json"
+        self.budget.write_text(json.dumps(ZERO_BUDGET))
+        denylist = self.root / f"{name}-denylist"
+        install_terms = install_denylist.read_text() if install_denylist else f"{Path.home()}\n"
+        denylist.write_text(install_terms + "host-scratch-sentinel\n")
+        return artifacts, denylist
+
+    def assert_portable_artifacts(self, root, denylist):
+        self.assert_neutral_requests(denylist)
+        records = list((root / "records").glob("*.json"))
+        self.assertEqual(len(records), 1)
+        self.assertEqual(strict_budget(self.budget, "executor", "planner", "reviewer")["requests"], len(self.received))
+        for artifact in (path for path in root.rglob("*") if path.is_file()):
+            raw = artifact.read_bytes()
+            self.assertTrue(b"host-scratch-sentinel" not in raw, f"{artifact.name} exposes a checkout path")
+            self.assertTrue(b"host-install-sentinel" not in raw, f"{artifact.name} exposes the Pi install path")
+            scan_document(json.loads(raw) if artifact.suffix == ".json" else raw.decode(), denylist)
+        # Stages are in the record; worker transcripts and verification state must not survive in scratch.
+        self.assertFalse(list((root / "host-scratch-sentinel").iterdir()), "run left scratch artifacts")
 
     @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies are required")
     def test_first_executor_request_has_no_install_paths(self):
@@ -1847,14 +1885,14 @@ print(json.dumps(dict(endpoint={self.endpoint!r}, token=token, expires_at=int(ti
 
     @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies required")
     def test_all_hosted_plan_and_review_fix(self):
-        environment, denylist = self.sentinel_pi_environment()
+        environment, install_denylist = self.sentinel_pi_environment()
         for mode in ("plan-implement", "implement-review-fix", "review-stop"):
             with self.subTest(mode=mode):
+                artifacts, denylist = self.sentinel_artifact_root(mode, install_denylist)
                 with mock.patch.dict(os.environ, environment):
-                    self.assert_hybrid_review_fix(initial_deletion=False, all_hosted=mode)
-                self.assert_neutral_requests(denylist)
+                    self.assert_hybrid_review_fix(initial_deletion=False, all_hosted=mode, artifacts=artifacts, denylist=denylist)
 
-    def assert_hybrid_review_fix(self, *, initial_deletion, stop_fix=False, all_hosted=None):
+    def assert_hybrid_review_fix(self, *, initial_deletion, stop_fix=False, all_hosted=None, artifacts=None, denylist=None):
         def write_tool(content, suffix):
             return sse({"id": f"fc_{suffix}", "type": "function_call", "name": "write", "call_id": f"call_{suffix}",
                         "arguments": json.dumps({"path": "octal.go", "content": content}), "status": "completed"})
@@ -1898,12 +1936,13 @@ func ParseOctal(input string) (int64, error) {
                     "path": "octal.go", "line": 2, "why": "Always returns zero", "suggested_fix": "Implement octal conversion",
                 }]})))
         route.write_text(json.dumps(document))
-        output = Path(tempfile.mkdtemp(dir=self.root))
+        output = artifacts / "records" if artifacts else Path(tempfile.mkdtemp(dir=self.root))
+        scratch = artifacts / "host-scratch-sentinel" if artifacts else self.root
         task_set = self.write_task_set(["evals/tasks/polyglot/go-octal"]) if all_hosted else None
         args = run_hybrid.parser().parse_args([
-            "--route", str(route), "--task", "go-octal", "--cache-dir", str(self.root), "--scratch-dir", str(self.root),
+            "--route", str(route), "--task", "go-octal", "--cache-dir", str(self.root), "--scratch-dir", str(scratch),
             "--budget-file", str(self.budget), "--output-dir", str(output),
-            *(["--task-set", str(task_set)] if task_set else []),
+            *(["--task-set", str(task_set)] if task_set else []), *(["--denylist", str(denylist)] if denylist else []),
         ])
 
         def review(**kwargs):
@@ -1926,13 +1965,25 @@ func ParseOctal(input string) (int64, error) {
             return run_hybrid.HostedPhase("review", text, {"input_tokens": 10, "output_tokens": 2}, 0.0, 1, None)
 
         with mock.patch.dict(os.environ, environment), \
-             mock.patch.object(run_hybrid, "_run_hosted_phase", side_effect=review) as reviewer, mock.patch("builtins.print"):
-            self.assertEqual(run_hybrid.run(args), 2 if stop_fix or all_hosted == "review-stop" else 0)
+             mock.patch.object(run_hybrid, "_run_hosted_phase", side_effect=review) as reviewer, \
+             mock.patch("builtins.print") as summary:
+            status = run_hybrid.run(args)
+        if artifacts:
+            self.assert_portable_artifacts(artifacts, denylist)
         record_path, = output.glob("*.json")
+        summary.assert_called_once_with(record_path)
         record = json.loads(record_path.read_text())
         row, = record["tasks"]
+        self.assertEqual(status, 2 if stop_fix or all_hosted == "review-stop" else 0, record.get("aborted"))
         if all_hosted:
             reviewer.assert_not_called()
+            if status == 0:
+                stages = ("executor", "fix") if all_hosted == "implement-review-fix" else ("executor",)
+                for stage in stages:
+                    execution = row[stage]
+                    self.assertEqual(execution["repo"], f"git:{execution['ref']}")
+                spec = load_fixture_spec(ROOT / "evals/tasks/polyglot/go-octal")
+                self.assertEqual(row["verification"]["test"]["command"], list(spec.test_command))
             self.assertEqual(record["task_set"], {"id": "fixture-calibration",
                                                   "version": hashlib.sha256(task_set.read_bytes()).hexdigest()})
             stage, role, index = ("plan", "planner", 0) if mode == "plan-implement" else ("review", "reviewer", 2)
