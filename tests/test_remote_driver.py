@@ -1,19 +1,23 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from bench.remote import RemotePlanError, load_run, prepare_run
-from bench.remote_cli import stop_owned_endpoint
+from bench.remote import prepare_run
+from bench.remote_cli import _reuse_completed_coding_smoke, stop_owned_endpoint
 from bench.remote_driver import (
     bind_output_generation,
+    collect_idle_residency_baseline,
     collect_private_run,
-    record_cost,
-    runner_environment,
     load_or_save_paging_start,
+    paging_delta_from_timestamps,
+    record_cost,
+    residency_probe,
     run_coding_smoke,
     run_speed_step,
+    runner_environment,
 )
 from tests.test_remote_benchmark import plan_document
 
@@ -122,22 +126,159 @@ class RemoteDriverTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "already complete"):
             run_coding_smoke(self.run, endpoint, repo_root=self.repo, context_window=65536)
 
-    def test_coding_smoke_limits_plan_to_two_tasks_one_attempt(self):
+    def test_metal_runner_refuses_missing_writable_runtime_directory(self):
+        self.run.plan.document["machine"]["backend"] = "metal"
+        with mock.patch.dict(os.environ, {}, clear=True), \
+                mock.patch("bench.remote_driver.os.access", return_value=False):
+            with self.assertRaisesRegex(RuntimeError, "writable local runtime"):
+                runner_environment(self.run, require_writable_runtime=True)
+
+    def test_coding_smoke_runs_all_eight_tasks_once(self):
+        self.run.plan.document["machine"]["backend"] = "metal"
         endpoint = mock.Mock()
         endpoint.base_url = "http://127.0.0.1:18080/v1"
         endpoint.fingerprint = {"sha256": "a" * 64}
         endpoint.assert_unchanged = mock.Mock()
-        with mock.patch("bench.remote_driver.subprocess.run") as process:
+        inherited_runtime = self.temporary.name
+        with mock.patch.dict(os.environ, {"XDG_RUNTIME_DIR": inherited_runtime}), \
+                mock.patch("bench.remote_driver.subprocess.run") as process:
             process.return_value = mock.Mock(returncode=0, stdout="", stderr="")
             run_coding_smoke(self.run, endpoint, repo_root=self.repo, context_window=65536)
 
         argv = process.call_args.args[0]
         fixture_indexes = [i for i, item in enumerate(argv) if item.startswith("evals/tasks/polyglot/")]
-        self.assertEqual(len(fixture_indexes), 2)
+        self.assertEqual(len(fixture_indexes), 8)
         self.assertEqual(argv[argv.index("--attempts") + 1], "1")
         self.assertEqual(argv[argv.index("--concurrency") + 1], "1")
         self.assertEqual(Path(argv[argv.index("--output-dir") + 1]).name, "suite")
+        self.assertNotIn("--scratch-dir", argv)
+        self.assertEqual(process.call_args.kwargs["env"]["XDG_RUNTIME_DIR"], inherited_runtime)
         self.assertNotIn(self.run.key_path.read_text(), " ".join(argv))
+
+    def test_coding_paging_delta_uses_snapshot_timestamps(self):
+        start = {
+            "platform": "mac", "pageins": 100, "pageouts": 0, "compressor_pages": 0,
+            "swap_used_bytes": 0, "page_size_bytes": 16384,
+            "captured_at": "2026-12-08T00:00:00+00:00",
+        }
+        end = dict(start, pageins=1600, captured_at="2026-12-08T00:10:00+00:00")
+
+        delta = paging_delta_from_timestamps(start, end)
+
+        self.assertEqual(delta["duration_seconds"], 600)
+        self.assertEqual(delta["pageins_delta"], 1500)
+
+    def test_reuses_completed_smoke_only_for_matching_generation_and_context(self):
+        generation = {"concurrency": 1, "context_tokens": 32768, "fit_id": "1x32k"}
+        metadata = self.run.run_dir / "coding-smoke"
+        suite = metadata / "suite"
+        suite.mkdir(parents=True)
+        fingerprint = {"sha256": "a" * 64, "identity": {"n_ctx": 32768}}
+        (metadata / "endpoint-generation.json").write_text(json.dumps(fingerprint))
+        summary = {"overall": {"passes": 4, "attempts": 8}, "server": {"n_ctx": 32768}}
+        (suite / "summary.json").write_text(json.dumps(summary))
+        (suite / "suite-run.json").write_text(json.dumps({
+            "fixtures": [f"fixture-{index}" for index in range(8)],
+            "completed_results": {f"fixture-{index}": f"{index}.json" for index in range(8)},
+        }))
+
+        self.assertEqual(
+            _reuse_completed_coding_smoke(self.run, generation, fingerprint),
+            summary,
+        )
+        (metadata / ".endpoint-invalid").write_text("endpoint changed\n")
+        with self.assertRaisesRegex(RuntimeError, "invalidated"):
+            _reuse_completed_coding_smoke(self.run, generation, fingerprint)
+        (metadata / ".endpoint-invalid").unlink()
+        with self.assertRaisesRegex(RuntimeError, "generation"):
+            _reuse_completed_coding_smoke(self.run, generation, {"sha256": "b" * 64, "identity": {"n_ctx": 32768}})
+        with self.assertRaisesRegex(RuntimeError, "context"):
+            _reuse_completed_coding_smoke(
+                self.run,
+                dict(generation, context_tokens=65536),
+                {"sha256": "a" * 64, "identity": {"n_ctx": 65536}},
+            )
+
+    def test_idle_baseline_uses_three_warm_repeat_durations(self):
+        requests = [
+            {"phase": "warm_repeat_1", "paging": {"duration_seconds": 2.0}},
+            {"phase": "warm_repeat_2", "paging": {"duration_seconds": 3.0}},
+            {"phase": "warm_repeat_3", "paging": {"duration_seconds": 4.0}},
+        ]
+        snapshots = [
+            {"platform": "mac", "pageins": value, "pageouts": 0,
+             "swap_used_bytes": 0, "compressor_pages": 1,
+             "process_physical_footprint_bytes": 8 * 1024 ** 3,
+             "page_size_bytes": 16384, "captured_at": captured_at}
+            for value, captured_at in zip(
+                (100, 110, 120, 130),
+                (
+                    "2026-12-08T00:00:00+00:00",
+                    "2026-12-08T00:00:02+00:00",
+                    "2026-12-08T00:00:05+00:00",
+                    "2026-12-08T00:00:09+00:00",
+                ),
+            )
+        ]
+        sleeps = []
+        clock = [0.0]
+
+        def take_snapshot():
+            value = snapshots.pop(0)
+            clock[0] += 0.5
+            return value
+
+        def wait(seconds):
+            sleeps.append(seconds)
+            clock[0] += seconds
+
+        baseline = collect_idle_residency_baseline(
+            requests,
+            snapshot=take_snapshot,
+            sleep=wait,
+            monotonic=lambda: clock[0],
+        )
+
+        self.assertEqual(sleeps, [1.5, 2.5, 3.5])
+        self.assertEqual([item["phase"] for item in baseline], [
+            "idle_baseline_1", "idle_baseline_2", "idle_baseline_3",
+        ])
+        self.assertEqual([item["paging"]["target_duration_seconds"] for item in baseline], [2.0, 3.0, 4.0])
+        self.assertEqual([item["paging"]["pageins_delta"] for item in baseline], [10, 10, 10])
+        self.assertEqual([item["paging"]["duration_seconds"] for item in baseline], [2.0, 3.0, 4.0])
+        self.assertEqual(snapshots, [])
+
+    def test_residency_probe_runs_one_cold_one_warm_and_three_warm_repeats(self):
+        cache_modes = []
+        snapshots = [
+            {"platform": "mac", "pageins": value, "pageouts": 0, "compressor_pages": 1,
+             "swap_used_bytes": 0, "process_physical_footprint_bytes": 8 * 1024 ** 3,
+             "page_size_bytes": 16384,
+             "captured_at": f"2026-12-08T00:00:{second:02d}+00:00"}
+            for value, second in zip((100, 110, 115, 116, 117, 118), range(0, 12, 2))
+        ]
+
+        def operation(cache_prompt):
+            cache_modes.append(cache_prompt)
+            return {
+                "payload": {
+                    "usage": {"prompt_tokens": 5000, "completion_tokens": 2},
+                    "timings": {"cache_n": 4990 if cache_prompt else 0, "prompt_n": 10,
+                                "predicted_per_second": 20.0, "predicted_n": 2},
+                },
+                "wall_seconds": 1.0,
+                "ttft_seconds": 0.2,
+            }
+
+        result = residency_probe(operation, snapshot=lambda: snapshots.pop(0))
+
+        self.assertEqual(cache_modes, [False, True, True, True, True])
+        self.assertEqual([item["phase"] for item in result], [
+            "cold", "warm", "warm_repeat_1", "warm_repeat_2", "warm_repeat_3",
+        ])
+        self.assertEqual([item["paging"]["pageins_delta"] for item in result], [10, 5, 1, 1, 1])
+        self.assertEqual([item["metrics"]["cached_tokens"] for item in result], [0, 4990, 4990, 4990, 4990])
+        self.assertEqual(snapshots, [])
 
     def test_speed_step_creates_nested_fit_output_directory(self):
         endpoint = mock.Mock()

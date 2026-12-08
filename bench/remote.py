@@ -112,6 +112,12 @@ _REQUIRED_FIT_ROWS = (
     ("4x32k", 4, 32768),
     ("4x64k", 4, 65536),
 )
+_METAL_RESIDENCY_FIT_ROWS = (
+    ("1x32k", 1, 32768),
+    ("1x64k", 1, 65536),
+    ("2x32k", 2, 32768),
+    ("2x64k", 2, 65536),
+)
 
 
 def _mapping(value: Any, label: str) -> dict[str, Any]:
@@ -244,8 +250,11 @@ def _validate_server(document: dict[str, Any]) -> None:
 
 
 def _validate_fit(document: dict[str, Any]) -> None:
+    expected_matrices = {_REQUIRED_FIT_ROWS}
+    if document.get("machine", {}).get("backend") == "metal":
+        expected_matrices.add(_METAL_RESIDENCY_FIT_ROWS)
     rows = document["fit"]
-    if not isinstance(rows, list) or len(rows) != len(_REQUIRED_FIT_ROWS):
+    if not isinstance(rows, list) or len(rows) != 4:
         raise RemotePlanError("fit must contain exactly the four fixed capacity rows")
     observed = []
     for index, item in enumerate(rows):
@@ -256,8 +265,9 @@ def _validate_fit(document: dict[str, Any]) -> None:
             _integer(row["slots"], f"fit[{index}].slots"),
             _integer(row["context_tokens"], f"fit[{index}].context_tokens"),
         ))
-    if tuple(observed) != _REQUIRED_FIT_ROWS:
-        raise RemotePlanError("fit rows must be 1x64k, 2x64k, 4x32k and 4x64k in order")
+    if tuple(observed) not in expected_matrices:
+        orders = " or ".join(", ".join(row[0] for row in matrix) for matrix in sorted(expected_matrices))
+        raise RemotePlanError(f"fit rows must be {orders} in order")
 
 
 def _validate_speed(document: dict[str, Any]) -> None:

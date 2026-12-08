@@ -7,18 +7,154 @@ import json
 import os
 import subprocess
 import sys
+import time
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from bench.metrics import extract_metrics
 from bench.remote import RemoteRun
 from bench.remote_tunnel import EndpointGenerationChanged
+from bench.run import direct_completion
+from bench.speed_probe import build_probe_prompt
+from scripts.remote.paging_probe import phase_delta
 
 
-def runner_environment(run: RemoteRun) -> dict[str, str]:
+def snapshot_interval_seconds(before: dict[str, Any], after: dict[str, Any]) -> float:
+    """Measure the actual counter interval between two paging snapshots."""
+    start = datetime.fromisoformat(str(before.get("captured_at") or "").replace("Z", "+00:00"))
+    end = datetime.fromisoformat(str(after.get("captured_at") or "").replace("Z", "+00:00"))
+    duration = (end - start).total_seconds()
+    if duration <= 0:
+        raise ValueError("paging snapshot interval must be positive")
+    return duration
+
+
+def residency_probe(
+    operation: Callable[[bool], dict[str, Any]],
+    *,
+    snapshot: Callable[[], dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Run one cold, one warm and three measured warm repeats with paging deltas."""
+    phases = (
+        ("cold", False),
+        ("warm", True),
+        ("warm_repeat_1", True),
+        ("warm_repeat_2", True),
+        ("warm_repeat_3", True),
+    )
+    records: list[dict[str, Any]] = []
+    before = snapshot()
+    for phase, cache_prompt in phases:
+        measured = operation(cache_prompt)
+        after = snapshot()
+        duration = snapshot_interval_seconds(before, after)
+        records.append({
+            "phase": phase,
+            "cache_prompt": cache_prompt,
+            "metrics": extract_metrics(
+                measured["payload"],
+                wall_seconds=measured.get("wall_seconds"),
+                ttft_seconds=measured.get("ttft_seconds"),
+            ),
+            "payload": measured["payload"],
+            "paging": phase_delta(
+                before,
+                after,
+                duration_seconds=duration,
+                platform=str(after.get("platform") or ""),
+            ),
+        })
+        before = after
+    return records
+
+
+def collect_idle_residency_baseline(
+    requests: Sequence[dict[str, Any]],
+    *,
+    snapshot: Callable[[], dict[str, Any]],
+    sleep: Callable[[float], None] = time.sleep,
+    monotonic: Callable[[], float] = time.monotonic,
+) -> list[dict[str, Any]]:
+    """Measure three idle windows matched to the observed warm-repeat durations."""
+    repeats = [request for request in requests if str(request.get("phase") or "").startswith("warm_repeat_")]
+    if len(repeats) != 3:
+        raise ValueError("three warm repeats are required before measuring idle baseline")
+    records: list[dict[str, Any]] = []
+    before_started = monotonic()
+    before = snapshot()
+    for index, repeat in enumerate(repeats, start=1):
+        target = ((repeat.get("paging") or {}).get("duration_seconds"))
+        if not isinstance(target, (int, float)) or isinstance(target, bool) or target <= 0:
+            raise ValueError(f"warm repeat {index} duration is missing or invalid")
+        target_seconds = float(target)
+        remaining = max(0.0, target_seconds - (monotonic() - before_started))
+        sleep(remaining)
+        after_started = monotonic()
+        after = snapshot()
+        paging = phase_delta(
+            before,
+            after,
+            duration_seconds=snapshot_interval_seconds(before, after),
+            platform=str(after.get("platform") or ""),
+        )
+        paging["target_duration_seconds"] = target_seconds
+        records.append({"phase": f"idle_baseline_{index}", "paging": paging})
+        before = after
+        before_started = after_started
+    return records
+
+
+def paging_delta_from_timestamps(start: dict[str, Any], end: dict[str, Any]) -> dict[str, Any]:
+    """Calculate a paging window directly from its measured snapshot interval."""
+    return phase_delta(
+        start,
+        end,
+        duration_seconds=snapshot_interval_seconds(start, end),
+        platform=str(end.get("platform") or ""),
+    )
+
+
+def run_residency_step(
+    run: RemoteRun,
+    endpoint: Any,
+    *,
+    snapshot: Callable[[], dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Run the prompt's fixed five-request residency sequence through a remote tunnel."""
+    endpoint.assert_unchanged()
+    prompt = build_probe_prompt(5000, "m6-residency")
+    api_key = run.key_path.read_text(encoding="utf-8")
+
+    def operation(cache_prompt: bool) -> dict[str, Any]:
+        return direct_completion(
+            endpoint.base_url,
+            run.plan.document["server"]["model_alias"],
+            prompt,
+            api_key=api_key,
+            max_tokens=int(run.plan.document["speed"]["max_tokens"]),
+            temperature=0.0,
+            cache_prompt=cache_prompt,
+        )
+
+    requests = residency_probe(operation, snapshot=snapshot)
+    idle_baseline = collect_idle_residency_baseline(requests, snapshot=snapshot)
+    endpoint.assert_unchanged()
+    return requests, idle_baseline
+
+
+def runner_environment(run: RemoteRun, *, require_writable_runtime: bool = False) -> dict[str, str]:
     """Return a host process environment containing the one per-run key."""
     environment = os.environ.copy()
     environment["LOCALGAUGE_REMOTE_API_KEY"] = run.key_path.read_text(encoding="utf-8")
+    if require_writable_runtime and run.plan.document["machine"]["backend"] == "metal":
+        runtime = environment.get("XDG_RUNTIME_DIR")
+        if not runtime or not os.access(runtime, os.W_OK):
+            candidate = f"/run/user/{os.getuid()}"
+            if not os.access(candidate, os.W_OK):
+                raise RuntimeError("Metal coding requires a writable local runtime directory")
+            environment["XDG_RUNTIME_DIR"] = candidate
     return environment
 
 
@@ -207,7 +343,7 @@ def run_coding_smoke(
     repo_root: Path,
     context_window: int,
 ) -> Path:
-    """Run the first two public tasks once at C1 through the remote tunnel."""
+    """Run the fixed eight public tasks once at C1 through the remote tunnel."""
     endpoint.assert_unchanged()
     metadata_dir = run.run_dir / "coding-smoke"
     output_dir = metadata_dir / "suite"
@@ -216,7 +352,7 @@ def run_coding_smoke(
     plan = run.plan.document
     command = [
         sys.executable, "-m", "evals.run_suite",
-        *plan["coding"]["fixtures"][:2],
+        *plan["coding"]["fixtures"],
         "--base-url", endpoint.base_url,
         "--model", plan["server"]["model_alias"],
         "--api-key-env", "LOCALGAUGE_REMOTE_API_KEY",
@@ -240,7 +376,7 @@ def run_coding_smoke(
         completed = subprocess.run(
             command,
             cwd=Path(repo_root),
-            env=runner_environment(run),
+            env=runner_environment(run, require_writable_runtime=True),
             text=True,
             capture_output=True,
             timeout=4 * 60 * 60,
@@ -297,7 +433,7 @@ def run_coding_step(
         completed = subprocess.run(
             command,
             cwd=Path(repo_root),
-            env=runner_environment(run),
+            env=runner_environment(run, require_writable_runtime=True),
             text=True,
             capture_output=True,
             timeout=24 * 60 * 60,
