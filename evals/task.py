@@ -9,6 +9,7 @@ import shutil
 import signal
 import stat
 import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -160,17 +161,16 @@ def verify_attempt(
     *,
     test_command: list[str] | None = None,
     test_timeout_seconds: float = 120,
-    git_diff_command: list[str] | None = None,
-    git_stat_command: list[str] | None = None,
+    sandbox_command: Callable[[list[str]], list[str]] | None = None,
     run_control=None,
 ) -> dict[str, Any]:
-    """Run the real acceptance test and verify integrity and scope on the host."""
+    """Verify the submission; the sandbox launcher is runtime-only, not evidence."""
     root = root.resolve()
-    command = test_command or ["go", "test", "./..."]
+    command = ["go", "test", "./..."] if test_command is None else test_command
     env = os.environ.copy()
     env.update({"GOTOOLCHAIN": "local", "GOFLAGS": "-mod=mod", "GOPROXY": "off"})
     returncode, stdout, stderr, timed_out = _run_bounded(
-        command,
+        sandbox_command(command) if sandbox_command else command,
         cwd=root,
         env=env,
         timeout=test_timeout_seconds,
@@ -192,13 +192,14 @@ def verify_attempt(
     )
     git_env = _git_environment()
     git_error: str | None = None
-    safe_diff = git_diff_command or ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "diff", "--no-ext-diff", "--no-textconv", "--binary", "HEAD", "--"]
-    safe_stat = git_stat_command or ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "diff", "--no-ext-diff", "--no-textconv", "--stat", "HEAD", "--"]
+    git_options = ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "diff", "--no-ext-diff", "--no-textconv"]
+    safe_diff = [*git_options, "--binary", "HEAD", "--"]
+    safe_stat = [*git_options, "--stat", "HEAD", "--"]
     try:
         if run_control is not None and run_control.cancelled.is_set():
             raise KeyboardInterrupt
         diff = subprocess.run(
-            safe_diff,
+            sandbox_command(safe_diff) if sandbox_command else safe_diff,
             cwd=root,
             env=git_env,
             text=True,
@@ -209,7 +210,7 @@ def verify_attempt(
         if run_control is not None and run_control.cancelled.is_set():
             raise KeyboardInterrupt
         diff_stat = subprocess.run(
-            safe_stat,
+            sandbox_command(safe_stat) if sandbox_command else safe_stat,
             cwd=root,
             env=git_env,
             text=True,
@@ -220,7 +221,8 @@ def verify_attempt(
     except (OSError, subprocess.SubprocessError) as error:
         diff = ""
         diff_stat = ""
-        git_error = f"{type(error).__name__}: {error}"
+        # Subprocess errors can include argv, including the sandbox's host bind paths.
+        git_error = type(error).__name__ if sandbox_command else f"{type(error).__name__}: {error}"
     criteria: list[str] = []
     if timed_out:
         criteria.append("test_timed_out")

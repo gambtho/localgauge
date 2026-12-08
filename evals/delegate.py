@@ -831,7 +831,8 @@ def delegate(
         return _delegation_result(request, {
             "schema_version": 2,
             "status": "passed" if passed else "failed",
-            "repo": str(request.repo),
+            # Hosted records describe the selected checkout, not its host location.
+            "repo": f"git:{prepared.ref}" if hosted_executor is not None else str(request.repo),
             "ref": prepared.ref,
             "profile": request.profile,
             "files_changed": changed,
