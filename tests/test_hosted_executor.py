@@ -17,13 +17,18 @@ from pathlib import Path
 from unittest import mock
 
 from evals import run_hybrid, run_task
-from evals.delegate import DelegationRequest, _git_environment, _safe_diff, delegate
+from evals.delegate import DelegationRequest, _git_environment, _safe_diff, _worker_prompt, delegate
 from evals.hosted_executor import (
     PRELOAD, HostedExecutor, HostedWorkerStop, _host_environment, budget_environment, prepare_hosted_executor, run_hosted_text,
     run_hosted_worker, strict_budget,
 )
-from evals.hosted_privacy import PrivacyRefusal
-from evals.routes import HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE, HOSTED_TEXT_PROFILE, MAX_REQUESTS, ROUTES_DIR, load_route
+from evals.hosted_privacy import PrivacyRefusal, scan_document
+from evals.real_tasks import RealTaskManifest
+from evals.routes import (
+    HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE, HOSTED_TEXT_PROFILE, MAX_REQUESTS, ROUTES_DIR,
+    load_builtin_route, load_route,
+)
+from evals.sandbox import SandboxPaths
 from evals.schema2 import build_setup
 from tests.test_eval_sandbox import SANDBOX_INTEGRATION_MISSING
 
@@ -1548,6 +1553,80 @@ if (registered[0].id !== model) process.exit(1);
     def test_stopped_fix_retains_usage_from_initial_executor_and_reviewer(self):
         self.assert_hybrid_review_fix(initial_deletion=False, stop_fix=True)
 
+    def sentinel_pi_environment(self):
+        # Copy the installed release, not a symlink to its entry point: Node
+        # resolves that symlink before Pi derives the package directory.
+        release = SandboxPaths.from_repo(ROOT).pi_release
+        install = self.root / "host-install-sentinel"
+        shutil.copytree(release / "node_modules", install / "node_modules", symlinks=True)
+        denylist = self.root / "home-denylist"
+        denylist.write_text(f"{Path.home()}\n{install}\n")
+        return {"PATH": f"{install / 'node_modules' / '.bin'}{os.pathsep}{os.environ['PATH']}"}, denylist
+
+    def assert_neutral_requests(self, denylist):
+        self.assertTrue(self.received, "no request reached the fixture transport")
+        for _, raw, _ in self.received:
+            self.assertFalse(b"host-install-sentinel" in raw, "outbound request exposes the Pi install path")
+            scan_document(json.loads(raw), denylist, text_only=True)
+
+    @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies are required")
+    def test_first_executor_request_has_no_install_paths(self):
+        environment, denylist = self.sentinel_pi_environment()
+        self.write_resolver(initial_expiry=int(time.time()) + 500, refresh_expiry=int(time.time()) + 1000)
+        for task in ("bugfix-intelligence-json", "click-runner-context"):
+            with self.subTest(task=task):
+                self.received.clear()
+                spec = RealTaskManifest.load(ROOT / "evals" / "tasks" / "real" / task / "task.json")
+                attempt = Path(tempfile.mkdtemp(dir=self.root)) / "attempt"
+                attempt.mkdir()
+                commands = spec.runtime.solver_commands
+                prompt = _worker_prompt(DelegationRequest(
+                    repo=attempt, task=spec.prompt, allowed_paths=spec.paths.allowed,
+                    test_command=commands[0] if commands else spec.runtime.commands[0], solver_commands=commands,
+                    timeout_seconds=20,
+                ))
+                with mock.patch.dict(os.environ, {**environment, "LOCALGAUGE_HOSTED_RESOLVER": str(self.resolver),
+                                                  "NODE_EXTRA_CA_CERTS": str(self.cert)}):
+                    hosted = prepare_hosted_executor(model=HOSTED_EXECUTOR_MODEL, credential_ref="ref:benchmark",
+                                                     max_requests=4, budget_file=self.budget, budget_limit=5, denylist=None)
+                run_hosted_worker(attempt, prompt, hosted=hosted, timeout_seconds=20, max_tokens=256)
+                self.assertEqual(len(self.received), 1)
+                self.assert_neutral_requests(denylist)
+
+    @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies are required")
+    def test_tool_free_frontier_phases_have_no_install_paths(self):
+        environment, denylist = self.sentinel_pi_environment()
+        agent = self.root / "frontier-agent"
+        agent.mkdir()
+        targets = [("plan", load_builtin_route("A").roles["planner"]),
+                   ("review", load_builtin_route("B").roles["reviewer"])]
+        (agent / "models.json").write_text(json.dumps({"providers": {"fixture": {
+            "baseUrl": self.endpoint.removesuffix("/responses"), "api": "openai-responses", "apiKey": "fixture-key",
+            "models": [{"id": name} for name in sorted({target.model.split("/")[-1] for _, target in targets})],
+        }}}))
+        # Run the real frontier launcher and extension, but use the loopback
+        # provider with a disposable agent directory and no startup network.
+        pi = shutil.which("pi", path=environment["PATH"])
+        shim = self.root / "pi"
+        shim.write_text(f'#!/bin/sh\nexec {shlex.quote(pi)} "$@" --provider fixture\n')
+        shim.chmod(0o700)
+        workspace = self.root / "workspace"
+        workspace.mkdir()
+        environment.update(PATH=f"{self.root}{os.pathsep}{environment['PATH']}", PI_CODING_AGENT_DIR=str(agent),
+                           PI_OFFLINE="1", NODE_EXTRA_CA_CERTS=str(self.cert))
+        for phase, target in targets:
+            with self.subTest(phase=phase), mock.patch.dict(os.environ, environment):
+                self.received.clear()
+                result = run_hybrid._run_hosted_phase(
+                    role=phase, prompt="Offline fixture.", workspace=workspace, state_parent=self.root,
+                    budget_file=self.budget, budget_limit=5, timeout_seconds=20, target=target, denylist_path=denylist,
+                )
+                self.assert_neutral_requests(denylist)
+                self.assertEqual(len(self.received), 1)
+                self.assertFalse(json.loads(self.received[0][1]).get("tools"))
+                self.assertIsNone(result.aborted)
+                self.assertEqual(result.final_text, "Done.")
+
     def all_hosted_route(self, mode, *, refresh_token=None):
         stage = "planner" if mode == "plan-implement" else "reviewer"
         models = {stage: "imaginary-lab/cloud-quokka", "executor": EXTERNAL_MODEL}
@@ -1768,9 +1847,12 @@ print(json.dumps(dict(endpoint={self.endpoint!r}, token=token, expires_at=int(ti
 
     @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies required")
     def test_all_hosted_plan_and_review_fix(self):
+        environment, denylist = self.sentinel_pi_environment()
         for mode in ("plan-implement", "implement-review-fix", "review-stop"):
             with self.subTest(mode=mode):
-                self.assert_hybrid_review_fix(initial_deletion=False, all_hosted=mode)
+                with mock.patch.dict(os.environ, environment):
+                    self.assert_hybrid_review_fix(initial_deletion=False, all_hosted=mode)
+                self.assert_neutral_requests(denylist)
 
     def assert_hybrid_review_fix(self, *, initial_deletion, stop_fix=False, all_hosted=None):
         def write_tool(content, suffix):

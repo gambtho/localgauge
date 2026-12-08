@@ -205,9 +205,13 @@ export default function (pi: ExtensionAPI) {
   pi.registerTool(bash);
 
   pi.on("before_agent_start", async (event) => {
-    event.systemPromptOptions.contextFiles = event.systemPromptOptions.contextFiles.filter((entry) =>
-      isInside(taskDir, path.resolve(entry.path)),
-    );
-    event.systemPromptOptions.sections.cwd = `${GUEST_WORKSPACE} (bwrap tool sandbox)`;
+    const options = event.systemPromptOptions;
+    options.contextFiles = options.contextFiles
+      .filter((entry) => isInside(taskDir, path.resolve(entry.path)))
+      .map((entry) => ({ ...entry, path: toGuestPath(taskDir, path.resolve(entry.path)) }));
+    // Pi normally renders its host package paths here. Its docs are not
+    // mounted for the solver (and planner/reviewer turns have no tools).
+    options.sections.docs = "Pi documentation is not available in this run.";
+    options.sections.cwd = `${GUEST_WORKSPACE} (bwrap tool sandbox)`;
   });
 }
