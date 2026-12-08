@@ -295,7 +295,7 @@ def binding_envelope(hosted: HostedExecutor, timeout_seconds: int, max_tokens: i
 
 def _run_responses_worker(
     attempt: Path, prompt: str, *, hosted: HostedExecutor, timeout_seconds: int,
-    max_tokens: int, module_cache: Path | None = None,
+    max_tokens: int, module_cache: Path | None = None, include_pytest: bool = True,
 ) -> dict[str, Any]:
     hosted.check_output({"prompt": prompt})
     role = hosted.role
@@ -324,6 +324,8 @@ def _run_responses_worker(
             "models": [{"id": model, "name": model, "input": ["text"], "contextWindow": 65536, "maxTokens": max_tokens}],
         }}}))
         environment.update(PI_HOSTED_AGENT_DIR=str(agent_dir), PI_FRONTIER_STATE_DIR=str(state_dir))
+        if not include_pytest:
+            environment["PI_FRONTIER_STDLIB_ONLY"] = "1"
         if module_cache is not None:
             environment["PI_FRONTIER_MODULE_CACHE"] = str(module_cache.resolve())
     envelope = binding_envelope(hosted, timeout_seconds, max_tokens)
@@ -427,12 +429,12 @@ def _run_responses_worker(
 
 def run_hosted_worker(
     attempt: Path, prompt: str, *, hosted: HostedExecutor, timeout_seconds: int,
-    max_tokens: int, module_cache: Path | None = None,
+    max_tokens: int, module_cache: Path | None = None, include_pytest: bool = True,
 ) -> dict[str, Any]:
     if hosted.role != "executor":
         raise ValueError("sandboxed execution requires an executor binding")
     return _run_responses_worker(attempt, prompt, hosted=hosted, timeout_seconds=timeout_seconds,
-                                 max_tokens=max_tokens, module_cache=module_cache)
+                                 max_tokens=max_tokens, module_cache=module_cache, include_pytest=include_pytest)
 
 
 def run_hosted_text(prompt: str, *, hosted: HostedExecutor, timeout_seconds: int, max_tokens: int) -> dict[str, Any]:

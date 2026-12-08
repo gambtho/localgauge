@@ -42,7 +42,8 @@ from evals.run_task import (
     server_metadata,
     wait_for_slot_idle,
 )
-from evals.sandbox import SandboxPaths, build_bwrap_command
+from evals.real_tasks import stage_solver_go_modules
+from evals.sandbox import GO_MOD_CACHE, SandboxPaths, build_bwrap_command
 from evals.schema2 import adapt_result
 from evals.task import snapshot_tree
 
@@ -69,6 +70,7 @@ class DelegationRequest:
     server_command: str | None = None
     machine_id: str | None = None
     solver_commands: tuple[tuple[str, ...], ...] | None = None
+    solver_dependency_root: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -539,16 +541,15 @@ def _run_local_worker(attempt: Path, prompt: str, request: DelegationRequest) ->
                 environment["PI_BENCH_TOKEN_FD"] = str(read_fd)
                 return build_bwrap_command(
                     paths,
-                task_dir=attempt,
-                state_dir=state_dir,
-                inner_command=[
-                    "/opt/model/profiles/pi-local/pi-local", "--mode", "json", "-p", prompt,
-                ],
-                extra_env=environment,
-                read_only_binds=(
-                    (request.module_cache, "/sandbox/.cache/go-mod"),
-                ) if request.module_cache else (),
+                    task_dir=attempt,
+                    state_dir=state_dir,
+                    inner_command=[
+                        "/opt/model/profiles/pi-local/pi-local", "--mode", "json", "-p", prompt,
+                    ],
+                    extra_env=environment,
+                    read_only_binds=((request.module_cache, GO_MOD_CACHE),) if request.module_cache else (),
                     inference_socket=socket_path,
+                    include_pytest=request.solver_dependency_root is None,
                 )
             process = _popen_with_proxy_token(
                 proxy_token,
@@ -617,8 +618,9 @@ def _independent_tests(verification_root: Path, state_dir: Path, request: Delega
         state_dir=state_dir,
         inner_command=list(request.test_command),
         task_read_only=True,
+        include_pytest=request.solver_dependency_root is None,
         read_only_binds=(
-            (request.module_cache, "/sandbox/.cache/go-mod"),
+            (request.module_cache, GO_MOD_CACHE),
         ) if request.module_cache else (),
     )
     returncode, stdout, stderr, timed_out = _run_bounded_process(
@@ -785,13 +787,20 @@ def delegate(
         verification_root = run_root / "verification-tree"
         prepared = prepare_repository(request.repo, request.ref, attempt_root)
         shutil.copytree(attempt_root, baseline_root, symlinks=True)
+        solver_cache = None
+        if request.module_cache is not None:
+            solver_cache = stage_solver_go_modules(
+                request.solver_dependency_root or baseline_root, request.module_cache, run_root / "solver-go-mod",
+            )
         if hosted_executor is not None:
             worker = run_hosted_worker(
                 attempt_root, _worker_prompt(request), hosted=hosted_executor,
-                timeout_seconds=request.timeout_seconds, max_tokens=request.max_tokens, module_cache=request.module_cache,
+                timeout_seconds=request.timeout_seconds, max_tokens=request.max_tokens, module_cache=solver_cache,
+                include_pytest=request.solver_dependency_root is None,
             )
         else:
-            worker = (worker_runner or _run_local_worker)(attempt_root, _worker_prompt(request), request)
+            worker_request = replace(request, module_cache=solver_cache)
+            worker = (worker_runner or _run_local_worker)(attempt_root, _worker_prompt(request), worker_request)
         changed = _changed_paths(prepared.snapshot, attempt_root)
         out_of_scope = sorted(path for path in changed if not _path_allowed(path, request.allowed_paths))
         diff = _safe_diff(baseline_root, attempt_root, diff_root)
