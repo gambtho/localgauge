@@ -1,13 +1,15 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from bench.remote import RemotePlanError, load_run, prepare_run
+from bench.remote import prepare_run
 from bench.remote_cli import stop_owned_endpoint
 from bench.remote_driver import (
     bind_output_generation,
+    collect_idle_residency_baseline,
     collect_private_run,
     load_or_save_paging_start,
     record_cost,
@@ -123,22 +125,55 @@ class RemoteDriverTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "already complete"):
             run_coding_smoke(self.run, endpoint, repo_root=self.repo, context_window=65536)
 
-    def test_coding_smoke_limits_plan_to_two_tasks_one_attempt(self):
+    def test_coding_smoke_runs_all_eight_tasks_once(self):
+        self.run.plan.document["machine"]["backend"] = "metal"
         endpoint = mock.Mock()
         endpoint.base_url = "http://127.0.0.1:18080/v1"
         endpoint.fingerprint = {"sha256": "a" * 64}
         endpoint.assert_unchanged = mock.Mock()
-        with mock.patch("bench.remote_driver.subprocess.run") as process:
+        with mock.patch.dict(os.environ, {"XDG_RUNTIME_DIR": "/other"}), \
+                mock.patch("bench.remote_driver.subprocess.run") as process:
             process.return_value = mock.Mock(returncode=0, stdout="", stderr="")
             run_coding_smoke(self.run, endpoint, repo_root=self.repo, context_window=65536)
 
         argv = process.call_args.args[0]
         fixture_indexes = [i for i, item in enumerate(argv) if item.startswith("evals/tasks/polyglot/")]
-        self.assertEqual(len(fixture_indexes), 2)
+        self.assertEqual(len(fixture_indexes), 8)
         self.assertEqual(argv[argv.index("--attempts") + 1], "1")
         self.assertEqual(argv[argv.index("--concurrency") + 1], "1")
         self.assertEqual(Path(argv[argv.index("--output-dir") + 1]).name, "suite")
+        self.assertNotIn("--scratch-dir", argv)
+        self.assertEqual(process.call_args.kwargs["env"]["XDG_RUNTIME_DIR"], "/run/user/1000")
         self.assertNotIn(self.run.key_path.read_text(), " ".join(argv))
+
+    def test_idle_baseline_uses_three_warm_repeat_durations(self):
+        requests = [
+            {"phase": "warm_repeat_1", "paging": {"duration_seconds": 2.0}},
+            {"phase": "warm_repeat_2", "paging": {"duration_seconds": 3.0}},
+            {"phase": "warm_repeat_3", "paging": {"duration_seconds": 4.0}},
+        ]
+        snapshots = [
+            {"platform": "mac", "pageins": value, "pageouts": 0,
+             "swap_used_bytes": 0, "compressor_pages": 1,
+             "process_physical_footprint_bytes": 8 * 1024 ** 3,
+             "page_size_bytes": 16384}
+            for value in (100, 110, 120, 130)
+        ]
+        sleeps = []
+
+        baseline = collect_idle_residency_baseline(
+            requests,
+            snapshot=lambda: snapshots.pop(0),
+            sleep=lambda seconds: sleeps.append(seconds),
+        )
+
+        self.assertEqual(sleeps, [2.0, 3.0, 4.0])
+        self.assertEqual([item["phase"] for item in baseline], [
+            "idle_baseline_1", "idle_baseline_2", "idle_baseline_3",
+        ])
+        self.assertEqual([item["paging"]["target_duration_seconds"] for item in baseline], [2.0, 3.0, 4.0])
+        self.assertEqual([item["paging"]["pageins_delta"] for item in baseline], [10, 10, 10])
+        self.assertEqual(snapshots, [])
 
     def test_residency_probe_runs_one_cold_one_warm_and_three_warm_repeats(self):
         cache_modes = []

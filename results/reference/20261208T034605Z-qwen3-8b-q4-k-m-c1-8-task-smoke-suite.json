@@ -1,0 +1,364 @@
+{
+  "attempts": [],
+  "benchmark_commit": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f",
+  "evidence": "measured",
+  "failed_attempts": [
+    {
+      "attempt": 1,
+      "category": "out_of_tokens",
+      "failing_criteria": [
+        "test_failed",
+        "no_implementation_diff"
+      ],
+      "task": "go-alphametics"
+    },
+    {
+      "attempt": 1,
+      "category": "no_edit",
+      "failing_criteria": [
+        "test_failed"
+      ],
+      "task": "go-octal"
+    },
+    {
+      "attempt": 1,
+      "category": "no_edit",
+      "failing_criteria": [
+        "test_failed"
+      ],
+      "task": "go-paasio"
+    },
+    {
+      "attempt": 1,
+      "category": "out_of_tokens",
+      "failing_criteria": [
+        "test_failed",
+        "no_implementation_diff"
+      ],
+      "task": "go-poker"
+    },
+    {
+      "attempt": 1,
+      "category": "no_edit",
+      "failing_criteria": [
+        "test_failed"
+      ],
+      "task": "python-list-ops"
+    },
+    {
+      "attempt": 1,
+      "category": "out_of_tokens",
+      "failing_criteria": [
+        "test_failed",
+        "no_implementation_diff"
+      ],
+      "task": "python-two-bucket"
+    },
+    {
+      "attempt": 1,
+      "category": "no_edit",
+      "failing_criteria": [
+        "test_failed"
+      ],
+      "task": "python-zipper"
+    }
+  ],
+  "finished_at": "2026-12-08T04:21:57.980754+00:00",
+  "languages": [
+    {
+      "attempts": 4,
+      "cached_prompt_tokens": 8235,
+      "failure_categories": {
+        "no_edit": 2,
+        "out_of_tokens": 2
+      },
+      "failures": 4,
+      "generated_tokens": 21731,
+      "language": "go",
+      "mean_wall_seconds": 244.875,
+      "new_prompt_tokens": 6493,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 6,
+      "tool_calls": 2,
+      "tool_errors": 0,
+      "wall_seconds": 979.498
+    },
+    {
+      "attempts": 4,
+      "cached_prompt_tokens": 52854,
+      "failure_categories": {
+        "no_edit": 2,
+        "out_of_tokens": 1
+      },
+      "failures": 3,
+      "generated_tokens": 25829,
+      "language": "python",
+      "mean_wall_seconds": 284.611,
+      "new_prompt_tokens": 7684,
+      "pass_rate": 0.25,
+      "passes": 1,
+      "requests": 11,
+      "tool_calls": 7,
+      "tool_errors": 1,
+      "wall_seconds": 1138.444
+    }
+  ],
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "qwen3-8b-q4-k-m",
+  "overall": {
+    "attempts": 8,
+    "cached_prompt_tokens": 61089,
+    "failure_categories": {
+      "no_edit": 4,
+      "out_of_tokens": 3
+    },
+    "failures": 7,
+    "generated_tokens": 47560,
+    "mean_wall_seconds": 264.743,
+    "new_prompt_tokens": 14177,
+    "pass_rate": 0.125,
+    "passes": 1,
+    "requests": 17,
+    "tool_calls": 9,
+    "tool_errors": 1,
+    "wall_seconds": 2117.942
+  },
+  "profile": "pi-local",
+  "question": "Does the resident 32K C1 configuration accept at least 4 of 8 coding smoke tasks, qualifying it for a full 8x3 run?",
+  "record_type": "suite_summary",
+  "run_id": "20261208T034605Z-qwen3-8b-q4-k-m-c1-8-task-smoke-suite",
+  "schema_version": 2,
+  "selection_seed": 20261130,
+  "server": {
+    "build_info": "b13034-04a0341f2",
+    "evidence": "measured",
+    "launch": {
+      "alias": "qwen3-8b-q4-k-m",
+      "batch": 2048,
+      "build": "b13034-04a0341f2",
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 32768,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 256
+    },
+    "model_alias": "qwen3-8b-q4-k-m",
+    "n_ctx": 32768,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 32768,
+    "id": "e43de483594ec67607d2313c01336f99fe1c60ca0fbc1cd26b02db4fa85c8b89",
+    "model": "qwen3-8b-q4-k-m",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen3-8b-q4-k-m-32768-pi-local"
+  },
+  "smoke": {
+    "attempts_per_task": 1,
+    "qualified_for_full_run": false,
+    "threshold_passes": 4
+  },
+  "started_at": "2026-12-08T03:46:05.523613+00:00",
+  "task_count": 8,
+  "task_set": {
+    "id": "polyglot-8-concurrency",
+    "version": "03af653be714a81b2237dd7ebcca754a0d5b30f3802410f32ec8dd019afe21e6"
+  },
+  "tasks": [
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 0,
+      "failure_categories": {
+        "out_of_tokens": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/polyglot/go-alphametics",
+      "generated_tokens": 8192,
+      "language": "go",
+      "mean_wall_seconds": 366.992,
+      "new_prompt_tokens": 1786,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 1,
+      "result": "20261208T034605Z-1f5414f0-go-alphametics.json",
+      "task": "go-alphametics",
+      "tool_calls": 0,
+      "tool_errors": 0,
+      "wall_seconds": 366.992
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 3117,
+      "failure_categories": {
+        "no_edit": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/polyglot/go-octal",
+      "generated_tokens": 1561,
+      "language": "go",
+      "mean_wall_seconds": 69.704,
+      "new_prompt_tokens": 1753,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 2,
+      "result": "20261208T035222Z-26c8f773-go-octal.json",
+      "task": "go-octal",
+      "tool_calls": 1,
+      "tool_errors": 0,
+      "wall_seconds": 69.704
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 5118,
+      "failure_categories": {
+        "no_edit": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/polyglot/go-paasio",
+      "generated_tokens": 3786,
+      "language": "go",
+      "mean_wall_seconds": 171.864,
+      "new_prompt_tokens": 1464,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 2,
+      "result": "20261208T035332Z-6ac6faca-go-paasio.json",
+      "task": "go-paasio",
+      "tool_calls": 1,
+      "tool_errors": 0,
+      "wall_seconds": 171.864
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 0,
+      "failure_categories": {
+        "out_of_tokens": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/polyglot/go-poker",
+      "generated_tokens": 8192,
+      "language": "go",
+      "mean_wall_seconds": 370.938,
+      "new_prompt_tokens": 1490,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 1,
+      "result": "20261208T035636Z-111871ba-go-poker.json",
+      "task": "go-poker",
+      "tool_calls": 0,
+      "tool_errors": 0,
+      "wall_seconds": 370.938
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 4404,
+      "failure_categories": {
+        "no_edit": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/polyglot/python-list-ops",
+      "generated_tokens": 2843,
+      "language": "python",
+      "mean_wall_seconds": 119.544,
+      "new_prompt_tokens": 1677,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 2,
+      "result": "20261208T040256Z-9da83862-python-list-ops.json",
+      "task": "python-list-ops",
+      "tool_calls": 1,
+      "tool_errors": 0,
+      "wall_seconds": 119.544
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 28963,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/polyglot/python-pig-latin",
+      "generated_tokens": 8589,
+      "language": "python",
+      "mean_wall_seconds": 383.772,
+      "new_prompt_tokens": 2019,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 4,
+      "result": "20261208T040457Z-617f5f4f-python-pig-latin.json",
+      "task": "python-pig-latin",
+      "tool_calls": 3,
+      "tool_errors": 1,
+      "wall_seconds": 383.772
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 0,
+      "failure_categories": {
+        "out_of_tokens": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/polyglot/python-two-bucket",
+      "generated_tokens": 8192,
+      "language": "python",
+      "mean_wall_seconds": 365.596,
+      "new_prompt_tokens": 2125,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 1,
+      "result": "20261208T041121Z-a8889914-python-two-bucket.json",
+      "task": "python-two-bucket",
+      "tool_calls": 0,
+      "tool_errors": 0,
+      "wall_seconds": 365.596
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 19487,
+      "failure_categories": {
+        "no_edit": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/polyglot/python-zipper",
+      "generated_tokens": 6205,
+      "language": "python",
+      "mean_wall_seconds": 269.532,
+      "new_prompt_tokens": 1863,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 4,
+      "result": "20261208T041727Z-6dbfe15d-python-zipper.json",
+      "task": "python-zipper",
+      "tool_calls": 3,
+      "tool_errors": 0,
+      "wall_seconds": 269.532
+    }
+  ],
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

@@ -39,10 +39,12 @@ from bench.remote_driver import (
 )
 from bench.remote_metrics import (
     coding_generations,
+    coding_smoke_qualifies,
     expanded_fit_rows,
     fit_verdict,
     mac_64gb_annotation,
     quality_gate,
+    residency_coding_generations,
     residency_verdict,
     same_context_c1_rate,
     valid_warm_rate,
@@ -167,7 +169,7 @@ def _run_fit_matrix(
                 platform=str(after_load["platform"]),
             )
             if residency_matrix:
-                requests = run_residency_step(
+                requests, idle_baseline = run_residency_step(
                     run,
                     endpoint,
                     snapshot=lambda: remote_paging_snapshot(run, repo_root=repo_root, server_started=True),
@@ -185,16 +187,14 @@ def _run_fit_matrix(
                     residency_reference = float(warm_rate)
                 if residency_reference is None:
                     raise RuntimeError("1x32K residency reference was not established")
-                verdict = residency_verdict(
-                    requests,
-                    warm_reference_tokens_per_second=residency_reference,
-                )
+                verdict = residency_verdict(requests, idle_baseline=idle_baseline)
                 final_snapshot = requests[-1]["paging"]["end"]
                 records.append({
                     "row": row,
                     "endpoint": endpoint.fingerprint,
                     "load": load_delta,
                     "requests": requests,
+                    "idle_baseline": idle_baseline,
                     "verdict": verdict,
                     "warm_rate": warm_rate,
                     "warm_reference": residency_reference,
@@ -295,13 +295,24 @@ def _run_coding_matrix(
     matrix_path = run.run_dir / "fit-matrix.json"
     if not matrix_path.is_file():
         raise RuntimeError("coding requires a completed fit matrix")
-    concurrency_values = run.plan.document["coding"]["concurrency"]
-    generations = coding_generations(json.loads(matrix_path.read_text()), concurrency_values)
-    generated_slots = {item["concurrency"] for item in generations}
-    if not {1, 2}.issubset(generated_slots):
-        raise RuntimeError("coding refused because C1 or C2 lacks a passing fit")
-    coding_baselines: dict[int, dict[str, Any]] = {}
     fit_matrix = json.loads(matrix_path.read_text())
+    residency_matrix = (
+        run.plan.document["machine"]["backend"] == "metal"
+        and [row.get("id") for row in run.plan.document["fit"]]
+        == ["1x32k", "1x64k", "2x32k", "2x64k"]
+    )
+    concurrency_values = run.plan.document["coding"]["concurrency"]
+    generations = (
+        residency_coding_generations(fit_matrix)
+        if residency_matrix
+        else coding_generations(fit_matrix, concurrency_values)
+    )
+    generated_slots = {item["concurrency"] for item in generations}
+    if 1 not in generated_slots:
+        raise RuntimeError("coding refused because C1 lacks a passing fit")
+    if not residency_matrix and 2 not in generated_slots:
+        raise RuntimeError("coding refused because C2 lacks a passing fit")
+    coding_baselines: dict[int, dict[str, Any]] = {}
     for generation in generations:
         completed_summary = _reuse_completed_coding_row(run, generation, fit_matrix)
         if completed_summary is not None:
@@ -340,6 +351,23 @@ def _run_coding_matrix(
             slots = (endpoint.fingerprint.get("identity") or {}).get("total_slots")
             if slots != generation["concurrency"]:
                 raise RuntimeError(f"coding endpoint has {slots} slots; expected {generation['concurrency']}")
+            if residency_matrix and generation["concurrency"] == 1:
+                smoke_started = time.monotonic()
+                smoke_output = run_coding_smoke(
+                    run,
+                    endpoint,
+                    repo_root=repo_root,
+                    context_window=generation["context_tokens"],
+                )
+                smoke_summary = json.loads((smoke_output / "summary.json").read_text())
+                smoke_passed = coding_smoke_qualifies(smoke_summary)
+                _write_private(run.run_dir / "coding-smoke-decision.json", {
+                    "summary": smoke_summary,
+                    "qualified_for_full_run": smoke_passed,
+                    "wall_seconds": time.monotonic() - smoke_started,
+                })
+                if not smoke_passed:
+                    return
             output_dir = run.run_dir / "coding" / f"c{generation['concurrency']}-ctx{generation['context_tokens']}"
             paging_start = load_or_save_paging_start(
                 output_dir,

@@ -8,7 +8,7 @@ import os
 import subprocess
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -61,12 +61,43 @@ def residency_probe(
     return records
 
 
+def collect_idle_residency_baseline(
+    requests: Sequence[dict[str, Any]],
+    *,
+    snapshot: Callable[[], dict[str, Any]],
+    sleep: Callable[[float], None] = time.sleep,
+) -> list[dict[str, Any]]:
+    """Measure three idle windows matched to the observed warm-repeat durations."""
+    repeats = [request for request in requests if str(request.get("phase") or "").startswith("warm_repeat_")]
+    if len(repeats) != 3:
+        raise ValueError("three warm repeats are required before measuring idle baseline")
+    records: list[dict[str, Any]] = []
+    before = snapshot()
+    for index, repeat in enumerate(repeats, start=1):
+        target = ((repeat.get("paging") or {}).get("duration_seconds"))
+        if not isinstance(target, (int, float)) or isinstance(target, bool) or target <= 0:
+            raise ValueError(f"warm repeat {index} duration is missing or invalid")
+        target_seconds = float(target)
+        sleep(target_seconds)
+        after = snapshot()
+        paging = phase_delta(
+            before,
+            after,
+            duration_seconds=target_seconds,
+            platform=str(after.get("platform") or ""),
+        )
+        paging["target_duration_seconds"] = target_seconds
+        records.append({"phase": f"idle_baseline_{index}", "paging": paging})
+        before = after
+    return records
+
+
 def run_residency_step(
     run: RemoteRun,
     endpoint: Any,
     *,
     snapshot: Callable[[], dict[str, Any]],
-) -> list[dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Run the prompt's fixed five-request residency sequence through a remote tunnel."""
     endpoint.assert_unchanged()
     prompt = build_probe_prompt(5000, "m6-residency")
@@ -83,15 +114,18 @@ def run_residency_step(
             cache_prompt=cache_prompt,
         )
 
-    records = residency_probe(operation, snapshot=snapshot)
+    requests = residency_probe(operation, snapshot=snapshot)
+    idle_baseline = collect_idle_residency_baseline(requests, snapshot=snapshot)
     endpoint.assert_unchanged()
-    return records
+    return requests, idle_baseline
 
 
 def runner_environment(run: RemoteRun) -> dict[str, str]:
     """Return a host process environment containing the one per-run key."""
     environment = os.environ.copy()
     environment["LOCALGAUGE_REMOTE_API_KEY"] = run.key_path.read_text(encoding="utf-8")
+    if run.plan.document["machine"]["backend"] == "metal":
+        environment["XDG_RUNTIME_DIR"] = "/run/user/1000"
     return environment
 
 
@@ -280,7 +314,7 @@ def run_coding_smoke(
     repo_root: Path,
     context_window: int,
 ) -> Path:
-    """Run the first two public tasks once at C1 through the remote tunnel."""
+    """Run the fixed eight public tasks once at C1 through the remote tunnel."""
     endpoint.assert_unchanged()
     metadata_dir = run.run_dir / "coding-smoke"
     output_dir = metadata_dir / "suite"
@@ -289,7 +323,7 @@ def run_coding_smoke(
     plan = run.plan.document
     command = [
         sys.executable, "-m", "evals.run_suite",
-        *plan["coding"]["fixtures"][:2],
+        *plan["coding"]["fixtures"],
         "--base-url", endpoint.base_url,
         "--model", plan["server"]["model_alias"],
         "--api-key-env", "LOCALGAUGE_REMOTE_API_KEY",

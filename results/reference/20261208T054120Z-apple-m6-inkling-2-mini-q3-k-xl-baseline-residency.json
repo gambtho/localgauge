@@ -1,0 +1,916 @@
+{
+  "assessment": {
+    "coding_eligible_after_smoke": false,
+    "failed_rows": [
+      "1x32k"
+    ],
+    "not_tried_rows": [
+      "1x64k",
+      "2x32k",
+      "2x64k"
+    ],
+    "passing_rows": [],
+    "residency_candidate": false
+  },
+  "attempts": [
+    {
+      "endpoint": {
+        "identity": {
+          "batch_size": null,
+          "build_info": "b13034-04a0341f2",
+          "cache_type_k": null,
+          "cache_type_v": null,
+          "flash_attention": null,
+          "gpu_layers": null,
+          "model_alias": "inkling-2-mini-q3-k-xl",
+          "model_file": "Inkling-2-Mini-UD-Q3_K_XL.gguf",
+          "n_cpu_moe": null,
+          "n_ctx": 32768,
+          "total_slots": 1,
+          "ubatch_size": null
+        },
+        "sha256": "f35972928bd648c5e10d9bc4733b9f6aabe54ae11bd7e03b837b1a3740c15d2b"
+      },
+      "idle_baseline": [
+        {
+          "paging": {
+            "compressor_pages_delta": -28,
+            "duration_seconds": 14.937859737081453,
+            "end": {
+              "captured_at": "2026-12-08T05:45:18.934916+00:00",
+              "compressor_pages": 66511,
+              "iostat_mb_per_second": 1.98,
+              "metal_allocated_system_memory_bytes": 15000961024,
+              "metal_in_use_system_memory_bytes": 14448197632,
+              "page_size_bytes": 16384,
+              "pageins": 140291683,
+              "pageouts": 1020290,
+              "platform": "mac",
+              "pressure_level": "normal",
+              "pressure_value": 1,
+              "process_physical_footprint_bytes": 15032385536,
+              "process_physical_footprint_peak_bytes": 15032385536,
+              "process_rss_bytes": 14688337920,
+              "swap_total_bytes": 2147483648,
+              "swap_used_bytes": 1634667069,
+              "unknown_reasons": {},
+              "wired_pages": 1006221
+            },
+            "end_iostat_mb_per_second": 1.98,
+            "major_faults_delta": null,
+            "metal_allocated_system_memory_bytes_delta": -29229056,
+            "metal_in_use_system_memory_bytes_delta": -10797056,
+            "pageins_bytes_per_second": 1594762.3300320525,
+            "pageins_delta": 1454,
+            "pageouts_delta": 0,
+            "platform": "mac",
+            "pressure_level": "normal",
+            "process_footprint_bytes_delta": 0,
+            "read_bytes_delta": null,
+            "start": {
+              "captured_at": "2026-12-08T05:45:01.916252+00:00",
+              "compressor_pages": 66539,
+              "iostat_mb_per_second": 2.02,
+              "metal_allocated_system_memory_bytes": 15030190080,
+              "metal_in_use_system_memory_bytes": 14458994688,
+              "page_size_bytes": 16384,
+              "pageins": 140290229,
+              "pageouts": 1020290,
+              "platform": "mac",
+              "pressure_level": "normal",
+              "pressure_value": 1,
+              "process_physical_footprint_bytes": 15032385536,
+              "process_physical_footprint_peak_bytes": 15032385536,
+              "process_rss_bytes": 14688337920,
+              "swap_total_bytes": 2147483648,
+              "swap_used_bytes": 1634667069,
+              "unknown_reasons": {},
+              "wired_pages": 1006528
+            },
+            "swap_used_bytes_delta": 0,
+            "target_duration_seconds": 14.937859737081453,
+            "wired_pages_delta": -307
+          },
+          "phase": "idle_baseline_1"
+        },
+        {
+          "paging": {
+            "compressor_pages_delta": -112,
+            "duration_seconds": 15.764378214953467,
+            "end": {
+              "captured_at": "2026-12-08T05:45:36.795889+00:00",
+              "compressor_pages": 66399,
+              "iostat_mb_per_second": 0.02,
+              "metal_allocated_system_memory_bytes": 15000961024,
+              "metal_in_use_system_memory_bytes": 14458994688,
+              "page_size_bytes": 16384,
+              "pageins": 140296143,
+              "pageouts": 1020290,
+              "platform": "mac",
+              "pressure_level": "normal",
+              "pressure_value": 1,
+              "process_physical_footprint_bytes": 15032385536,
+              "process_physical_footprint_peak_bytes": 15032385536,
+              "process_rss_bytes": 14688337920,
+              "swap_total_bytes": 2147483648,
+              "swap_used_bytes": 1634667069,
+              "unknown_reasons": {},
+              "wired_pages": 1005957
+            },
+            "end_iostat_mb_per_second": 0.02,
+            "major_faults_delta": null,
+            "metal_allocated_system_memory_bytes_delta": 0,
+            "metal_in_use_system_memory_bytes_delta": 10797056,
+            "pageins_bytes_per_second": 4635301.120261514,
+            "pageins_delta": 4460,
+            "pageouts_delta": 0,
+            "platform": "mac",
+            "pressure_level": "normal",
+            "process_footprint_bytes_delta": 0,
+            "read_bytes_delta": null,
+            "start": {
+              "captured_at": "2026-12-08T05:45:18.934916+00:00",
+              "compressor_pages": 66511,
+              "iostat_mb_per_second": 1.98,
+              "metal_allocated_system_memory_bytes": 15000961024,
+              "metal_in_use_system_memory_bytes": 14448197632,
+              "page_size_bytes": 16384,
+              "pageins": 140291683,
+              "pageouts": 1020290,
+              "platform": "mac",
+              "pressure_level": "normal",
+              "pressure_value": 1,
+              "process_physical_footprint_bytes": 15032385536,
+              "process_physical_footprint_peak_bytes": 15032385536,
+              "process_rss_bytes": 14688337920,
+              "swap_total_bytes": 2147483648,
+              "swap_used_bytes": 1634667069,
+              "unknown_reasons": {},
+              "wired_pages": 1006221
+            },
+            "swap_used_bytes_delta": 0,
+            "target_duration_seconds": 15.764378214953467,
+            "wired_pages_delta": -264
+          },
+          "phase": "idle_baseline_2"
+        },
+        {
+          "paging": {
+            "compressor_pages_delta": -15,
+            "duration_seconds": 15.314220908097923,
+            "end": {
+              "captured_at": "2026-12-08T05:45:54.197607+00:00",
+              "compressor_pages": 66384,
+              "iostat_mb_per_second": 0.02,
+              "metal_allocated_system_memory_bytes": 15000961024,
+              "metal_in_use_system_memory_bytes": 14448197632,
+              "page_size_bytes": 16384,
+              "pageins": 140299185,
+              "pageouts": 1020290,
+              "platform": "mac",
+              "pressure_level": "normal",
+              "pressure_value": 1,
+              "process_physical_footprint_bytes": 15032385536,
+              "process_physical_footprint_peak_bytes": 15032385536,
+              "process_rss_bytes": 14688337920,
+              "swap_total_bytes": 2147483648,
+              "swap_used_bytes": 1634667069,
+              "unknown_reasons": {},
+              "wired_pages": 1006111
+            },
+            "end_iostat_mb_per_second": 0.02,
+            "major_faults_delta": null,
+            "metal_allocated_system_memory_bytes_delta": 0,
+            "metal_in_use_system_memory_bytes_delta": -10797056,
+            "pageins_bytes_per_second": 3254499.742369872,
+            "pageins_delta": 3042,
+            "pageouts_delta": 0,
+            "platform": "mac",
+            "pressure_level": "normal",
+            "process_footprint_bytes_delta": 0,
+            "read_bytes_delta": null,
+            "start": {
+              "captured_at": "2026-12-08T05:45:36.795889+00:00",
+              "compressor_pages": 66399,
+              "iostat_mb_per_second": 0.02,
+              "metal_allocated_system_memory_bytes": 15000961024,
+              "metal_in_use_system_memory_bytes": 14458994688,
+              "page_size_bytes": 16384,
+              "pageins": 140296143,
+              "pageouts": 1020290,
+              "platform": "mac",
+              "pressure_level": "normal",
+              "pressure_value": 1,
+              "process_physical_footprint_bytes": 15032385536,
+              "process_physical_footprint_peak_bytes": 15032385536,
+              "process_rss_bytes": 14688337920,
+              "swap_total_bytes": 2147483648,
+              "swap_used_bytes": 1634667069,
+              "unknown_reasons": {},
+              "wired_pages": 1005957
+            },
+            "swap_used_bytes_delta": 0,
+            "target_duration_seconds": 15.314220908097923,
+            "wired_pages_delta": 154
+          },
+          "phase": "idle_baseline_3"
+        }
+      ],
+      "initial_load": {
+        "compressor_pages_delta": 15839,
+        "duration_seconds": 25.986920036026277,
+        "end": {
+          "captured_at": "2026-12-08T05:41:54.669717+00:00",
+          "compressor_pages": 63994,
+          "iostat_mb_per_second": 0.34,
+          "metal_allocated_system_memory_bytes": 15017132032,
+          "metal_in_use_system_memory_bytes": 14458994688,
+          "page_size_bytes": 16384,
+          "pageins": 140238235,
+          "pageouts": 1020290,
+          "platform": "mac",
+          "pressure_level": "normal",
+          "pressure_value": 1,
+          "process_physical_footprint_bytes": 13958643712,
+          "process_physical_footprint_peak_bytes": 13958643712,
+          "process_rss_bytes": 14310342656,
+          "swap_total_bytes": 2147483648,
+          "swap_used_bytes": 1651444285,
+          "unknown_reasons": {},
+          "wired_pages": 1006265
+        },
+        "end_iostat_mb_per_second": 0.34,
+        "major_faults_delta": null,
+        "metal_allocated_system_memory_bytes_delta": 14094450688,
+        "metal_in_use_system_memory_bytes_delta": 14075265024,
+        "pageins_bytes_per_second": 1059452960.2519981,
+        "pageins_delta": 1680415,
+        "pageouts_delta": 120,
+        "platform": "mac",
+        "pressure_level": "normal",
+        "process_footprint_bytes_delta": null,
+        "read_bytes_delta": null,
+        "start": {
+          "captured_at": "2026-12-08T05:41:30.309873+00:00",
+          "compressor_pages": 48155,
+          "iostat_mb_per_second": 2.0,
+          "metal_allocated_system_memory_bytes": 922681344,
+          "metal_in_use_system_memory_bytes": 383729664,
+          "page_size_bytes": 16384,
+          "pageins": 138557820,
+          "pageouts": 1020170,
+          "platform": "mac",
+          "pressure_level": "normal",
+          "pressure_value": 1,
+          "process_physical_footprint_bytes": null,
+          "process_physical_footprint_peak_bytes": null,
+          "process_rss_bytes": null,
+          "swap_total_bytes": 2147483648,
+          "swap_used_bytes": 1651444285,
+          "unknown_reasons": {},
+          "wired_pages": 145398
+        },
+        "swap_used_bytes_delta": 0,
+        "wired_pages_delta": 860867
+      },
+      "requests": [
+        {
+          "cache_prompt": false,
+          "metrics": {
+            "cached_tokens": 0,
+            "estimated_time_to_first_token_seconds": 96.24595878488371,
+            "generated_tokens": 173,
+            "generation_tokens_per_second": 11.890071313467836,
+            "input_tokens": 5022,
+            "new_tokens": 5022,
+            "prefill_tokens_per_second": 52.22445012110051,
+            "time_to_first_token_seconds": null,
+            "wall_seconds": 110.79555625002831
+          },
+          "paging": {
+            "compressor_pages_delta": -1919,
+            "duration_seconds": 110.79584412591066,
+            "end": {
+              "captured_at": "2026-12-08T05:43:49.748016+00:00",
+              "compressor_pages": 67120,
+              "iostat_mb_per_second": 0.26,
+              "metal_allocated_system_memory_bytes": 15015116800,
+              "metal_in_use_system_memory_bytes": 14448197632,
+              "page_size_bytes": 16384,
+              "pageins": 140269227,
+              "pageouts": 1020290,
+              "platform": "mac",
+              "pressure_level": "normal",
+              "pressure_value": 1,
+              "process_physical_footprint_bytes": 15032385536,
+              "process_physical_footprint_peak_bytes": 15032385536,
+              "process_rss_bytes": 14688845824,
+              "swap_total_bytes": 2147483648,
+              "swap_used_bytes": 1651444285,
+              "unknown_reasons": {},
+              "wired_pages": 1007032
+            },
+            "end_iostat_mb_per_second": 0.26,
+            "major_faults_delta": null,
+            "metal_allocated_system_memory_bytes_delta": 6373376,
+            "metal_in_use_system_memory_bytes_delta": 0,
+            "pageins_bytes_per_second": 4473236.373710658,
+            "pageins_delta": 30250,
+            "pageouts_delta": 0,
+            "platform": "mac",
+            "pressure_level": "normal",
+            "process_footprint_bytes_delta": 1073741824,
+            "read_bytes_delta": null,
+            "start": {
+              "captured_at": "2026-12-08T05:41:56.862689+00:00",
+              "compressor_pages": 69039,
+              "iostat_mb_per_second": 1.32,
+              "metal_allocated_system_memory_bytes": 15008743424,
+              "metal_in_use_system_memory_bytes": 14448197632,
+              "page_size_bytes": 16384,
+              "pageins": 140238977,
+              "pageouts": 1020290,
+              "platform": "mac",
+              "pressure_level": "normal",
+              "pressure_value": 1,
+              "process_physical_footprint_bytes": 13958643712,
+              "process_physical_footprint_peak_bytes": 13958643712,
+              "process_rss_bytes": 14310408192,
+              "swap_total_bytes": 2147483648,
+              "swap_used_bytes": 1651444285,
+              "unknown_reasons": {},
+              "wired_pages": 1006385
+            },
+            "swap_used_bytes_delta": 0,
+            "wired_pages_delta": 647
+          },
+          "payload": {
+            "timings": {
+              "cache_n": 0,
+              "predicted_ms": 14465.851,
+              "predicted_n": 173,
+              "predicted_per_second": 11.890071313467836,
+              "predicted_per_token_ms": 84.10378488372093,
+              "prompt_ms": 96161.855,
+              "prompt_n": 5022,
+              "prompt_per_second": 52.22445012110051,
+              "prompt_per_token_ms": 19.148119275189167
+            },
+            "usage": {
+              "completion_tokens": 173,
+              "prompt_tokens": 5022,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              },
+              "total_tokens": 5195
+            }
+          },
+          "phase": "cold"
+        },
+        {
+          "cache_prompt": true,
+          "metrics": {
+            "cached_tokens": 5018,
+            "estimated_time_to_first_token_seconds": 0.3516681379310345,
+            "generated_tokens": 175,
+            "generation_tokens_per_second": 11.390671354386175,
+            "input_tokens": 5022,
+            "new_tokens": 4,
+            "prefill_tokens_per_second": 15.158577670657161,
+            "time_to_first_token_seconds": null,
+            "wall_seconds": 15.70020169694908
+          },
+          "paging": {
+            "compressor_pages_delta": -304,
+            "duration_seconds": 15.700463054003194,
+            "end": {
+              "captured_at": "2026-12-08T05:44:07.530891+00:00",
+              "compressor_pages": 66816,
+              "iostat_mb_per_second": 2.0,
+              "metal_allocated_system_memory_bytes": 15025471488,
+              "metal_in_use_system_memory_bytes": 14448197632,
+              "page_size_bytes": 16384,
+              "pageins": 140274468,
+              "pageouts": 1020290,
+              "platform": "mac",
+              "pressure_level": "normal",
+              "pressure_value": 1,
+              "process_physical_footprint_bytes": 15032385536,
+              "process_physical_footprint_peak_bytes": 15032385536,
+              "process_rss_bytes": 14688944128,
+              "swap_total_bytes": 2147483648,
+              "swap_used_bytes": 1651444285,
+              "unknown_reasons": {},
+              "wired_pages": 1007278
+            },
+            "end_iostat_mb_per_second": 2.0,
+            "major_faults_delta": null,
+            "metal_allocated_system_memory_bytes_delta": 10354688,
+            "metal_in_use_system_memory_bytes_delta": 0,
+            "pageins_bytes_per_second": 5469172.705585001,
+            "pageins_delta": 5241,
+            "pageouts_delta": 0,
+            "platform": "mac",
+            "pressure_level": "normal",
+            "process_footprint_bytes_delta": 0,
+            "read_bytes_delta": null,
+            "start": {
+              "captured_at": "2026-12-08T05:43:49.748016+00:00",
+              "compressor_pages": 67120,
+              "iostat_mb_per_second": 0.26,
+              "metal_allocated_system_memory_bytes": 15015116800,
+              "metal_in_use_system_memory_bytes": 14448197632,
+              "page_size_bytes": 16384,
+              "pageins": 140269227,
+              "pageouts": 1020290,
+              "platform": "mac",
+              "pressure_level": "normal",
+              "pressure_value": 1,
+              "process_physical_footprint_bytes": 15032385536,
+              "process_physical_footprint_peak_bytes": 15032385536,
+              "process_rss_bytes": 14688845824,
+              "swap_total_bytes": 2147483648,
+              "swap_used_bytes": 1651444285,
+              "unknown_reasons": {},
+              "wired_pages": 1007032
+            },
+            "swap_used_bytes_delta": 0,
+            "wired_pages_delta": 246
+          },
+          "payload": {
+            "timings": {
+              "cache_n": 5018,
+              "predicted_ms": 15275.658,
+              "predicted_n": 175,
+              "predicted_per_second": 11.390671354386175,
+              "predicted_per_token_ms": 87.79113793103448,
+              "prompt_ms": 263.877,
+              "prompt_n": 4,
+              "prompt_per_second": 15.158577670657161,
+              "prompt_per_token_ms": 65.96925
+            },
+            "usage": {
+              "completion_tokens": 175,
+              "prompt_tokens": 5022,
+              "prompt_tokens_details": {
+                "cached_tokens": 5018
+              },
+              "total_tokens": 5197
+            }
+          },
+          "phase": "warm"
+        },
+        {
+          "cache_prompt": true,
+          "metrics": {
+            "cached_tokens": 5018,
+            "estimated_time_to_first_token_seconds": 0.3625300632183908,
+            "generated_tokens": 175,
+            "generation_tokens_per_second": 11.996583869324382,
+            "input_tokens": 5022,
+            "new_tokens": 4,
+            "prefill_tokens_per_second": 14.32803315506872,
+            "time_to_first_token_seconds": null,
+            "wall_seconds": 14.937624279991724
+          },
+          "paging": {
+            "compressor_pages_delta": -61,
+            "duration_seconds": 14.937859737081453,
+            "end": {
+              "captured_at": "2026-12-08T05:44:24.563657+00:00",
+              "compressor_pages": 66755,
+              "iostat_mb_per_second": 2.0,
+              "metal_allocated_system_memory_bytes": 15015116800,
+              "metal_in_use_system_memory_bytes": 14448197632,
+              "page_size_bytes": 16384,
+              "pageins": 140277116,
+              "pageouts": 1020290,
+              "platform": "mac",
+              "pressure_level": "normal",
+              "pressure_value": 1,
+              "process_physical_footprint_bytes": 15032385536,
+              "process_physical_footprint_peak_bytes": 15032385536,
+              "process_rss_bytes": 14688993280,
+              "swap_total_bytes": 2147483648,
+              "swap_used_bytes": 1651444285,
+              "unknown_reasons": {},
+              "wired_pages": 1007146
+            },
+            "end_iostat_mb_per_second": 2.0,
+            "major_faults_delta": null,
+            "metal_allocated_system_memory_bytes_delta": -10354688,
+            "metal_in_use_system_memory_bytes_delta": 0,
+            "pageins_bytes_per_second": 2904353.95455631,
+            "pageins_delta": 2648,
+            "pageouts_delta": 0,
+            "platform": "mac",
+            "pressure_level": "normal",
+            "process_footprint_bytes_delta": 0,
+            "read_bytes_delta": null,
+            "start": {
+              "captured_at": "2026-12-08T05:44:07.530891+00:00",
+              "compressor_pages": 66816,
+              "iostat_mb_per_second": 2.0,
+              "metal_allocated_system_memory_bytes": 15025471488,
+              "metal_in_use_system_memory_bytes": 14448197632,
+              "page_size_bytes": 16384,
+              "pageins": 140274468,
+              "pageouts": 1020290,
+              "platform": "mac",
+              "pressure_level": "normal",
+              "pressure_value": 1,
+              "process_physical_footprint_bytes": 15032385536,
+              "process_physical_footprint_peak_bytes": 15032385536,
+              "process_rss_bytes": 14688944128,
+              "swap_total_bytes": 2147483648,
+              "swap_used_bytes": 1651444285,
+              "unknown_reasons": {},
+              "wired_pages": 1007278
+            },
+            "swap_used_bytes_delta": 0,
+            "wired_pages_delta": -132
+          },
+          "payload": {
+            "timings": {
+              "cache_n": 5018,
+              "predicted_ms": 14504.129,
+              "predicted_n": 175,
+              "predicted_per_second": 11.996583869324382,
+              "predicted_per_token_ms": 83.3570632183908,
+              "prompt_ms": 279.173,
+              "prompt_n": 4,
+              "prompt_per_second": 14.32803315506872,
+              "prompt_per_token_ms": 69.79325
+            },
+            "usage": {
+              "completion_tokens": 175,
+              "prompt_tokens": 5022,
+              "prompt_tokens_details": {
+                "cached_tokens": 5018
+              },
+              "total_tokens": 5197
+            }
+          },
+          "phase": "warm_repeat_1"
+        },
+        {
+          "cache_prompt": true,
+          "metrics": {
+            "cached_tokens": 5018,
+            "estimated_time_to_first_token_seconds": 0.3595764367816092,
+            "generated_tokens": 175,
+            "generation_tokens_per_second": 11.350681523621551,
+            "input_tokens": 5022,
+            "new_tokens": 4,
+            "prefill_tokens_per_second": 14.73426748589194,
+            "time_to_first_token_seconds": null,
+            "wall_seconds": 15.7641485480126
+          },
+          "paging": {
+            "compressor_pages_delta": -171,
+            "duration_seconds": 15.764378214953467,
+            "end": {
+              "captured_at": "2026-12-08T05:44:42.419974+00:00",
+              "compressor_pages": 66584,
+              "iostat_mb_per_second": 35.97,
+              "metal_allocated_system_memory_bytes": 15017738240,
+              "metal_in_use_system_memory_bytes": 14448197632,
+              "page_size_bytes": 16384,
+              "pageins": 140285881,
+              "pageouts": 1020290,
+              "platform": "mac",
+              "pressure_level": "normal",
+              "pressure_value": 1,
+              "process_physical_footprint_bytes": 15032385536,
+              "process_physical_footprint_peak_bytes": 15032385536,
+              "process_rss_bytes": 14689058816,
+              "swap_total_bytes": 2147483648,
+              "swap_used_bytes": 1634667069,
+              "unknown_reasons": {},
+              "wired_pages": 1007699
+            },
+            "end_iostat_mb_per_second": 35.97,
+            "major_faults_delta": null,
+            "metal_allocated_system_memory_bytes_delta": 2621440,
+            "metal_in_use_system_memory_bytes_delta": 0,
+            "pageins_bytes_per_second": 9109509.93701618,
+            "pageins_delta": 8765,
+            "pageouts_delta": 0,
+            "platform": "mac",
+            "pressure_level": "normal",
+            "process_footprint_bytes_delta": 0,
+            "read_bytes_delta": null,
+            "start": {
+              "captured_at": "2026-12-08T05:44:24.563657+00:00",
+              "compressor_pages": 66755,
+              "iostat_mb_per_second": 2.0,
+              "metal_allocated_system_memory_bytes": 15015116800,
+              "metal_in_use_system_memory_bytes": 14448197632,
+              "page_size_bytes": 16384,
+              "pageins": 140277116,
+              "pageouts": 1020290,
+              "platform": "mac",
+              "pressure_level": "normal",
+              "pressure_value": 1,
+              "process_physical_footprint_bytes": 15032385536,
+              "process_physical_footprint_peak_bytes": 15032385536,
+              "process_rss_bytes": 14688993280,
+              "swap_total_bytes": 2147483648,
+              "swap_used_bytes": 1651444285,
+              "unknown_reasons": {},
+              "wired_pages": 1007146
+            },
+            "swap_used_bytes_delta": -16777216,
+            "wired_pages_delta": 553
+          },
+          "payload": {
+            "timings": {
+              "cache_n": 5018,
+              "predicted_ms": 15329.476,
+              "predicted_n": 175,
+              "predicted_per_second": 11.350681523621551,
+              "predicted_per_token_ms": 88.1004367816092,
+              "prompt_ms": 271.476,
+              "prompt_n": 4,
+              "prompt_per_second": 14.73426748589194,
+              "prompt_per_token_ms": 67.869
+            },
+            "usage": {
+              "completion_tokens": 175,
+              "prompt_tokens": 5022,
+              "prompt_tokens_details": {
+                "cached_tokens": 5018
+              },
+              "total_tokens": 5197
+            }
+          },
+          "phase": "warm_repeat_2"
+        },
+        {
+          "cache_prompt": true,
+          "metrics": {
+            "cached_tokens": 5018,
+            "estimated_time_to_first_token_seconds": 0.3140842586206896,
+            "generated_tokens": 175,
+            "generation_tokens_per_second": 11.660004716270873,
+            "input_tokens": 5022,
+            "new_tokens": 4,
+            "prefill_tokens_per_second": 17.51919446743839,
+            "time_to_first_token_seconds": null,
+            "wall_seconds": 15.313999381032772
+          },
+          "paging": {
+            "compressor_pages_delta": -42,
+            "duration_seconds": 15.314220908097923,
+            "end": {
+              "captured_at": "2026-12-08T05:44:59.830912+00:00",
+              "compressor_pages": 66542,
+              "iostat_mb_per_second": 2.09,
+              "metal_allocated_system_memory_bytes": 15044182016,
+              "metal_in_use_system_memory_bytes": 14504722432,
+              "page_size_bytes": 16384,
+              "pageins": 140289384,
+              "pageouts": 1020290,
+              "platform": "mac",
+              "pressure_level": "normal",
+              "pressure_value": 1,
+              "process_physical_footprint_bytes": 15032385536,
+              "process_physical_footprint_peak_bytes": 15032385536,
+              "process_rss_bytes": 14688337920,
+              "swap_total_bytes": 2147483648,
+              "swap_used_bytes": 1634667069,
+              "unknown_reasons": {},
+              "wired_pages": 1007433
+            },
+            "end_iostat_mb_per_second": 2.09,
+            "major_faults_delta": null,
+            "metal_allocated_system_memory_bytes_delta": 26443776,
+            "metal_in_use_system_memory_bytes_delta": 56524800,
+            "pageins_bytes_per_second": 3747703.0235113944,
+            "pageins_delta": 3503,
+            "pageouts_delta": 0,
+            "platform": "mac",
+            "pressure_level": "normal",
+            "process_footprint_bytes_delta": 0,
+            "read_bytes_delta": null,
+            "start": {
+              "captured_at": "2026-12-08T05:44:42.419974+00:00",
+              "compressor_pages": 66584,
+              "iostat_mb_per_second": 35.97,
+              "metal_allocated_system_memory_bytes": 15017738240,
+              "metal_in_use_system_memory_bytes": 14448197632,
+              "page_size_bytes": 16384,
+              "pageins": 140285881,
+              "pageouts": 1020290,
+              "platform": "mac",
+              "pressure_level": "normal",
+              "pressure_value": 1,
+              "process_physical_footprint_bytes": 15032385536,
+              "process_physical_footprint_peak_bytes": 15032385536,
+              "process_rss_bytes": 14689058816,
+              "swap_total_bytes": 2147483648,
+              "swap_used_bytes": 1634667069,
+              "unknown_reasons": {},
+              "wired_pages": 1007699
+            },
+            "swap_used_bytes_delta": 0,
+            "wired_pages_delta": -266
+          },
+          "payload": {
+            "timings": {
+              "cache_n": 5018,
+              "predicted_ms": 14922.807,
+              "predicted_n": 175,
+              "predicted_per_second": 11.660004716270873,
+              "predicted_per_token_ms": 85.76325862068965,
+              "prompt_ms": 228.321,
+              "prompt_n": 4,
+              "prompt_per_second": 17.51919446743839,
+              "prompt_per_token_ms": 57.08025
+            },
+            "usage": {
+              "completion_tokens": 175,
+              "prompt_tokens": 5022,
+              "prompt_tokens_details": {
+                "cached_tokens": 5018
+              },
+              "total_tokens": 5197
+            }
+          },
+          "phase": "warm_repeat_3"
+        }
+      ],
+      "row": {
+        "context_tokens": 32768,
+        "id": "1x32k",
+        "server_ctx_size": 32768,
+        "slots": 1
+      },
+      "verdict": {
+        "decode_max_to_min_ratio": 1.0569042787746854,
+        "duration_difference_seconds": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "idle_pageins": [
+          1454,
+          4460,
+          3042
+        ],
+        "idle_pageins_max": 4460,
+        "idle_pageouts": [
+          0,
+          0,
+          0
+        ],
+        "idle_pageouts_max": 0,
+        "idle_swap_growth_bytes": [
+          0,
+          0,
+          0
+        ],
+        "idle_swap_growth_max_bytes": 0,
+        "pageins_ceiling": 5575.0,
+        "passed": false,
+        "reasons": [
+          "warm page-ins exceeded the idle baseline ceiling plus 25%",
+          "warm decode varied by more than 5% across repeats"
+        ],
+        "warm_repeat_footprint_span_bytes": 0,
+        "warm_repeat_pageins": [
+          2648,
+          8765,
+          3503
+        ],
+        "warm_repeat_pageins_delta": 14916,
+        "warm_repeat_pageouts": [
+          0,
+          0,
+          0
+        ],
+        "warm_repeat_pressure_levels": [
+          "normal",
+          "normal",
+          "normal"
+        ],
+        "warm_repeat_rates_tokens_per_second": [
+          11.996583869324382,
+          11.350681523621551,
+          11.660004716270873
+        ],
+        "warm_repeat_swap_delta_bytes": [
+          0,
+          -16777216,
+          0
+        ]
+      },
+      "warm_rate": 11.390671354386175
+    },
+    {
+      "reason": "not tried after preceding row failed",
+      "row": {
+        "context_tokens": 65536,
+        "id": "1x64k",
+        "slots": 1
+      },
+      "tested": false
+    },
+    {
+      "reason": "not tried after preceding row failed",
+      "row": {
+        "context_tokens": 32768,
+        "id": "2x32k",
+        "slots": 2
+      },
+      "tested": false
+    },
+    {
+      "reason": "not tried after preceding row failed",
+      "row": {
+        "context_tokens": 65536,
+        "id": "2x64k",
+        "slots": 2
+      },
+      "tested": false
+    }
+  ],
+  "configuration": {
+    "batch_size": 2048,
+    "build": "b13034-04a0341f2",
+    "cache_type_k": "q8_0",
+    "cache_type_v": "q8_0",
+    "cpu_moe": 0,
+    "engine": "llama.cpp",
+    "flash_attention": true,
+    "gpu_layers": 999,
+    "metal_limits": "default; unchanged",
+    "model_file_sha256": "e2d03e8c92ac21cff0e3309b95f40dfd27d1825184f0d2bc09db249797273639",
+    "model_file_size_bytes": 13631779296,
+    "model_repository": "unsloth/Inkling-2-Mini-GGUF",
+    "model_revision": "8078d149286eec7193795413b9e0643da6d11fa1",
+    "pass_rule": "each warm repeat page-ins <= 1.25 times the maximum idle page-ins; warm pageouts and swap growth do not exceed idle maxima; footprint within 1 GiB; pressure not critical; decode max/min <= 1.05",
+    "probe": "one 5K cold request, one warm request, three warm repeats, then three idle windows matched to the corresponding repeat durations",
+    "row_stop_rule": "stop remaining rows after first failure",
+    "ubatch_size": 256
+  },
+  "evidence": "measured",
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL",
+  "model_quant": "Q3_K_XL",
+  "profile": "direct-http",
+  "question": "Does the row stay within loaded-idle baseline paging, stability and footprint limits?",
+  "record_type": "fit_probe",
+  "run_id": "20261208T054120Z-apple-m6-inkling-2-mini-q3-k-xl-baseline-residency",
+  "runtime": {
+    "backend": "Metal",
+    "build": "b13034-04a0341f2",
+    "load_mode": "none",
+    "name": "llama.cpp"
+  },
+  "schema_version": 2,
+  "server": {
+    "build_info": "b13034-04a0341f2",
+    "evidence": "measured",
+    "launch": {
+      "alias": "inkling-2-mini-q3-k-xl",
+      "batch": 2048,
+      "build": "b13034-04a0341f2",
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 32768,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 256
+    },
+    "unknown_reasons": {}
+  },
+  "setup": {
+    "context": 32768,
+    "id": "b3cc0bf0557328eeeaafe95b70baed86407d2c483fa75d51eed5486184430040",
+    "model": "unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL",
+    "profile": "direct-http",
+    "quant": "Q3_K_XL",
+    "sampling": {
+      "max_tokens": 256,
+      "temperature": 0.0
+    },
+    "slug": "inkling-2-mini-ud-q3-k-xl-32768-direct-http"
+  },
+  "supersedes": "20261208T015437Z-apple-m6-inkling-2-mini-q3-k-xl-residency.json",
+  "supersession_reason": "The prior absolute host-wide page-in ceiling was flawed because it lacked loaded-idle control windows.",
+  "task_set": {
+    "id": "fit-probe",
+    "version": "m6-loaded-idle-baseline-v2"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {
+    "metal.in_use": "ioreg Metal system-memory counters are device-wide, not attributed to one process",
+    "pageins.object": "vm_stat Pageins is host-wide and the idle control does not identify the paged object"
+  }
+}

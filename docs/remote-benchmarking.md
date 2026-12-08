@@ -88,7 +88,7 @@ Every fit and run records phase-specific evidence:
 - load phase: counters immediately before server start and after authenticated health;
 - sustained phase: counters around speed, batch or coding work.
 
-Initial model-load page-ins are reported but are not treated like sustained decode. A sustained decode window with increasing Mac page-ins or Linux major faults fails the fit. Swap staying at zero, normal memory pressure or a healthy final process alone does not establish a real fit. The record must also show stable process residency, acceptable speed and no sustained disk-backed weight paging.
+Initial model-load page-ins are reported but are not treated like sustained decode. The standard fit path fails sustained decode with increasing Mac page-ins or Linux major faults. The opt-in M6 loaded-idle protocol below instead compares page-ins, pageouts and swap growth with three equal-duration control windows. Swap staying at zero, normal memory pressure or a healthy final process alone does not establish a real fit. The record must also show stable process residency, acceptable speed and no sustained disk-backed weight paging.
 
 ### 24 GiB Mac residency results
 
@@ -102,19 +102,28 @@ The 24 GiB M6 does not pass the resident-endpoint rule for either tested Qwen-cl
 
 The explicit all-layer 1×32K attempt also reached health but failed its first compute with a Metal out-of-memory command-buffer error. Auto-fit completed requests at about 7.6–9.4 t/s decode, but sustained host-wide page-ins during warmed requests fail the operational fit gate. They are consistent with, but do not alone identify, model-weight paging because `vm_stat` includes other processes and files. Process physical footprint rose during all sustained windows (for example, 1,965 → 2,602 MiB at 1×32K); mapped clean model pages are not fully represented by physical footprint. Load success and useful throughput therefore do not establish resident fit, while the precise paged object remains untraced. The 24 GiB M6 is therefore not viable as a resident endpoint for either tested model. Coding and combined-endpoint rows were not run on it after that failure.
 
-A later residency-first pass tested three smaller candidates in order under llama.cpp b13034 with default Metal limits. This opt-in M6 workflow keeps the lane's 15 GiB main-drive stop threshold; the standard remote Mac workflow retains its 40 GiB floor. Each row used one 5K cold request, one warm request and three warm repeats. The measured pass rule was no more than 2,000 host-wide page-ins across the three repeats, no page-in increase repeat to repeat, no swap growth, pressure below critical, physical-footprint span no larger than 1 GiB and repeat decode at least 85% of that model's 1×32K warm rate. Initial load was recorded separately. The model was stopped before larger rows after its first failed row.
+The first three-candidate pass used an absolute host-wide page-in ceiling and is retained only as superseded evidence: that rule had no loaded-idle control and could treat ordinary host activity as model paging. The corrected pass ran the same llama.cpp b13034 Metal candidates with default limits, but after each row's three warm requests it measured three loaded-idle windows matched to the corresponding repeat durations. A repeat passes only when its page-ins do not exceed the maximum idle page-ins plus 25%, pageouts and swap growth do not exceed their idle maxima, process footprint stays within 1 GiB, pressure stays below critical, and decode max/min stays within 5%. The initial load remains separate. Each model stops after its first failed row. The standard remote Mac workflow retains its 40 GiB main-drive floor; this opted-in M6 protocol uses the approved 15 GiB floor.
 
-| Model | 1×32K warm repeat decode | Warm-repeat page-ins | Physical footprint at load/end | Verdict |
-|---|---:|---:|---:|---|
-| Qwen3-8B Q4_K_M | 23.323–23.768 t/s | 2,539 / 796 / 2,192; 5,527 total | 7.15 GiB / 7.17 GiB | fail: total and rising |
-| Inkling-2-Mini UD-Q3_K_XL | 11.911–12.212 t/s | 20,890 / 3,021 / 1,747; 25,658 total | 13.00 GiB / 14.00 GiB | fail: total |
-| Qwen3-14B Q4_K_M | 12.792–13.457 t/s | 788 / 1,455 / 4,304; 6,547 total | 11.00 GiB / 11.00 GiB | fail: total and rising |
+| Model and row | Idle page-ins / ceiling | Warm page-ins | Warm pageouts | Decode range / spread | Verdict |
+|---|---:|---:|---:|---:|---|
+| Qwen3-8B 1×32K | 2,134 / 1,693 / 5,655; ceiling 7,068.75 | 2,818 / 3,856 / 1,409 | 0 / 0 / 0 | 24.313–24.564 t/s / 1.03% | pass |
+| Qwen3-8B 1×64K | 1,089 / 3,096 / 4,603; ceiling 5,753.75 | 790 / 2,575 / 1,639 | 0 / 0 / 0 | 24.337–24.586 t/s / 1.02% | pass |
+| Qwen3-8B 2×32K | 1,492 / 2,283 / 4,147; ceiling 5,183.75 | 2,616 / 3,223 / 2,233 | 0 / 0 / 0 | 24.108–24.363 t/s / 1.06% | pass |
+| Qwen3-8B 2×64K | 3,800 / 5,158 / 7,079; ceiling 8,848.75 | 5,147 / **242,131** / **63,531** | 2 / **342** / **41,104** | 21.560–23.868 t/s / **10.70%** | fail |
+| Qwen3-14B 1×32K | 3,688 / 3,032 / 2,817; ceiling 4,610.00 | 2,237 / 2,276 / 502 | 0 / 0 / 0 | 13.326–13.489 t/s / 1.23% | pass |
+| Qwen3-14B 1×64K | 2,353 / 2,292 / 2,306; ceiling 2,941.25 | 1,012 / **4,654** / 3,196 | 0 / 0 / 0 | 13.271–13.590 t/s / 2.40% | fail |
+| Inkling-2-Mini 1×32K | 1,454 / 4,460 / 3,042; ceiling 5,575.00 | 2,648 / **8,765** / 3,503 | 0 / 0 / 0 | 11.351–11.997 t/s / **5.69%** | fail |
 
-All tested rows kept swap unchanged and pressure normal, and the process footprint stayed flat during the three repeats. That did not establish residency because the required sustained page-in gate failed. The host-wide counters do not identify which object paged. **Measured:** none of the three candidates had a passing row, so there is no M6 coding-smoke or accepted-tasks/hour result to compare with the 4060 Ti coding rows. Their direct 5K rates are not a like-for-like coding comparison. **Inferred:** the current 24 GiB M6 configuration is not worth a combined-endpoint coding run because it did not retain even the smallest one-slot 32K row under the resident rule.
+All reported rows had zero or lower swap growth than their idle windows and stayed below critical pressure. Process-footprint spans were 0–24,117,248 bytes, inside the 1 GiB bound. The host-wide counters and device-wide Metal figures still do not identify the paged object; the idle control changes the comparison, not that attribution limit.
 
-- [Qwen3-8B Q4_K_M residency evidence](../results/reference/20261208T015242Z-apple-m6-qwen3-8b-q4-k-m-residency.json)
-- [Inkling-2-Mini UD-Q3_K_XL residency evidence](../results/reference/20261208T015437Z-apple-m6-inkling-2-mini-q3-k-xl-residency.json)
-- [Qwen3-14B Q4_K_M residency evidence](../results/reference/20261208T015826Z-apple-m6-qwen3-14b-q4-k-m-residency.json)
+Residency alone did not make the endpoint useful. The C1 smoke ran all eight fixed tasks once at 32K. Qwen3-8B accepted 1/8 in 2,117.942 suite seconds (three out-of-tokens and four no-edit failures). Qwen3-14B accepted 2/8 in 4,321.267 suite seconds (one timeout, three tool errors and two no-edit failures). Neither reached the required 4/8, so the 8×3 C1 rows and the eligible Qwen3-8B C2 row were not run. **Measured:** Qwen3-8B had three passing residency shapes, and Qwen3-14B had one, but neither passed the coding usefulness smoke. Inkling had no passing residency row. **Inferred:** this corrected pass still does not support a combined-endpoint coding run on the 24 GiB M6.
+
+- [Corrected Qwen3-8B residency evidence](../results/reference/20261208T033411Z-apple-m6-qwen3-8b-q4-k-m-baseline-residency.json)
+- [Corrected Qwen3-14B residency evidence](../results/reference/20261208T042212Z-apple-m6-qwen3-14b-q4-k-m-baseline-residency.json)
+- [Corrected Inkling residency evidence](../results/reference/20261208T054120Z-apple-m6-inkling-2-mini-q3-k-xl-baseline-residency.json)
+- [Qwen3-8B C1 smoke](../results/reference/20261208T034605Z-qwen3-8b-q4-k-m-c1-8-task-smoke-suite.json)
+- [Qwen3-14B C1 smoke](../results/reference/20261208T042820Z-qwen3-14b-q4-k-m-c1-8-task-smoke-suite.json)
+- [Superseded Qwen3-8B raw-counter run](../results/reference/20261208T015242Z-apple-m6-qwen3-8b-q4-k-m-residency.json), [superseded Inkling raw-counter run](../results/reference/20261208T015437Z-apple-m6-inkling-2-mini-q3-k-xl-residency.json), and [superseded Qwen3-14B raw-counter run](../results/reference/20261208T015826Z-apple-m6-qwen3-14b-q4-k-m-residency.json)
 
 A dedicated-GPU fit requires at least 300 MiB measured VRAM margin. A multi-slot fit also requires one-stream warm decode at least 85% of the C1 reference with the same per-slot context. Coding rows require that the candidate pass rate fall inside the 95% Wilson interval for C1 at the same context: concurrent rows preserve raw tasks/hour but are quality-qualified only when their pass rate remains in that interval. The fit command creates a separate 1×32K denominator before testing 4×32K.
 

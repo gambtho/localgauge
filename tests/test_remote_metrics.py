@@ -4,14 +4,31 @@ from bench.remote_metrics import (
     aggregate_decode,
     build_batched_bench_argv,
     coding_generations,
+    coding_smoke_qualifies,
     expanded_fit_rows,
     fit_verdict,
     mac_64gb_annotation,
     quality_gate,
+    residency_coding_generations,
     residency_verdict,
     same_context_c1_rate,
     valid_warm_rate,
 )
+
+
+def idle_windows(*, duration=10.0, pageins=1000, pageouts=0, swap=0):
+    return [
+        {
+            "phase": f"idle_baseline_{index}",
+            "paging": {
+                "target_duration_seconds": duration,
+                "pageins_delta": pageins,
+                "pageouts_delta": pageouts,
+                "swap_used_bytes_delta": swap,
+            },
+        }
+        for index in range(1, 4)
+    ]
 
 
 class RemoteMetricsTests(unittest.TestCase):
@@ -125,6 +142,24 @@ class RemoteMetricsTests(unittest.TestCase):
             {"concurrency": 4, "context_tokens": 32768, "server_ctx_size": 131072, "fit_id": "4x32k"},
         ])
 
+    def test_coding_smoke_requires_four_of_eight_passes(self):
+        self.assertFalse(coding_smoke_qualifies({"overall": {"passes": 3, "attempts": 8}}))
+        self.assertTrue(coding_smoke_qualifies({"overall": {"passes": 4, "attempts": 8}}))
+        self.assertFalse(coding_smoke_qualifies({"overall": {"passes": 4, "attempts": 7}}))
+
+    def test_residency_coding_selects_best_c1_and_matching_passing_c2(self):
+        matrix = {"rows": [
+            {"row": {"id": "1x32k", "context_tokens": 32768, "slots": 1}, "warm_rate": 24, "verdict": {"passed": True}},
+            {"row": {"id": "1x64k", "context_tokens": 65536, "slots": 1}, "warm_rate": 25, "verdict": {"passed": True}},
+            {"row": {"id": "2x32k", "context_tokens": 32768, "slots": 2}, "warm_rate": 22, "verdict": {"passed": True}},
+            {"row": {"id": "2x64k", "context_tokens": 65536, "slots": 2}, "warm_rate": 21, "verdict": {"passed": False}},
+        ]}
+
+        self.assertEqual(residency_coding_generations(matrix), [
+            {"concurrency": 1, "context_tokens": 32768, "server_ctx_size": 32768, "fit_id": "1x32k"},
+            {"concurrency": 2, "context_tokens": 32768, "server_ctx_size": 65536, "fit_id": "2x32k"},
+        ])
+
     def test_fit_matrix_adds_the_same_context_c1_32k_denominator(self):
         rows = expanded_fit_rows([
             {"id": "1x64k", "slots": 1, "context_tokens": 65536},
@@ -149,68 +184,141 @@ class RemoteMetricsTests(unittest.TestCase):
         self.assertEqual([row["id"] for row in rows], ["1x32k", "1x64k", "2x32k", "2x64k"])
         self.assertEqual([row["server_ctx_size"] for row in rows], [32768, 65536, 65536, 131072])
 
+    def test_residency_gate_uses_idle_baseline_and_repeat_stability(self):
+        idle = [
+            {"phase": "idle_baseline_1", "paging": {"target_duration_seconds": 10, "pageins_delta": 800, "pageouts_delta": 1, "swap_used_bytes_delta": 0}},
+            {"phase": "idle_baseline_2", "paging": {"target_duration_seconds": 10, "pageins_delta": 900, "pageouts_delta": 2, "swap_used_bytes_delta": 1}},
+            {"phase": "idle_baseline_3", "paging": {"target_duration_seconds": 10, "pageins_delta": 1000, "pageouts_delta": 1, "swap_used_bytes_delta": 0}},
+        ]
+        paging = {
+            "duration_seconds": 10,
+            "pageins_delta": 1200,
+            "pageouts_delta": 2,
+            "swap_used_bytes_delta": 1,
+            "pressure_level": "normal",
+            "start": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
+            "end": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
+        }
+        requests = [
+            {"phase": "warm", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000}},
+            {"phase": "warm_repeat_1", "metrics": {"generation_tokens_per_second": 20.0, "cached_tokens": 5000}, "paging": dict(paging)},
+            {"phase": "warm_repeat_2", "metrics": {"generation_tokens_per_second": 20.5, "cached_tokens": 5000}, "paging": dict(paging)},
+            {"phase": "warm_repeat_3", "metrics": {"generation_tokens_per_second": 21.0, "cached_tokens": 5000}, "paging": dict(paging)},
+        ]
+
+        verdict = residency_verdict(requests, idle_baseline=idle)
+
+        self.assertTrue(verdict["passed"])
+        self.assertEqual(verdict["idle_pageins_max"], 1000)
+        self.assertEqual(verdict["pageins_ceiling"], 1250)
+        self.assertEqual(verdict["idle_pageouts_max"], 2)
+        self.assertEqual(verdict["idle_swap_growth_max_bytes"], 1)
+        self.assertAlmostEqual(verdict["decode_max_to_min_ratio"], 1.05)
+
+    def test_residency_gate_rejects_activity_beyond_idle_baseline_and_decode_instability(self):
+        idle = [
+            {"phase": f"idle_baseline_{index}", "paging": {"target_duration_seconds": 10, "pageins_delta": 100, "pageouts_delta": 0, "swap_used_bytes_delta": 0}}
+            for index in range(1, 4)
+        ]
+        requests = [
+            {"phase": "warm", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000}},
+            *[
+                {
+                    "phase": f"warm_repeat_{index}",
+                    "metrics": {"generation_tokens_per_second": rate, "cached_tokens": 5000},
+                    "paging": {
+                        "duration_seconds": 10,
+                        "pageins_delta": pageins,
+                        "pageouts_delta": pageouts,
+                        "swap_used_bytes_delta": swap,
+                        "pressure_level": "normal",
+                        "start": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
+                        "end": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
+                    },
+                }
+                for index, rate, pageins, pageouts, swap in (
+                    (1, 20.0, 126, 0, 0), (2, 20.0, 100, 1, 0), (3, 18.9, 100, 0, 1)
+                )
+            ],
+        ]
+
+        verdict = residency_verdict(requests, idle_baseline=idle)
+        reasons = " ".join(verdict["reasons"])
+
+        self.assertFalse(verdict["passed"])
+        self.assertIn("idle baseline ceiling", reasons)
+        self.assertIn("pageouts exceeded", reasons)
+        self.assertIn("swap growth exceeded", reasons)
+        self.assertIn("more than 5%", reasons)
+
     def test_residency_gate_checks_only_the_three_warm_repeats(self):
         requests = [
             {"phase": "cold", "paging": {"pageins_delta": 9000}},
             {"phase": "warm", "metrics": {"generation_tokens_per_second": 10, "cached_tokens": 5000}},
             {"phase": "warm_repeat_1", "metrics": {"generation_tokens_per_second": 10, "cached_tokens": 5000},
-             "paging": {"pageins_delta": 900, "swap_used_bytes_delta": 0, "pressure_level": "warn",
+             "paging": {"duration_seconds": 10, "pageins_delta": 900, "pageouts_delta": 0, "swap_used_bytes_delta": 0, "pressure_level": "warn",
                         "process_footprint_bytes_delta": 1000,
                         "start": {"process_physical_footprint_bytes": 9 * 1024 ** 3},
                         "end": {"process_physical_footprint_bytes": 9 * 1024 ** 3}}},
-            {"phase": "warm_repeat_2", "metrics": {"generation_tokens_per_second": 11, "cached_tokens": 5000},
-             "paging": {"pageins_delta": 800, "swap_used_bytes_delta": 0, "pressure_level": "normal",
+            {"phase": "warm_repeat_2", "metrics": {"generation_tokens_per_second": 10.2, "cached_tokens": 5000},
+             "paging": {"duration_seconds": 10, "pageins_delta": 800, "pageouts_delta": 0, "swap_used_bytes_delta": 0, "pressure_level": "normal",
                         "process_footprint_bytes_delta": 500,
                         "start": {"process_physical_footprint_bytes": 9 * 1024 ** 3},
                         "end": {"process_physical_footprint_bytes": 9 * 1024 ** 3 + 500}}},
-            {"phase": "warm_repeat_3", "metrics": {"generation_tokens_per_second": 12, "cached_tokens": 5000},
-             "paging": {"pageins_delta": 200, "swap_used_bytes_delta": 0, "pressure_level": "normal",
+            {"phase": "warm_repeat_3", "metrics": {"generation_tokens_per_second": 10.5, "cached_tokens": 5000},
+             "paging": {"duration_seconds": 10, "pageins_delta": 200, "pageouts_delta": 0, "swap_used_bytes_delta": 0, "pressure_level": "normal",
                         "process_footprint_bytes_delta": -400,
                         "start": {"process_physical_footprint_bytes": 9 * 1024 ** 3 + 500},
                         "end": {"process_physical_footprint_bytes": 9 * 1024 ** 3 + 100}}},
         ]
 
-        passing = residency_verdict(requests, warm_reference_tokens_per_second=10)
+        passing = residency_verdict(requests, idle_baseline=idle_windows(duration=10, pageins=1000))
 
         self.assertTrue(passing["passed"])
         self.assertEqual(passing["warm_repeat_pageins_delta"], 1900)
         failing = residency_verdict(
-            [*requests[:4], dict(requests[4], paging=dict(requests[4]["paging"], pageins_delta=900))],
-            warm_reference_tokens_per_second=20,
+            [*requests[:4], dict(requests[4], paging=dict(requests[4]["paging"], pageins_delta=1300),
+                                 metrics={"generation_tokens_per_second": 8, "cached_tokens": 5000})],
+            idle_baseline=idle_windows(duration=10, pageins=1000),
         )
         self.assertFalse(failing["passed"])
-        self.assertIn("warm page-ins rose", " ".join(failing["reasons"]))
-        self.assertIn("below 85%", " ".join(failing["reasons"]))
+        self.assertIn("idle baseline ceiling", " ".join(failing["reasons"]))
+        self.assertIn("more than 5%", " ".join(failing["reasons"]))
 
     def test_residency_gate_rejects_swap_pressure_and_footprint_drift(self):
         requests = [
             {"phase": "warm", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000}},
             {"phase": "warm_repeat_1", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000},
-             "paging": {"pageins_delta": 100, "swap_used_bytes_delta": 1, "pressure_level": "critical",
+             "paging": {"duration_seconds": 10, "pageins_delta": 100, "pageouts_delta": 0,
+                        "swap_used_bytes_delta": 1, "pressure_level": "critical",
                         "start": {"process_physical_footprint_bytes": 6 * 1024 ** 3},
                         "end": {"process_physical_footprint_bytes": 8 * 1024 ** 3}}},
             {"phase": "warm_repeat_2", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000},
-             "paging": {"pageins_delta": 100, "swap_used_bytes_delta": 0, "pressure_level": "critical",
+             "paging": {"duration_seconds": 10, "pageins_delta": 100, "pageouts_delta": 0,
+                        "swap_used_bytes_delta": 0, "pressure_level": "critical",
                         "start": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
                         "end": {"process_physical_footprint_bytes": 9 * 1024 ** 3 + 1}}},
             {"phase": "warm_repeat_3", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000},
-             "paging": {"pageins_delta": 100, "swap_used_bytes_delta": 0, "pressure_level": "critical",
+             "paging": {"duration_seconds": 10, "pageins_delta": 100, "pageouts_delta": 0,
+                        "swap_used_bytes_delta": 0, "pressure_level": "critical",
                         "start": {"process_physical_footprint_bytes": 9 * 1024 ** 3 + 1},
                         "end": {"process_physical_footprint_bytes": 9 * 1024 ** 3}}},
         ]
 
-        verdict = residency_verdict(requests, warm_reference_tokens_per_second=20)
+        verdict = residency_verdict(requests, idle_baseline=idle_windows(duration=10))
 
         self.assertFalse(verdict["passed"])
         reasons = " ".join(verdict["reasons"])
-        self.assertIn("swap grew", reasons)
+        self.assertIn("swap growth exceeded", reasons)
         self.assertIn("critical", reasons)
         self.assertIn("footprint drifted", reasons)
 
     def test_residency_gate_includes_first_repeat_start_in_footprint_span(self):
         footprint = 8 * 1024 ** 3
         paging = {
+            "duration_seconds": 10,
             "pageins_delta": 1,
+            "pageouts_delta": 0,
             "swap_used_bytes_delta": 0,
             "pressure_level": "normal",
             "start": {"process_physical_footprint_bytes": footprint},
@@ -226,14 +334,16 @@ class RemoteMetricsTests(unittest.TestCase):
              "paging": dict(paging)},
         ]
 
-        verdict = residency_verdict(requests, warm_reference_tokens_per_second=20)
+        verdict = residency_verdict(requests, idle_baseline=idle_windows(duration=10))
 
         self.assertFalse(verdict["passed"])
         self.assertIn("footprint drifted", " ".join(verdict["reasons"]))
 
-    def test_residency_gate_rejects_invalid_reference_nonpositive_rate_and_cache_miss(self):
+    def test_residency_gate_rejects_invalid_nonpositive_rate_cache_miss_and_missing_baseline(self):
         common_paging = {
+            "duration_seconds": 10,
             "pageins_delta": 1,
+            "pageouts_delta": 0,
             "swap_used_bytes_delta": 0,
             "pressure_level": "normal",
             "start": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
@@ -249,20 +359,18 @@ class RemoteMetricsTests(unittest.TestCase):
              "paging": dict(common_paging)},
         ]
 
-        invalid_reference = residency_verdict(requests, warm_reference_tokens_per_second=0)
-        invalid_negative_reference = residency_verdict(requests, warm_reference_tokens_per_second=-1)
+        missing_baseline = residency_verdict(requests, idle_baseline=[])
         invalid_rate = residency_verdict(
             [*requests[:2], dict(requests[2], metrics={"generation_tokens_per_second": -1, "cached_tokens": 5000}), requests[3]],
-            warm_reference_tokens_per_second=20,
+            idle_baseline=idle_windows(duration=10),
         )
         invalid_zero_rate = residency_verdict(
             [*requests[:2], dict(requests[2], metrics={"generation_tokens_per_second": 0, "cached_tokens": 5000}), requests[3]],
-            warm_reference_tokens_per_second=20,
+            idle_baseline=idle_windows(duration=10),
         )
 
-        self.assertIn("reference is missing", " ".join(invalid_reference["reasons"]))
-        self.assertIn("reference is missing", " ".join(invalid_negative_reference["reasons"]))
-        self.assertIn("warm cache was not reused", " ".join(invalid_reference["reasons"]))
+        self.assertIn("idle baseline windows", " ".join(missing_baseline["reasons"]))
+        self.assertIn("warm cache was not reused", " ".join(invalid_rate["reasons"]))
         self.assertIn("warm decode rate is invalid", " ".join(invalid_rate["reasons"]))
         self.assertIn("warm decode rate is invalid", " ".join(invalid_zero_rate["reasons"]))
 
