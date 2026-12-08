@@ -2,6 +2,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import signal
 import ssl
@@ -1932,11 +1933,22 @@ func ParseOctal(input string) (int64, error) {
         attempt = self.root / "attempt"
         attempt.mkdir()
         # Check inherited anonymous pipes independently of the environment; stdio is allowed.
-        command = ("python3 -c \"import os,socket; "
-                   "assert 'PI_BENCH_TOKEN_FD' not in os.environ; "
-                   "assert not any(os.readlink(fd.path).startswith('pipe:') for fd in os.scandir('/proc/self/fd') if int(fd.name) > 2); "
-                   f"assert socket.socket().connect_ex(('127.0.0.1',{self.endpoint.split(':')[-1].split('/')[0]})) != 0; "
-                   "assert not os.path.exists('../hosted-agent'); print('sandbox-ok')\"")
+        port = self.endpoint.split(':')[-1].split('/')[0]
+        probe = f"""
+import errno, os, socket, stat
+assert 'PI_BENCH_TOKEN_FD' not in os.environ
+for fd in range(3, os.sysconf('SC_OPEN_MAX')):
+    try:
+        mode = os.fstat(fd).st_mode
+    except OSError as error:
+        assert error.errno == errno.EBADF
+    else:
+        assert not stat.S_ISFIFO(mode)
+assert socket.socket().connect_ex(('127.0.0.1', {port})) != 0
+assert not os.path.exists('../hosted-agent')
+print('sandbox-ok')
+"""
+        command = "python3 -c " + shlex.quote(probe)
         self.replies = [(200, sse({"id": "fc_fixture", "type": "function_call", "name": "bash", "call_id": "call_fixture",
                              "arguments": json.dumps({"command": command}), "status": "completed"})), (200, sse())]
         with mock.patch.dict(os.environ, {"LOCALGAUGE_HOSTED_RESOLVER": str(self.resolver), "NODE_EXTRA_CA_CERTS": str(self.cert)}):

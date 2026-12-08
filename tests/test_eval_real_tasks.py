@@ -1039,6 +1039,7 @@ class ValidatorTests(unittest.TestCase):
              mock.patch("evals.validate_real_tasks.prepare_real_attempt", return_value=mock.Mock(root=Path(temporary) / "start")), \
              mock.patch("evals.validate_real_tasks.prefetch_go_modules"), \
              mock.patch("evals.validate_real_tasks.make_offline_verification_runner", side_effect=new_runner), \
+             mock.patch("evals.validate_real_tasks.make_solver_feedback_runner", side_effect=new_runner), \
              mock.patch("evals.validate_real_tasks.evaluate_submission", side_effect=evaluate), \
              mock.patch("evals.validate_real_tasks.shutil.copytree"), \
              mock.patch("evals.validate_real_tasks._apply_patch"):
