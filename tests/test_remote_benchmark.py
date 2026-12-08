@@ -18,7 +18,6 @@ from bench.remote import (
     start_remote_server,
 )
 
-
 FIXTURES = [
     "evals/tasks/polyglot/go-alphametics",
     "evals/tasks/polyglot/go-octal",
@@ -170,6 +169,50 @@ class RemotePlanTests(unittest.TestCase):
             document["coding"]["fixtures"].pop()
             with self.assertRaisesRegex(RemotePlanError, "fixtures"):
                 load_remote_plan(self.write_plan(root, document), repo_root=self.repo)
+
+    def test_accepts_opt_in_metal_residency_rows_without_changing_standard_matrix(self):
+        with tempfile.TemporaryDirectory() as root:
+            document = plan_document()
+            document["machine"]["backend"] = "metal"
+            document["fit"] = [
+                {"id": "1x32k", "slots": 1, "context_tokens": 32768},
+                {"id": "1x64k", "slots": 1, "context_tokens": 65536},
+                {"id": "2x32k", "slots": 2, "context_tokens": 32768},
+                {"id": "2x64k", "slots": 2, "context_tokens": 65536},
+            ]
+            load_remote_plan(self.write_plan(root, document), repo_root=self.repo)
+
+        with tempfile.TemporaryDirectory() as root:
+            document = plan_document()
+            document["machine"]["backend"] = "metal"
+            load_remote_plan(self.write_plan(root, document), repo_root=self.repo)
+
+        with tempfile.TemporaryDirectory() as root:
+            document = plan_document()
+            document["fit"][0] = {"id": "1x32k", "slots": 1, "context_tokens": 32768}
+            with self.assertRaisesRegex(RemotePlanError, "fit"):
+                load_remote_plan(self.write_plan(root, document), repo_root=self.repo)
+
+    def test_m6_residency_uses_the_prompt_15_gib_main_drive_threshold(self):
+        from bench.remote_cli import minimum_mac_main_free
+
+        standard = plan_document()
+        standard["machine"]["backend"] = "metal"
+        standard["fit"] = [
+            {"id": "1x64k", "slots": 1, "context_tokens": 65536},
+            {"id": "2x64k", "slots": 2, "context_tokens": 65536},
+            {"id": "4x32k", "slots": 4, "context_tokens": 32768},
+            {"id": "4x64k", "slots": 4, "context_tokens": 65536},
+        ]
+        residency = dict(standard, fit=[
+            {"id": "1x32k", "slots": 1, "context_tokens": 32768},
+            {"id": "1x64k", "slots": 1, "context_tokens": 65536},
+            {"id": "2x32k", "slots": 2, "context_tokens": 32768},
+            {"id": "2x64k", "slots": 2, "context_tokens": 65536},
+        ])
+
+        self.assertEqual(minimum_mac_main_free(standard), 40 * 1024 ** 3)
+        self.assertEqual(minimum_mac_main_free(residency), 15 * 1024 ** 3)
 
     def test_rejects_non_public_fixture_and_wrong_limits(self):
         with tempfile.TemporaryDirectory() as root:

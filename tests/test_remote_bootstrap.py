@@ -86,6 +86,20 @@ class BootstrapPinTests(unittest.TestCase):
         self.assertEqual(downloads[0]["url"], "https://huggingface.co/private/model/resolve/" + "a" * 40 + "/weights/model.safetensors")
         self.assertNotIn("token=", downloads[0]["url"])
 
+    def test_m6_plans_use_exact_hugging_face_repository_paths(self):
+        expected = {
+            "plans/remote-m6-qwen3-8b-q4-k-m.json": "Qwen3-8B-Q4_K_M.gguf",
+            "plans/remote-m6-qwen3-14b-q4-k-m.json": "Qwen3-14B-Q4_K_M.gguf",
+            "plans/remote-m6-inkling-2-mini-q3-k-xl.json": "Inkling-2-Mini-UD-Q3_K_XL.gguf",
+        }
+        root = Path(__file__).resolve().parents[1]
+        for relative, filename in expected.items():
+            with self.subTest(plan=relative):
+                plan = json.loads((root / relative).read_text())
+                downloads = model_downloads(plan)
+                self.assertEqual(downloads[0]["path"], filename)
+                self.assertTrue(downloads[0]["url"].endswith("/" + filename))
+
     def test_builds_resume_download_manifest_without_private_paths(self):
         plan = self.plan("mlx")
         runtime = select_runtime_pin("mlx", "arm64")
