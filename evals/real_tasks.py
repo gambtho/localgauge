@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from evals.sandbox import OfflineSandboxPaths, build_offline_bwrap_command
+from evals.sandbox import GO_MOD_CACHE, OfflineSandboxPaths, build_bwrap_command, build_offline_bwrap_command
 
 CATEGORIES = frozenset({
     "small-bugfix",
@@ -376,6 +376,39 @@ def prefetch_go_modules(root: Path | str, module_cache: Path | str, *, timeout_s
         )
 
 
+def stage_solver_go_modules(root: Path, shared_cache: Path, destination: Path) -> Path | None:
+    """Stage only this baseline's dependencies, without a network or shared-cache mount."""
+    if not (root / "go.mod").is_file():
+        return None
+    destination = destination.resolve()
+    destination.mkdir()
+    # Use Go's resolver and cache encoding, not the contents of the shared cache
+    # as an allowlist. The shared cache's download tree is already a Go file proxy.
+    with tempfile.TemporaryDirectory(prefix="model-solver-modules-") as temporary:
+        scratch = Path(temporary)
+        for name in ("go.mod", "go.sum"):
+            if (root / name).is_file():
+                shutil.copyfile(root / name, scratch / name)
+        environment = {
+            "PATH": os.environ.get("PATH", os.defpath),
+            "HOME": str(scratch),
+            "GOENV": "off",
+            "GOWORK": "off",
+            "GOTOOLCHAIN": "local",
+            "GOPROXY": (shared_cache.resolve() / "cache" / "download").as_uri(),
+            "GONOPROXY": "none",
+            "GOSUMDB": "off",  # Offline: Go still checks the baseline's go.sum.
+            "GOMODCACHE": str(destination),
+        }
+        completed = subprocess.run(
+            ["go", "mod", "download", "-modcacherw"],
+            cwd=scratch, env=environment, text=True, capture_output=True, timeout=120, check=False,
+        )
+        if completed.returncode:
+            raise RuntimeError(f"cannot stage solver Go dependencies: {completed.stderr.strip()}")
+    return destination
+
+
 def make_offline_verification_runner(
     module_cache: Path | str,
     state_parent: Path | str,
@@ -384,24 +417,38 @@ def make_offline_verification_runner(
 ):
     """Return an evaluator callback backed by the Pi/Node-free bwrap sandbox."""
     module_cache = Path(module_cache).resolve()
-    state_parent = Path(state_parent).resolve()
     module_cache.mkdir(parents=True, exist_ok=True)
+    return _make_offline_runner(module_cache, state_parent, run_control=run_control)
+
+
+def make_solver_feedback_runner(module_cache: Path | None, state_parent: Path):
+    """Use solver mounts for visible commands, without requiring Pi or Node."""
+    return _make_offline_runner(module_cache, state_parent, solver=True)
+
+
+def _make_offline_runner(module_cache, state_parent, *, solver=False, run_control=None):
+    state_parent = Path(state_parent).resolve()
     state_parent.mkdir(parents=True, exist_ok=True)
     paths = OfflineSandboxPaths.from_host()
-    state_dir = Path(tempfile.mkdtemp(prefix="verification-", dir=state_parent))
+    state_dir = Path(tempfile.mkdtemp(prefix="feedback-" if solver else "verification-", dir=state_parent))
 
     def run(root: Path, command: Sequence[str], env: Mapping[str, str], timeout: int, network_isolated: bool):
         del env  # Current real tasks use the fixed, reproducible Go environment.
         if run_control is not None and run_control.cancelled.is_set():
             raise KeyboardInterrupt
-        sandbox_command = build_offline_bwrap_command(
-            paths,
-            task_dir=Path(root),
-            state_dir=state_dir,
-            module_cache=module_cache,
-            inner_command=list(command),
-            network_isolated=network_isolated,
-        )
+        options = {
+            "task_dir": Path(root),
+            "state_dir": state_dir,
+            "inner_command": list(command),
+            "network_isolated": network_isolated,
+        }
+        if solver:
+            sandbox_command = build_bwrap_command(
+                paths, **options, read_only_binds=((module_cache, GO_MOD_CACHE),) if module_cache else (),
+            )
+        else:
+            assert module_cache is not None
+            sandbox_command = build_offline_bwrap_command(paths, **options, module_cache=module_cache)
         process = subprocess.Popen(
             sandbox_command,
             text=True,

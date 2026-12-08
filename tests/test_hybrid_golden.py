@@ -86,11 +86,14 @@ def _capture_task(runner, root, fixture, mode):
 
     def delegate(request):
         fields = asdict(request)
-        # Verify the one intentional prompt change before comparing the rest of
-        # the historical trace with the same scripted worker result.
+        # Check the intentional solver-only changes separately from the
+        # historical trace and its scripted worker result.
         expected = () if fixture.parent.name == "recover-migration-index" else None
         if fields.pop("solver_commands") != expected:
             raise AssertionError("unexpected solver command override")
+        dependency_root = run_root / "baseline" if isinstance(spec, runner.RealTaskManifest) else None
+        if fields.pop("solver_dependency_root") != dependency_root:
+            raise AssertionError("solver modules must be staged from the original task baseline")
         for key in ("repo", "scratch_dir", "module_cache"):
             if fields[key] is not None:
                 fields[key] = portable_path(fields[key])

@@ -117,6 +117,40 @@ A 4 × 32K probe loaded with 32,768 tokens per slot and the same real-fit settin
 
 The replacement rule re-probed n18 rather than treating initial-load faults as a gate. The cold request added one major fault; the three subsequent warm repeats added 0 / 0 / 0; minimum warm decode was 31.359 t/s; and minimum reported free VRAM was 806 MiB. That placement therefore passed. The C4 coding row then accepted 22/24 attempts in 2,138.278 seconds, or **37.039 raw tasks/hour**. Its last-quarter per-request decode median was 15.286 t/s versus 12.576 t/s in the first quarter, so faster later decode passes the one-sided stability rule and 4 × 32K at n18 is an accepted placement. The throughput is not quality-qualified: the documented metric requires a same-context 1 × 32K Wilson interval, and this row must not inherit the 64K C1 interval. Two attempts timed out; no other failure category occurred.
 
+## Workload profiles
+
+**Measured:** these tables use the fixed-sandbox 1 × 64K and 2 × 64K rows at `--n-cpu-moe 16`, plus the 4 × 32K row at `--n-cpu-moe 18`. The client capture did not record time to first token, so `prompt_ms / 1000` is the published prefill/TTFT proxy. P10, p90 and medians are calculated from retained per-request or per-attempt records; percentiles use the repository's linear interpolation at `quantile × (sample_count - 1)`.
+
+| Configuration | TTFT proxy median / p90 / max | Decode t/s median / p10 | Request wall median / p90 / max | Attempt wall median / p90 / max | Peak prompt tokens per attempt median / max | Accepted tasks/hour | Pass rate · 95% Wilson |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 × 64K, n16 | 0.588 / 8.782 / 17.127 s | 33.592 / 31.877 | 7.601 / 33.669 / 162.964 s | 83.761 / 464.539 / 731.255 s | 5,860 / 31,334 | **22.199 counted** | 24/24 · 86–100% |
+| 2 × 64K, n16 | 1.767 / 9.678 / 26.158 s | 24.476 / 21.192 | 9.485 / 44.500 / 411.859 s | 136.188 / 408.991 / 632.582 s | 5,603 / 18,699 | **31.281 counted** | 21/24 · 69–96% |
+| 4 × 32K, n18 | 1.990 / 14.649 / 36.580 s | 14.537 / 6.573 | 15.242 / 96.247 / 617.620 s | 238.197 / 672.839 / 900.532 s | 6,564 / 18,148 | **37.039 raw** | 22/24 · 74–98% |
+
+**Measured:** all 239 requests at 1 × 64K and all 170 requests at 2 × 64K contain the proxy and decode timing. At 4 × 32K, 180 of 182 requests contain prompt/decode timing; both timed-out attempts remain in the request-wall and attempt-wall distributions. The 1 × and 2 × records have no request start timestamps, so inter-request idle time is unavailable. No slot-recovery wait was recorded for their 48 attempts. The 4 × records contain start timestamps for all 182 requests: 158 within-attempt gaps between the prior request's completion and the next request's start were 0.094 s median, 0.928 s p90 and 16.564 s max. These are request-free agent/tool gaps, not isolated server queue measurements. The two timeout attempts each recorded a 0.004 s slot-recovery wait; all other waits were zero.
+
+### Context headroom
+
+**Measured:** no 64K attempt peaked above 32,768 prompt tokens in these rows. The largest retained prompt was 31,334 tokens in the 1 × 64K row, leaving 1,434 tokens below that boundary.
+
+| Task | 1 × 64K attempts above 32K | 1 × 64K peak | 2 × 64K attempts above 32K | 2 × 64K peak |
+|---|---:|---:|---:|---:|
+| `go-alphametics` | 0/3 | 31,334 | 0/3 | 18,699 |
+| `go-octal` | 0/3 | 2,969 | 0/3 | 2,983 |
+| `go-paasio` | 0/3 | 5,480 | 0/3 | 5,213 |
+| `go-poker` | 0/3 | 18,462 | 0/3 | 13,531 |
+| `python-list-ops` | 0/3 | 4,299 | 0/3 | 4,134 |
+| `python-pig-latin` | 0/3 | 6,529 | 0/3 | 8,389 |
+| `python-two-bucket` | 0/3 | 6,091 | 0/3 | 5,895 |
+| `python-zipper` | 0/3 | 5,628 | 0/3 | 7,089 |
+| **Total** | **0/24** | **31,334** | **0/24** | **18,699** |
+
+### Profile choices
+
+- **Interactive — inferred:** use 1 × 64K for the lowest-latency one-task-at-a-time profile. If one task stays interactive while background work can run in the other slot, use 2 × 64K. It had a 1.767 s median TTFT proxy, 24.476 t/s median decode and 136.188 s median attempt wall. The 4 × 32K row had slower medians and worse tails on every latency measure: 1.990 s proxy, 14.537 t/s, 238.197 s median attempt wall, 900.532 s max and two timeouts.
+- **Background — inferred:** use 2 × 64K for unattended queues when acceptable quality must be demonstrated by the published rule. It produced **31.281 counted tasks/hour** at 21/24 · 69–96%. Four 32K slots produced **37.039 raw tasks/hour** at 22/24 · 74–98%, 18.4% more raw throughput, but that row is not quality-qualified because no matched 1 × 32K Wilson interval exists. Treat 4 × 32K as a raw-throughput candidate, not the background default, until that same-context baseline is available.
+- **Measured limit:** each configuration has one row with 24 attempts across the same eight tasks; the attempt-based Wilson intervals are optimistic because attempts on one task are correlated. These prompt-peak observations do not prove how 32K affects a changed model trajectory, and the request-free gaps do not isolate server queueing. **Inferred:** a single matched 1 × 32K fixed-sandbox suite of the same 24 attempts would settle whether the 37.039 raw tasks/hour qualifies as acceptable background throughput. It would not remove the one-row tail-latency uncertainty, which needs replication.
+
 ## Earlier Qwen4 real coding agents
 
 These earlier `--n-cpu-moe 0` rows also ran while the whole verifier folder was mounted read-only ([#43](https://github.com/gambtho/localgauge/issues/43)). Their event logs were not retained, so the mounted path cannot be audited for those attempts. Mark these rows **affected and superseded** by the real-fit rerun; a replication on the fixed sandbox is planned.

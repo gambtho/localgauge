@@ -523,6 +523,8 @@ def _local_delegate(
         model=target.model,
         max_tokens=target.max_tokens,
         module_cache=task.module_cache,
+        # Continuations still use the original task's dependency declarations.
+        solver_dependency_root=task.root if isinstance(task.spec, RealTaskManifest) else None,
         scratch_dir=scratch_dir,
     )
     if hosted_executor is not None:
