@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 import os
 import re
@@ -12,19 +13,26 @@ import tempfile
 import threading
 import time
 import unittest
+from contextlib import redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
 from evals import run_hybrid, run_task
-from evals.delegate import DelegationRequest, _git_environment, _safe_diff, delegate
+from evals.delegate import DelegationRequest, _git_environment, _safe_diff, _worker_prompt, delegate
 from evals.hosted_executor import (
     PRELOAD, HostedExecutor, HostedWorkerStop, _host_environment, budget_environment, prepare_hosted_executor, run_hosted_text,
     run_hosted_worker, strict_budget,
 )
-from evals.hosted_privacy import PrivacyRefusal
-from evals.routes import HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE, HOSTED_TEXT_PROFILE, MAX_REQUESTS, ROUTES_DIR, load_route
+from evals.hosted_privacy import PrivacyRefusal, scan_document
+from evals.real_tasks import RealTaskManifest
+from evals.routes import (
+    HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE, HOSTED_TEXT_PROFILE, MAX_REQUESTS, ROUTES_DIR,
+    load_builtin_route, load_route,
+)
+from evals.sandbox import SandboxPaths
 from evals.schema2 import build_setup
+from evals.task import load_fixture_spec
 from tests.test_eval_sandbox import SANDBOX_INTEGRATION_MISSING
 
 ROOT = ROUTES_DIR.parents[1]
@@ -695,12 +703,17 @@ class ResponsesTransportTests(unittest.TestCase):
                 if not headers or "Content-Length" not in headers[0]:
                     self.send_header("Content-Length", str(len(response)))
                 self.end_headers()
-                try:
-                    self.wfile.write(response)
-                except OSError:
-                    pass
+                self.wfile.write(response)
 
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        class FixtureServer(ThreadingHTTPServer):
+            def handle_error(self, request, client_address):
+                # Clients may close an unconsumed error response or abort a stalled request.
+                # TLS can report the disconnect on a read as well as a write.
+                if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError, ssl.SSLEOFError)):
+                    return
+                super().handle_error(request, client_address)
+
+        server = FixtureServer(("127.0.0.1", 0), Handler)
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         tls.minimum_version = ssl.TLSVersion.TLSv1_2
         tls.load_cert_chain(self.cert, key)
@@ -823,7 +836,7 @@ const transport = createTransport(config, { now, budget, fetch: async (...args) 
         return result.stdout.splitlines()
 
     def run_implement(self, *, route_cap=4, list_cap=4, total=4, alias=None, turns=1, change="good",
-                      model=EXTERNAL_MODEL, tool_name="", denylist=None):
+                      model=EXTERNAL_MODEL, tool_name="", denylist=None, artifacts=None):
         self.received.clear()
         self.budget.write_text(json.dumps(ZERO_BUDGET))
         self.write_resolver(initial_expiry=int(time.time()) + 500, refresh_expiry=int(time.time()) + 1000,
@@ -845,7 +858,7 @@ const transport = createTransport(config, { now, budget, fetch: async (...args) 
         (fixture / "test.py").write_text("from pathlib import Path\nassert Path('answer').read_text().strip() == 'good'\n")
         (fixture / "acceptance.json").write_text(json.dumps({
             "name": "sample", "language": "python", "allowed_paths": ["answer"], "test_paths": ["test.py"],
-            "test_command": [sys.executable, "test.py"],
+            "test_command": ["python3", "test.py"],
         }))
         launcher = self.root / "pi"
         launcher.write_text('''#!/usr/bin/env node
@@ -867,9 +880,10 @@ if (registered[0].id !== model) process.exit(1);
 })().catch(() => console.log(JSON.stringify({type: 'agent_settled', aborted: false})));
 '''.replace("TURNS", str(turns)).replace("CHANGE", json.dumps(change + "\n")).replace("TOOL_NAME", json.dumps(tool_name)))
         launcher.chmod(0o700)
-        output = Path(tempfile.mkdtemp(dir=self.root))
+        output = artifacts / "records" if artifacts else Path(tempfile.mkdtemp(dir=self.root))
+        scratch = artifacts / "host-scratch-sentinel" if artifacts else self.root
         args = run_hybrid.parser().parse_args([
-            "--route", str(route), "--cache-dir", str(self.root), "--scratch-dir", str(self.root),
+            "--route", str(route), "--cache-dir", str(self.root), "--scratch-dir", str(scratch),
             "--budget-file", str(self.budget), "--output-dir", str(output),
         ])
         args.denylist = denylist
@@ -881,10 +895,11 @@ if (registered[0].id !== model) process.exit(1);
              mock.patch("evals.delegate._independent_tests", return_value={"passed": False}), \
              mock.patch.object(run_task, "SandboxPaths"), \
              mock.patch.object(run_task, "build_bwrap_command", side_effect=lambda *a, **kw: kw["inner_command"]), \
-             mock.patch("builtins.print"):
+             redirect_stdout(io.StringIO()) as summary:
             status = run_hybrid.run(args)
         hosted_phase.assert_not_called()
         path, = output.glob("*.json")
+        self.assertEqual(summary.getvalue(), f"{path}\n")
         record = json.loads(path.read_text())
         self.assertEqual(record["setup"]["route"], {"id": "implement", "sha256": hashlib.sha256(route.read_bytes()).hexdigest()})
         if model == HOSTED_EXECUTOR_MODEL:
@@ -896,6 +911,17 @@ if (registered[0].id !== model) process.exit(1);
             })
         self.assertTrue(all(json.loads(body)["model"] == model.split("/")[1] for _, body, _ in self.received))
         return status, record, fixture
+
+    def test_implement_artifacts_have_no_checkout_paths(self):
+        for strict in (False, True):
+            with self.subTest(strict=strict):
+                artifacts, denylist = self.sentinel_artifact_root(f"implement-{strict}")
+                status, record, _ = self.run_implement(artifacts=artifacts, denylist=denylist if strict else None)
+                self.assert_portable_artifacts(artifacts, denylist)
+                self.assertEqual(status, 0, record.get("aborted"))
+                row, = record["tasks"]
+                self.assertTrue(row["pass"])
+                self.assertEqual(row["executor"]["repo"], f"git:{row['executor']['ref']}")
 
     def test_implement_and_run_task_have_the_same_acceptance_and_distinct_setups(self):
         for change, passed in (("good", True), ("wrong", False)):
@@ -1548,6 +1574,104 @@ if (registered[0].id !== model) process.exit(1);
     def test_stopped_fix_retains_usage_from_initial_executor_and_reviewer(self):
         self.assert_hybrid_review_fix(initial_deletion=False, stop_fix=True)
 
+    def sentinel_pi_environment(self):
+        # Copy the installed release, not a symlink to its entry point: Node
+        # resolves that symlink before Pi derives the package directory.
+        release = SandboxPaths.from_repo(ROOT).pi_release
+        install = self.root / "host-install-sentinel"
+        shutil.copytree(release / "node_modules", install / "node_modules", symlinks=True)
+        denylist = self.root / "home-denylist"
+        denylist.write_text(f"{Path.home()}\n{install}\n")
+        return {"PATH": f"{install / 'node_modules' / '.bin'}{os.pathsep}{os.environ['PATH']}"}, denylist
+
+    def assert_neutral_requests(self, denylist):
+        self.assertTrue(self.received, "no request reached the fixture transport")
+        for _, raw, _ in self.received:
+            self.assertTrue(b"host-install-sentinel" not in raw, "outbound request exposes the Pi install path")
+            self.assertTrue(b"host-scratch-sentinel" not in raw, "outbound request exposes a checkout path")
+            scan_document(json.loads(raw), denylist, text_only=True)
+
+    def sentinel_artifact_root(self, name, install_denylist=None):
+        artifacts = self.root / name
+        artifacts.mkdir()
+        self.budget = artifacts / "budget.json"
+        self.budget.write_text(json.dumps(ZERO_BUDGET))
+        denylist = self.root / f"{name}-denylist"
+        install_terms = install_denylist.read_text() if install_denylist else f"{Path.home()}\n"
+        denylist.write_text(install_terms + "host-scratch-sentinel\n")
+        return artifacts, denylist
+
+    def assert_portable_artifacts(self, root, denylist):
+        self.assert_neutral_requests(denylist)
+        records = list((root / "records").glob("*.json"))
+        self.assertEqual(len(records), 1)
+        self.assertEqual(strict_budget(self.budget, "executor", "planner", "reviewer")["requests"], len(self.received))
+        for artifact in (path for path in root.rglob("*") if path.is_file()):
+            raw = artifact.read_bytes()
+            self.assertTrue(b"host-scratch-sentinel" not in raw, f"{artifact.name} exposes a checkout path")
+            self.assertTrue(b"host-install-sentinel" not in raw, f"{artifact.name} exposes the Pi install path")
+            scan_document(json.loads(raw) if artifact.suffix == ".json" else raw.decode(), denylist)
+        # Stages are in the record; worker transcripts and verification state must not survive in scratch.
+        self.assertFalse(list((root / "host-scratch-sentinel").iterdir()), "run left scratch artifacts")
+
+    @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies are required")
+    def test_first_executor_request_has_no_install_paths(self):
+        environment, denylist = self.sentinel_pi_environment()
+        self.write_resolver(initial_expiry=int(time.time()) + 500, refresh_expiry=int(time.time()) + 1000)
+        for task in ("bugfix-intelligence-json", "click-runner-context"):
+            with self.subTest(task=task):
+                self.received.clear()
+                spec = RealTaskManifest.load(ROOT / "evals" / "tasks" / "real" / task / "task.json")
+                attempt = Path(tempfile.mkdtemp(dir=self.root)) / "attempt"
+                attempt.mkdir()
+                commands = spec.runtime.solver_commands
+                prompt = _worker_prompt(DelegationRequest(
+                    repo=attempt, task=spec.prompt, allowed_paths=spec.paths.allowed,
+                    test_command=commands[0] if commands else spec.runtime.commands[0], solver_commands=commands,
+                    timeout_seconds=20,
+                ))
+                with mock.patch.dict(os.environ, {**environment, "LOCALGAUGE_HOSTED_RESOLVER": str(self.resolver),
+                                                  "NODE_EXTRA_CA_CERTS": str(self.cert)}):
+                    hosted = prepare_hosted_executor(model=HOSTED_EXECUTOR_MODEL, credential_ref="ref:benchmark",
+                                                     max_requests=4, budget_file=self.budget, budget_limit=5, denylist=None)
+                run_hosted_worker(attempt, prompt, hosted=hosted, timeout_seconds=20, max_tokens=256)
+                self.assertEqual(len(self.received), 1)
+                self.assert_neutral_requests(denylist)
+
+    @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies are required")
+    def test_tool_free_frontier_phases_have_no_install_paths(self):
+        environment, denylist = self.sentinel_pi_environment()
+        agent = self.root / "frontier-agent"
+        agent.mkdir()
+        targets = [("plan", load_builtin_route("A").roles["planner"]),
+                   ("review", load_builtin_route("B").roles["reviewer"])]
+        (agent / "models.json").write_text(json.dumps({"providers": {"fixture": {
+            "baseUrl": self.endpoint.removesuffix("/responses"), "api": "openai-responses", "apiKey": "fixture-key",
+            "models": [{"id": name} for name in sorted({target.model.split("/")[-1] for _, target in targets})],
+        }}}))
+        # Run the real frontier launcher and extension, but use the loopback
+        # provider with a disposable agent directory and no startup network.
+        pi = shutil.which("pi", path=environment["PATH"])
+        shim = self.root / "pi"
+        shim.write_text(f'#!/bin/sh\nexec {shlex.quote(pi)} "$@" --provider fixture\n')
+        shim.chmod(0o700)
+        workspace = self.root / "workspace"
+        workspace.mkdir()
+        environment.update(PATH=f"{self.root}{os.pathsep}{environment['PATH']}", PI_CODING_AGENT_DIR=str(agent),
+                           PI_OFFLINE="1", NODE_EXTRA_CA_CERTS=str(self.cert))
+        for phase, target in targets:
+            with self.subTest(phase=phase), mock.patch.dict(os.environ, environment):
+                self.received.clear()
+                result = run_hybrid._run_hosted_phase(
+                    role=phase, prompt="Offline fixture.", workspace=workspace, state_parent=self.root,
+                    budget_file=self.budget, budget_limit=5, timeout_seconds=20, target=target, denylist_path=denylist,
+                )
+                self.assert_neutral_requests(denylist)
+                self.assertEqual(len(self.received), 1)
+                self.assertFalse(json.loads(self.received[0][1]).get("tools"))
+                self.assertIsNone(result.aborted)
+                self.assertEqual(result.final_text, "Done.")
+
     def all_hosted_route(self, mode, *, refresh_token=None):
         stage = "planner" if mode == "plan-implement" else "reviewer"
         models = {stage: "imaginary-lab/cloud-quokka", "executor": EXTERNAL_MODEL}
@@ -1768,11 +1892,14 @@ print(json.dumps(dict(endpoint={self.endpoint!r}, token=token, expires_at=int(ti
 
     @unittest.skipIf(SANDBOX_INTEGRATION_MISSING or not shutil.which("pi"), "Pi and sandbox dependencies required")
     def test_all_hosted_plan_and_review_fix(self):
+        environment, install_denylist = self.sentinel_pi_environment()
         for mode in ("plan-implement", "implement-review-fix", "review-stop"):
             with self.subTest(mode=mode):
-                self.assert_hybrid_review_fix(initial_deletion=False, all_hosted=mode)
+                artifacts, denylist = self.sentinel_artifact_root(mode, install_denylist)
+                with mock.patch.dict(os.environ, environment):
+                    self.assert_hybrid_review_fix(initial_deletion=False, all_hosted=mode, artifacts=artifacts, denylist=denylist)
 
-    def assert_hybrid_review_fix(self, *, initial_deletion, stop_fix=False, all_hosted=None):
+    def assert_hybrid_review_fix(self, *, initial_deletion, stop_fix=False, all_hosted=None, artifacts=None, denylist=None):
         def write_tool(content, suffix):
             return sse({"id": f"fc_{suffix}", "type": "function_call", "name": "write", "call_id": f"call_{suffix}",
                         "arguments": json.dumps({"path": "octal.go", "content": content}), "status": "completed"})
@@ -1816,12 +1943,13 @@ func ParseOctal(input string) (int64, error) {
                     "path": "octal.go", "line": 2, "why": "Always returns zero", "suggested_fix": "Implement octal conversion",
                 }]})))
         route.write_text(json.dumps(document))
-        output = Path(tempfile.mkdtemp(dir=self.root))
+        output = artifacts / "records" if artifacts else Path(tempfile.mkdtemp(dir=self.root))
+        scratch = artifacts / "host-scratch-sentinel" if artifacts else self.root
         task_set = self.write_task_set(["evals/tasks/polyglot/go-octal"]) if all_hosted else None
         args = run_hybrid.parser().parse_args([
-            "--route", str(route), "--task", "go-octal", "--cache-dir", str(self.root), "--scratch-dir", str(self.root),
+            "--route", str(route), "--task", "go-octal", "--cache-dir", str(self.root), "--scratch-dir", str(scratch),
             "--budget-file", str(self.budget), "--output-dir", str(output),
-            *(["--task-set", str(task_set)] if task_set else []),
+            *(["--task-set", str(task_set)] if task_set else []), *(["--denylist", str(denylist)] if denylist else []),
         ])
 
         def review(**kwargs):
@@ -1844,13 +1972,25 @@ func ParseOctal(input string) (int64, error) {
             return run_hybrid.HostedPhase("review", text, {"input_tokens": 10, "output_tokens": 2}, 0.0, 1, None)
 
         with mock.patch.dict(os.environ, environment), \
-             mock.patch.object(run_hybrid, "_run_hosted_phase", side_effect=review) as reviewer, mock.patch("builtins.print"):
-            self.assertEqual(run_hybrid.run(args), 2 if stop_fix or all_hosted == "review-stop" else 0)
+             mock.patch.object(run_hybrid, "_run_hosted_phase", side_effect=review) as reviewer, \
+             redirect_stdout(io.StringIO()) as summary:
+            status = run_hybrid.run(args)
+        if artifacts:
+            self.assert_portable_artifacts(artifacts, denylist)
         record_path, = output.glob("*.json")
+        self.assertEqual(summary.getvalue(), f"{record_path}\n")
         record = json.loads(record_path.read_text())
         row, = record["tasks"]
+        self.assertEqual(status, 2 if stop_fix or all_hosted == "review-stop" else 0, record.get("aborted"))
         if all_hosted:
             reviewer.assert_not_called()
+            if status == 0:
+                stages = ("executor", "fix") if all_hosted == "implement-review-fix" else ("executor",)
+                for stage in stages:
+                    execution = row[stage]
+                    self.assertEqual(execution["repo"], f"git:{execution['ref']}")
+                spec = load_fixture_spec(ROOT / "evals/tasks/polyglot/go-octal")
+                self.assertEqual(row["verification"]["test"]["command"], list(spec.test_command))
             self.assertEqual(record["task_set"], {"id": "fixture-calibration",
                                                   "version": hashlib.sha256(task_set.read_bytes()).hexdigest()})
             stage, role, index = ("plan", "planner", 0) if mode == "plan-implement" else ("review", "reviewer", 2)

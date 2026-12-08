@@ -220,38 +220,14 @@ def _verify(
         return evaluate_submission(prepared, attempt_root, parse_pi_events(events)["tool_executions"], runner)
 
     paths = SandboxPaths.from_repo(REPO_ROOT)
-    command = build_bwrap_command(
-        paths,
-        task_dir=attempt_root,
-        state_dir=state_dir,
-        inner_command=list(spec.test_command),
-        task_read_only=True,
-    )
-    git_options = [
-        "git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
-        "diff", "--no-ext-diff", "--no-textconv",
-    ]
-    git_diff_command = build_bwrap_command(
-        paths,
-        task_dir=attempt_root,
-        state_dir=state_dir,
-        inner_command=[*git_options, "--binary", "HEAD", "--"],
-        task_read_only=True,
-    )
-    git_stat_command = build_bwrap_command(
-        paths,
-        task_dir=attempt_root,
-        state_dir=state_dir,
-        inner_command=[*git_options, "--stat", "HEAD", "--"],
-        task_read_only=True,
-    )
-    return verify_attempt(
-        attempt_root,
-        spec,
-        test_command=command,
-        git_diff_command=git_diff_command,
-        git_stat_command=git_stat_command,
-    )
+
+    def sandbox(command: list[str]) -> list[str]:
+        return build_bwrap_command(
+            paths, task_dir=attempt_root, state_dir=state_dir,
+            inner_command=command, task_read_only=True,
+        )
+
+    return verify_attempt(attempt_root, spec, test_command=list(spec.test_command), sandbox_command=sandbox)
 
 
 def _failure_source(verification: dict[str, Any], metrics: dict[str, Any]) -> str | None:
