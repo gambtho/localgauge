@@ -478,15 +478,8 @@ def verify_submission(
             inner_command=command, task_read_only=True,
         )
 
-    git_options = ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "diff", "--no-ext-diff", "--no-textconv"]
-    return verify_attempt(
-        attempt_root,
-        spec,
-        test_command=sandbox(list(spec.test_command)),
-        git_diff_command=sandbox([*git_options, "--binary", "HEAD", "--"]),
-        git_stat_command=sandbox([*git_options, "--stat", "HEAD", "--"]),
-        run_control=run_control,
-    )
+    return verify_attempt(attempt_root, spec, test_command=list(spec.test_command),
+                          sandbox_command=sandbox, run_control=run_control)
 
 
 def run_attempt(
