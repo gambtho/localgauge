@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import datetime, timedelta
 from itertools import pairwise
 from typing import Any, Sequence
@@ -160,8 +161,24 @@ def residency_verdict(
     warm_reference_tokens_per_second: float,
 ) -> dict[str, Any]:
     """Apply the M6 repeat-phase residency gate without gating cold/load paging."""
+    warm = [request for request in requests if request.get("phase") == "warm"]
     repeats = [request for request in requests if str(request.get("phase") or "").startswith("warm_repeat_")]
     reasons: list[str] = []
+    if not isinstance(warm_reference_tokens_per_second, (int, float)) or isinstance(warm_reference_tokens_per_second, bool):
+        reasons.append("warm reference is missing or invalid")
+    elif not math.isfinite(warm_reference_tokens_per_second) or warm_reference_tokens_per_second <= 0:
+        reasons.append("warm reference is missing or invalid")
+    if len(warm) != 1:
+        reasons.append("one warm request is required")
+    else:
+        warm_metrics = warm[0].get("metrics") or {}
+        cached = warm_metrics.get("cached_tokens")
+        rate = warm_metrics.get("generation_tokens_per_second") or warm_metrics.get("estimated_generation_tokens_per_second")
+        if not isinstance(cached, int) or isinstance(cached, bool) or cached < 1:
+            reasons.append("warm cache was not reused for the reference request")
+        if (not isinstance(rate, (int, float)) or isinstance(rate, bool)
+                or not math.isfinite(rate) or rate <= 0):
+            reasons.append("warm reference decode rate is invalid")
     if len(repeats) != 3:
         reasons.append("three warm repeats are required")
     pageins: list[int] = []
@@ -175,8 +192,10 @@ def residency_verdict(
         delta = paging.get("pageins_delta")
         swap = paging.get("swap_used_bytes_delta")
         rate = metrics.get("generation_tokens_per_second") or metrics.get("estimated_generation_tokens_per_second")
+        cached = metrics.get("cached_tokens")
         pressure = str(paging.get("pressure_level") or "")
-        footprint = ((paging.get("end") or {}).get("process_physical_footprint_bytes"))
+        start_footprint = ((paging.get("start") or {}).get("process_physical_footprint_bytes"))
+        end_footprint = ((paging.get("end") or {}).get("process_physical_footprint_bytes"))
         if not isinstance(delta, int) or isinstance(delta, bool):
             reasons.append("warm page-ins are missing")
         else:
@@ -185,18 +204,22 @@ def residency_verdict(
             reasons.append("warm swap deltas are missing")
         else:
             swap_deltas.append(swap)
-        if not isinstance(rate, (int, float)) or isinstance(rate, bool):
-            reasons.append("warm decode rate is missing")
+        if (not isinstance(rate, (int, float)) or isinstance(rate, bool)
+                or not math.isfinite(rate) or rate <= 0):
+            reasons.append("warm decode rate is invalid")
         else:
             rates.append(float(rate))
+        if not isinstance(cached, int) or isinstance(cached, bool) or cached < 1:
+            reasons.append("warm cache was not reused")
         if pressure:
             pressures.append(pressure)
         else:
             reasons.append("memory pressure is missing")
-        if not isinstance(footprint, int) or isinstance(footprint, bool):
-            reasons.append("process physical footprint is missing")
+        if (not isinstance(start_footprint, int) or isinstance(start_footprint, bool)
+                or not isinstance(end_footprint, int) or isinstance(end_footprint, bool)):
+            reasons.append("process physical footprint boundaries are missing")
         else:
-            footprints.append(footprint)
+            footprints.extend((start_footprint, end_footprint))
     if len(pageins) == 3:
         if sum(pageins) > 2000:
             reasons.append("warm repeat page-ins exceeded 2,000 pages")
@@ -208,9 +231,13 @@ def residency_verdict(
         reasons.append("memory pressure reached critical")
     elif any(value not in {"normal", "warn", "critical"} for value in pressures):
         reasons.append("memory pressure level is unknown")
-    if len(footprints) == 3 and max(footprints) - min(footprints) > 1024 ** 3:
+    if len(footprints) == 6 and max(footprints) - min(footprints) > 1024 ** 3:
         reasons.append("process physical footprint drifted by more than 1 GiB")
-    if rates and warm_reference_tokens_per_second > 0 and min(rates) < warm_reference_tokens_per_second * 0.85:
+    if (len(rates) == 3 and isinstance(warm_reference_tokens_per_second, (int, float))
+            and not isinstance(warm_reference_tokens_per_second, bool)
+            and math.isfinite(warm_reference_tokens_per_second)
+            and warm_reference_tokens_per_second > 0
+            and min(rates) < warm_reference_tokens_per_second * 0.85):
         reasons.append("warm repeat decode was below 85% of the 1x32K reference")
     return {
         "passed": not reasons,
@@ -222,7 +249,7 @@ def residency_verdict(
         "minimum_warm_tokens_per_second": min(rates) if rates else None,
         "warm_reference_tokens_per_second": warm_reference_tokens_per_second,
         "warm_repeat_pressure_levels": pressures or None,
-        "warm_repeat_footprint_span_bytes": max(footprints) - min(footprints) if len(footprints) == 3 else None,
+        "warm_repeat_footprint_span_bytes": max(footprints) - min(footprints) if len(footprints) == 6 else None,
     }
 
 

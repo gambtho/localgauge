@@ -152,16 +152,22 @@ class RemoteMetricsTests(unittest.TestCase):
     def test_residency_gate_checks_only_the_three_warm_repeats(self):
         requests = [
             {"phase": "cold", "paging": {"pageins_delta": 9000}},
-            {"phase": "warm", "paging": {"pageins_delta": 3000}},
-            {"phase": "warm_repeat_1", "metrics": {"generation_tokens_per_second": 10},
+            {"phase": "warm", "metrics": {"generation_tokens_per_second": 10, "cached_tokens": 5000}},
+            {"phase": "warm_repeat_1", "metrics": {"generation_tokens_per_second": 10, "cached_tokens": 5000},
              "paging": {"pageins_delta": 900, "swap_used_bytes_delta": 0, "pressure_level": "warn",
-                        "process_footprint_bytes_delta": 1000, "end": {"process_physical_footprint_bytes": 9 * 1024 ** 3}}},
-            {"phase": "warm_repeat_2", "metrics": {"generation_tokens_per_second": 11},
+                        "process_footprint_bytes_delta": 1000,
+                        "start": {"process_physical_footprint_bytes": 9 * 1024 ** 3},
+                        "end": {"process_physical_footprint_bytes": 9 * 1024 ** 3}}},
+            {"phase": "warm_repeat_2", "metrics": {"generation_tokens_per_second": 11, "cached_tokens": 5000},
              "paging": {"pageins_delta": 800, "swap_used_bytes_delta": 0, "pressure_level": "normal",
-                        "process_footprint_bytes_delta": 500, "end": {"process_physical_footprint_bytes": 9 * 1024 ** 3 + 500}}},
-            {"phase": "warm_repeat_3", "metrics": {"generation_tokens_per_second": 12},
+                        "process_footprint_bytes_delta": 500,
+                        "start": {"process_physical_footprint_bytes": 9 * 1024 ** 3},
+                        "end": {"process_physical_footprint_bytes": 9 * 1024 ** 3 + 500}}},
+            {"phase": "warm_repeat_3", "metrics": {"generation_tokens_per_second": 12, "cached_tokens": 5000},
              "paging": {"pageins_delta": 200, "swap_used_bytes_delta": 0, "pressure_level": "normal",
-                        "process_footprint_bytes_delta": -400, "end": {"process_physical_footprint_bytes": 9 * 1024 ** 3 + 100}}},
+                        "process_footprint_bytes_delta": -400,
+                        "start": {"process_physical_footprint_bytes": 9 * 1024 ** 3 + 500},
+                        "end": {"process_physical_footprint_bytes": 9 * 1024 ** 3 + 100}}},
         ]
 
         passing = residency_verdict(requests, warm_reference_tokens_per_second=10)
@@ -178,14 +184,18 @@ class RemoteMetricsTests(unittest.TestCase):
 
     def test_residency_gate_rejects_swap_pressure_and_footprint_drift(self):
         requests = [
-            {"phase": "warm_repeat_1", "metrics": {"generation_tokens_per_second": 20},
+            {"phase": "warm", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000}},
+            {"phase": "warm_repeat_1", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000},
              "paging": {"pageins_delta": 100, "swap_used_bytes_delta": 1, "pressure_level": "critical",
+                        "start": {"process_physical_footprint_bytes": 6 * 1024 ** 3},
                         "end": {"process_physical_footprint_bytes": 8 * 1024 ** 3}}},
-            {"phase": "warm_repeat_2", "metrics": {"generation_tokens_per_second": 20},
+            {"phase": "warm_repeat_2", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000},
              "paging": {"pageins_delta": 100, "swap_used_bytes_delta": 0, "pressure_level": "critical",
+                        "start": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
                         "end": {"process_physical_footprint_bytes": 9 * 1024 ** 3 + 1}}},
-            {"phase": "warm_repeat_3", "metrics": {"generation_tokens_per_second": 20},
+            {"phase": "warm_repeat_3", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000},
              "paging": {"pageins_delta": 100, "swap_used_bytes_delta": 0, "pressure_level": "critical",
+                        "start": {"process_physical_footprint_bytes": 9 * 1024 ** 3 + 1},
                         "end": {"process_physical_footprint_bytes": 9 * 1024 ** 3}}},
         ]
 
@@ -196,6 +206,65 @@ class RemoteMetricsTests(unittest.TestCase):
         self.assertIn("swap grew", reasons)
         self.assertIn("critical", reasons)
         self.assertIn("footprint drifted", reasons)
+
+    def test_residency_gate_includes_first_repeat_start_in_footprint_span(self):
+        footprint = 8 * 1024 ** 3
+        paging = {
+            "pageins_delta": 1,
+            "swap_used_bytes_delta": 0,
+            "pressure_level": "normal",
+            "start": {"process_physical_footprint_bytes": footprint},
+            "end": {"process_physical_footprint_bytes": footprint},
+        }
+        requests = [
+            {"phase": "warm", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000}},
+            {"phase": "warm_repeat_1", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000},
+             "paging": dict(paging, start={"process_physical_footprint_bytes": 6 * 1024 ** 3})},
+            {"phase": "warm_repeat_2", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000},
+             "paging": dict(paging)},
+            {"phase": "warm_repeat_3", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000},
+             "paging": dict(paging)},
+        ]
+
+        verdict = residency_verdict(requests, warm_reference_tokens_per_second=20)
+
+        self.assertFalse(verdict["passed"])
+        self.assertIn("footprint drifted", " ".join(verdict["reasons"]))
+
+    def test_residency_gate_rejects_invalid_reference_nonpositive_rate_and_cache_miss(self):
+        common_paging = {
+            "pageins_delta": 1,
+            "swap_used_bytes_delta": 0,
+            "pressure_level": "normal",
+            "start": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
+            "end": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
+        }
+        requests = [
+            {"phase": "warm", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000}},
+            {"phase": "warm_repeat_1", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000},
+             "paging": dict(common_paging)},
+            {"phase": "warm_repeat_2", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000},
+             "paging": dict(common_paging)},
+            {"phase": "warm_repeat_3", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 0},
+             "paging": dict(common_paging)},
+        ]
+
+        invalid_reference = residency_verdict(requests, warm_reference_tokens_per_second=0)
+        invalid_negative_reference = residency_verdict(requests, warm_reference_tokens_per_second=-1)
+        invalid_rate = residency_verdict(
+            [*requests[:2], dict(requests[2], metrics={"generation_tokens_per_second": -1, "cached_tokens": 5000}), requests[3]],
+            warm_reference_tokens_per_second=20,
+        )
+        invalid_zero_rate = residency_verdict(
+            [*requests[:2], dict(requests[2], metrics={"generation_tokens_per_second": 0, "cached_tokens": 5000}), requests[3]],
+            warm_reference_tokens_per_second=20,
+        )
+
+        self.assertIn("reference is missing", " ".join(invalid_reference["reasons"]))
+        self.assertIn("reference is missing", " ".join(invalid_negative_reference["reasons"]))
+        self.assertIn("warm cache was not reused", " ".join(invalid_reference["reasons"]))
+        self.assertIn("warm decode rate is invalid", " ".join(invalid_rate["reasons"]))
+        self.assertIn("warm decode rate is invalid", " ".join(invalid_zero_rate["reasons"]))
 
     def test_warm_reference_rejects_cache_miss_samples(self):
         document = {"medians": {}, "runs": [{

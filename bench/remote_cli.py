@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -178,8 +179,9 @@ def _run_fit_matrix(
                     or warm_metrics.get("estimated_generation_tokens_per_second")
                 )
                 if row["id"] == "1x32k":
-                    if not isinstance(warm_rate, (int, float)) or isinstance(warm_rate, bool):
-                        raise RuntimeError("1x32K warm reference rate is missing")
+                    if (not isinstance(warm_rate, (int, float)) or isinstance(warm_rate, bool)
+                            or not math.isfinite(warm_rate) or warm_rate <= 0):
+                        raise RuntimeError("1x32K warm reference rate is missing or invalid")
                     residency_reference = float(warm_rate)
                 if residency_reference is None:
                     raise RuntimeError("1x32K residency reference was not established")
