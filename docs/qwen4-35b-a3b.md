@@ -4,6 +4,61 @@
 
 The model card's benchmark, footprint and architecture claims are author claims. Measurements below are from this run on `personal-4060ti`, using llama.cpp `b12969-74e7f4465` with CUDA, 65,536 or 262,144 Q8 K/V cells, flash attention, one slot and the Jinja template. The live template defaulted thinking to `high`; that was the card's documented default for agentic work.
 
+## Smaller quants: fit, throughput and coding
+
+**Measured:** GSQ-RCO IQ3_XXS and Unsloth UD-IQ2_S ran GPU-resident at 65,536 tokens on the 16 GB card. IQ3_XXS also passed all-GPU; Unsloth UD-IQ3_XXS first passed at 65,536 tokens with six CPU expert layers. UD-IQ2_S was selected for the coding run because it had about 1.1 GiB more probe headroom than GSQ-RCO IQ3_XXS at essentially the same 5K and 20K decode rate.
+
+The fit rule required at least about 300 MiB reported free VRAM, no more than 20 total major faults over the three repeated warm requests after the initial warm request, non-rising warm fault deltas, and warm decode within 15% of the best rate measured for that file. Cold faults are recorded but not gating.
+
+| Quant | Passing 64K placement | Peak GPU used / 16,380 MiB | Minimum free | Process RSS peak in 5K/20K probe | CPU_Mapped or lazy tensors | Warm fault deltas | Fit |
+|---|---|---:|---:|---:|---|---|---|
+| GSQ-RCO IQ3_XXS | `--n-cpu-moe 0` | 15,578 MiB | 802 MiB | 5.76 GiB | 970 MiB token/other CPU map; 39,063 MiB PLE lazy + prefetch | 1 / 0 / 0 / 0 | pass |
+| Unsloth UD-IQ3_XXS | `--n-cpu-moe 6` | 15,780 MiB | 600 MiB | 17.27 GiB | 10,987 MiB PLE lazy; six expert layers on CPU | 0 / 0 / 0 / 0 | pass |
+| Unsloth UD-IQ2_S | `--n-cpu-moe 0` | 14,476 MiB | 1,904 MiB | 1.93 GiB | 273 MiB small CPU map; 10,987 MiB PLE lazy + prefetch | 0 / 0 / 0 / 0 | pass |
+| Q4_K_M reference | `--n-cpu-moe 14` | 15,666 MiB | 714 MiB | 7.77 GiB | 6,563 MiB host model; 10.73 GiB PLE lazy in prior load evidence | 0 / 0 / 0 / 0 | pass |
+
+`UD-IQ3_XXS` loaded at `--n-cpu-moe 0`, but 64K and 32K both failed the margin at 167 and 171 MiB free. Values 1–5 also failed; value 6 was the first request-time pass at 600 MiB. The warm-fault sequence in the first table lists the initial warm request followed by the three repeated warm requests; only the final three are gated.
+
+The same-session direct HTTP probe used fixed prompts, Q8 K/V, 256 generated tokens, batch 2048, ubatch 64, flash attention and no MTP. Prefill is the cold request; decode is the median of the three final 5K/20K warm repeats where available.
+
+| Quant | Placement | 5K prefill | 5K decode | 20K prefill | 20K decode |
+|---|---:|---:|---:|---:|---:|
+| GSQ-RCO IQ3_XXS | GPU-resident, 64K, CPU MoE 0 | 1,037.8 t/s | 65.6 t/s | 1,010.2 t/s | 58.7 t/s |
+| Unsloth UD-IQ3_XXS | 64K, CPU MoE 6 | 953.5 t/s | 48.2 t/s | 1,079.5 t/s | 45.0 t/s |
+| Unsloth UD-IQ2_S | GPU-resident, 64K, CPU MoE 0 | 1,232.1 t/s | 63.9 t/s | 1,372.8 t/s | 59.7 t/s |
+| Q4_K_M | 64K, CPU MoE 14 | 760.6 t/s | 33.9 t/s | 875.2 t/s | 32.2 t/s |
+
+UD-IQ2_S also passed 4 × 32K at `--n-cpu-moe 0`: minimum free VRAM was 740 MiB, the three gated warm fault deltas were 0/0/0, and minimum warm decode was 63.39 t/s. Four 64K slots failed headroom at CPU MoE 0 (106 MiB) and 1 (75 MiB). The Q4_K_M 4 × 64K re-probe at CPU MoE 18 also failed headroom at 120 MiB; the previously published Q4 4 × 32K placement remains the accepted concurrency result for that quant.
+
+For the PLE swap, UD-IQ2_S kept the default 10,986.57 MiB IQ4_NL table or used the 20,752.42 MiB Q8_0 table; all other launch settings stayed fixed. Warm major faults stayed at zero, and 5K/20K decode changed by only a few percent with no clear improvement. Process RSS was workload-dependent at 1.4–2.0 GiB rather than table-size-dependent. No coding rerun used Q8_0, because the swap did not change speed or resident memory materially.
+
+The approved Mac comparison was not completed. The retained Qwen4 runtime has no `llama-bench` binary, and builds are out of scope, so the direct HTTP results above are not presented as a Mac parity row. The UD-IQ2_S files did use the required Mac revision `85a51187d937d87d799be9a10fa30732ee31432c` and the matching two shard SHA-256 values, so that blocker is only the missing benchmark binary, not a model mismatch. The optional eight-task concurrency coding set was not run; this lane retained the requested one-slot 10 × 3 quality run and four-slot fit probes only.
+
+### Coding result versus Q4_K_M
+
+UD-IQ2_S ran the same ten Polyglot tasks, three attempts each, with 8,192 generated tokens and 900 seconds per attempt, one 65,536-token slot, MTP off and template-default reasoning.
+
+| Run | Pass rate · 95% Wilson | Accepted tasks/hour | Generated tokens / successful task | Generated tokens total | Failure categories | Tool calls / errors |
+|---|---:|---:|---:|---:|---|---:|
+| UD-IQ2_S | 22/30 · 55.6–85.8% | 20.94 | 4,964.5 | 193,886 | out of tokens 8 | 266 / 31 |
+| Q4_K_M baseline | 24/30 · 62.7–90.5% | 22.60 | 2,266.0 | 104,323 | out of tokens 6 | 184 / 14 |
+
+Accepted tasks/hour uses successful attempts × 3,600 divided by summed attempt wall time. Generated tokens per successful task uses only passing attempts. The intervals overlap, so this one sample does not establish a pass-rate ranking. UD-IQ2_S's eight failures exhausted the output cap; Q4_K_M's six baseline failures did the same. UD-IQ2_S used 2.19× as many generated tokens per success on this sample.
+
+Raw records: [fit](../results/reference/20261208T020000Z-qwen4-small-quant-fit.json), [matched speed](../results/reference/20261208T020100Z-qwen4-small-quant-matched-speed.json), [four-slot fit](../results/reference/20261208T020200Z-qwen4-small-quant-four-slot-fit.json), [PLE swap](../results/reference/20261208T020300Z-qwen4-ud-iq2-s-ple-swap.json), and [UD-IQ2_S coding suite](../results/reference/20261208T023929Z-qwen4-35b-a3b-ud-iq2-s-polyglot-suite.json).
+
+### PLE and unified-memory reconciliation
+
+The scouting sum for GSQ-RCO IQ3_XXS mixed the download footprint with resident memory. Its arithmetic is `15.54 + 21.76 + 2.00 = 39.30 GB` with the Q8_0 table, or `15.54 + 40.96 + 2.00 = 58.50 GB` with BF16—not 48–64 GB as a single required resident size. Even 58.50 GB remains a file-plus-cache arithmetic total, not a measurement of resident memory.
+
+The load log separates the cases:
+
+- **Inherent data:** IQ3_XXS's 15.54 GB main file includes about 14.03 GB of searched model weights, a 1.02 GB token embedding and 0.49 GB of optional MTP weights. MTP was off and did not need GPU residence. The 21.76/40.96 GB PLE table is semantically part of the model and must exist on storage, but its rows are lookup data rather than a matrix operand.
+- **Runtime-specific mapping:** llama.cpp marked `per_layer_token_embd.weight` as `CPU_Mapped` and `lazy read enabled`, with PLE prefetch. The 10.99–39.06 GiB table remained a virtual mapping. It was not all charged to RSS: measured 5K/20K probe RSS peaked at 5.76 GiB for GSQ-RCO BF16 and 1.93 GiB for UD-IQ2_S IQ4_NL. The UD coding process later reached 12.18 GiB RSS as its varied prompts touched more table rows.
+- **GPU-resident working set:** Q4_K_M placed 13.49 GiB in CUDA model buffers and reached 15.30 GiB observed GPU use after cache, compute and allocator overhead. UD-IQ2_S placed 12.33 GiB in CUDA model buffers plus 0.92 GiB K/V and about 0.15 GiB compute at load. Its 5K/20K probes then measured 14.13 GiB peak GPU use with 1.86 GiB free.
+
+Therefore, 16 GB dedicated VRAM works here because the large PLE table is not VRAM-resident and the host has separate memory and SSD. A 24 GB GPU has projected room for the measured 64K working set plus more cache, but this lane did not measure a 24 GB GPU. On a 32 GB unified-memory machine, the projected all-in working set is too close to the capacity boundary for a blanket fit claim: the 16 GB dedicated-GPU result still had up to 12.18 GiB RSS after varied coding traffic. By contrast, 48 GB leaves about 16–20 GB over that observed working-set arithmetic, and 64 GB more, but 32/48/64 GB capacity conclusions are projections, not speed or residency measurements on those machines.
+
 ## Fit and lazy PLE evidence
 
 | Quant | Best 64K expert placement | GPU used / 16,380 MiB | Process RSS peak | CUDA model | Host model | 5K prefill | 5K generation | 64K speed-matrix disk reads |

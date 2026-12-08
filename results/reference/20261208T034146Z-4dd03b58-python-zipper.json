@@ -1,0 +1,1412 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261208T034146Z-4dd03b58-python-zipper/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 64.743,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 89.472,
+        "cached_prompt_tokens": 51968,
+        "failed_requests": 0,
+        "generated_tokens": 3505,
+        "initial_prompt_tokens": 1766,
+        "new_prompt_tokens": 6115,
+        "requests": 9,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 1085.84,
+                "predicted_n": 69,
+                "predicted_per_second": 62.62432770942313,
+                "predicted_per_token_ms": 15.968235294117646,
+                "prompt_ms": 1931.596,
+                "prompt_n": 1766,
+                "prompt_per_second": 914.2698576721011,
+                "prompt_per_token_ms": 1.0937689694224235
+              },
+              "usage": {
+                "completion_tokens": 69,
+                "prompt_tokens": 1766,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1835
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:41:47.269613+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.023
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1834,
+                "predicted_ms": 440.068,
+                "predicted_n": 30,
+                "predicted_per_second": 65.89890653262678,
+                "predicted_per_token_ms": 15.174758620689655,
+                "prompt_ms": 478.307,
+                "prompt_n": 348,
+                "prompt_per_second": 727.5661865705498,
+                "prompt_per_token_ms": 1.3744454022988506
+              },
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 2182,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1834
+                },
+                "total_tokens": 2212
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:41:50.399834+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.924
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2211,
+                "predicted_ms": 23349.46,
+                "predicted_n": 1514,
+                "predicted_per_second": 64.79807241794884,
+                "predicted_per_token_ms": 15.432557832121612,
+                "prompt_ms": 2558.952,
+                "prompt_n": 2678,
+                "prompt_per_second": 1046.522170013349,
+                "prompt_per_token_ms": 0.9555459297983571
+              },
+              "usage": {
+                "completion_tokens": 1514,
+                "prompt_tokens": 4889,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2211
+                },
+                "total_tokens": 6403
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:41:51.409976+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 25.915
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 6402,
+                "predicted_ms": 560.491,
+                "predicted_n": 37,
+                "predicted_per_second": 64.2293988663511,
+                "predicted_per_token_ms": 15.569194444444443,
+                "prompt_ms": 166.56,
+                "prompt_n": 21,
+                "prompt_per_second": 126.08069164265129,
+                "prompt_per_token_ms": 7.9314285714285715
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 6423,
+                "prompt_tokens_details": {
+                  "cached_tokens": 6402
+                },
+                "total_tokens": 6460
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:42:17.367397+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.735
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 6459,
+                "predicted_ms": 9301.937,
+                "predicted_n": 590,
+                "predicted_per_second": 63.32014504075872,
+                "predicted_per_token_ms": 15.792762308998302,
+                "prompt_ms": 1015.285,
+                "prompt_n": 964,
+                "prompt_per_second": 949.4870898319192,
+                "prompt_per_token_ms": 1.0532002074688795
+              },
+              "usage": {
+                "completion_tokens": 590,
+                "prompt_tokens": 7423,
+                "prompt_tokens_details": {
+                  "cached_tokens": 6459
+                },
+                "total_tokens": 8013
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:42:18.382944+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 10.326
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8012,
+                "predicted_ms": 4819.924,
+                "predicted_n": 305,
+                "predicted_per_second": 63.07153390800353,
+                "predicted_per_token_ms": 15.855013157894737,
+                "prompt_ms": 391.999,
+                "prompt_n": 212,
+                "prompt_per_second": 540.8177061676178,
+                "prompt_per_token_ms": 1.849051886792453
+              },
+              "usage": {
+                "completion_tokens": 305,
+                "prompt_tokens": 8224,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8012
+                },
+                "total_tokens": 8529
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:42:28.839621+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.221
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8528,
+                "predicted_ms": 9519.383,
+                "predicted_n": 603,
+                "predicted_per_second": 63.2393927211459,
+                "predicted_per_token_ms": 15.812928571428571,
+                "prompt_ms": 296.08,
+                "prompt_n": 68,
+                "prompt_per_second": 229.66765738989466,
+                "prompt_per_token_ms": 4.354117647058823
+              },
+              "usage": {
+                "completion_tokens": 603,
+                "prompt_tokens": 8596,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8528
+                },
+                "total_tokens": 9199
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:42:34.189103+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.825
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9198,
+                "predicted_ms": 1558.475,
+                "predicted_n": 100,
+                "predicted_per_second": 63.5236368886251,
+                "predicted_per_token_ms": 15.742171717171717,
+                "prompt_ms": 242.538,
+                "prompt_n": 27,
+                "prompt_per_second": 111.32276179402815,
+                "prompt_per_token_ms": 8.982888888888889
+              },
+              "usage": {
+                "completion_tokens": 100,
+                "prompt_tokens": 9225,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9198
+                },
+                "total_tokens": 9325
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:42:44.117813+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.811
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9324,
+                "predicted_ms": 4101.868,
+                "predicted_n": 257,
+                "predicted_per_second": 62.410589516776255,
+                "predicted_per_token_ms": 16.022921875,
+                "prompt_ms": 218.797,
+                "prompt_n": 31,
+                "prompt_per_second": 141.68384392839025,
+                "prompt_per_token_ms": 7.057967741935483
+              },
+              "usage": {
+                "completion_tokens": 257,
+                "prompt_tokens": 9355,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9324
+                },
+                "total_tokens": 9612
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:42:46.230506+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.332
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 58083,
+        "wall_seconds": 64.743
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 9,
+      "tool_errors": 1,
+      "tools_by_name": {
+        "bash": 5,
+        "edit": 1,
+        "read": 2,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "zipper.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/zipper.py b/zipper.py\nindex c4bf1dd..03ce6eb 100644\n--- a/zipper.py\n+++ b/zipper.py\n@@ -1,28 +1,67 @@\n+import copy\n+\n+\n class Zipper:\n+    \"\"\"A zipper focused on a node of a binary tree.\n+\n+    A tree node is a dict with keys \"value\", \"left\" and \"right\".\n+    The zipper stores the focused node plus a context stack of\n+    (parent, side) entries, where `side` is the side (\"left\" or \"right\")\n+    of the focused node relative to its parent.\n+    \"\"\"\n+\n+    def __init__(self, focus, context=None):\n+        self._focus = focus\n+        self._context = context if context is not None else []\n+\n     @staticmethod\n     def from_tree(tree):\n-        pass\n+        return Zipper(copy.deepcopy(tree))\n \n     def value(self):\n-        pass\n+        return self._focus[\"value\"]\n \n-    def set_value(self):\n-        pass\n+    def set_value(self, value):\n+        new = Zipper(copy.deepcopy(self._focus), copy.deepcopy(self._context))\n+        new._focus[\"value\"] = value\n+        return new\n \n     def left(self):\n-        pass\n+        if self._focus is None or self._focus[\"left\"] is None:\n+            return None\n+        return Zipper(\n+            self._focus[\"left\"],\n+            self._context + [(self._focus, \"left\")],\n+        )\n \n-    def set_left(self):\n-        pass\n+    def set_left(self, subtree):\n+        new = Zipper(copy.deepcopy(self._focus), copy.deepcopy(self._context))\n+        new._focus[\"left\"] = copy.deepcopy(subtree)\n+        return new\n \n     def right(self):\n-        pass\n+        if self._focus is None or self._focus[\"right\"] is None:\n+            return None\n+        return Zipper(\n+            self._focus[\"right\"],\n+            self._context + [(self._focus, \"right\")],\n+        )\n \n-    def set_right(self):\n-        pass\n+    def set_right(self, subtree):\n+        new = Zipper(copy.deepcopy(self._focus), copy.deepcopy(self._context))\n+        new._focus[\"right\"] = copy.deepcopy(subtree)\n+        return new\n \n     def up(self):\n-        pass\n+        if not self._context:\n+            return None\n+        parent, _side = self._context[-1]\n+        return Zipper(parent, self._context[:-1])\n \n     def to_tree(self):\n-        pass\n+        tree = copy.deepcopy(self._focus)\n+        for parent, side in reversed(self._context):\n+            rebuilt = copy.deepcopy(parent)\n+            rebuilt[side] = tree\n+            tree = rebuilt\n+        return tree\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "zipper.py | 63 +++++++++++++++++++++++++++++++++++++++++++++++++++------------\n 1 file changed, 51 insertions(+), 12 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-1",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-1",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "..............                                                           [100%]\n14 passed in 0.01s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-2",
+        "capture": "<scratch>/host-capture-2.jsonl",
+        "pi_events": "<scratch>/pi-events-2.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-2.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 2,
+      "attempt_id": "20261208T034146Z-4dd03b58-python-zipper/2",
+      "capture_error": null,
+      "elapsed_wall_seconds": 65.043,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 89.472,
+        "cached_prompt_tokens": 51968,
+        "failed_requests": 0,
+        "generated_tokens": 3505,
+        "initial_prompt_tokens": 1766,
+        "new_prompt_tokens": 6115,
+        "requests": 9,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 1053.253,
+                "predicted_n": 69,
+                "predicted_per_second": 64.56188589066446,
+                "predicted_per_token_ms": 15.489014705882353,
+                "prompt_ms": 2061.834,
+                "prompt_n": 1766,
+                "prompt_per_second": 856.5190020147112,
+                "prompt_per_token_ms": 1.1675164212910532
+              },
+              "usage": {
+                "completion_tokens": 69,
+                "prompt_tokens": 1766,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1835
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:42:52.330099+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.423
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1834,
+                "predicted_ms": 451.375,
+                "predicted_n": 30,
+                "predicted_per_second": 64.24813071171421,
+                "predicted_per_token_ms": 15.564655172413794,
+                "prompt_ms": 507.28,
+                "prompt_n": 348,
+                "prompt_per_second": 686.0116700835831,
+                "prompt_per_token_ms": 1.4577011494252872
+              },
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 2182,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1834
+                },
+                "total_tokens": 2212
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:42:55.864247+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.965
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2211,
+                "predicted_ms": 23364.972,
+                "predicted_n": 1514,
+                "predicted_per_second": 64.75505299128969,
+                "predicted_per_token_ms": 15.44281031064111,
+                "prompt_ms": 2546.107,
+                "prompt_n": 2678,
+                "prompt_per_second": 1051.8018292239879,
+                "prompt_per_token_ms": 0.9507494398805079
+              },
+              "usage": {
+                "completion_tokens": 1514,
+                "prompt_tokens": 4889,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2211
+                },
+                "total_tokens": 6403
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:42:56.875897+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 25.918
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 6402,
+                "predicted_ms": 575.13,
+                "predicted_n": 37,
+                "predicted_per_second": 62.59454384226174,
+                "predicted_per_token_ms": 15.975833333333334,
+                "prompt_ms": 248.713,
+                "prompt_n": 21,
+                "prompt_per_second": 84.43466967951011,
+                "prompt_per_token_ms": 11.84347619047619
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 6423,
+                "prompt_tokens_details": {
+                  "cached_tokens": 6402
+                },
+                "total_tokens": 6460
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:43:22.833899+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.832
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 6459,
+                "predicted_ms": 9275.676,
+                "predicted_n": 590,
+                "predicted_per_second": 63.49941502915799,
+                "predicted_per_token_ms": 15.748176570458403,
+                "prompt_ms": 953.711,
+                "prompt_n": 964,
+                "prompt_per_second": 1010.7883834830468,
+                "prompt_per_token_ms": 0.9893267634854772
+              },
+              "usage": {
+                "completion_tokens": 590,
+                "prompt_tokens": 7423,
+                "prompt_tokens_details": {
+                  "cached_tokens": 6459
+                },
+                "total_tokens": 8013
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:43:23.948485+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 10.239
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8012,
+                "predicted_ms": 4819.857,
+                "predicted_n": 305,
+                "predicted_per_second": 63.072410654506974,
+                "predicted_per_token_ms": 15.854792763157894,
+                "prompt_ms": 380.818,
+                "prompt_n": 212,
+                "prompt_per_second": 556.6963746461564,
+                "prompt_per_token_ms": 1.796311320754717
+              },
+              "usage": {
+                "completion_tokens": 305,
+                "prompt_tokens": 8224,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8012
+                },
+                "total_tokens": 8529
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:43:34.303845+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.21
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8528,
+                "predicted_ms": 9455.655,
+                "predicted_n": 603,
+                "predicted_per_second": 63.665605396982016,
+                "predicted_per_token_ms": 15.707068106312294,
+                "prompt_ms": 263.072,
+                "prompt_n": 68,
+                "prompt_per_second": 258.4843692981389,
+                "prompt_per_token_ms": 3.868705882352941
+              },
+              "usage": {
+                "completion_tokens": 603,
+                "prompt_tokens": 8596,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8528
+                },
+                "total_tokens": 9199
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:43:39.653068+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.728
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9198,
+                "predicted_ms": 1621.752,
+                "predicted_n": 100,
+                "predicted_per_second": 61.04509197460524,
+                "predicted_per_token_ms": 16.381333333333334,
+                "prompt_ms": 256.551,
+                "prompt_n": 27,
+                "prompt_per_second": 105.24223253855959,
+                "prompt_per_token_ms": 9.501888888888889
+              },
+              "usage": {
+                "completion_tokens": 100,
+                "prompt_tokens": 9225,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9198
+                },
+                "total_tokens": 9325
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:43:49.482065+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.889
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9324,
+                "predicted_ms": 4073.283,
+                "predicted_n": 257,
+                "predicted_per_second": 62.84856711404535,
+                "predicted_per_token_ms": 15.91126171875,
+                "prompt_ms": 238.42,
+                "prompt_n": 31,
+                "prompt_per_second": 130.0226491066186,
+                "prompt_per_token_ms": 7.690967741935483
+              },
+              "usage": {
+                "completion_tokens": 257,
+                "prompt_tokens": 9355,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9324
+                },
+                "total_tokens": 9612
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:43:51.597260+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.323
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 58083,
+        "wall_seconds": 65.043
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 9,
+      "tool_errors": 1,
+      "tools_by_name": {
+        "bash": 5,
+        "edit": 1,
+        "read": 2,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "zipper.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/zipper.py b/zipper.py\nindex c4bf1dd..03ce6eb 100644\n--- a/zipper.py\n+++ b/zipper.py\n@@ -1,28 +1,67 @@\n+import copy\n+\n+\n class Zipper:\n+    \"\"\"A zipper focused on a node of a binary tree.\n+\n+    A tree node is a dict with keys \"value\", \"left\" and \"right\".\n+    The zipper stores the focused node plus a context stack of\n+    (parent, side) entries, where `side` is the side (\"left\" or \"right\")\n+    of the focused node relative to its parent.\n+    \"\"\"\n+\n+    def __init__(self, focus, context=None):\n+        self._focus = focus\n+        self._context = context if context is not None else []\n+\n     @staticmethod\n     def from_tree(tree):\n-        pass\n+        return Zipper(copy.deepcopy(tree))\n \n     def value(self):\n-        pass\n+        return self._focus[\"value\"]\n \n-    def set_value(self):\n-        pass\n+    def set_value(self, value):\n+        new = Zipper(copy.deepcopy(self._focus), copy.deepcopy(self._context))\n+        new._focus[\"value\"] = value\n+        return new\n \n     def left(self):\n-        pass\n+        if self._focus is None or self._focus[\"left\"] is None:\n+            return None\n+        return Zipper(\n+            self._focus[\"left\"],\n+            self._context + [(self._focus, \"left\")],\n+        )\n \n-    def set_left(self):\n-        pass\n+    def set_left(self, subtree):\n+        new = Zipper(copy.deepcopy(self._focus), copy.deepcopy(self._context))\n+        new._focus[\"left\"] = copy.deepcopy(subtree)\n+        return new\n \n     def right(self):\n-        pass\n+        if self._focus is None or self._focus[\"right\"] is None:\n+            return None\n+        return Zipper(\n+            self._focus[\"right\"],\n+            self._context + [(self._focus, \"right\")],\n+        )\n \n-    def set_right(self):\n-        pass\n+    def set_right(self, subtree):\n+        new = Zipper(copy.deepcopy(self._focus), copy.deepcopy(self._context))\n+        new._focus[\"right\"] = copy.deepcopy(subtree)\n+        return new\n \n     def up(self):\n-        pass\n+        if not self._context:\n+            return None\n+        parent, _side = self._context[-1]\n+        return Zipper(parent, self._context[:-1])\n \n     def to_tree(self):\n-        pass\n+        tree = copy.deepcopy(self._focus)\n+        for parent, side in reversed(self._context):\n+            rebuilt = copy.deepcopy(parent)\n+            rebuilt[side] = tree\n+            tree = rebuilt\n+        return tree\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "zipper.py | 63 +++++++++++++++++++++++++++++++++++++++++++++++++++------------\n 1 file changed, 51 insertions(+), 12 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-2",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-2",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "..............                                                           [100%]\n14 passed in 0.01s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-3",
+        "capture": "<scratch>/host-capture-3.jsonl",
+        "pi_events": "<scratch>/pi-events-3.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-3.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 3,
+      "attempt_id": "20261208T034146Z-4dd03b58-python-zipper/3",
+      "capture_error": null,
+      "elapsed_wall_seconds": 64.035,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 89.472,
+        "cached_prompt_tokens": 51968,
+        "failed_requests": 0,
+        "generated_tokens": 3505,
+        "initial_prompt_tokens": 1766,
+        "new_prompt_tokens": 6115,
+        "requests": 9,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 1060.233,
+                "predicted_n": 69,
+                "predicted_per_second": 64.13684539153186,
+                "predicted_per_token_ms": 15.591661764705881,
+                "prompt_ms": 1905.338,
+                "prompt_n": 1766,
+                "prompt_per_second": 926.8696682688321,
+                "prompt_per_token_ms": 1.0789003397508494
+              },
+              "usage": {
+                "completion_tokens": 69,
+                "prompt_tokens": 1766,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1835
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:43:57.703557+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.971
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1834,
+                "predicted_ms": 455.449,
+                "predicted_n": 30,
+                "predicted_per_second": 63.67342995593359,
+                "predicted_per_token_ms": 15.705137931034484,
+                "prompt_ms": 539.721,
+                "prompt_n": 348,
+                "prompt_per_second": 644.7775795272001,
+                "prompt_per_token_ms": 1.5509224137931035
+              },
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 2182,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1834
+                },
+                "total_tokens": 2212
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:44:00.735225+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.0
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2211,
+                "predicted_ms": 23218.901,
+                "predicted_n": 1514,
+                "predicted_per_second": 65.16242952239644,
+                "predicted_per_token_ms": 15.346266358228686,
+                "prompt_ms": 2554.87,
+                "prompt_n": 2678,
+                "prompt_per_second": 1048.1942329746719,
+                "prompt_per_token_ms": 0.9540216579536968
+              },
+              "usage": {
+                "completion_tokens": 1514,
+                "prompt_tokens": 4889,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2211
+                },
+                "total_tokens": 6403
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:44:01.745745+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 25.781
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 6402,
+                "predicted_ms": 580.998,
+                "predicted_n": 37,
+                "predicted_per_second": 61.962347546807386,
+                "predicted_per_token_ms": 16.138833333333334,
+                "prompt_ms": 238.312,
+                "prompt_n": 21,
+                "prompt_per_second": 88.1197757561516,
+                "prompt_per_token_ms": 11.348190476190476
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 6423,
+                "prompt_tokens_details": {
+                  "cached_tokens": 6402
+                },
+                "total_tokens": 6460
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:44:27.603846+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.827
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 6459,
+                "predicted_ms": 9223.452,
+                "predicted_n": 590,
+                "predicted_per_second": 63.85895432642789,
+                "predicted_per_token_ms": 15.659511035653649,
+                "prompt_ms": 976.65,
+                "prompt_n": 964,
+                "prompt_per_second": 987.0475605385757,
+                "prompt_per_token_ms": 1.013122406639004
+              },
+              "usage": {
+                "completion_tokens": 590,
+                "prompt_tokens": 7423,
+                "prompt_tokens_details": {
+                  "cached_tokens": 6459
+                },
+                "total_tokens": 8013
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:44:28.731693+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 10.209
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8012,
+                "predicted_ms": 4781.324,
+                "predicted_n": 305,
+                "predicted_per_second": 63.58071529977889,
+                "predicted_per_token_ms": 15.728039473684209,
+                "prompt_ms": 362.836,
+                "prompt_n": 212,
+                "prompt_per_second": 584.2860135157481,
+                "prompt_per_token_ms": 1.711490566037736
+              },
+              "usage": {
+                "completion_tokens": 305,
+                "prompt_tokens": 8224,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8012
+                },
+                "total_tokens": 8529
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:44:38.987115+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.153
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8528,
+                "predicted_ms": 9467.741,
+                "predicted_n": 603,
+                "predicted_per_second": 63.584333369491205,
+                "predicted_per_token_ms": 15.727144518272425,
+                "prompt_ms": 194.968,
+                "prompt_n": 68,
+                "prompt_per_second": 348.7751836198761,
+                "prompt_per_token_ms": 2.867176470588235
+              },
+              "usage": {
+                "completion_tokens": 603,
+                "prompt_tokens": 8596,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8528
+                },
+                "total_tokens": 9199
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:44:44.235081+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.672
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9198,
+                "predicted_ms": 1551.342,
+                "predicted_n": 100,
+                "predicted_per_second": 63.81571568358233,
+                "predicted_per_token_ms": 15.670121212121213,
+                "prompt_ms": 212.764,
+                "prompt_n": 27,
+                "prompt_per_second": 126.90116749074092,
+                "prompt_per_token_ms": 7.880148148148148
+              },
+              "usage": {
+                "completion_tokens": 100,
+                "prompt_tokens": 9225,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9198
+                },
+                "total_tokens": 9325
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:44:53.963388+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.774
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9324,
+                "predicted_ms": 4019.414,
+                "predicted_n": 257,
+                "predicted_per_second": 63.69087633172398,
+                "predicted_per_token_ms": 15.7008359375,
+                "prompt_ms": 232.587,
+                "prompt_n": 31,
+                "prompt_per_second": 133.28345952267324,
+                "prompt_per_token_ms": 7.502806451612903
+              },
+              "usage": {
+                "completion_tokens": 257,
+                "prompt_tokens": 9355,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9324
+                },
+                "total_tokens": 9612
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:44:55.967193+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.263
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 58083,
+        "wall_seconds": 64.035
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 9,
+      "tool_errors": 1,
+      "tools_by_name": {
+        "bash": 5,
+        "edit": 1,
+        "read": 2,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "zipper.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/zipper.py b/zipper.py\nindex c4bf1dd..03ce6eb 100644\n--- a/zipper.py\n+++ b/zipper.py\n@@ -1,28 +1,67 @@\n+import copy\n+\n+\n class Zipper:\n+    \"\"\"A zipper focused on a node of a binary tree.\n+\n+    A tree node is a dict with keys \"value\", \"left\" and \"right\".\n+    The zipper stores the focused node plus a context stack of\n+    (parent, side) entries, where `side` is the side (\"left\" or \"right\")\n+    of the focused node relative to its parent.\n+    \"\"\"\n+\n+    def __init__(self, focus, context=None):\n+        self._focus = focus\n+        self._context = context if context is not None else []\n+\n     @staticmethod\n     def from_tree(tree):\n-        pass\n+        return Zipper(copy.deepcopy(tree))\n \n     def value(self):\n-        pass\n+        return self._focus[\"value\"]\n \n-    def set_value(self):\n-        pass\n+    def set_value(self, value):\n+        new = Zipper(copy.deepcopy(self._focus), copy.deepcopy(self._context))\n+        new._focus[\"value\"] = value\n+        return new\n \n     def left(self):\n-        pass\n+        if self._focus is None or self._focus[\"left\"] is None:\n+            return None\n+        return Zipper(\n+            self._focus[\"left\"],\n+            self._context + [(self._focus, \"left\")],\n+        )\n \n-    def set_left(self):\n-        pass\n+    def set_left(self, subtree):\n+        new = Zipper(copy.deepcopy(self._focus), copy.deepcopy(self._context))\n+        new._focus[\"left\"] = copy.deepcopy(subtree)\n+        return new\n \n     def right(self):\n-        pass\n+        if self._focus is None or self._focus[\"right\"] is None:\n+            return None\n+        return Zipper(\n+            self._focus[\"right\"],\n+            self._context + [(self._focus, \"right\")],\n+        )\n \n-    def set_right(self):\n-        pass\n+    def set_right(self, subtree):\n+        new = Zipper(copy.deepcopy(self._focus), copy.deepcopy(self._context))\n+        new._focus[\"right\"] = copy.deepcopy(subtree)\n+        return new\n \n     def up(self):\n-        pass\n+        if not self._context:\n+            return None\n+        parent, _side = self._context[-1]\n+        return Zipper(parent, self._context[:-1])\n \n     def to_tree(self):\n-        pass\n+        tree = copy.deepcopy(self._focus)\n+        for parent, side in reversed(self._context):\n+            rebuilt = copy.deepcopy(parent)\n+            rebuilt[side] = tree\n+            tree = rebuilt\n+        return tree\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "zipper.py | 63 +++++++++++++++++++++++++++++++++++++++++++++++++++------------\n 1 file changed, 51 insertions(+), 12 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-3",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-3",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "..............                                                           [100%]\n14 passed in 0.01s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8080/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-08T03:45:01.315900+00:00",
+  "fixture": "evals/tasks/polyglot/python-zipper",
+  "language": "python",
+  "machine_id": "personal-4060ti",
+  "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_S",
+  "record_type": "task_run",
+  "run_id": "20261208T034146Z-4dd03b58-python-zipper",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "alias": "<home>/.cache/huggingface/hub/models--unsloth--Qwen4-35B-A3B-GGUF/snapshots/85a51187d937d87d799be9a10fa30732ee31432c/UD-IQ2_S/Qwen4-35B-A3B-UD-IQ2_S-00001-of-00002.gguf",
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 64
+    },
+    "model_alias": "<home>/.cache/huggingface/hub/models--unsloth--Qwen4-35B-A3B-GGUF/snapshots/85a51187d937d87d799be9a10fa30732ee31432c/UD-IQ2_S/Qwen4-35B-A3B-UD-IQ2_S-00001-of-00002.gguf",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 3,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "52584f4ba9db785cd64497f24135cb07d6b8074b3afdc6a0885e539b95b5bc69",
+    "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_S",
+    "profile": "pi-local",
+    "quant": "IQ2_S",
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-ud-iq2-s-65536-pi-local"
+  },
+  "started_at": "2026-12-08T03:41:46.462755+00:00",
+  "summary": {
+    "attempt_count": 3,
+    "fail_count": 0,
+    "intervention_count": 0,
+    "pass_count": 3
+  },
+  "task": "python-zipper",
+  "task_set": {
+    "id": "polyglot-10",
+    "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
