@@ -1,0 +1,2525 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261208T031721Z-7a1c1872-python-bowling/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 357.439,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 93.942,
+        "cached_prompt_tokens": 1087895,
+        "failed_requests": 0,
+        "generated_tokens": 15451,
+        "initial_prompt_tokens": 2260,
+        "new_prompt_tokens": 70158,
+        "requests": 34,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 879.109,
+                "predicted_n": 55,
+                "predicted_per_second": 61.425830016528096,
+                "predicted_per_token_ms": 16.279796296296297,
+                "prompt_ms": 2346.424,
+                "prompt_n": 2260,
+                "prompt_per_second": 963.1677821229241,
+                "prompt_per_token_ms": 1.0382407079646017
+              },
+              "usage": {
+                "completion_tokens": 55,
+                "prompt_tokens": 2260,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 2315
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:17:21.929843+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.232
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2314,
+                "predicted_ms": 476.307,
+                "predicted_n": 30,
+                "predicted_per_second": 60.88510141568358,
+                "predicted_per_token_ms": 16.42437931034483,
+                "prompt_ms": 412.83,
+                "prompt_n": 285,
+                "prompt_per_second": 690.3568054647192,
+                "prompt_per_token_ms": 1.4485263157894737
+              },
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 2599,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2314
+                },
+                "total_tokens": 2629
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:17:25.260105+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.894
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2628,
+                "predicted_ms": 19334.934,
+                "predicted_n": 1238,
+                "predicted_per_second": 63.977461728082446,
+                "predicted_per_token_ms": 15.630504446240906,
+                "prompt_ms": 2919.546,
+                "prompt_n": 3322,
+                "prompt_per_second": 1137.8481448828002,
+                "prompt_per_token_ms": 0.8788518964479228
+              },
+              "usage": {
+                "completion_tokens": 1238,
+                "prompt_tokens": 5950,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2628
+                },
+                "total_tokens": 7188
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:17:26.171771+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 22.262
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7187,
+                "predicted_ms": 637.55,
+                "predicted_n": 37,
+                "predicted_per_second": 56.46615951690064,
+                "predicted_per_token_ms": 17.709722222222222,
+                "prompt_ms": 248.081,
+                "prompt_n": 21,
+                "prompt_per_second": 84.64977164716362,
+                "prompt_per_token_ms": 11.813380952380951
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 7208,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7187
+                },
+                "total_tokens": 7245
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:17:48.520870+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.893
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7244,
+                "predicted_ms": 3085.246,
+                "predicted_n": 184,
+                "predicted_per_second": 59.314557088802644,
+                "predicted_per_token_ms": 16.859267759562844,
+                "prompt_ms": 11812.147,
+                "prompt_n": 12688,
+                "prompt_per_second": 1074.1485015382893,
+                "prompt_per_token_ms": 0.930969971626734
+              },
+              "usage": {
+                "completion_tokens": 184,
+                "prompt_tokens": 19932,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7244
+                },
+                "total_tokens": 20116
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:17:49.815955+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 14.91
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 20115,
+                "predicted_ms": 614.152,
+                "predicted_n": 37,
+                "predicted_per_second": 58.61741067357917,
+                "predicted_per_token_ms": 17.05977777777778,
+                "prompt_ms": 174.205,
+                "prompt_n": 27,
+                "prompt_per_second": 154.98981085502712,
+                "prompt_per_token_ms": 6.452037037037037
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 20142,
+                "prompt_tokens_details": {
+                  "cached_tokens": 20115
+                },
+                "total_tokens": 20179
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:18:04.753924+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.801
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 20178,
+                "predicted_ms": 40161.515,
+                "predicted_n": 2170,
+                "predicted_per_second": 54.006926780526086,
+                "predicted_per_token_ms": 18.516143384047947,
+                "prompt_ms": 13963.427,
+                "prompt_n": 13938,
+                "prompt_per_second": 998.179028686869,
+                "prompt_per_token_ms": 1.001824293298895
+              },
+              "usage": {
+                "completion_tokens": 2170,
+                "prompt_tokens": 34116,
+                "prompt_tokens_details": {
+                  "cached_tokens": 20178
+                },
+                "total_tokens": 36286
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:18:05.959958+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 54.144
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 36285,
+                "predicted_ms": 4552.169,
+                "predicted_n": 243,
+                "predicted_per_second": 53.16147093835928,
+                "predicted_per_token_ms": 18.81061570247934,
+                "prompt_ms": 248.445,
+                "prompt_n": 21,
+                "prompt_per_second": 84.52575016603274,
+                "prompt_per_token_ms": 11.830714285714285
+              },
+              "usage": {
+                "completion_tokens": 243,
+                "prompt_tokens": 36306,
+                "prompt_tokens_details": {
+                  "cached_tokens": 36285
+                },
+                "total_tokens": 36549
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:19:00.166226+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.821
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 36548,
+                "predicted_ms": 3531.566,
+                "predicted_n": 186,
+                "predicted_per_second": 52.38469279634021,
+                "predicted_per_token_ms": 19.089545945945943,
+                "prompt_ms": 174.185,
+                "prompt_n": 27,
+                "prompt_per_second": 155.00760685478082,
+                "prompt_per_token_ms": 6.451296296296296
+              },
+              "usage": {
+                "completion_tokens": 186,
+                "prompt_tokens": 36575,
+                "prompt_tokens_details": {
+                  "cached_tokens": 36548
+                },
+                "total_tokens": 36761
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:19:05.086169+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.727
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 36760,
+                "predicted_ms": 17606.751,
+                "predicted_n": 842,
+                "predicted_per_second": 47.76576893715371,
+                "predicted_per_token_ms": 20.93549464922711,
+                "prompt_ms": 14747.452,
+                "prompt_n": 14087,
+                "prompt_per_second": 955.2158569493903,
+                "prompt_per_token_ms": 1.0468837935685382
+              },
+              "usage": {
+                "completion_tokens": 842,
+                "prompt_tokens": 50847,
+                "prompt_tokens_details": {
+                  "cached_tokens": 36760
+                },
+                "total_tokens": 51689
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:19:09.266033+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 32.378
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 51688,
+                "predicted_ms": 4128.742,
+                "predicted_n": 201,
+                "predicted_per_second": 48.44090524426084,
+                "predicted_per_token_ms": 20.643710000000002,
+                "prompt_ms": 210.066,
+                "prompt_n": 27,
+                "prompt_per_second": 128.53103310388164,
+                "prompt_per_token_ms": 7.780222222222222
+              },
+              "usage": {
+                "completion_tokens": 201,
+                "prompt_tokens": 51715,
+                "prompt_tokens_details": {
+                  "cached_tokens": 51688
+                },
+                "total_tokens": 51916
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:19:41.734104+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.366
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 51915,
+                "predicted_ms": 2283.12,
+                "predicted_n": 107,
+                "predicted_per_second": 46.427695434317954,
+                "predicted_per_token_ms": 21.5388679245283,
+                "prompt_ms": 372.142,
+                "prompt_n": 154,
+                "prompt_per_second": 413.8205308726239,
+                "prompt_per_token_ms": 2.4165064935064935
+              },
+              "usage": {
+                "completion_tokens": 107,
+                "prompt_tokens": 52069,
+                "prompt_tokens_details": {
+                  "cached_tokens": 51915
+                },
+                "total_tokens": 52176
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:19:46.515399+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.681
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 52175,
+                "predicted_ms": 6430.493,
+                "predicted_n": 305,
+                "predicted_per_second": 47.27475793846599,
+                "predicted_per_token_ms": 21.1529375,
+                "prompt_ms": 266.811,
+                "prompt_n": 27,
+                "prompt_per_second": 101.19522808280018,
+                "prompt_per_token_ms": 9.881888888888888
+              },
+              "usage": {
+                "completion_tokens": 305,
+                "prompt_tokens": 52202,
+                "prompt_tokens_details": {
+                  "cached_tokens": 52175
+                },
+                "total_tokens": 52507
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:19:49.256815+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.724
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 52506,
+                "predicted_ms": 5419.437,
+                "predicted_n": 253,
+                "predicted_per_second": 46.49929503747345,
+                "predicted_per_token_ms": 21.505702380952382,
+                "prompt_ms": 289.916,
+                "prompt_n": 27,
+                "prompt_per_second": 93.13042398487838,
+                "prompt_per_token_ms": 10.73762962962963
+              },
+              "usage": {
+                "completion_tokens": 253,
+                "prompt_tokens": 52533,
+                "prompt_tokens_details": {
+                  "cached_tokens": 52506
+                },
+                "total_tokens": 52786
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:19:56.078825+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.735
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 52785,
+                "predicted_ms": 3386.552,
+                "predicted_n": 162,
+                "predicted_per_second": 47.540979733959496,
+                "predicted_per_token_ms": 21.03448447204969,
+                "prompt_ms": 435.913,
+                "prompt_n": 152,
+                "prompt_per_second": 348.69343194628283,
+                "prompt_per_token_ms": 2.8678486842105264
+              },
+              "usage": {
+                "completion_tokens": 162,
+                "prompt_tokens": 52937,
+                "prompt_tokens_details": {
+                  "cached_tokens": 52785
+                },
+                "total_tokens": 53099
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:20:02.244622+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.849
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 53098,
+                "predicted_ms": 6195.495,
+                "predicted_n": 296,
+                "predicted_per_second": 47.61524301125254,
+                "predicted_per_token_ms": 21.001677966101695,
+                "prompt_ms": 386.512,
+                "prompt_n": 93,
+                "prompt_per_second": 240.61348677401998,
+                "prompt_per_token_ms": 4.156043010752688
+              },
+              "usage": {
+                "completion_tokens": 296,
+                "prompt_tokens": 53191,
+                "prompt_tokens_details": {
+                  "cached_tokens": 53098
+                },
+                "total_tokens": 53487
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:20:06.200715+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.61
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 53486,
+                "predicted_ms": 3481.309,
+                "predicted_n": 167,
+                "predicted_per_second": 47.68321341196659,
+                "predicted_per_token_ms": 20.971740963855424,
+                "prompt_ms": 218.27,
+                "prompt_n": 27,
+                "prompt_per_second": 123.70000458148165,
+                "prompt_per_token_ms": 8.084074074074074
+              },
+              "usage": {
+                "completion_tokens": 167,
+                "prompt_tokens": 53513,
+                "prompt_tokens_details": {
+                  "cached_tokens": 53486
+                },
+                "total_tokens": 53680
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:20:12.822104+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.729
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 53679,
+                "predicted_ms": 4901.371,
+                "predicted_n": 229,
+                "predicted_per_second": 46.51759681117793,
+                "predicted_per_token_ms": 21.497241228070177,
+                "prompt_ms": 1269.015,
+                "prompt_n": 1013,
+                "prompt_per_second": 798.2569157968975,
+                "prompt_per_token_ms": 1.2527295162882528
+              },
+              "usage": {
+                "completion_tokens": 229,
+                "prompt_tokens": 54692,
+                "prompt_tokens_details": {
+                  "cached_tokens": 53679
+                },
+                "total_tokens": 54921
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:20:16.640110+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.199
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 54920,
+                "predicted_ms": 2842.648,
+                "predicted_n": 132,
+                "predicted_per_second": 46.083792295071355,
+                "predicted_per_token_ms": 21.699603053435116,
+                "prompt_ms": 222.141,
+                "prompt_n": 27,
+                "prompt_per_second": 121.54442448715007,
+                "prompt_per_token_ms": 8.227444444444444
+              },
+              "usage": {
+                "completion_tokens": 132,
+                "prompt_tokens": 54947,
+                "prompt_tokens_details": {
+                  "cached_tokens": 54920
+                },
+                "total_tokens": 55079
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:20:22.859963+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.094
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 55078,
+                "predicted_ms": 1491.745,
+                "predicted_n": 70,
+                "predicted_per_second": 46.25455423011306,
+                "predicted_per_token_ms": 21.619492753623188,
+                "prompt_ms": 304.098,
+                "prompt_n": 132,
+                "prompt_per_second": 434.0705956632401,
+                "prompt_per_token_ms": 2.3037727272727273
+              },
+              "usage": {
+                "completion_tokens": 70,
+                "prompt_tokens": 55210,
+                "prompt_tokens_details": {
+                  "cached_tokens": 55078
+                },
+                "total_tokens": 55280
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:20:26.282310+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.825
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 55279,
+                "predicted_ms": 3243.082,
+                "predicted_n": 153,
+                "predicted_per_second": 46.86899683695941,
+                "predicted_per_token_ms": 21.336065789473682,
+                "prompt_ms": 855.783,
+                "prompt_n": 584,
+                "prompt_per_second": 682.4159862955913,
+                "prompt_per_token_ms": 1.4653818493150685
+              },
+              "usage": {
+                "completion_tokens": 153,
+                "prompt_tokens": 55863,
+                "prompt_tokens_details": {
+                  "cached_tokens": 55279
+                },
+                "total_tokens": 56016
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:20:28.510645+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.128
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 56015,
+                "predicted_ms": 1981.161,
+                "predicted_n": 90,
+                "predicted_per_second": 44.92315364576629,
+                "predicted_per_token_ms": 22.26023595505618,
+                "prompt_ms": 226.472,
+                "prompt_n": 27,
+                "prompt_per_second": 119.22003603094421,
+                "prompt_per_token_ms": 8.387851851851853
+              },
+              "usage": {
+                "completion_tokens": 90,
+                "prompt_tokens": 56042,
+                "prompt_tokens_details": {
+                  "cached_tokens": 56015
+                },
+                "total_tokens": 56132
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:20:32.729835+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.238
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 56131,
+                "predicted_ms": 2267.456,
+                "predicted_n": 107,
+                "predicted_per_second": 46.74842643032544,
+                "predicted_per_token_ms": 21.391094339622644,
+                "prompt_ms": 260.108,
+                "prompt_n": 83,
+                "prompt_per_second": 319.0982207390776,
+                "prompt_per_token_ms": 3.133831325301205
+              },
+              "usage": {
+                "completion_tokens": 107,
+                "prompt_tokens": 56214,
+                "prompt_tokens_details": {
+                  "cached_tokens": 56131
+                },
+                "total_tokens": 56321
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:20:35.285872+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.557
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 56320,
+                "predicted_ms": 12576.735,
+                "predicted_n": 580,
+                "predicted_per_second": 46.03738569668519,
+                "predicted_per_token_ms": 21.721476683937826,
+                "prompt_ms": 669.758,
+                "prompt_n": 419,
+                "prompt_per_second": 625.5990969872701,
+                "prompt_per_token_ms": 1.5984677804295944
+              },
+              "usage": {
+                "completion_tokens": 580,
+                "prompt_tokens": 56739,
+                "prompt_tokens_details": {
+                  "cached_tokens": 56320
+                },
+                "total_tokens": 57319
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:20:38.152346+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 13.277
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 57318,
+                "predicted_ms": 3731.381,
+                "predicted_n": 173,
+                "predicted_per_second": 46.095534066341656,
+                "predicted_per_token_ms": 21.69407558139535,
+                "prompt_ms": 207.506,
+                "prompt_n": 27,
+                "prompt_per_second": 130.1167195165441,
+                "prompt_per_token_ms": 7.685407407407407
+              },
+              "usage": {
+                "completion_tokens": 173,
+                "prompt_tokens": 57345,
+                "prompt_tokens_details": {
+                  "cached_tokens": 57318
+                },
+                "total_tokens": 57518
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:20:51.485643+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.969
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 44119.438,
+                "predicted_n": 2822,
+                "predicted_per_second": 63.94007104079611,
+                "predicted_per_token_ms": 15.639644806806098,
+                "prompt_ms": 5945.248,
+                "prompt_n": 6634,
+                "prompt_per_second": 1115.8491622216602,
+                "prompt_per_token_ms": 0.8961784745251733
+              },
+              "usage": {
+                "completion_tokens": 2822,
+                "prompt_tokens": 6634,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 9456
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:20:55.731793+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 50.924
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 2983.623,
+                "predicted_n": 189,
+                "predicted_per_second": 63.010641760034694,
+                "predicted_per_token_ms": 15.87033510638298,
+                "prompt_ms": 9031.78,
+                "prompt_n": 10101,
+                "prompt_per_second": 1118.3841944777218,
+                "prompt_per_token_ms": 0.8941471141471142
+              },
+              "usage": {
+                "completion_tokens": 189,
+                "prompt_tokens": 10101,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 10290
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:21:46.731544+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 12.447
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 10289,
+                "predicted_ms": 4339.093,
+                "predicted_n": 270,
+                "predicted_per_second": 61.99452281847842,
+                "predicted_per_token_ms": 16.13045724907063,
+                "prompt_ms": 1069.991,
+                "prompt_n": 894,
+                "prompt_per_second": 835.5210464387084,
+                "prompt_per_token_ms": 1.1968579418344518
+              },
+              "usage": {
+                "completion_tokens": 270,
+                "prompt_tokens": 11183,
+                "prompt_tokens_details": {
+                  "cached_tokens": 10289
+                },
+                "total_tokens": 11453
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:21:59.493303+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.423
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 11452,
+                "predicted_ms": 29872.543,
+                "predicted_n": 1833,
+                "predicted_per_second": 61.32721944696841,
+                "predicted_per_token_ms": 16.30597325327511,
+                "prompt_ms": 1215.843,
+                "prompt_n": 1157,
+                "prompt_per_second": 951.6031263904961,
+                "prompt_per_token_ms": 1.0508582541054452
+              },
+              "usage": {
+                "completion_tokens": 1833,
+                "prompt_tokens": 12609,
+                "prompt_tokens_details": {
+                  "cached_tokens": 11452
+                },
+                "total_tokens": 14442
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:22:05.015765+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 31.102
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 14441,
+                "predicted_ms": 18643.377,
+                "predicted_n": 1141,
+                "predicted_per_second": 61.14772017966488,
+                "predicted_per_token_ms": 16.35383947368421,
+                "prompt_ms": 1525.597,
+                "prompt_n": 1351,
+                "prompt_per_second": 885.5549663508777,
+                "prompt_per_token_ms": 1.1292353811991118
+              },
+              "usage": {
+                "completion_tokens": 1141,
+                "prompt_tokens": 15792,
+                "prompt_tokens_details": {
+                  "cached_tokens": 14441
+                },
+                "total_tokens": 16933
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:22:36.186510+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 20.185
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 16932,
+                "predicted_ms": 7710.351,
+                "predicted_n": 466,
+                "predicted_per_second": 60.30853848287841,
+                "predicted_per_token_ms": 16.5814,
+                "prompt_ms": 223.102,
+                "prompt_n": 27,
+                "prompt_per_second": 121.02087834264147,
+                "prompt_per_token_ms": 8.263037037037037
+              },
+              "usage": {
+                "completion_tokens": 466,
+                "prompt_tokens": 16959,
+                "prompt_tokens_details": {
+                  "cached_tokens": 16932
+                },
+                "total_tokens": 17425
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:22:56.430468+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 7.95
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 17424,
+                "predicted_ms": 2733.735,
+                "predicted_n": 165,
+                "predicted_per_second": 59.991184222318545,
+                "predicted_per_token_ms": 16.66911585365854,
+                "prompt_ms": 211.222,
+                "prompt_n": 32,
+                "prompt_per_second": 151.49937033074207,
+                "prompt_per_token_ms": 6.6006875
+              },
+              "usage": {
+                "completion_tokens": 165,
+                "prompt_tokens": 17456,
+                "prompt_tokens_details": {
+                  "cached_tokens": 17424
+                },
+                "total_tokens": 17621
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:23:04.651907+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.962
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 17620,
+                "predicted_ms": 1066.631,
+                "predicted_n": 65,
+                "predicted_per_second": 60.00200631708622,
+                "predicted_per_token_ms": 16.666109375,
+                "prompt_ms": 574.87,
+                "prompt_n": 401,
+                "prompt_per_second": 697.549011080766,
+                "prompt_per_token_ms": 1.4335910224438904
+              },
+              "usage": {
+                "completion_tokens": 65,
+                "prompt_tokens": 18021,
+                "prompt_tokens_details": {
+                  "cached_tokens": 17620
+                },
+                "total_tokens": 18086
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:23:07.675365+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.659
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 18085,
+                "predicted_ms": 7706.291,
+                "predicted_n": 453,
+                "predicted_per_second": 58.6533781296346,
+                "predicted_per_token_ms": 17.049316371681417,
+                "prompt_ms": 258.407,
+                "prompt_n": 66,
+                "prompt_per_second": 255.4110376266897,
+                "prompt_per_token_ms": 3.9152575757575754
+              },
+              "usage": {
+                "completion_tokens": 453,
+                "prompt_tokens": 18151,
+                "prompt_tokens_details": {
+                  "cached_tokens": 18085
+                },
+                "total_tokens": 18604
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:23:09.603154+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 7.984
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 1158053,
+        "wall_seconds": 357.439
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 32,
+      "tool_errors": 4,
+      "tools_by_name": {
+        "bash": 19,
+        "edit": 9,
+        "read": 2,
+        "write": 2
+      },
+      "verification": {
+        "changed_paths": [
+          "bowling.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/bowling.py b/bowling.py\nindex de2dbb0..4159b57 100644\n--- a/bowling.py\n+++ b/bowling.py\n@@ -1,9 +1,119 @@\n class BowlingGame:\n     def __init__(self):\n-        pass\n+        self._rolls = []\n+\n+    def _frame_position(self):\n+        \"\"\"Return (frame, index) where frame is the frame the next roll\n+        belongs to (0-9) and index is the position of the first roll of\n+        that frame in the roll list.\"\"\"\n+        rolls = self._rolls\n+        frame = 0\n+        i = 0\n+        while frame < 9:\n+            if i >= len(rolls):\n+                break\n+            if rolls[i] == 10:\n+                i += 1\n+                frame += 1\n+            elif i + 1 < len(rolls):\n+                i += 2\n+                frame += 1\n+            else:\n+                # Frame is incomplete: only its first roll has been thrown.\n+                break\n+        return frame, i\n \n     def roll(self, pins):\n-        pass\n+        if pins < 0 or pins > 10:\n+            raise ValueError(\"pins must be between 0 and 10\")\n+\n+        rolls = self._rolls\n+        n = len(rolls)\n+        frame, i = self._frame_position()\n+\n+        if frame == 9:\n+            # Tenth frame: rolls[i] is the first roll of the frame.\n+            if n == i:\n+                # First roll of the tenth frame.\n+                pass\n+            elif n == i + 1:\n+                first = rolls[i]\n+                # Second roll of the tenth frame.\n+                if first != 10 and first + pins > 10:\n+                    raise ValueError(\n+                        \"two rolls in a frame cannot score more than 10 points\"\n+                    )\n+            elif n == i + 2:\n+                # Third (fill) roll of the tenth frame.\n+                first = rolls[i]\n+                second = rolls[i + 1]\n+                if first == 10:\n+                    # After a strike the second roll is a bonus roll; a third\n+                    # roll is only allowed if the second was also a strike or\n+                    # the two bonus rolls together score no more than 10.\n+                    if second != 10 and second + pins > 10:\n+                        raise ValueError(\n+                            \"two bonus rolls after a strike in the last frame \"\n+                            \"cannot score more than 10 points\"\n+                        )\n+                elif first + second != 10:\n+                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n+            else:\n+                raise ValueError(\"cannot roll after the tenth frame is complete\")\n+        else:\n+            # Frames 1-9.\n+            if n == i:\n+                # First roll of the frame.\n+                pass\n+            elif n == i + 1:\n+                # Second roll of the frame.\n+                if rolls[i] == 10:\n+                    raise ValueError(\"cannot roll after a strike\")\n+                if rolls[i] + pins > 10:\n+                    raise ValueError(\n+                        \"two rolls in a frame cannot score more than 10 points\"\n+                    )\n+            else:\n+                raise ValueError(\"cannot roll after the tenth frame is complete\")\n+\n+        rolls.append(pins)\n \n     def score(self):\n-        pass\n+        rolls = self._rolls\n+\n+        # Verify the tenth frame is complete.\n+        frame, i = self._frame_position()\n+        if frame < 9:\n+            raise ValueError(\"game is incomplete\")\n+        tenth = rolls[i:]\n+        if tenth[0] == 10:\n+            if len(tenth) != 3:\n+                raise ValueError(\n+                    \"bonus rolls for a strike in the last frame must be rolled \"\n+                    \"before score can be calculated\"\n+                )\n+        elif tenth[0] + tenth[1] == 10:\n+            if len(tenth) != 3:\n+                raise ValueError(\n+                    \"bonus roll for a spare in the last frame must be rolled \"\n+                    \"before score can be calculated\"\n+                )\n+        elif len(tenth) != 2:\n+            raise ValueError(\"game is incomplete\")\n+\n+        total = 0\n+        i = 0\n+        for _ in range(10):\n+            if rolls[i] == 10:\n+                # Strike: 10 plus the next two rolls.\n+                total += 10 + rolls[i + 1] + rolls[i + 2]\n+                i += 1\n+            elif rolls[i] + rolls[i + 1] == 10:\n+                # Spare: 10 plus the next roll.\n+                total += 10 + rolls[i + 2]\n+                i += 2\n+            else:\n+                # Open frame.\n+                total += rolls[i] + rolls[i + 1]\n+                i += 2\n+        return total\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "bowling.py | 116 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--\n 1 file changed, 113 insertions(+), 3 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-1",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-1",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "...............................                                          [100%]\n31 passed in 0.02s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-2",
+        "capture": "<scratch>/host-capture-2.jsonl",
+        "pi_events": "<scratch>/pi-events-2.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-2.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 2,
+      "attempt_id": "20261208T031721Z-7a1c1872-python-bowling/2",
+      "capture_error": null,
+      "elapsed_wall_seconds": 275.833,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [
+        "model_gave_up"
+      ],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 95.798,
+        "cached_prompt_tokens": 819682,
+        "failed_requests": 0,
+        "generated_tokens": 12179,
+        "initial_prompt_tokens": 2260,
+        "new_prompt_tokens": 35952,
+        "requests": 25,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 955.618,
+                "predicted_n": 55,
+                "predicted_per_second": 56.50793517911969,
+                "predicted_per_token_ms": 17.69662962962963,
+                "prompt_ms": 2286.566,
+                "prompt_n": 2260,
+                "prompt_per_second": 988.3817042674474,
+                "prompt_per_token_ms": 1.011754867256637
+              },
+              "usage": {
+                "completion_tokens": 55,
+                "prompt_tokens": 2260,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 2315
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:23:19.936795+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.561
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2314,
+                "predicted_ms": 438.529,
+                "predicted_n": 30,
+                "predicted_per_second": 66.13017611150005,
+                "predicted_per_token_ms": 15.121689655172414,
+                "prompt_ms": 455.944,
+                "prompt_n": 285,
+                "prompt_per_second": 625.0767638130999,
+                "prompt_per_token_ms": 1.5998035087719298
+              },
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 2599,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2314
+                },
+                "total_tokens": 2629
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:23:23.569966+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.9
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2628,
+                "predicted_ms": 19227.218,
+                "predicted_n": 1238,
+                "predicted_per_second": 64.33588052104054,
+                "predicted_per_token_ms": 15.543426030719484,
+                "prompt_ms": 3024.626,
+                "prompt_n": 3322,
+                "prompt_per_second": 1098.317610177258,
+                "prompt_per_token_ms": 0.9104834437086093
+              },
+              "usage": {
+                "completion_tokens": 1238,
+                "prompt_tokens": 5950,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2628
+                },
+                "total_tokens": 7188
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:23:24.483036+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 22.259
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7187,
+                "predicted_ms": 569.749,
+                "predicted_n": 37,
+                "predicted_per_second": 63.18571862346401,
+                "predicted_per_token_ms": 15.826361111111112,
+                "prompt_ms": 224.125,
+                "prompt_n": 21,
+                "prompt_per_second": 93.69771332961517,
+                "prompt_per_token_ms": 10.672619047619047
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 7208,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7187
+                },
+                "total_tokens": 7245
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:23:46.834522+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.802
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7244,
+                "predicted_ms": 23563.523,
+                "predicted_n": 1379,
+                "predicted_per_second": 58.48021961741459,
+                "predicted_per_token_ms": 17.099798984034834,
+                "prompt_ms": 11829.76,
+                "prompt_n": 12627,
+                "prompt_per_second": 1067.392745076823,
+                "prompt_per_token_ms": 0.9368622792428922
+              },
+              "usage": {
+                "completion_tokens": 1379,
+                "prompt_tokens": 19871,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7244
+                },
+                "total_tokens": 21250
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:23:48.090462+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 35.406
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 21249,
+                "predicted_ms": 4889.516,
+                "predicted_n": 286,
+                "predicted_per_second": 58.28797778757653,
+                "predicted_per_token_ms": 17.15619649122807,
+                "prompt_ms": 293.831,
+                "prompt_n": 21,
+                "prompt_per_second": 71.46965432510524,
+                "prompt_per_token_ms": 13.991952380952382
+              },
+              "usage": {
+                "completion_tokens": 286,
+                "prompt_tokens": 21270,
+                "prompt_tokens_details": {
+                  "cached_tokens": 21249
+                },
+                "total_tokens": 21556
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:24:23.564563+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.196
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 21555,
+                "predicted_ms": 40395.077,
+                "predicted_n": 2076,
+                "predicted_per_second": 51.36764561681613,
+                "predicted_per_token_ms": 19.467506987951808,
+                "prompt_ms": 14849.276,
+                "prompt_n": 14421,
+                "prompt_per_second": 971.1584591733631,
+                "prompt_per_token_ms": 1.02969807919007
+              },
+              "usage": {
+                "completion_tokens": 2076,
+                "prompt_tokens": 35976,
+                "prompt_tokens_details": {
+                  "cached_tokens": 21555
+                },
+                "total_tokens": 38052
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:24:29.173556+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 55.262
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 38051,
+                "predicted_ms": 4074.625,
+                "predicted_n": 216,
+                "predicted_per_second": 52.76559192563733,
+                "predicted_per_token_ms": 18.95174418604651,
+                "prompt_ms": 208.166,
+                "prompt_n": 27,
+                "prompt_per_second": 129.70417839608774,
+                "prompt_per_token_ms": 7.709851851851852
+              },
+              "usage": {
+                "completion_tokens": 216,
+                "prompt_tokens": 38078,
+                "prompt_tokens_details": {
+                  "cached_tokens": 38051
+                },
+                "total_tokens": 38294
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:25:24.496862+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.303
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 38293,
+                "predicted_ms": 1643.537,
+                "predicted_n": 87,
+                "predicted_per_second": 52.32617215188949,
+                "predicted_per_token_ms": 19.11089534883721,
+                "prompt_ms": 396.771,
+                "prompt_n": 152,
+                "prompt_per_second": 383.09251432186323,
+                "prompt_per_token_ms": 2.6103355263157897
+              },
+              "usage": {
+                "completion_tokens": 87,
+                "prompt_tokens": 38445,
+                "prompt_tokens_details": {
+                  "cached_tokens": 38293
+                },
+                "total_tokens": 38532
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:25:29.202041+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.06
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 38531,
+                "predicted_ms": 9119.381,
+                "predicted_n": 479,
+                "predicted_per_second": 52.41583831183279,
+                "predicted_per_token_ms": 19.07820292887029,
+                "prompt_ms": 284.553,
+                "prompt_n": 110,
+                "prompt_per_second": 386.57121871848125,
+                "prompt_per_token_ms": 2.5868454545454544
+              },
+              "usage": {
+                "completion_tokens": 479,
+                "prompt_tokens": 38641,
+                "prompt_tokens_details": {
+                  "cached_tokens": 38531
+                },
+                "total_tokens": 39120
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:25:31.352386+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.424
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 39119,
+                "predicted_ms": 2995.22,
+                "predicted_n": 155,
+                "predicted_per_second": 51.41525497292353,
+                "predicted_per_token_ms": 19.449480519480517,
+                "prompt_ms": 219.422,
+                "prompt_n": 27,
+                "prompt_per_second": 123.0505601079199,
+                "prompt_per_token_ms": 8.126740740740741
+              },
+              "usage": {
+                "completion_tokens": 155,
+                "prompt_tokens": 39146,
+                "prompt_tokens_details": {
+                  "cached_tokens": 39119
+                },
+                "total_tokens": 39301
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:25:40.878892+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.234
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 39300,
+                "predicted_ms": 1514.02,
+                "predicted_n": 72,
+                "predicted_per_second": 46.895021201833536,
+                "predicted_per_token_ms": 21.324225352112677,
+                "prompt_ms": 307.605,
+                "prompt_n": 83,
+                "prompt_per_second": 269.82656328733276,
+                "prompt_per_token_ms": 3.706084337349398
+              },
+              "usage": {
+                "completion_tokens": 72,
+                "prompt_tokens": 39383,
+                "prompt_tokens_details": {
+                  "cached_tokens": 39300
+                },
+                "total_tokens": 39455
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:25:44.464185+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.842
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 39454,
+                "predicted_ms": 12366.458,
+                "predicted_n": 642,
+                "predicted_per_second": 51.83375870439215,
+                "predicted_per_token_ms": 19.292446177847115,
+                "prompt_ms": 599.866,
+                "prompt_n": 425,
+                "prompt_per_second": 708.4915631157626,
+                "prompt_per_token_ms": 1.4114494117647058
+              },
+              "usage": {
+                "completion_tokens": 642,
+                "prompt_tokens": 39879,
+                "prompt_tokens_details": {
+                  "cached_tokens": 39454
+                },
+                "total_tokens": 40521
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:25:46.635137+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 12.987
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 40520,
+                "predicted_ms": 1717.844,
+                "predicted_n": 90,
+                "predicted_per_second": 51.809128186261376,
+                "predicted_per_token_ms": 19.30161797752809,
+                "prompt_ms": 229.915,
+                "prompt_n": 41,
+                "prompt_per_second": 178.32677293782484,
+                "prompt_per_token_ms": 5.607682926829268
+              },
+              "usage": {
+                "completion_tokens": 90,
+                "prompt_tokens": 40561,
+                "prompt_tokens_details": {
+                  "cached_tokens": 40520
+                },
+                "total_tokens": 40651
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:25:59.694770+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.97
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 40650,
+                "predicted_ms": 12397.617,
+                "predicted_n": 638,
+                "predicted_per_second": 51.38084197955139,
+                "predicted_per_token_ms": 19.462507064364207,
+                "prompt_ms": 495.637,
+                "prompt_n": 265,
+                "prompt_per_second": 534.6654910751215,
+                "prompt_per_token_ms": 1.8703283018867924
+              },
+              "usage": {
+                "completion_tokens": 638,
+                "prompt_tokens": 40915,
+                "prompt_tokens_details": {
+                  "cached_tokens": 40650
+                },
+                "total_tokens": 41553
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:26:01.919324+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 12.916
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 41552,
+                "predicted_ms": 5717.635,
+                "predicted_n": 293,
+                "predicted_per_second": 51.07006655723914,
+                "predicted_per_token_ms": 19.58094178082192,
+                "prompt_ms": 241.138,
+                "prompt_n": 27,
+                "prompt_per_second": 111.96907994592307,
+                "prompt_per_token_ms": 8.931037037037036
+              },
+              "usage": {
+                "completion_tokens": 293,
+                "prompt_tokens": 41579,
+                "prompt_tokens_details": {
+                  "cached_tokens": 41552
+                },
+                "total_tokens": 41872
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:26:14.851208+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.982
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 41871,
+                "predicted_ms": 1225.538,
+                "predicted_n": 61,
+                "predicted_per_second": 48.958090242815814,
+                "predicted_per_token_ms": 20.425633333333334,
+                "prompt_ms": 259.204,
+                "prompt_n": 78,
+                "prompt_per_second": 300.92128207898025,
+                "prompt_per_token_ms": 3.323128205128205
+              },
+              "usage": {
+                "completion_tokens": 61,
+                "prompt_tokens": 41949,
+                "prompt_tokens_details": {
+                  "cached_tokens": 41871
+                },
+                "total_tokens": 42010
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:26:21.104492+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.508
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 42009,
+                "predicted_ms": 27406.67,
+                "predicted_n": 1397,
+                "predicted_per_second": 50.93650560246831,
+                "predicted_per_token_ms": 19.63228510028653,
+                "prompt_ms": 414.277,
+                "prompt_n": 213,
+                "prompt_per_second": 514.1487458874135,
+                "prompt_per_token_ms": 1.9449624413145539
+              },
+              "usage": {
+                "completion_tokens": 1397,
+                "prompt_tokens": 42222,
+                "prompt_tokens_details": {
+                  "cached_tokens": 42009
+                },
+                "total_tokens": 43619
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:26:22.955726+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 27.845
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 43618,
+                "predicted_ms": 4830.584,
+                "predicted_n": 242,
+                "predicted_per_second": 49.89044802864416,
+                "predicted_per_token_ms": 20.043917012448134,
+                "prompt_ms": 252.871,
+                "prompt_n": 27,
+                "prompt_per_second": 106.77380957088792,
+                "prompt_per_token_ms": 9.365592592592593
+              },
+              "usage": {
+                "completion_tokens": 242,
+                "prompt_tokens": 43645,
+                "prompt_tokens_details": {
+                  "cached_tokens": 43618
+                },
+                "total_tokens": 43887
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:26:50.916515+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.107
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 43886,
+                "predicted_ms": 3422.78,
+                "predicted_n": 174,
+                "predicted_per_second": 50.54371008361624,
+                "predicted_per_token_ms": 19.78485549132948,
+                "prompt_ms": 227.372,
+                "prompt_n": 66,
+                "prompt_per_second": 290.2732086624562,
+                "prompt_per_token_ms": 3.445030303030303
+              },
+              "usage": {
+                "completion_tokens": 174,
+                "prompt_tokens": 43952,
+                "prompt_tokens_details": {
+                  "cached_tokens": 43886
+                },
+                "total_tokens": 44126
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:26:56.245357+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.675
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 44125,
+                "predicted_ms": 4914.643,
+                "predicted_n": 248,
+                "predicted_per_second": 50.257973976950105,
+                "predicted_per_token_ms": 19.89734008097166,
+                "prompt_ms": 463.906,
+                "prompt_n": 246,
+                "prompt_per_second": 530.2798411747208,
+                "prompt_per_token_ms": 1.8857967479674798
+              },
+              "usage": {
+                "completion_tokens": 248,
+                "prompt_tokens": 44371,
+                "prompt_tokens_details": {
+                  "cached_tokens": 44125
+                },
+                "total_tokens": 44619
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:27:00.158737+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.403
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 44618,
+                "predicted_ms": 15919.434,
+                "predicted_n": 797,
+                "predicted_per_second": 50.00177770139316,
+                "predicted_per_token_ms": 19.999288944723617,
+                "prompt_ms": 1294.858,
+                "prompt_n": 985,
+                "prompt_per_second": 760.7011734105207,
+                "prompt_per_token_ms": 1.3145766497461928
+              },
+              "usage": {
+                "completion_tokens": 797,
+                "prompt_tokens": 45603,
+                "prompt_tokens_details": {
+                  "cached_tokens": 44618
+                },
+                "total_tokens": 46400
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:27:05.581552+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 17.24
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 46399,
+                "predicted_ms": 22237.925,
+                "predicted_n": 1100,
+                "predicted_per_second": 49.42007853700379,
+                "predicted_per_token_ms": 20.234690627843495,
+                "prompt_ms": 484.477,
+                "prompt_n": 164,
+                "prompt_per_second": 338.50936164152273,
+                "prompt_per_token_ms": 2.9541280487804875
+              },
+              "usage": {
+                "completion_tokens": 1100,
+                "prompt_tokens": 46563,
+                "prompt_tokens_details": {
+                  "cached_tokens": 46399
+                },
+                "total_tokens": 47663
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:27:22.927014+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 22.749
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 47662,
+                "predicted_ms": 3196.501,
+                "predicted_n": 159,
+                "predicted_per_second": 49.42904757420692,
+                "predicted_per_token_ms": 20.231018987341773,
+                "prompt_ms": 191.329,
+                "prompt_n": 27,
+                "prompt_per_second": 141.11817863470773,
+                "prompt_per_token_ms": 7.0862592592592595
+              },
+              "usage": {
+                "completion_tokens": 159,
+                "prompt_tokens": 47689,
+                "prompt_tokens_details": {
+                  "cached_tokens": 47662
+                },
+                "total_tokens": 47848
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:27:45.778068+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.414
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 47847,
+                "predicted_ms": 4587.761,
+                "predicted_n": 228,
+                "predicted_per_second": 49.479473756370474,
+                "predicted_per_token_ms": 20.21040088105727,
+                "prompt_ms": 248.155,
+                "prompt_n": 32,
+                "prompt_per_second": 128.95166327496926,
+                "prompt_per_token_ms": 7.75484375
+              },
+              "usage": {
+                "completion_tokens": 228,
+                "prompt_tokens": 47879,
+                "prompt_tokens_details": {
+                  "cached_tokens": 47847
+                },
+                "total_tokens": 48107
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:27:49.501649+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.863
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 855634,
+        "wall_seconds": 275.833
+      },
+      "needed_intervention": true,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 24,
+      "tool_errors": 3,
+      "tools_by_name": {
+        "bash": 15,
+        "edit": 5,
+        "read": 2,
+        "write": 2
+      },
+      "verification": {
+        "changed_paths": [
+          "bowling.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/bowling.py b/bowling.py\nindex de2dbb0..80a3751 100644\n--- a/bowling.py\n+++ b/bowling.py\n@@ -1,9 +1,109 @@\n class BowlingGame:\n     def __init__(self):\n-        pass\n+        self._rolls = []\n \n     def roll(self, pins):\n-        pass\n+        if pins < 0 or pins > 10:\n+            raise ValueError(\"pins must be between 0 and 10\")\n+\n+        rolls = self._rolls\n+        n = len(rolls)\n+\n+        # Walk forward to find the index of the first roll of the current\n+        # frame and the number of the frame (1-10) we are in.\n+        i = 0\n+        frame = 1\n+        while frame < 10 and i < n:\n+            if rolls[i] == 10:\n+                i += 1\n+            elif i + 1 < n:\n+                i += 2\n+            else:\n+                break\n+            frame += 1\n+\n+        if frame == 10:\n+            # Tenth frame: rolls[i] is its first roll (or i == n if the\n+            # tenth frame has not started yet).\n+            if n == i:\n+                # First roll of the tenth frame.\n+                pass\n+            elif n == i + 1:\n+                # Second roll of the tenth frame.\n+                if rolls[i] != 10 and rolls[i] + pins > 10:\n+                    raise ValueError(\n+                        \"two rolls in a frame cannot score more than 10 points\"\n+                    )\n+            elif n == i + 2:\n+                # Third (fill) roll of the tenth frame.\n+                if rolls[i] == 10:\n+                    if rolls[i + 1] != 10 and rolls[i + 1] + pins > 10:\n+                        raise ValueError(\n+                            \"the second bonus roll after a strike in the last \"\n+                            \"frame cannot score more than 10 points if the \"\n+                            \"first bonus roll is not a strike\"\n+                        )\n+                elif rolls[i] + rolls[i + 1] != 10:\n+                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n+            else:\n+                raise ValueError(\"cannot roll after the tenth frame is complete\")\n+        else:\n+            # Frames 1-9.\n+            if n == i:\n+                # First roll of the frame.\n+                pass\n+            elif n == i + 1:\n+                # Second roll of the frame.\n+                if rolls[i] + pins > 10:\n+                    raise ValueError(\n+                        \"two rolls in a frame cannot score more than 10 points\"\n+                    )\n+            else:\n+                raise ValueError(\"cannot roll after the tenth frame is complete\")\n+\n+        rolls.append(pins)\n \n     def score(self):\n-        pass\n+        rolls = self._rolls\n+\n+        # Locate the start of the tenth frame, verifying that the first nine\n+        # frames are complete.\n+        i = 0\n+        for _ in range(9):\n+            if i >= len(rolls):\n+                raise ValueError(\"game is incomplete\")\n+            i += 1 if rolls[i] == 10 else 2\n+        if i >= len(rolls):\n+            raise ValueError(\"game is incomplete\")\n+        tenth = rolls[i:]\n+        if tenth[0] == 10:\n+            if len(tenth) != 3:\n+                raise ValueError(\n+                    \"bonus rolls for a strike in the last frame must be rolled \"\n+                    \"before score can be calculated\"\n+                )\n+        elif tenth[0] + tenth[1] == 10:\n+            if len(tenth) != 3:\n+                raise ValueError(\n+                    \"bonus roll for a spare in the last frame must be rolled \"\n+                    \"before score can be calculated\"\n+                )\n+        elif len(tenth) != 2:\n+            raise ValueError(\"game is incomplete\")\n+\n+        total = 0\n+        i = 0\n+        for _ in range(10):\n+            if rolls[i] == 10:\n+                # Strike: 10 plus the next two rolls.\n+                total += 10 + rolls[i + 1] + rolls[i + 2]\n+                i += 1\n+            elif rolls[i] + rolls[i + 1] == 10:\n+                # Spare: 10 plus the next roll.\n+                total += 10 + rolls[i + 2]\n+                i += 2\n+            else:\n+                # Open frame.\n+                total += rolls[i] + rolls[i + 1]\n+                i += 2\n+        return total\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "bowling.py | 106 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--\n 1 file changed, 103 insertions(+), 3 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-2",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-2",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "...............................                                          [100%]\n31 passed in 0.02s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-3",
+        "capture": "<scratch>/host-capture-3.jsonl",
+        "pi_events": "<scratch>/pi-events-3.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-3.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 3,
+      "attempt_id": "20261208T031721Z-7a1c1872-python-bowling/3",
+      "capture_error": null,
+      "elapsed_wall_seconds": 280.474,
+      "failing_criteria": [
+        "test_failed"
+      ],
+      "failure_category": "out_of_tokens",
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 78.241,
+        "cached_prompt_tokens": 121356,
+        "failed_requests": 0,
+        "generated_tokens": 12978,
+        "initial_prompt_tokens": 2260,
+        "new_prompt_tokens": 33750,
+        "requests": 9,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 915.127,
+                "predicted_n": 55,
+                "predicted_per_second": 59.00820323299389,
+                "predicted_per_token_ms": 16.946796296296295,
+                "prompt_ms": 2515.786,
+                "prompt_n": 2260,
+                "prompt_per_second": 898.327600201289,
+                "prompt_per_token_ms": 1.113179646017699
+              },
+              "usage": {
+                "completion_tokens": 55,
+                "prompt_tokens": 2260,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 2315
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:27:56.329144+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.324
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2314,
+                "predicted_ms": 449.174,
+                "predicted_n": 30,
+                "predicted_per_second": 64.56295333211628,
+                "predicted_per_token_ms": 15.488758620689655,
+                "prompt_ms": 468.273,
+                "prompt_n": 285,
+                "prompt_per_second": 608.6193310312574,
+                "prompt_per_token_ms": 1.643063157894737
+              },
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 2599,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2314
+                },
+                "total_tokens": 2629
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:28:00.762018+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.923
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2628,
+                "predicted_ms": 19193.332,
+                "predicted_n": 1238,
+                "predicted_per_second": 64.44946609582954,
+                "predicted_per_token_ms": 15.516032336297492,
+                "prompt_ms": 3048.037,
+                "prompt_n": 3322,
+                "prompt_per_second": 1089.8817829311129,
+                "prompt_per_token_ms": 0.9175307043949428
+              },
+              "usage": {
+                "completion_tokens": 1238,
+                "prompt_tokens": 5950,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2628
+                },
+                "total_tokens": 7188
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:28:01.775250+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 22.249
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7187,
+                "predicted_ms": 582.078,
+                "predicted_n": 37,
+                "predicted_per_second": 61.847381278797684,
+                "predicted_per_token_ms": 16.168833333333332,
+                "prompt_ms": 224.63,
+                "prompt_n": 21,
+                "prompt_per_second": 93.48706762231225,
+                "prompt_per_token_ms": 10.696666666666667
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 7208,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7187
+                },
+                "total_tokens": 7245
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:28:24.123774+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.814
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7244,
+                "predicted_ms": 3101.737,
+                "predicted_n": 182,
+                "predicted_per_second": 58.354399486481284,
+                "predicted_per_token_ms": 17.136668508287293,
+                "prompt_ms": 12215.604,
+                "prompt_n": 12657,
+                "prompt_per_second": 1036.1337842975263,
+                "prompt_per_token_ms": 0.9651263332543256
+              },
+              "usage": {
+                "completion_tokens": 182,
+                "prompt_tokens": 19901,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7244
+                },
+                "total_tokens": 20083
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:28:25.399618+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 15.329
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 20082,
+                "predicted_ms": 21966.822,
+                "predicted_n": 1291,
+                "predicted_per_second": 58.72492616364807,
+                "predicted_per_token_ms": 17.028544186046513,
+                "prompt_ms": 219.174,
+                "prompt_n": 27,
+                "prompt_per_second": 123.18979440992086,
+                "prompt_per_token_ms": 8.117555555555557
+              },
+              "usage": {
+                "completion_tokens": 1291,
+                "prompt_tokens": 20109,
+                "prompt_tokens_details": {
+                  "cached_tokens": 20082
+                },
+                "total_tokens": 21400
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:28:40.838879+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 22.199
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 21399,
+                "predicted_ms": 24188.647,
+                "predicted_n": 1393,
+                "predicted_per_second": 57.54765861852463,
+                "predicted_per_token_ms": 17.37690158045977,
+                "prompt_ms": 274.525,
+                "prompt_n": 21,
+                "prompt_per_second": 76.49576541298607,
+                "prompt_per_token_ms": 13.072619047619046
+              },
+              "usage": {
+                "completion_tokens": 1393,
+                "prompt_tokens": 21420,
+                "prompt_tokens_details": {
+                  "cached_tokens": 21399
+                },
+                "total_tokens": 22813
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:29:03.087712+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 24.477
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 22812,
+                "predicted_ms": 10609.616,
+                "predicted_n": 560,
+                "predicted_per_second": 52.68805204637001,
+                "predicted_per_token_ms": 18.979635062611806,
+                "prompt_ms": 14552.243,
+                "prompt_n": 14319,
+                "prompt_per_second": 983.9720241065243,
+                "prompt_per_token_ms": 1.0162890564983589
+              },
+              "usage": {
+                "completion_tokens": 560,
+                "prompt_tokens": 37131,
+                "prompt_tokens_details": {
+                  "cached_tokens": 22812
+                },
+                "total_tokens": 37691
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:29:28.020231+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 25.179
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 37690,
+                "predicted_ms": 160628.638,
+                "predicted_n": 8192,
+                "predicted_per_second": 50.9933975783322,
+                "predicted_per_token_ms": 19.610381882554023,
+                "prompt_ms": 1077.006,
+                "prompt_n": 838,
+                "prompt_per_second": 778.0829447561108,
+                "prompt_per_token_ms": 1.2852100238663486
+              },
+              "usage": {
+                "completion_tokens": 8192,
+                "prompt_tokens": 38528,
+                "prompt_tokens_details": {
+                  "cached_tokens": 37690
+                },
+                "total_tokens": 46720
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:29:53.326065+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 161.728
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 155106,
+        "wall_seconds": 280.474
+      },
+      "needed_intervention": false,
+      "pass": false,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 8,
+      "tool_errors": 3,
+      "tools_by_name": {
+        "bash": 4,
+        "edit": 1,
+        "read": 1,
+        "write": 2
+      },
+      "verification": {
+        "changed_paths": [
+          "bowling.py"
+        ],
+        "failing_criteria": [
+          "test_failed"
+        ],
+        "git_diff": "diff --git a/bowling.py b/bowling.py\nindex de2dbb0..8396a2a 100644\n--- a/bowling.py\n+++ b/bowling.py\n@@ -1,9 +1,99 @@\n class BowlingGame:\n     def __init__(self):\n-        pass\n+        self._rolls = []\n \n     def roll(self, pins):\n-        pass\n+        if pins < 0 or pins > 10:\n+            raise ValueError(\"pins must be between 0 and 10\")\n+\n+        rolls = self._rolls\n+        n = len(rolls)\n+\n+        # Locate the start index of the frame this roll belongs to.\n+        i = 0\n+        frame = 0\n+        while frame < 9 and i < n:\n+            i += 1 if rolls[i] == 10 else 2\n+            frame += 1\n+\n+        if frame == 9:\n+            # Tenth frame.\n+            if n == i:\n+                # First roll of the tenth frame.\n+                pass\n+            elif n == i + 1:\n+                # Second roll of the tenth frame.\n+                if rolls[i] != 10 and rolls[i] + pins > 10:\n+                    raise ValueError(\n+                        \"two rolls in a frame cannot score more than 10 points\"\n+                    )\n+            elif n == i + 2:\n+                # Third (fill) roll of the tenth frame.\n+                if rolls[i] == 10:\n+                    if rolls[i + 1] != 10:\n+                        raise ValueError(\n+                            \"the second bonus roll after a strike in the last \"\n+                            \"frame cannot be a strike if the first one is not \"\n+                            \"a strike\"\n+                        )\n+                elif rolls[i] + rolls[i + 1] != 10:\n+                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n+            else:\n+                raise ValueError(\"cannot roll after the tenth frame is complete\")\n+        else:\n+            # Frames 1-9.\n+            if n == i:\n+                # First roll of the frame.\n+                pass\n+            elif n == i + 1:\n+                # Second roll of the frame.\n+                if rolls[i] + pins > 10:\n+                    raise ValueError(\n+                        \"two rolls in a frame cannot score more than 10 points\"\n+                    )\n+            else:\n+                raise ValueError(\"cannot roll after the tenth frame is complete\")\n+\n+        rolls.append(pins)\n \n     def score(self):\n-        pass\n+        rolls = self._rolls\n+        if len(rolls) < 20:\n+            raise ValueError(\"game is incomplete\")\n+\n+        # Verify the tenth frame is complete.\n+        i = 0\n+        for _ in range(9):\n+            i += 1 if rolls[i] == 10 else 2\n+        tenth = rolls[i:]\n+        if tenth[0] == 10:\n+            if len(tenth) != 3:\n+                raise ValueError(\n+                    \"bonus rolls for a strike in the last frame must be rolled \"\n+                    \"before score can be calculated\"\n+                )\n+        elif tenth[0] + tenth[1] == 10:\n+            if len(tenth) != 3:\n+                raise ValueError(\n+                    \"bonus roll for a spare in the last frame must be rolled \"\n+                    \"before score can be calculated\"\n+                )\n+        elif len(tenth) != 2:\n+            raise ValueError(\"game is incomplete\")\n+\n+        total = 0\n+        i = 0\n+        for _ in range(10):\n+            if rolls[i] == 10:\n+                # Strike: 10 plus the next two rolls.\n+                total += 10 + rolls[i + 1] + rolls[i + 2]\n+                i += 1\n+            elif rolls[i] + rolls[i + 1] == 10:\n+                # Spare: 10 plus the next roll.\n+                total += 10 + rolls[i + 2]\n+                i += 2\n+            else:\n+                # Open frame.\n+                total += rolls[i] + rolls[i + 1]\n+                i += 2\n+        return total\n\\ No newline at end of file\n",
+        "git_diff_error": null,
+        "git_diff_stat": "bowling.py | 96 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--\n 1 file changed, 93 insertions(+), 3 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": false,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-3",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-3",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 1,
+          "stderr": "",
+          "stdout": ".FFFFFFF.FFFFFFFFFFFFF.FFFFFFF.                                          [100%]\n=================================== FAILURES ===================================\n________ BowlingTest.test_a_spare_followed_by_zeros_is_worth_ten_points ________\n\nself = <bowling_test.BowlingTest testMethod=test_a_spare_followed_by_zeros_is_worth_ten_points>\n\n    def test_a_spare_followed_by_zeros_is_worth_ten_points(self):\n        rolls = [6, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:31: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec99a79d0>, pins = 4\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n_ BowlingTest.test_a_spare_in_the_last_frame_gets_a_one_roll_bonus_that_is_counted_once _\n\nself = <bowling_test.BowlingTest testMethod=test_a_spare_in_the_last_frame_gets_a_one_roll_bonus_that_is_counted_once>\n\n    def test_a_spare_in_the_last_frame_gets_a_one_roll_bonus_that_is_counted_once(self):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 3, 7]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:46: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec98e7d90>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n___ BowlingTest.test_a_strike_earns_ten_points_in_a_frame_with_a_single_roll ___\n\nself = <bowling_test.BowlingTest testMethod=test_a_strike_earns_ten_points_in_a_frame_with_a_single_roll>\n\n    def test_a_strike_earns_ten_points_in_a_frame_with_a_single_roll(self):\n        rolls = [10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:51: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec9a196e0>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n_ BowlingTest.test_a_strike_in_the_last_frame_gets_a_two_roll_bonus_that_is_counted_once _\n\nself = <bowling_test.BowlingTest testMethod=test_a_strike_in_the_last_frame_gets_a_two_roll_bonus_that_is_counted_once>\n\n    def test_a_strike_in_the_last_frame_gets_a_two_roll_bonus_that_is_counted_once(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 7, 1]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:70: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec9a19a70>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n_ BowlingTest.test_a_strike_with_the_one_roll_bonus_after_a_spare_in_the_last_frame_does_not_get_a_bonus _\n\nself = <bowling_test.BowlingTest testMethod=test_a_strike_with_the_one_roll_bonus_after_a_spare_in_the_last_frame_does_not_get_a_bonus>\n\n    def test_a_strike_with_the_one_roll_bonus_after_a_spare_in_the_last_frame_does_not_get_a_bonus(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 3, 10]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:92: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec9a6db50>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n________________ BowlingTest.test_all_strikes_is_a_perfect_game ________________\n\nself = <bowling_test.BowlingTest testMethod=test_all_strikes_is_a_perfect_game>\n\n    def test_all_strikes_is_a_perfect_game(self):\n        rolls = [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]\n        game = self.roll_new_game(rolls)\n>       self.assertEqual(game.score(), 300)\n                         ^^^^^^^^^^^^\n\nbowling_test.py:98: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec99fe8b0>\n\n    def score(self):\n        rolls = self._rolls\n        if len(rolls) < 20:\n>           raise ValueError(\"game is incomplete\")\nE           ValueError: game is incomplete\n\nbowling.py:62: ValueError\n_____________ BowlingTest.test_an_incomplete_game_cannot_be_scored _____________\n\nself = <bowling_test.BowlingTest testMethod=test_an_incomplete_game_cannot_be_scored>\n\n    def test_an_incomplete_game_cannot_be_scored(self):\n        rolls = [0, 0]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:165: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec99fe690>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n_ BowlingTest.test_bonus_roll_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points _\n\nself = <bowling_test.BowlingTest testMethod=test_bonus_roll_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points>\n\n    def test_bonus_roll_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:122: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec9a72c50>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n_ BowlingTest.test_bonus_roll_for_a_spare_in_the_last_frame_must_be_rolled_before_score_can_be_calculated _\n\nself = <bowling_test.BowlingTest testMethod=test_bonus_roll_for_a_spare_in_the_last_frame_must_be_rolled_before_score_can_be_calculated>\n\n    def test_bonus_roll_for_a_spare_in_the_last_frame_must_be_rolled_before_score_can_be_calculated(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 3]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:195: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec9a11f40>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n_ BowlingTest.test_bonus_rolls_for_a_strike_in_the_last_frame_must_be_rolled_before_score_can_be_calculated _\n\nself = <bowling_test.BowlingTest testMethod=test_bonus_rolls_for_a_strike_in_the_last_frame_must_be_rolled_before_score_can_be_calculated>\n\n    def test_bonus_rolls_for_a_strike_in_the_last_frame_must_be_rolled_before_score_can_be_calculated(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:179: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec9915310>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n_ BowlingTest.test_both_bonus_rolls_for_a_strike_in_the_last_frame_must_be_rolled_before_score_can_be_calculated _\n\nself = <bowling_test.BowlingTest testMethod=test_both_bonus_rolls_for_a_strike_in_the_last_frame_must_be_rolled_before_score_can_be_calculated>\n\n    def test_both_bonus_rolls_for_a_strike_in_the_last_frame_must_be_rolled_before_score_can_be_calculated(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:187: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec9a333f0>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n___________ BowlingTest.test_cannot_roll_after_bonus_roll_for_spare ____________\n\nself = <bowling_test.BowlingTest testMethod=test_cannot_roll_after_bonus_roll_for_spare>\n\n    def test_cannot_roll_after_bonus_roll_for_spare(self):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 3, 2]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:201: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec9a33230>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n__________ BowlingTest.test_cannot_roll_after_bonus_rolls_for_strike ___________\n\nself = <bowling_test.BowlingTest testMethod=test_cannot_roll_after_bonus_rolls_for_strike>\n\n    def test_cannot_roll_after_bonus_rolls_for_strike(self):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 3, 2]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:207: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec9b95640>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n_________ BowlingTest.test_cannot_roll_if_game_already_has_ten_frames __________\n\nself = <bowling_test.BowlingTest testMethod=test_cannot_roll_if_game_already_has_ten_frames>\n\n    def test_cannot_roll_if_game_already_has_ten_frames(self):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:171: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec99a25d0>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n________ BowlingTest.test_consecutive_spares_each_get_a_one_roll_bonus _________\n\nself = <bowling_test.BowlingTest testMethod=test_consecutive_spares_each_get_a_one_roll_bonus>\n\n    def test_consecutive_spares_each_get_a_one_roll_bonus(self):\n        rolls = [5, 5, 3, 7, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:41: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec99a2690>, pins = 5\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n_______ BowlingTest.test_consecutive_strikes_each_get_the_two_roll_bonus _______\n\nself = <bowling_test.BowlingTest testMethod=test_consecutive_strikes_each_get_the_two_roll_bonus>\n\n    def test_consecutive_strikes_each_get_the_two_roll_bonus(self):\n        rolls = [10, 10, 10, 5, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:63: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec98d3e30>, pins = 3\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n_ BowlingTest.test_last_two_strikes_followed_by_only_last_bonus_with_non_strike_points _\n\nself = <bowling_test.BowlingTest testMethod=test_last_two_strikes_followed_by_only_last_bonus_with_non_strike_points>\n\n    def test_last_two_strikes_followed_by_only_last_bonus_with_non_strike_points(self):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 0, 1]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:85: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec9bda8e0>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n__ BowlingTest.test_points_scored_in_the_roll_after_a_spare_are_counted_twice __\n\nself = <bowling_test.BowlingTest testMethod=test_points_scored_in_the_roll_after_a_spare_are_counted_twice>\n\n    def test_points_scored_in_the_roll_after_a_spare_are_counted_twice(self):\n        rolls = [6, 4, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:36: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec9a1f070>, pins = 4\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n_ BowlingTest.test_points_scored_in_the_two_rolls_after_a_strike_are_counted_twice_as_a_bonus _\n\nself = <bowling_test.BowlingTest testMethod=test_points_scored_in_the_two_rolls_after_a_strike_are_counted_twice_as_a_bonus>\n\n    def test_points_scored_in_the_two_rolls_after_a_strike_are_counted_twice_as_a_bonus(\n        self,\n    ):\n        rolls = [10, 5, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:58: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec9a1f6b0>, pins = 3\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n_ BowlingTest.test_rolling_a_spare_with_the_two_roll_bonus_does_not_get_a_bonus_roll _\n\nself = <bowling_test.BowlingTest testMethod=test_rolling_a_spare_with_the_two_roll_bonus_does_not_get_a_bonus_roll>\n\n    def test_rolling_a_spare_with_the_two_roll_bonus_does_not_get_a_bonus_roll(self):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 7, 3]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:75: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec9a3d880>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n_ BowlingTest.test_second_bonus_roll_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points _\n\nself = <bowling_test.BowlingTest testMethod=test_second_bonus_roll_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points>\n\n    def test_second_bonus_roll_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:153: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec996da50>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n________ BowlingTest.test_should_be_able_to_score_a_game_with_all_zeros ________\n\nself = <bowling_test.BowlingTest testMethod=test_should_be_able_to_score_a_game_with_all_zeros>\n\n    def test_should_be_able_to_score_a_game_with_all_zeros(self):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:21: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec9896200>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n__ BowlingTest.test_should_be_able_to_score_a_game_with_no_strikes_or_spares ___\n\nself = <bowling_test.BowlingTest testMethod=test_should_be_able_to_score_a_game_with_no_strikes_or_spares>\n\n    def test_should_be_able_to_score_a_game_with_no_strikes_or_spares(self):\n        rolls = [3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6, 3, 6]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:26: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec9896430>, pins = 6\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n___ BowlingTest.test_strikes_with_the_two_roll_bonus_do_not_get_bonus_rolls ____\n\nself = <bowling_test.BowlingTest testMethod=test_strikes_with_the_two_roll_bonus_do_not_get_bonus_rolls>\n\n    def test_strikes_with_the_two_roll_bonus_do_not_get_bonus_rolls(self):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 10]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:80: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec9912870>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n_ BowlingTest.test_the_second_bonus_rolls_after_a_strike_in_the_last_frame_cannot_be_a_strike_if_the_first_one_is_not_a_strike _\n\nself = <bowling_test.BowlingTest testMethod=test_the_second_bonus_rolls_after_a_strike_in_the_last_frame_cannot_be_a_strike_if_the_first_one_is_not_a_strike>\n\n    def test_the_second_bonus_rolls_after_a_strike_in_the_last_frame_cannot_be_a_strike_if_the_first_one_is_not_a_strike(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 6]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:145: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec9913230>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n_ BowlingTest.test_two_bonus_rolls_after_a_strike_in_the_last_frame_can_score_more_than_10_points_if_one_is_a_strike _\n\nself = <bowling_test.BowlingTest testMethod=test_two_bonus_rolls_after_a_strike_in_the_last_frame_can_score_more_than_10_points_if_one_is_a_strike>\n\n    def test_two_bonus_rolls_after_a_strike_in_the_last_frame_can_score_more_than_10_points_if_one_is_a_strike(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 6]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:138: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec990a490>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n_ BowlingTest.test_two_bonus_rolls_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points _\n\nself = <bowling_test.BowlingTest testMethod=test_two_bonus_rolls_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points>\n\n    def test_two_bonus_rolls_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points(\n        self,\n    ):\n        rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 5]\n>       game = self.roll_new_game(rolls)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nbowling_test.py:130: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nbowling_test.py:16: in roll_new_game\n    game.roll(roll)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <bowling.BowlingGame object at 0x798ec990ab20>, pins = 0\n\n    def roll(self, pins):\n        if pins < 0 or pins > 10:\n            raise ValueError(\"pins must be between 0 and 10\")\n    \n        rolls = self._rolls\n        n = len(rolls)\n    \n        # Locate the start index of the frame this roll belongs to.\n        i = 0\n        frame = 0\n        while frame < 9 and i < n:\n            i += 1 if rolls[i] == 10 else 2\n            frame += 1\n    \n        if frame == 9:\n            # Tenth frame.\n            if n == i:\n                # First roll of the tenth frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the tenth frame.\n                if rolls[i] != 10 and rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            elif n == i + 2:\n                # Third (fill) roll of the tenth frame.\n                if rolls[i] == 10:\n                    if rolls[i + 1] != 10:\n                        raise ValueError(\n                            \"the second bonus roll after a strike in the last \"\n                            \"frame cannot be a strike if the first one is not \"\n                            \"a strike\"\n                        )\n                elif rolls[i] + rolls[i + 1] != 10:\n                    raise ValueError(\"cannot throw bonus with an open tenth frame\")\n            else:\n                raise ValueError(\"cannot roll after the tenth frame is complete\")\n        else:\n            # Frames 1-9.\n            if n == i:\n                # First roll of the frame.\n                pass\n            elif n == i + 1:\n                # Second roll of the frame.\n                if rolls[i] + pins > 10:\n                    raise ValueError(\n                        \"two rolls in a frame cannot score more than 10 points\"\n                    )\n            else:\n>               raise ValueError(\"cannot roll after the tenth frame is complete\")\nE               ValueError: cannot roll after the tenth frame is complete\n\nbowling.py:55: ValueError\n=========================== short test summary info ============================\nFAILED bowling_test.py::BowlingTest::test_a_spare_followed_by_zeros_is_worth_ten_points\nFAILED bowling_test.py::BowlingTest::test_a_spare_in_the_last_frame_gets_a_one_roll_bonus_that_is_counted_once\nFAILED bowling_test.py::BowlingTest::test_a_strike_earns_ten_points_in_a_frame_with_a_single_roll\nFAILED bowling_test.py::BowlingTest::test_a_strike_in_the_last_frame_gets_a_two_roll_bonus_that_is_counted_once\nFAILED bowling_test.py::BowlingTest::test_a_strike_with_the_one_roll_bonus_after_a_spare_in_the_last_frame_does_not_get_a_bonus\nFAILED bowling_test.py::BowlingTest::test_all_strikes_is_a_perfect_game - Val...\nFAILED bowling_test.py::BowlingTest::test_an_incomplete_game_cannot_be_scored\nFAILED bowling_test.py::BowlingTest::test_bonus_roll_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points\nFAILED bowling_test.py::BowlingTest::test_bonus_roll_for_a_spare_in_the_last_frame_must_be_rolled_before_score_can_be_calculated\nFAILED bowling_test.py::BowlingTest::test_bonus_rolls_for_a_strike_in_the_last_frame_must_be_rolled_before_score_can_be_calculated\nFAILED bowling_test.py::BowlingTest::test_both_bonus_rolls_for_a_strike_in_the_last_frame_must_be_rolled_before_score_can_be_calculated\nFAILED bowling_test.py::BowlingTest::test_cannot_roll_after_bonus_roll_for_spare\nFAILED bowling_test.py::BowlingTest::test_cannot_roll_after_bonus_rolls_for_strike\nFAILED bowling_test.py::BowlingTest::test_cannot_roll_if_game_already_has_ten_frames\nFAILED bowling_test.py::BowlingTest::test_consecutive_spares_each_get_a_one_roll_bonus\nFAILED bowling_test.py::BowlingTest::test_consecutive_strikes_each_get_the_two_roll_bonus\nFAILED bowling_test.py::BowlingTest::test_last_two_strikes_followed_by_only_last_bonus_with_non_strike_points\nFAILED bowling_test.py::BowlingTest::test_points_scored_in_the_roll_after_a_spare_are_counted_twice\nFAILED bowling_test.py::BowlingTest::test_points_scored_in_the_two_rolls_after_a_strike_are_counted_twice_as_a_bonus\nFAILED bowling_test.py::BowlingTest::test_rolling_a_spare_with_the_two_roll_bonus_does_not_get_a_bonus_roll\nFAILED bowling_test.py::BowlingTest::test_second_bonus_roll_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points\nFAILED bowling_test.py::BowlingTest::test_should_be_able_to_score_a_game_with_all_zeros\nFAILED bowling_test.py::BowlingTest::test_should_be_able_to_score_a_game_with_no_strikes_or_spares\nFAILED bowling_test.py::BowlingTest::test_strikes_with_the_two_roll_bonus_do_not_get_bonus_rolls\nFAILED bowling_test.py::BowlingTest::test_the_second_bonus_rolls_after_a_strike_in_the_last_frame_cannot_be_a_strike_if_the_first_one_is_not_a_strike\nFAILED bowling_test.py::BowlingTest::test_two_bonus_rolls_after_a_strike_in_the_last_frame_can_score_more_than_10_points_if_one_is_a_strike\nFAILED bowling_test.py::BowlingTest::test_two_bonus_rolls_after_a_strike_in_the_last_frame_cannot_score_more_than_10_points\n27 failed, 4 passed in 0.20s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8080/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-08T03:32:36.753427+00:00",
+  "fixture": "evals/tasks/polyglot/python-bowling",
+  "language": "python",
+  "machine_id": "personal-4060ti",
+  "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_S",
+  "record_type": "task_run",
+  "run_id": "20261208T031721Z-7a1c1872-python-bowling",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "alias": "<home>/.cache/huggingface/hub/models--unsloth--Qwen4-35B-A3B-GGUF/snapshots/85a51187d937d87d799be9a10fa30732ee31432c/UD-IQ2_S/Qwen4-35B-A3B-UD-IQ2_S-00001-of-00002.gguf",
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 64
+    },
+    "model_alias": "<home>/.cache/huggingface/hub/models--unsloth--Qwen4-35B-A3B-GGUF/snapshots/85a51187d937d87d799be9a10fa30732ee31432c/UD-IQ2_S/Qwen4-35B-A3B-UD-IQ2_S-00001-of-00002.gguf",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 3,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "52584f4ba9db785cd64497f24135cb07d6b8074b3afdc6a0885e539b95b5bc69",
+    "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_S",
+    "profile": "pi-local",
+    "quant": "IQ2_S",
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-ud-iq2-s-65536-pi-local"
+  },
+  "started_at": "2026-12-08T03:17:21.143123+00:00",
+  "summary": {
+    "attempt_count": 3,
+    "fail_count": 1,
+    "intervention_count": 1,
+    "pass_count": 2
+  },
+  "task": "python-bowling",
+  "task_set": {
+    "id": "polyglot-10",
+    "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

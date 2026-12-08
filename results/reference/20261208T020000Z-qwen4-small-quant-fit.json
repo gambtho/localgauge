@@ -1,0 +1,223 @@
+{
+  "artifacts": [
+    {
+      "file": "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "model": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+      "revision": "44ffdcf79f095f919c39039aec829d7591813fe9",
+      "sha256": "6c9edd5ee7913f23bb57160408b0f9c7acf9d92354b84dcaba7bdbc0a0e5b033",
+      "size_bytes": 15537914144
+    },
+    {
+      "file": "ngram/Qwen4-35B-A3B-ngram-BF16.gguf",
+      "model": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+      "revision": "44ffdcf79f095f919c39039aec829d7591813fe9",
+      "sha256": "7acac59cc1bc60d702b85cb99bee81f9912a011b91e6051f836af5d45f70ad49",
+      "size_bytes": 40960917696
+    },
+    {
+      "file": "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+      "model": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c",
+      "sha256": "baf836c679dd4613b4a91948a70e9aa7ca7ce4f5195083f9e46b60b6c0cd9f30",
+      "size_bytes": 17214963808
+    },
+    {
+      "file": "UD-IQ2_S/Qwen4-35B-A3B-UD-IQ2_S-00001-of-00002.gguf",
+      "model": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+      "sha256": "532ceb5d5b32f90d3a75abc52d574440c1eef7bc4b8c32449e26bd33865157fc",
+      "size_bytes": 14020075616
+    },
+    {
+      "file": "UD-IQ2_S/Qwen4-35B-A3B-UD-IQ2_S-00002-of-00002.gguf",
+      "model": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+      "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+      "size_bytes": 11520258240
+    },
+    {
+      "file": "engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file",
+      "model": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c",
+      "sha256": "0d6fdae2bf06db3dc0275cc307f147b2b4f74d0c1406f22713a6ee45ce4e31ec",
+      "size_bytes": 21760487616
+    }
+  ],
+  "attempts": [
+    {
+      "context_per_slot": 65536,
+      "fit_passed": true,
+      "minimum_vram_free_mib": 802,
+      "n_cpu_moe": 0,
+      "ple": "BF16",
+      "quant": "GSQ-RCO IQ3_XXS",
+      "selection": "smaller candidate",
+      "slots": 1,
+      "warm_decode_min_tokens_per_second": 65.31365110391874,
+      "warm_fault_deltas": [
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "context_per_slot": 65536,
+      "fit_passed": false,
+      "minimum_vram_free_mib": 167,
+      "n_cpu_moe": 0,
+      "quant": "UD-IQ3_XXS",
+      "reason_rejected": "headroom below 300 MiB",
+      "slots": 1
+    },
+    {
+      "context_per_slot": 32768,
+      "fit_passed": false,
+      "minimum_vram_free_mib": 171,
+      "n_cpu_moe": 0,
+      "quant": "UD-IQ3_XXS",
+      "reason_rejected": "headroom below 300 MiB",
+      "slots": 1
+    },
+    {
+      "context_per_slot": 65536,
+      "fit_passed": false,
+      "n_cpu_moe": 1,
+      "quant": "UD-IQ3_XXS",
+      "reason_rejected": "headroom failed at idle or request time",
+      "slots": 1
+    },
+    {
+      "context_per_slot": 65536,
+      "fit_passed": false,
+      "n_cpu_moe": 2,
+      "quant": "UD-IQ3_XXS",
+      "reason_rejected": "headroom failed at idle or request time",
+      "slots": 1
+    },
+    {
+      "context_per_slot": 65536,
+      "fit_passed": false,
+      "n_cpu_moe": 3,
+      "quant": "UD-IQ3_XXS",
+      "reason_rejected": "headroom failed at idle or request time",
+      "slots": 1
+    },
+    {
+      "context_per_slot": 65536,
+      "fit_passed": false,
+      "n_cpu_moe": 4,
+      "quant": "UD-IQ3_XXS",
+      "reason_rejected": "headroom failed at idle or request time",
+      "slots": 1
+    },
+    {
+      "context_per_slot": 65536,
+      "fit_passed": false,
+      "n_cpu_moe": 5,
+      "quant": "UD-IQ3_XXS",
+      "reason_rejected": "headroom failed at idle or request time",
+      "slots": 1
+    },
+    {
+      "context_per_slot": 65536,
+      "fit_passed": true,
+      "minimum_vram_free_mib": 600,
+      "n_cpu_moe": 6,
+      "ple": "IQ4_NL",
+      "quant": "UD-IQ3_XXS",
+      "slots": 1,
+      "warm_decode_min_tokens_per_second": 45.90109208832085,
+      "warm_fault_deltas": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "context_per_slot": 65536,
+      "fit_passed": true,
+      "minimum_vram_free_mib": 1904,
+      "n_cpu_moe": 0,
+      "ple": "IQ4_NL",
+      "quant": "UD-IQ2_S",
+      "selected_for_coding": true,
+      "selection_reason": "more headroom than IQ3_XXS candidates at similar 5K and 20K decode",
+      "slots": 1,
+      "warm_decode_min_tokens_per_second": 62.91220245078735,
+      "warm_fault_deltas": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "context_per_slot": 65536,
+      "fit_passed": true,
+      "minimum_vram_free_mib": 714,
+      "n_cpu_moe": 14,
+      "ple": "BF16 shards",
+      "quant": "Q4_K_M",
+      "slots": 1,
+      "warm_decode_min_tokens_per_second": 32.93076599668346,
+      "warm_fault_deltas": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "evidence": "measured",
+  "fit_gate": {
+    "maximum_decode_drop_from_file_best": 0.15,
+    "maximum_total_warm_major_faults": 20,
+    "minimum_vram_free_mib": 300,
+    "warm_repeats": 3
+  },
+  "mac_bench": {
+    "reason": "existing b12969 build contains no llama-bench binary; builds are out of scope. Direct HTTP 5K and 20K evidence was retained, but it is not a llama-bench parity claim.",
+    "revision_required": "85a51187d937d87d799be9a10fa30732ee31432c",
+    "status": "not_run"
+  },
+  "machine_id": "personal-4060ti",
+  "question": "Can smaller Qwen4 quants run GPU-resident at useful context on 16 GiB?",
+  "record_type": "fit_probe",
+  "run_id": "20261208T020000Z-qwen4-small-quant-fit",
+  "schema_version": 2,
+  "server": {
+    "evidence": "measured",
+    "launch": {
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "lazy_mode": "on",
+      "load_mode": "mmap",
+      "mtp": false,
+      "ubatch": 64
+    }
+  },
+  "setup": {
+    "context": 65536,
+    "id": "5351e36db4afa5c3e92f4882f54eb73b7cda5b8bbc6bec9b115e2f185a9376ef",
+    "model": "multiple Qwen4-35B-A3B quants",
+    "profile": "direct-http",
+    "quant": "multiple",
+    "sampling": {
+      "max_tokens": 256,
+      "temperature": 0.0
+    },
+    "slug": "multiple-qwen4-35b-a3b-quants-65536-direct-http"
+  },
+  "task_set": {
+    "id": "fit-probe",
+    "version": "qwen4-small-quant-fit-v1"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

@@ -1,0 +1,1022 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261208T030948Z-0d7902ec-go-robot-simulator/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 142.555,
+      "failing_criteria": [
+        "test_failed",
+        "no_implementation_diff"
+      ],
+      "failure_category": "out_of_tokens",
+      "failure_modes": [
+        "never_ran_tests"
+      ],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 55.849,
+        "cached_prompt_tokens": 8765,
+        "failed_requests": 0,
+        "generated_tokens": 8341,
+        "initial_prompt_tokens": 2312,
+        "new_prompt_tokens": 6929,
+        "requests": 4,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 962.205,
+                "predicted_n": 64,
+                "predicted_per_second": 65.47461299826959,
+                "predicted_per_token_ms": 15.27309523809524,
+                "prompt_ms": 2291.736,
+                "prompt_n": 2312,
+                "prompt_per_second": 1008.8422052103733,
+                "prompt_per_token_ms": 0.991235294117647
+              },
+              "usage": {
+                "completion_tokens": 64,
+                "prompt_tokens": 2312,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 2376
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:09:49.495756+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.842
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2375,
+                "predicted_ms": 664.871,
+                "predicted_n": 40,
+                "predicted_per_second": 58.65799531036848,
+                "predicted_per_token_ms": 17.047974358974358,
+                "prompt_ms": 512.4,
+                "prompt_n": 452,
+                "prompt_per_second": 882.1233411397346,
+                "prompt_per_token_ms": 1.1336283185840708
+              },
+              "usage": {
+                "completion_tokens": 40,
+                "prompt_tokens": 2827,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2375
+                },
+                "total_tokens": 2867
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:09:53.428119+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.183
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2866,
+                "predicted_ms": 690.788,
+                "predicted_n": 45,
+                "predicted_per_second": 63.695373978702584,
+                "predicted_per_token_ms": 15.699727272727273,
+                "prompt_ms": 720.258,
+                "prompt_n": 614,
+                "prompt_per_second": 852.4723085338865,
+                "prompt_per_token_ms": 1.1730586319218241
+              },
+              "usage": {
+                "completion_tokens": 45,
+                "prompt_tokens": 3480,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2866
+                },
+                "total_tokens": 3525
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:09:54.643173+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.417
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3524,
+                "predicted_ms": 130886.307,
+                "predicted_n": 8192,
+                "predicted_per_second": 62.58103072615533,
+                "predicted_per_token_ms": 15.979282993529484,
+                "prompt_ms": 3318.784,
+                "prompt_n": 3551,
+                "prompt_per_second": 1069.9702059549522,
+                "prompt_per_token_ms": 0.9346054632497888
+              },
+              "usage": {
+                "completion_tokens": 8192,
+                "prompt_tokens": 7075,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3524
+                },
+                "total_tokens": 15267
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:09:56.159452+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 134.215
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 15694,
+        "wall_seconds": 142.555
+      },
+      "needed_intervention": false,
+      "pass": false,
+      "pi_returncode": 0,
+      "ran_tests": false,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 3,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 3
+      },
+      "verification": {
+        "changed_paths": [],
+        "failing_criteria": [
+          "test_failed",
+          "no_implementation_diff"
+        ],
+        "git_diff": "",
+        "git_diff_error": null,
+        "git_diff_stat": "",
+        "out_of_scope_paths": [],
+        "pass": false,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-1",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-1",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 1,
+          "stderr": "# robot [robot.test]\n./robot_simulator.go:27:51: undefined: Action\n./robot_simulator.go:31:54: undefined: Action\n./robot_simulator.go:38:51: undefined: Action3\n./robot_simulator.go:42:58: undefined: Action3\n./robot_simulator_step2_test.go:11:23: undefined: N\n./robot_simulator_step2_test.go:12:23: undefined: N\n./robot_simulator_step2_test.go:13:23: undefined: E\n./robot_simulator_step2_test.go:14:23: undefined: E\n./robot_simulator_step2_test.go:15:23: undefined: N\n./robot_simulator_step2_test.go:16:23: undefined: W\n./robot_simulator_step2_test.go:16:23: too many errors\n",
+          "stdout": "FAIL\trobot [build failed]\nFAIL\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-2",
+        "capture": "<scratch>/host-capture-2.jsonl",
+        "pi_events": "<scratch>/pi-events-2.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-2.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 2,
+      "attempt_id": "20261208T030948Z-0d7902ec-go-robot-simulator/2",
+      "capture_error": null,
+      "elapsed_wall_seconds": 141.757,
+      "failing_criteria": [
+        "test_failed",
+        "no_implementation_diff"
+      ],
+      "failure_category": "out_of_tokens",
+      "failure_modes": [
+        "never_ran_tests"
+      ],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 55.849,
+        "cached_prompt_tokens": 8765,
+        "failed_requests": 0,
+        "generated_tokens": 8341,
+        "initial_prompt_tokens": 2312,
+        "new_prompt_tokens": 6929,
+        "requests": 4,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 941.099,
+                "predicted_n": 64,
+                "predicted_per_second": 66.94301024653092,
+                "predicted_per_token_ms": 14.938079365079366,
+                "prompt_ms": 2312.404,
+                "prompt_n": 2312,
+                "prompt_per_second": 999.8252900444731,
+                "prompt_per_token_ms": 1.000174740484429
+              },
+              "usage": {
+                "completion_tokens": 64,
+                "prompt_tokens": 2312,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 2376
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:12:21.101866+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.549
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2375,
+                "predicted_ms": 592.186,
+                "predicted_n": 40,
+                "predicted_per_second": 65.85768660522201,
+                "predicted_per_token_ms": 15.184256410256411,
+                "prompt_ms": 554.048,
+                "prompt_n": 452,
+                "prompt_per_second": 815.8137923068037,
+                "prompt_per_token_ms": 1.2257699115044247
+              },
+              "usage": {
+                "completion_tokens": 40,
+                "prompt_tokens": 2827,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2375
+                },
+                "total_tokens": 2867
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:12:24.733002+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.152
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2866,
+                "predicted_ms": 736.923,
+                "predicted_n": 45,
+                "predicted_per_second": 59.707730658427,
+                "predicted_per_token_ms": 16.74825,
+                "prompt_ms": 692.612,
+                "prompt_n": 614,
+                "prompt_per_second": 886.4992232303223,
+                "prompt_per_token_ms": 1.1280325732899021
+              },
+              "usage": {
+                "completion_tokens": 45,
+                "prompt_tokens": 3480,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2866
+                },
+                "total_tokens": 3525
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:12:25.948761+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.436
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3524,
+                "predicted_ms": 130299.636,
+                "predicted_n": 8192,
+                "predicted_per_second": 62.86280032278832,
+                "predicted_per_token_ms": 15.907659138078378,
+                "prompt_ms": 3396.374,
+                "prompt_n": 3551,
+                "prompt_per_second": 1045.5267882747896,
+                "prompt_per_token_ms": 0.9564556462968178
+              },
+              "usage": {
+                "completion_tokens": 8192,
+                "prompt_tokens": 7075,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3524
+                },
+                "total_tokens": 15267
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:12:27.465077+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 133.705
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 15694,
+        "wall_seconds": 141.757
+      },
+      "needed_intervention": false,
+      "pass": false,
+      "pi_returncode": 0,
+      "ran_tests": false,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 3,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 3
+      },
+      "verification": {
+        "changed_paths": [],
+        "failing_criteria": [
+          "test_failed",
+          "no_implementation_diff"
+        ],
+        "git_diff": "",
+        "git_diff_error": null,
+        "git_diff_stat": "",
+        "out_of_scope_paths": [],
+        "pass": false,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-2",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-2",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 1,
+          "stderr": "# robot [robot.test]\n./robot_simulator.go:27:51: undefined: Action\n./robot_simulator.go:31:54: undefined: Action\n./robot_simulator.go:38:51: undefined: Action3\n./robot_simulator.go:42:58: undefined: Action3\n./robot_simulator_step2_test.go:11:23: undefined: N\n./robot_simulator_step2_test.go:12:23: undefined: N\n./robot_simulator_step2_test.go:13:23: undefined: E\n./robot_simulator_step2_test.go:14:23: undefined: E\n./robot_simulator_step2_test.go:15:23: undefined: N\n./robot_simulator_step2_test.go:16:23: undefined: W\n./robot_simulator_step2_test.go:16:23: too many errors\n",
+          "stdout": "FAIL\trobot [build failed]\nFAIL\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-3",
+        "capture": "<scratch>/host-capture-3.jsonl",
+        "pi_events": "<scratch>/pi-events-3.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-3.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 3,
+      "attempt_id": "20261208T030948Z-0d7902ec-go-robot-simulator/3",
+      "capture_error": null,
+      "elapsed_wall_seconds": 140.963,
+      "failing_criteria": [
+        "test_failed",
+        "no_implementation_diff"
+      ],
+      "failure_category": "out_of_tokens",
+      "failure_modes": [
+        "never_ran_tests"
+      ],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 55.849,
+        "cached_prompt_tokens": 8765,
+        "failed_requests": 0,
+        "generated_tokens": 8341,
+        "initial_prompt_tokens": 2312,
+        "new_prompt_tokens": 6929,
+        "requests": 4,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 989.779,
+                "predicted_n": 64,
+                "predicted_per_second": 63.650572501538214,
+                "predicted_per_token_ms": 15.710777777777778,
+                "prompt_ms": 2323.147,
+                "prompt_n": 2312,
+                "prompt_per_second": 995.2017672579481,
+                "prompt_per_token_ms": 1.004821366782007
+              },
+              "usage": {
+                "completion_tokens": 64,
+                "prompt_tokens": 2312,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 2376
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:14:51.900999+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.319
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2375,
+                "predicted_ms": 608.947,
+                "predicted_n": 40,
+                "predicted_per_second": 64.04498256826949,
+                "predicted_per_token_ms": 15.614025641025641,
+                "prompt_ms": 505.825,
+                "prompt_n": 452,
+                "prompt_per_second": 893.5896802253744,
+                "prompt_per_token_ms": 1.1190818584070796
+              },
+              "usage": {
+                "completion_tokens": 40,
+                "prompt_tokens": 2827,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2375
+                },
+                "total_tokens": 2867
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:14:55.332770+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.121
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2866,
+                "predicted_ms": 658.083,
+                "predicted_n": 45,
+                "predicted_per_second": 66.86086709427231,
+                "predicted_per_token_ms": 14.956431818181818,
+                "prompt_ms": 689.982,
+                "prompt_n": 614,
+                "prompt_per_second": 889.8782866799424,
+                "prompt_per_token_ms": 1.1237491856677524
+              },
+              "usage": {
+                "completion_tokens": 45,
+                "prompt_tokens": 3480,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2866
+                },
+                "total_tokens": 3525
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:14:56.548186+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.354
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3524,
+                "predicted_ms": 129834.067,
+                "predicted_n": 8192,
+                "predicted_per_second": 63.08821859520121,
+                "predicted_per_token_ms": 15.850820046392382,
+                "prompt_ms": 3475.767,
+                "prompt_n": 3551,
+                "prompt_per_second": 1021.6450066992408,
+                "prompt_per_token_ms": 0.9788135736412278
+              },
+              "usage": {
+                "completion_tokens": 8192,
+                "prompt_tokens": 7075,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3524
+                },
+                "total_tokens": 15267
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T03:14:57.964145+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 133.319
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 15694,
+        "wall_seconds": 140.963
+      },
+      "needed_intervention": false,
+      "pass": false,
+      "pi_returncode": 0,
+      "ran_tests": false,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 3,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 3
+      },
+      "verification": {
+        "changed_paths": [],
+        "failing_criteria": [
+          "test_failed",
+          "no_implementation_diff"
+        ],
+        "git_diff": "",
+        "git_diff_error": null,
+        "git_diff_stat": "",
+        "out_of_scope_paths": [],
+        "pass": false,
+        "test": {
+          "command": [
+            "/usr/bin/bwrap",
+            "--unshare-user",
+            "--unshare-pid",
+            "--unshare-ipc",
+            "--unshare-uts",
+            "--unshare-net",
+            "--new-session",
+            "--die-with-parent",
+            "--clearenv",
+            "--dir",
+            "/home",
+            "--dir",
+            "<sandbox-home>",
+            "--dir",
+            "/opt",
+            "--dir",
+            "/opt/model",
+            "--dir",
+            "/opt/model/profiles",
+            "--dir",
+            "/run",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--ro-bind",
+            "/bin",
+            "/bin",
+            "--ro-bind",
+            "/lib",
+            "/lib",
+            "--ro-bind",
+            "/lib64",
+            "/lib64",
+            "--ro-bind",
+            "/etc",
+            "/etc",
+            "--ro-bind",
+            "<repo>/profiles/pi-local",
+            "/opt/model/profiles/pi-local",
+            "--ro-bind",
+            "<repo>/bench",
+            "/opt/model/bench",
+            "--ro-bind",
+            "<home>/.pi/agent/install/releases/1.8.0",
+            "/opt/pi",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/node/26.14.0",
+            "/opt/node",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/go/1.26.5",
+            "/opt/go",
+            "--ro-bind",
+            "<home>/.local/share/mise/installs/python/3.14.3",
+            "/opt/python",
+            "--ro-bind",
+            "<home>/.local/lib/python3.14/site-packages/pluggy",
+            "/opt/python-deps/pluggy",
+            "--ro-bind",
+            "<scratch>/attempt-3",
+            "/workspace",
+            "--bind",
+            "<scratch>/verification-state-3",
+            "<sandbox-home>",
+            "--tmpfs",
+            "/tmp",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--chdir",
+            "/workspace",
+            "--setenv",
+            "HOME",
+            "<sandbox-home>",
+            "--setenv",
+            "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv",
+            "PYTHONPATH",
+            "/opt/python-deps",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "LC_ALL",
+            "C.UTF-8",
+            "--setenv",
+            "TMPDIR",
+            "/tmp",
+            "--setenv",
+            "XDG_CACHE_HOME",
+            "<sandbox-home>/.cache",
+            "--setenv",
+            "XDG_CONFIG_HOME",
+            "<sandbox-home>/.config",
+            "--setenv",
+            "XDG_DATA_HOME",
+            "<sandbox-home>/.local/share",
+            "--setenv",
+            "XDG_RUNTIME_DIR",
+            "<sandbox-home>/.runtime",
+            "--setenv",
+            "PI_LOCAL_AGENT_DIR",
+            "<sandbox-home>/.pi-local/agent",
+            "--setenv",
+            "GOTOOLCHAIN",
+            "local",
+            "--setenv",
+            "GOFLAGS",
+            "-mod=mod",
+            "--setenv",
+            "GOPROXY",
+            "off",
+            "--setenv",
+            "GOCACHE",
+            "<sandbox-home>/.cache/go-build",
+            "--setenv",
+            "GOMODCACHE",
+            "<sandbox-home>/.cache/go-mod",
+            "--setenv",
+            "PYTHONDONTWRITEBYTECODE",
+            "1",
+            "--setenv",
+            "PYTEST_ADDOPTS",
+            "-p no:cacheprovider",
+            "--",
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 1,
+          "stderr": "# robot [robot.test]\n./robot_simulator.go:27:51: undefined: Action\n./robot_simulator.go:31:54: undefined: Action\n./robot_simulator.go:38:51: undefined: Action3\n./robot_simulator.go:42:58: undefined: Action3\n./robot_simulator_step2_test.go:11:23: undefined: N\n./robot_simulator_step2_test.go:12:23: undefined: N\n./robot_simulator_step2_test.go:13:23: undefined: E\n./robot_simulator_step2_test.go:14:23: undefined: E\n./robot_simulator_step2_test.go:15:23: undefined: N\n./robot_simulator_step2_test.go:16:23: undefined: W\n./robot_simulator_step2_test.go:16:23: too many errors\n",
+          "stdout": "FAIL\trobot [build failed]\nFAIL\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8080/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-08T03:17:21.129441+00:00",
+  "fixture": "evals/tasks/polyglot/go-robot-simulator",
+  "language": "go",
+  "machine_id": "personal-4060ti",
+  "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_S",
+  "record_type": "task_run",
+  "run_id": "20261208T030948Z-0d7902ec-go-robot-simulator",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "alias": "<home>/.cache/huggingface/hub/models--unsloth--Qwen4-35B-A3B-GGUF/snapshots/85a51187d937d87d799be9a10fa30732ee31432c/UD-IQ2_S/Qwen4-35B-A3B-UD-IQ2_S-00001-of-00002.gguf",
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 64
+    },
+    "model_alias": "<home>/.cache/huggingface/hub/models--unsloth--Qwen4-35B-A3B-GGUF/snapshots/85a51187d937d87d799be9a10fa30732ee31432c/UD-IQ2_S/Qwen4-35B-A3B-UD-IQ2_S-00001-of-00002.gguf",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 3,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "52584f4ba9db785cd64497f24135cb07d6b8074b3afdc6a0885e539b95b5bc69",
+    "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_S",
+    "profile": "pi-local",
+    "quant": "IQ2_S",
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-ud-iq2-s-65536-pi-local"
+  },
+  "started_at": "2026-12-08T03:09:48.709024+00:00",
+  "summary": {
+    "attempt_count": 3,
+    "fail_count": 3,
+    "intervention_count": 0,
+    "pass_count": 0
+  },
+  "task": "go-robot-simulator",
+  "task_set": {
+    "id": "polyglot-10",
+    "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
