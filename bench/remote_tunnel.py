@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import secrets
@@ -14,7 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from bench.http import get_json, model_url, validate_api_key, validate_endpoint_transport
+from bench.http import get_json, validate_api_key, validate_endpoint_transport
+from bench.serving import LlamaCppAdapter, ServingAdapter
 
 
 class EndpointGenerationChanged(RuntimeError):
@@ -128,25 +128,14 @@ def timed_operation(operation: Callable[[], Any], repetitions: int = 5) -> dict[
     }
 
 
-def endpoint_fingerprint(props: dict[str, Any]) -> dict[str, Any]:
-    """Hash portable model/server fields and omit private model paths."""
-    model_path = props.get("model_path")
-    identity = {
-        "build_info": props.get("build_info"),
-        "model_alias": props.get("model_alias"),
-        "model_file": Path(model_path).name if isinstance(model_path, str) else None,
-        "total_slots": props.get("total_slots"),
-        "n_ctx": props.get("n_ctx") or (props.get("default_generation_settings") or {}).get("n_ctx"),
-        "cache_type_k": props.get("cache_type_k"),
-        "cache_type_v": props.get("cache_type_v"),
-        "n_cpu_moe": props.get("n_cpu_moe"),
-        "gpu_layers": props.get("gpu_layers"),
-        "batch_size": props.get("batch_size"),
-        "ubatch_size": props.get("ubatch_size"),
-        "flash_attention": props.get("flash_attention"),
-    }
-    encoded = json.dumps(identity, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
-    return {"sha256": hashlib.sha256(encoded).hexdigest(), "identity": identity}
+def endpoint_fingerprint(
+    props: dict[str, Any],
+    *,
+    adapter: ServingAdapter | None = None,
+) -> dict[str, Any]:
+    """Hash portable model/server fields through the serving adapter."""
+    selected = adapter if adapter is not None else LlamaCppAdapter()
+    return selected.fingerprint(props)
 
 
 @dataclass
@@ -196,13 +185,15 @@ def start_endpoint(
     log_path: Path,
     timeout_seconds: float = 30,
     poll_interval: float = 0.1,
+    adapter: ServingAdapter | None = None,
 ) -> RemoteEndpoint:
-    """Start one SSH tunnel and prove authenticated health/props before use."""
+    """Start one SSH tunnel and prove authenticated health/identity before use."""
     key = validate_api_key(api_key)
     if key is None:
         raise ValueError("authenticated tunnel requires an API key")
     base_url = f"http://127.0.0.1:{local_port}/v1"
     validate_endpoint_transport(base_url, key)
+    selected_adapter = adapter if adapter is not None else LlamaCppAdapter(get_json=get_json)
     command = build_tunnel_argv(host_ref, local_port=local_port, remote_port=remote_port)
     log_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     descriptor = os.open(log_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -216,11 +207,11 @@ def start_endpoint(
         if process.poll() is not None:
             raise EndpointGenerationChanged("SSH tunnel exited before authenticated health succeeded")
         try:
-            get_json(model_url(base_url, "/health", model), api_key=key)
-            props = get_json(model_url(base_url, "/props", model), api_key=key)
-            fingerprint = endpoint_fingerprint(props)
+            selected_adapter.health(base_url, model, key)
+            props = selected_adapter.props(base_url, model, key)
+            fingerprint = selected_adapter.fingerprint(props)
             noop_latency_ms = timed_operation(
-                lambda: get_json(model_url(base_url, "/health", model), api_key=key),
+                lambda: selected_adapter.health(base_url, model, key),
                 repetitions=5,
             )
             return RemoteEndpoint(
@@ -230,8 +221,8 @@ def start_endpoint(
                 api_key=key,
                 fingerprint=fingerprint,
                 noop_latency_ms=noop_latency_ms,
-                probe=lambda: endpoint_fingerprint(
-                    get_json(model_url(base_url, "/props", model), api_key=key)
+                probe=lambda: selected_adapter.fingerprint(
+                    selected_adapter.props(base_url, model, key)
                 ),
             )
         except (OSError, TimeoutError, ValueError, json.JSONDecodeError) as error:

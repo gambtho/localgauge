@@ -10,8 +10,8 @@ import re
 import shutil
 import signal
 import subprocess
-import threading
 import tempfile
+import threading
 import time
 import uuid
 from collections.abc import Iterable, Mapping, Sequence
@@ -25,7 +25,8 @@ from bench.http import get_json, validate_api_key, validate_endpoint_transport
 from bench.metrics import extract_metrics
 from bench.portable import normalize_home_paths
 from bench.profile import extract_max_tokens
-from bench.run import DEFAULT_MODEL, model_url, root_url
+from bench.run import DEFAULT_MODEL
+from bench.serving import LlamaCppAdapter, ServingAdapter
 from evals.capture_proxy import RecordingProxy
 from evals.real_tasks import (
     RealTaskManifest,
@@ -36,7 +37,8 @@ from evals.real_tasks import (
     stage_solver_go_modules,
 )
 from evals.sandbox import GO_MOD_CACHE, SandboxPaths, build_bwrap_command
-from evals.schema2 import adapt_result, failure_category as schema2_failure_category
+from evals.schema2 import adapt_result
+from evals.schema2 import failure_category as schema2_failure_category
 from evals.task import FixtureSpec, load_fixture_spec, prepare_attempt, verify_attempt
 from evals.task import stop_process as _stop_process
 
@@ -331,43 +333,16 @@ def server_metadata(
     context_window: int | None,
     model: str | None = None,
     api_key: str | None = None,
+    *,
+    adapter: ServingAdapter | None = None,
 ) -> dict[str, Any]:
-    key_kwargs = {"api_key": api_key} if api_key else {}
-    try:
-        get_json(root_url(base_url, "/health"), **key_kwargs)
-        props = get_json(model_url(base_url, "/props", model), **key_kwargs)
-    except (HTTPError, URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError) as error:
-        if isinstance(error, HTTPError):
-            error.close()
-        if context_window is not None:
-            return {"n_ctx": context_window}
-        raise
-    generation = props.get("default_generation_settings") or {}
-    observed_context = generation.get("n_ctx", props.get("n_ctx"))
-    n_ctx = context_window if context_window is not None else observed_context
-    if not isinstance(n_ctx, int) or isinstance(n_ctx, bool) or n_ctx < 1:
-        raise RuntimeError("server /props did not provide a positive n_ctx")
-    metadata = {
-        "n_ctx": n_ctx,
-        "build_info": props.get("build_info"),
-        "model_alias": props.get("model_alias"),
-        "total_slots": props.get("total_slots"),
-    }
-    for key in (
-        "cache_type_k",
-        "cache_type_v",
-        "n_cpu_moe",
-        "gpu_layers",
-        "batch_size",
-        "ubatch_size",
-        "flash_attention",
-        "draft",
-        "mtp",
-        "reasoning_budget",
-    ):
-        if props.get(key) is not None:
-            metadata[key] = props[key]
-    return metadata
+    selected = adapter if adapter is not None else LlamaCppAdapter(get_json=get_json)
+    return selected.server_metadata(
+        base_url,
+        context_window,
+        model,
+        api_key,
+    )
 
 
 def wait_for_slot_idle(
@@ -381,32 +356,20 @@ def wait_for_slot_idle(
     monotonic: Any = time.monotonic,
     sleep: Any = time.sleep,
     api_key: str | None = None,
+    adapter: ServingAdapter | None = None,
 ) -> float:
     """Wait for a timed-out generation to stop, then report the wait time."""
-    started = monotonic()
-    last_error: Exception | None = None
-    while True:
-        try:
-            key_kwargs = {"api_key": api_key} if api_key else {}
-            slots = get_slots(model_url(base_url, "/slots", model), **key_kwargs)
-            last_error = None
-            busy_count = sum(
-                bool(slot.get("is_processing"))
-                for slot in slots
-                if isinstance(slot, dict)
-            ) if isinstance(slots, list) else allowed_busy_slots + 1
-        except (HTTPError, URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError) as error:
-            last_error = error
-            busy_count = allowed_busy_slots + 1
-        elapsed = monotonic() - started
-        if busy_count <= allowed_busy_slots:
-            return elapsed
-        if elapsed >= timeout_seconds:
-            detail = f"; last /slots error: {last_error}" if last_error else ""
-            raise RuntimeError(
-                f"server slot is still processing after {timeout_seconds:g} seconds{detail}"
-            )
-        sleep(poll_interval)
+    selected = adapter if adapter is not None else LlamaCppAdapter(get_json=get_slots)
+    return selected.wait_for_capacity(
+        base_url,
+        model=model,
+        timeout_seconds=timeout_seconds,
+        poll_interval=poll_interval,
+        allowed_busy_slots=allowed_busy_slots,
+        monotonic=monotonic,
+        sleep=sleep,
+        api_key=api_key,
+    )
 
 
 def ensure_slot_available(
@@ -417,35 +380,18 @@ def ensure_slot_available(
     allowed_busy_slots: int = 0,
     fail_closed: bool = False,
     api_key: str | None = None,
+    adapter: ServingAdapter | None = None,
 ) -> None:
     """Stop rather than queue behind capacity not owned by this runner."""
-    key_kwargs = {"api_key": api_key} if api_key else {}
-    try:
-        slots = get_json(model_url(base_url, "/slots", model), **key_kwargs)
-    except (HTTPError, URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError) as error:
-        if fail_closed:
-            raise RuntimeError(f"could not inspect server slots: {error}") from error
-        return
-    if not isinstance(slots, list):
-        if fail_closed:
-            raise RuntimeError("could not inspect server slots: endpoint did not return a list")
-        return
-    if len(slots) < required_slots:
-        raise RuntimeError(
-            f"server needs at least {required_slots} slots, but only {len(slots)} are available"
-        )
-    busy_count = sum(
-        bool(slot.get("is_processing"))
-        for slot in slots
-        if isinstance(slot, dict)
+    selected = adapter if adapter is not None else LlamaCppAdapter(get_json=get_json)
+    selected.ensure_capacity(
+        base_url,
+        model,
+        required_slots=required_slots,
+        allowed_busy_slots=allowed_busy_slots,
+        fail_closed=fail_closed,
+        api_key=api_key,
     )
-    if busy_count > allowed_busy_slots:
-        if allowed_busy_slots == 0:
-            raise RuntimeError("server slot is already processing; stop measuring and report the blocker")
-        raise RuntimeError(
-            f"foreign busy slot budget exceeded: {busy_count} busy slots, "
-            f"but this run owns only {allowed_busy_slots} in-flight slots"
-        )
 
 
 def _read_events(path: Path) -> list[Any]:
