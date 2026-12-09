@@ -12,61 +12,20 @@
         "verification_state_dir": "<scratch>"
       },
       "attempt": 1,
-      "attempt_id": "20261209T035356Z-be1e30d7-python-pig-latin/1",
-      "capture_error": null,
-      "elapsed_wall_seconds": 318.42,
+      "attempt_id": "20261209T193501Z-232864c0-python-pig-latin/1",
+      "capture_error": "ValueError: capture has no successful server response",
+      "elapsed_wall_seconds": 15.551,
       "failing_criteria": [
         "test_failed",
         "no_implementation_diff"
       ],
-      "failure_category": "out_of_tokens",
+      "failure_category": "no_edit",
       "failure_modes": [
         "never_ran_tests"
       ],
       "intervention_reasons": [],
       "max_tokens": 8192,
-      "metrics": {
-        "cache_reuse_percent": 68.013,
-        "cached_prompt_tokens": 1280,
-        "failed_requests": 0,
-        "generated_tokens": 8192,
-        "initial_prompt_tokens": 1882,
-        "new_prompt_tokens": 602,
-        "requests": 1,
-        "server_requests": [
-          {
-            "payload": {
-              "usage": {
-                "completion_tokens": 8192,
-                "completion_tokens_details": {
-                  "reasoning_tokens": 8155
-                },
-                "generation_duration": 315.91,
-                "generation_tokens_per_second": 25.93,
-                "input_tokens": 1882,
-                "output_tokens": 8192,
-                "prompt_eval_duration": 0.62,
-                "prompt_tokens": 1882,
-                "prompt_tokens_details": {
-                  "cached_tokens": 1280
-                },
-                "prompt_tokens_per_second": 972.52,
-                "time_to_first_token": 0.62,
-                "time_to_first_visible_token": 0.65,
-                "total_time": 316.53,
-                "total_tokens": 10074
-              }
-            },
-            "response_status": 200,
-            "started_at": "2026-12-09T03:53:57.772155+00:00",
-            "ttft_seconds": null,
-            "wall_seconds": 316.545
-          }
-        ],
-        "time_to_first_token_seconds": null,
-        "total_prompt_tokens": 1882,
-        "wall_seconds": 318.42
-      },
+      "metrics": null,
       "needed_intervention": false,
       "pass": false,
       "pi_returncode": 0,
@@ -76,6 +35,7 @@
       "timed_out": false,
       "timeout_seconds": 900,
       "token_source": "omlx",
+      "token_unknown_reason": "ValueError: capture has no successful server response",
       "tool_calls": 0,
       "tool_errors": 0,
       "tools_by_name": {},
@@ -106,15 +66,15 @@
       }
     }
   ],
-  "base_url": "http://127.0.0.1:46209/v1",
+  "base_url": "http://127.0.0.1:48361/v1",
   "evidence": "measured",
-  "finished_at": "2026-12-09T03:59:15.436799+00:00",
+  "finished_at": "2026-12-09T19:35:17.695585+00:00",
   "fixture": "evals/tasks/polyglot/python-pig-latin",
   "language": "python",
   "machine_id": "apple-m6-mac-mini-24gb",
   "model": "Qwen3-8B-4bit",
   "record_type": "task_run",
-  "run_id": "20261209T035356Z-be1e30d7-python-pig-latin",
+  "run_id": "20261209T193501Z-232864c0-python-pig-latin",
   "schema_version": 2,
   "scratch_dir": "<scratch>",
   "server": {
@@ -156,23 +116,27 @@
     "cache_only": false,
     "cache_prompt": "first_request_false_then_true",
     "max_tokens": 8192,
+    "request_sampling": {
+      "enable_thinking": false
+    },
     "temperature": 0.0,
     "timeout_seconds": 900
   },
   "setup": {
     "context": 32768,
-    "id": "f491beb5f6725f200b158ae85390cacb0caa96d48dc1fbaf5e027be10696d828",
+    "id": "a86cf38b74ed03357de91d07d394a630d2400bac2d11ff04d501eb8c664488aa",
     "model": "Qwen3-8B-4bit",
     "profile": "pi-local",
     "quant": null,
     "sampling": {
       "cache_prompt": "first_request_false_then_true",
+      "enable_thinking": false,
       "max_tokens": 8192,
       "temperature": 0.0
     },
     "slug": "qwen3-8b-4bit-32768-pi-local"
   },
-  "started_at": "2026-12-09T03:53:56.655598+00:00",
+  "started_at": "2026-12-09T19:35:01.818523+00:00",
   "summary": {
     "attempt_count": 1,
     "fail_count": 1,

@@ -30,6 +30,7 @@ from evals.run_task import (
     make_result_portable,
     parse_pi_events,
     parser,
+    pi_local_environment,
     result_metrics,
     server_metadata,
     summarize_attempts,
@@ -38,6 +39,36 @@ from evals.run_task import (
 )
 from evals.sandbox import OfflineSandboxPaths, build_offline_bwrap_command
 from evals.summarize_suite import summarize_suite
+
+
+class PiLocalEnvironmentTests(unittest.TestCase):
+    def test_preserves_only_explicit_sampling_override_for_oMLX_requests(self):
+        environment = pi_local_environment(
+            model="Qwen3-8B-4bit",
+            context_window=32768,
+            max_tokens=8192,
+            inherited={
+                "LOCALGAUGE_SERVING_ADAPTER": "omlx-v1",
+                "PI_LOCAL_SAMPLING_PARAMS": '{"enable_thinking":false}',
+                "SECRET": "keep-out",
+            },
+        )
+
+        self.assertEqual(json.loads(environment["PI_LOCAL_SAMPLING_PARAMS"]), {"enable_thinking": False})
+        self.assertNotIn("SECRET", environment)
+
+    def test_does_not_forward_sampling_override_without_omlx_adapter(self):
+        environment = pi_local_environment(
+            model="qwen3-8b-q4-k-m",
+            context_window=32768,
+            max_tokens=8192,
+            inherited={
+                "LOCALGAUGE_SERVING_ADAPTER": "llama-v1",
+                "PI_LOCAL_SAMPLING_PARAMS": '{"enable_thinking":false}',
+            },
+        )
+
+        self.assertNotIn("PI_LOCAL_SAMPLING_PARAMS", environment)
 
 
 class FailureCategoryTests(unittest.TestCase):

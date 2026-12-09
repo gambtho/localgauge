@@ -582,6 +582,9 @@ def adapt_result(
             for key in ("temperature", "max_tokens", "top_p", "top_k", "min_p", "cache_prompt")
             if key in settings
         }
+        request_sampling = settings.get("request_sampling")
+        if isinstance(request_sampling, Mapping):
+            sampling.update(request_sampling)
         setup = build_setup(
             model=model or "unknown",
             quant=_quant(model, document),

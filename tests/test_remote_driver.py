@@ -138,6 +138,19 @@ class RemoteDriverTests(unittest.TestCase):
         self.assertTrue(Path(environment["XDG_RUNTIME_DIR"]).is_dir())
         self.assertEqual(environment["LOCALGAUGE_SERVING_ADAPTER"], "omlx-v1")
         self.assertEqual(environment["LOCALGAUGE_SERVING_CAPACITY"], "1")
+        self.assertEqual(
+            json.loads(environment["PI_LOCAL_SAMPLING_PARAMS"]),
+            {"enable_thinking": False},
+        )
+
+    def test_llama_runner_clears_ambient_pi_sampling_params(self):
+        with mock.patch.dict(
+            os.environ,
+            {"PI_LOCAL_SAMPLING_PARAMS": '{"enable_thinking":false}'},
+        ):
+            environment = runner_environment(self.run)
+
+        self.assertNotIn("PI_LOCAL_SAMPLING_PARAMS", environment)
 
     def test_metal_runner_refuses_missing_writable_runtime_directory(self):
         self.run.plan.document["machine"]["backend"] = "metal"

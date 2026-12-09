@@ -159,6 +159,7 @@ def run_residency_step(
 def runner_environment(run: RemoteRun, *, require_writable_runtime: bool = False) -> dict[str, str]:
     """Return a host process environment containing the one per-run key."""
     environment = os.environ.copy()
+    environment.pop("PI_LOCAL_SAMPLING_PARAMS", None)
     environment["LOCALGAUGE_REMOTE_API_KEY"] = run.key_path.read_text(encoding="utf-8")
     runtime = run.plan.document.get("runtime") or {}
     environment["LOCALGAUGE_SERVING_ADAPTER"] = (
@@ -170,6 +171,7 @@ def runner_environment(run: RemoteRun, *, require_writable_runtime: bool = False
             "LOCALGAUGE_SERVING_MODEL": run.plan.document["server"]["model_alias"],
             "LOCALGAUGE_SERVING_VERSION": runtime["build"],
             "LOCALGAUGE_SERVING_CAPACITY": "1",
+            "PI_LOCAL_SAMPLING_PARAMS": json.dumps({"enable_thinking": False}),
         })
     if require_writable_runtime:
         if run.plan.document["runtime"].get("engine") == "omlx":

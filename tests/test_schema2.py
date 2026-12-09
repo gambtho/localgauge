@@ -409,13 +409,31 @@ class Schema2AdapterTests(unittest.TestCase):
         self.assertEqual(record["attempts"][0]["token_source"], "omlx")
         self.assertNotIn("token_unknown_reason", record["attempts"][0])
 
+    def test_request_sampling_params_are_part_of_setup_identity(self):
+        base = {
+            "schema_version": 2,
+            "record_type": "task_run",
+            "model": "Qwen3-8B-4bit",
+            "server": {"engine": "omlx", "adapter": "omlx-v1", "n_ctx": 32768},
+            "settings": {"max_tokens": 8192, "temperature": 0.0},
+            "attempts": [],
+        }
+        baseline = adapt_result(base, "baseline.json", evidence="measured")
+        controlled = adapt_result({
+            **base,
+            "settings": {**base["settings"], "request_sampling": {"enable_thinking": False}},
+        }, "controlled.json", evidence="measured")
+
+        self.assertEqual(controlled["setup"]["sampling"]["enable_thinking"], False)
+        self.assertNotEqual(controlled["setup"]["id"], baseline["setup"]["id"])
+
     def test_published_schemas_accept_omlx_token_source_and_records(self):
         root = Path(__file__).resolve().parents[1]
         records = (
             "20261209T014802Z-apple-m6-qwen3-8b-omlx-c1-speed.json",
             "20261209T032710Z-apple-m6-qwen3-8b-omlx-c1-residency.json",
-            "20261209T033719Z-qwen3-8b-omlx-c1-8-task-smoke-suite.json",
-            "20261209T033719Z-d18945d9-go-alphametics.json",
+            "20261209T193157Z-qwen3-8b-omlx-c1-8-task-smoke-suite.json",
+            "20261209T193157Z-c1d15ba4-go-alphametics.json",
         )
         for name in records:
             with self.subTest(name=name):
