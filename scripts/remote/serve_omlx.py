@@ -77,6 +77,36 @@ def portable_receipt(
     return serialized
 
 
+def prepare_pid_file(path: Path) -> None:
+    """Remove a stale record, or preserve and refuse a still-live oMLX owner."""
+    if not path.exists():
+        return
+    try:
+        records = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise RuntimeError(f"oMLX PID record is invalid: {error}") from error
+    if not isinstance(records, list) or not records:
+        raise RuntimeError("oMLX PID record is invalid")
+    live = []
+    for record in records:
+        if not isinstance(record, dict) or record.get("name") != "omlx":
+            raise RuntimeError("oMLX PID record has an unexpected owner")
+        pid = record.get("pid")
+        if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
+            raise RuntimeError("oMLX PID record has an invalid process id")
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            continue
+        except PermissionError:
+            live.append(pid)
+        else:
+            live.append(pid)
+    if live:
+        raise RuntimeError(f"refusing oMLX relaunch while live oMLX process exists: {live}")
+    path.unlink()
+
+
 def wait_for_health(
     *,
     port: int,
@@ -137,7 +167,7 @@ def launch(args: argparse.Namespace) -> dict[str, Any]:
         "TMPDIR": str(temporary),
     })
     descriptor = os.open(args.log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    args.pid_file.unlink(missing_ok=True)
+    prepare_pid_file(args.pid_file)
     process = None
     try:
         process = subprocess.Popen(

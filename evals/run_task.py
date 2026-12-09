@@ -496,6 +496,15 @@ def pi_local_sampling_params(inherited: Mapping[str, str] | None = None) -> dict
         raise ValueError(f"PI_LOCAL_SAMPLING_PARAMS is not valid JSON: {error.msg}") from error
     if not isinstance(value, dict):
         raise ValueError("PI_LOCAL_SAMPLING_PARAMS must be a JSON object")
+    controlled = sorted({
+        "temperature", "max_tokens", "top_p", "top_k", "min_p",
+        "stream", "model", "messages", "tools", "tool_choice",
+    } & value.keys())
+    if controlled:
+        raise ValueError(
+            "PI_LOCAL_SAMPLING_PARAMS cannot override benchmark-controlled fields: "
+            + ", ".join(controlled)
+        )
     return value
 
 

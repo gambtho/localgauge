@@ -8,7 +8,7 @@ from unittest import mock
 from bench.remote import RemotePlanError, load_remote_plan, prepare_run
 from bench.remote_cli import _manifest, run_private, validate_requested_steps
 from scripts.remote.bootstrap import OMLX_PIN, _python311, select_runtime_pin, validate_plan_pin
-from scripts.remote.serve_omlx import build_omlx_command, portable_receipt
+from scripts.remote.serve_omlx import build_omlx_command, portable_receipt, prepare_pid_file
 from tests.test_remote_benchmark import FIXTURES, plan_document
 
 
@@ -168,6 +168,25 @@ class OmlxPlanTests(unittest.TestCase):
 
 
 class OmlxLauncherTests(unittest.TestCase):
+    def test_preserves_pid_record_while_its_process_is_live(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "server.pid"
+            path.write_text('[{"name":"omlx","pid":123}]\n')
+            with mock.patch("scripts.remote.serve_omlx.os.kill"):
+                with self.assertRaisesRegex(RuntimeError, "live oMLX process"):
+                    prepare_pid_file(path)
+
+            self.assertEqual(json.loads(path.read_text())[0]["pid"], 123)
+
+    def test_removes_pid_record_only_after_its_process_exits(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "server.pid"
+            path.write_text('[{"name":"omlx","pid":123}]\n')
+            with mock.patch("scripts.remote.serve_omlx.os.kill", side_effect=ProcessLookupError):
+                prepare_pid_file(path)
+
+            self.assertFalse(path.exists())
+
     def test_builds_one_headless_loopback_c1_process_without_key_in_argv(self):
         plan = {
             "server": {
