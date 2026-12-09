@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 from bench.remote import RemotePlanError, load_remote_plan, prepare_run
-from bench.remote_cli import _manifest, validate_requested_steps
+from bench.remote_cli import _manifest, run_private, validate_requested_steps
 from scripts.remote.bootstrap import OMLX_PIN, _python311, select_runtime_pin, validate_plan_pin
 from scripts.remote.serve_omlx import build_omlx_command, portable_receipt
 from tests.test_remote_benchmark import FIXTURES, plan_document
@@ -64,6 +64,12 @@ class OmlxPlanTests(unittest.TestCase):
             with self.assertRaisesRegex(RemotePlanError, "adapter.*required"):
                 load_remote_plan(path, repo_root=Path(__file__).resolve().parents[1])
 
+            llama_mismatch = self.omlx_plan()
+            llama_mismatch["runtime"] = dict(plan_document()["runtime"], adapter="omlx-v1")
+            path.write_text(json.dumps(llama_mismatch))
+            with self.assertRaisesRegex(RemotePlanError, "non-oMLX"):
+                load_remote_plan(path, repo_root=Path(__file__).resolve().parents[1])
+
             stock_invalid = self.omlx_plan()
             stock_invalid["runtime"] = {
                 "engine": "mlx-lm",
@@ -79,6 +85,38 @@ class OmlxPlanTests(unittest.TestCase):
 
     def test_omlx_accepts_the_default_manifest_step(self):
         validate_requested_steps(self.omlx_plan(), ["manifest", "speed", "interference"])
+
+    def test_manifest_only_stops_before_starting_a_server(self):
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root)
+            plan_path = root / "plan.json"
+            plan_path.write_text(json.dumps(self.omlx_plan()))
+            run = prepare_run(
+                plan_path,
+                output_root=root / "runs",
+                host_ref="opaque-host",
+                remote_root="/external/remote-run",
+                repo_root=Path(__file__).resolve().parents[1],
+            )
+            manifest = {
+                "disk_free_bytes": 20 * 1024 ** 3,
+                "remote_root_disk_free_bytes": 30 * 1024 ** 3,
+            }
+            with mock.patch("bench.remote_cli._manifest", return_value=manifest), \
+                    mock.patch("bench.remote_cli.collect_private_run") as collect, \
+                    mock.patch("bench.remote_cli.start_remote_server") as start:
+                run_private(
+                    run=run,
+                    repo_root=Path(__file__).resolve().parents[1],
+                    server_binary="python",
+                    model_root="/external/model",
+                    local_port=None,
+                    steps=["manifest"],
+                    coding_released=False,
+                )
+
+        collect.assert_called_once_with(run)
+        start.assert_not_called()
 
     def test_manifest_measures_the_external_remote_root_separately(self):
         with tempfile.TemporaryDirectory() as root:

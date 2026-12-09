@@ -192,6 +192,8 @@ def _validate_runtime(document: dict[str, Any]) -> None:
         raise RemotePlanError("runtime.adapter is unsupported")
     if value["engine"] == "omlx" and adapter != "omlx-v1":
         raise RemotePlanError("oMLX runtime.adapter is required and must be omlx-v1")
+    if value["engine"] != "omlx" and adapter == "omlx-v1":
+        raise RemotePlanError("omlx-v1 cannot be selected for a non-oMLX runtime")
     _text(value["build"], "runtime.build")
     revision = _text(value["revision"], "runtime.revision")
     if not _HEX_40.fullmatch(revision):

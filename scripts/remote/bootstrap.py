@@ -379,38 +379,53 @@ def _install_llama(pin: dict[str, Any], runtime_root: Path, downloads: Path) -> 
         shutil.rmtree(staging, ignore_errors=True)
 
 
-def verify_omlx_environment(python: Path, lock_path: Path) -> bool:
-    """Compare installed distributions and VCS revisions with the oMLX lock."""
+def verify_omlx_environment(python: Path, lock_path: Path, pin: dict[str, Any] | None = None) -> bool:
+    """Compare installed distributions, VCS revisions and install receipt with the lock."""
     locked = parse_omlx_lock(lock_path)
+    if pin is not None:
+        receipt_path = python.parent.parent / "omlx-install.json"
+        try:
+            receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return False
+        if receipt != {
+            "wheel_sha256": pin["sha256"],
+            "wheel_url": pin["url"],
+            "lock_sha256": hashlib.sha256(lock_path.read_bytes()).hexdigest(),
+        }:
+            return False
     script = r'''import importlib.metadata as m, json
 for d in m.distributions():
     name = __import__("re").sub(r"[-_.]+", "-", (d.metadata["Name"] or "").lower())
     source = ""
+    artifact_sha256 = ""
     for file in d.files or ():
         if str(file).endswith("direct_url.json"):
             try:
                 document = json.loads(file.locate().read_text())
                 source = str(((document.get("vcs_info") or {}).get("commit_id") or ""))
+                artifact_sha256 = str(((document.get("archive_info") or {}).get("hashes") or {}).get("sha256") or "")
             except Exception:
                 pass
             break
-    print(f"{name}=={d.version}=={source}")
+    print(f"{name}=={d.version}=={source}=={artifact_sha256}")
 '''
     completed = subprocess.run([str(python), "-c", script], text=True, capture_output=True, timeout=30, check=False)
     if completed.returncode != 0:
         return False
-    installed: dict[str, tuple[str, str]] = {}
+    installed: dict[str, tuple[str, str, str]] = {}
     for line in completed.stdout.splitlines():
-        parts = line.split("==", 2)
-        if len(parts) == 3:
-            installed[parts[0]] = (parts[1], parts[2])
+        parts = line.split("==", 3)
+        if len(parts) == 4:
+            installed[parts[0]] = (parts[1], parts[2], parts[3])
     for name, expected in locked.items():
         current = installed.get(name)
         if current is None:
             return False
         if expected != current[0] and not (current[1] and current[1].startswith(expected)):
             return False
-    return installed.get("omlx", ("", ""))[0] == OMLX_PIN["version"]
+    current_omlx = installed.get("omlx")
+    return bool(current_omlx and current_omlx[0] == OMLX_PIN["version"])
 
 
 def _python_version(python: Path) -> tuple[int, int] | None:
@@ -468,12 +483,21 @@ def _install_omlx(pin: dict[str, Any], runtime_root: Path, downloads: Path, lock
             env=environment,
             check=True,
         )
-    if not verify_omlx_environment(python, lock_path):
+    if not verify_omlx_environment(python, lock_path, pin):
         subprocess.run([
             uv, "pip", "sync", "--python", str(python), "--strict", str(lock_path),
         ], env=environment, check=True)
     if not verify_omlx_environment(python, lock_path):
         raise BootstrapError("installed oMLX environment does not match the pinned lock")
+    receipt = python.parent.parent / "omlx-install.json"
+    receipt.write_text(json.dumps({
+        "wheel_sha256": pin["sha256"],
+        "wheel_url": pin["url"],
+        "lock_sha256": hashlib.sha256(lock_path.read_bytes()).hexdigest(),
+    }, sort_keys=True) + "\n", encoding="utf-8")
+    receipt.chmod(0o600)
+    if not verify_omlx_environment(python, lock_path, pin):
+        raise BootstrapError("installed oMLX receipt does not match the pinned assets")
     return python
 
 

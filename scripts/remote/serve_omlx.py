@@ -137,6 +137,7 @@ def launch(args: argparse.Namespace) -> dict[str, Any]:
         "TMPDIR": str(temporary),
     })
     descriptor = os.open(args.log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    args.pid_file.unlink(missing_ok=True)
     process = None
     try:
         process = subprocess.Popen(
@@ -148,10 +149,10 @@ def launch(args: argparse.Namespace) -> dict[str, Any]:
         )
         os.close(descriptor)
         descriptor = -1
-        wait_for_health(port=int(plan["server"]["port"]), api_key=key, process=process)
         process_record = {"name": "omlx", "pid": process.pid}
         args.pid_file.write_text(json.dumps([process_record], sort_keys=True) + "\n")
         args.pid_file.chmod(0o600)
+        wait_for_health(port=int(plan["server"]["port"]), api_key=key, process=process)
         receipt = portable_receipt(process=process_record, key=key, command=command)
         args.receipt.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
         args.receipt.chmod(0o600)

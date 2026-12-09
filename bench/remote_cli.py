@@ -130,8 +130,11 @@ def stop_owned_endpoint(run: RemoteRun, endpoint: Any | None, server_started: bo
 
 def adapter_for_run(run: RemoteRun) -> ServingAdapter:
     runtime = run.plan.document.get("runtime") or {}
+    adapter = runtime.get("adapter") or (
+        "omlx-v1" if runtime.get("engine") == "omlx" else "llama-v1"
+    )
     return serving_adapter(
-        runtime.get("adapter"),
+        adapter,
         model=run.plan.document["server"]["model_alias"],
         version=runtime.get("build"),
         capacity=1,
@@ -547,6 +550,10 @@ def run_private(
             model_root=model_root,
             local_port=local_port,
         )
+        collect_private_run(run)
+        return
+
+    if set(steps) == {"manifest"}:
         collect_private_run(run)
         return
 

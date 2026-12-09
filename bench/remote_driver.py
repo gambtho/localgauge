@@ -141,8 +141,11 @@ def run_residency_step(
             cache_prompt=cache_prompt,
         )
 
+    runtime = run.plan.document.get("runtime") or {}
     adapter = serving_adapter(
-        run.plan.document["runtime"].get("adapter"),
+        runtime.get("adapter") or (
+            "omlx-v1" if runtime.get("engine") == "omlx" else "llama-v1"
+        ),
         model=run.plan.document["server"]["model_alias"],
         version=run.plan.document["runtime"]["build"],
         capacity=1,
@@ -158,6 +161,9 @@ def runner_environment(run: RemoteRun, *, require_writable_runtime: bool = False
     environment = os.environ.copy()
     environment["LOCALGAUGE_REMOTE_API_KEY"] = run.key_path.read_text(encoding="utf-8")
     runtime = run.plan.document.get("runtime") or {}
+    environment["LOCALGAUGE_SERVING_ADAPTER"] = (
+        "omlx-v1" if runtime.get("engine") == "omlx" else "llama-v1"
+    )
     if runtime.get("engine") == "omlx":
         environment.update({
             "LOCALGAUGE_SERVING_ADAPTER": "omlx-v1",
