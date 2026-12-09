@@ -101,7 +101,7 @@ At C2 and `--n-cpu-moe 16`, the short 192-token control completed in 6.225 s at 
 
 ### Fixed-sandbox replication
 
-The replication repeated the same eight tasks in order, three attempts each, at `--n-cpu-moe 16`, Q8 K/V, batch 2048, ubatch 64, flash attention, 8,192-token output and 900-second timeout. The verifier tree is excluded from the solver sandbox and guarded by an inside-sandbox test (Refs #43).
+The 64K replication repeated the same eight tasks in order, three attempts each, at `--n-cpu-moe 16`. The matched 32K C1 and C4 rows used `--n-cpu-moe 18`. All four rows used Q8 K/V, batch 2048, ubatch 64, flash attention, 8,192-token output and a 900-second timeout. The verifier tree is excluded from the solver sandbox and guarded by an inside-sandbox test (Refs #43).
 
 | Slots | Context / slot | Pass rate · 95% Wilson | Accepted tasks/hour | Generated tokens | Per-task wall median / max | Failure categories |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -110,7 +110,7 @@ The replication repeated the same eight tasks in order, three attempts each, at 
 | 1 | 32,768 | 24/24 · 86.2–100.0% | **28.314** measured | 67,875 | 66.308 / 555.817 s | none |
 | 4 | 32,768 | 22/24 · 74.2–97.7% | **37.039** measured and counted | 62,551 | 238.197 / 900.532 s | timeout 2 |
 
-The C2 point pass rate is inside the replicated 64K C1 interval, so C2 counts under the metric rule and raises quality-qualified accepted tasks/hour by 40.9%. The 32K C4 point pass rate is also inside the same-context 1 × 32K interval, so its 37.039 tasks/hour counts and is 30.8% above that baseline in this sample. Per-request decode median/min/max was 33.592 / 30.053 / 35.429 t/s at 1 × 64K and 24.476 / 5.502 / 34.092 t/s at 2 × 64K. Replicated GPU memory median/peak was 14,775 / 14,837 MiB at C1 and 15,997 / 16,056 MiB at C2; server RSS peak was 20,961,752 / 21,157,128 KiB. The 64K C1 and C2 rows above are therefore retained as original, affected measurements; the fixed-sandbox rows are the current comparison.
+The C2 point pass rate is inside the replicated 64K C1 interval, so C2 counts under the metric rule and raises quality-qualified accepted tasks/hour by 40.9%. The 32K C4 point pass rate is also inside the same-context 1 × 32K interval, so its 37.039 tasks/hour counts and is 30.8% above that baseline in this sample. The linked C4 record's `primary_metric_counted: false`, null counted-throughput field and “not quality-qualified” gate text are historical: that was the verdict before this C1 row supplied the missing same-context interval. The current counted verdict is the table above. Per-request decode median/min/max was 33.592 / 30.053 / 35.429 t/s at 1 × 64K and 24.476 / 5.502 / 34.092 t/s at 2 × 64K. Replicated GPU memory median/peak was 14,775 / 14,837 MiB at C1 and 15,997 / 16,056 MiB at C2; server RSS peak was 20,961,752 / 21,157,128 KiB. The 64K C1 and C2 rows above are therefore retained as original, affected measurements; the fixed-sandbox rows are the current comparison.
 
 The first C2 attempt for this replication was discarded, not mixed with the result: the 9.5 GiB runtime tmpfs filled while captures were growing. The valid row reran from a clean output directory with scratch on a disk-backed temporary directory; all 24 attempts and eight task records completed. This changes the scratch location only, not the model, suite, solver sandbox or verification method.
 
