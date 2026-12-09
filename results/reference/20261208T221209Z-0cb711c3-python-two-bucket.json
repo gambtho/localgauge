@@ -1,0 +1,707 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261208T221209Z-0cb711c3-python-two-bucket/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 126.573,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 84.335,
+        "cached_prompt_tokens": 16786,
+        "failed_requests": 0,
+        "generated_tokens": 3235,
+        "initial_prompt_tokens": 2199,
+        "new_prompt_tokens": 3118,
+        "requests": 5,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 1967.0,
+                "predicted_n": 62,
+                "predicted_per_second": 31.011692933401115,
+                "predicted_per_token_ms": 32.24590163934426,
+                "prompt_ms": 11605.802,
+                "prompt_n": 2199,
+                "prompt_per_second": 189.47419575140088,
+                "prompt_per_token_ms": 5.277763528876762
+              },
+              "usage": {
+                "completion_tokens": 62,
+                "prompt_tokens": 2199,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 2261
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:12:10.678150+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 13.808
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2260,
+                "predicted_ms": 1121.338,
+                "predicted_n": 30,
+                "predicted_per_second": 25.861961335476014,
+                "predicted_per_token_ms": 38.66682758620689,
+                "prompt_ms": 1706.047,
+                "prompt_n": 267,
+                "prompt_per_second": 156.50213622485194,
+                "prompt_per_token_ms": 6.389689138576779
+              },
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 2527,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2260
+                },
+                "total_tokens": 2557
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:12:24.555085+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.837
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2556,
+                "predicted_ms": 91869.456,
+                "predicted_n": 2796,
+                "predicted_per_second": 30.423604554706404,
+                "predicted_per_token_ms": 32.869215026833636,
+                "prompt_ms": 3466.25,
+                "prompt_n": 601,
+                "prompt_per_second": 173.386224305806,
+                "prompt_per_token_ms": 5.767470881863561
+              },
+              "usage": {
+                "completion_tokens": 2796,
+                "prompt_tokens": 3157,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2556
+                },
+                "total_tokens": 5953
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:12:27.477732+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 95.343
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5952,
+                "predicted_ms": 1500.718,
+                "predicted_n": 46,
+                "predicted_per_second": 29.985646870364718,
+                "predicted_per_token_ms": 33.34928888888889,
+                "prompt_ms": 338.747,
+                "prompt_n": 21,
+                "prompt_per_second": 61.99316894319359,
+                "prompt_per_token_ms": 16.130809523809525
+              },
+              "usage": {
+                "completion_tokens": 46,
+                "prompt_tokens": 5973,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5952
+                },
+                "total_tokens": 6019
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:14:02.855516+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.855
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 6018,
+                "predicted_ms": 9693.603,
+                "predicted_n": 301,
+                "predicted_per_second": 30.94824494050355,
+                "predicted_per_token_ms": 32.312009999999994,
+                "prompt_ms": 342.596,
+                "prompt_n": 30,
+                "prompt_per_second": 87.56669663393617,
+                "prompt_per_token_ms": 11.419866666666667
+              },
+              "usage": {
+                "completion_tokens": 301,
+                "prompt_tokens": 6048,
+                "prompt_tokens_details": {
+                  "cached_tokens": 6018
+                },
+                "total_tokens": 6349
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:14:04.987142+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 10.051
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 19904,
+        "wall_seconds": 126.573
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 4,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 2,
+        "read": 1,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "two_bucket.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/two_bucket.py b/two_bucket.py\nindex 7029bcb..f1d0db1 100644\n--- a/two_bucket.py\n+++ b/two_bucket.py\n@@ -1,2 +1,72 @@\n+from collections import deque\n+\n+\n def measure(bucket_one, bucket_two, goal, start_bucket):\n-    pass\n+    \"\"\"Return (actions, bucket_holding_goal, liters_in_other_bucket).\n+\n+    Raises ValueError when the goal cannot be measured.\n+    \"\"\"\n+    if start_bucket not in (\"one\", \"two\"):\n+        raise ValueError(\"start_bucket must be either 'one' or 'two'.\")\n+\n+    cap_one = bucket_one\n+    cap_two = bucket_two\n+\n+    if cap_one <= 0 or cap_two <= 0:\n+        raise ValueError(\"Bucket sizes must be positive.\")\n+\n+    if goal < 0 or goal > max(cap_one, cap_two):\n+        raise ValueError(\"Goal is larger than both buckets.\")\n+\n+    # A state is the pair (contents of bucket one, contents of bucket two).\n+    if start_bucket == \"one\":\n+        start = (cap_one, 0)\n+        # The starting bucket may never be empty while the other is full.\n+        forbidden = (0, cap_two)\n+    else:\n+        start = (0, cap_two)\n+        forbidden = (cap_one, 0)\n+\n+    def neighbors(state):\n+        a, b = state\n+        moves = []\n+        # Pour one bucket into the other.\n+        amount = min(a, cap_two - b)\n+        if amount > 0:\n+            moves.append((a - amount, b + amount))\n+        amount = min(b, cap_one - a)\n+        if amount > 0:\n+            moves.append((a + amount, b - amount))\n+        # Empty a bucket.\n+        moves.append((0, b))\n+        moves.append((a, 0))\n+        # Fill a bucket.\n+        moves.append((cap_one, b))\n+        moves.append((a, cap_two))\n+        return moves\n+\n+    def holds_goal(state):\n+        return goal in state\n+\n+    if holds_goal(start):\n+        # The very first fill already produced the goal.\n+        if start_bucket == \"one\":\n+            return (1, \"one\", start[1])\n+        return (1, \"two\", start[0])\n+\n+    seen = {start}\n+    queue = deque([(start, 1)])\n+\n+    while queue:\n+        state, actions = queue.popleft()\n+        for nxt in neighbors(state):\n+            if nxt in seen or nxt == forbidden:\n+                continue\n+            seen.add(nxt)\n+            if holds_goal(nxt):\n+                if nxt[0] == goal:\n+                    return (actions + 1, \"one\", nxt[1])\n+                return (actions + 1, \"two\", nxt[0])\n+            queue.append((nxt, actions + 1))\n+\n+    raise ValueError(\"Goal is not reachable with the given buckets.\")\n",
+        "git_diff_error": null,
+        "git_diff_stat": "two_bucket.py | 72 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 71 insertions(+), 1 deletion(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ".........                                                                [100%]\n9 passed in 0.01s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-2",
+        "capture": "<scratch>/host-capture-2.jsonl",
+        "pi_events": "<scratch>/pi-events-2.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-2.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 2,
+      "attempt_id": "20261208T221209Z-0cb711c3-python-two-bucket/2",
+      "capture_error": null,
+      "elapsed_wall_seconds": 124.132,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 84.335,
+        "cached_prompt_tokens": 16786,
+        "failed_requests": 0,
+        "generated_tokens": 3235,
+        "initial_prompt_tokens": 2199,
+        "new_prompt_tokens": 3118,
+        "requests": 5,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 1945.76,
+                "predicted_n": 62,
+                "predicted_per_second": 31.350217909711372,
+                "predicted_per_token_ms": 31.897704918032787,
+                "prompt_ms": 11461.569,
+                "prompt_n": 2199,
+                "prompt_per_second": 191.85854920910043,
+                "prompt_per_token_ms": 5.212173260572987
+              },
+              "usage": {
+                "completion_tokens": 62,
+                "prompt_tokens": 2199,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 2261
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:14:17.555720+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 13.637
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2260,
+                "predicted_ms": 910.889,
+                "predicted_n": 30,
+                "predicted_per_second": 31.83702953927427,
+                "predicted_per_token_ms": 31.40996551724138,
+                "prompt_ms": 1622.524,
+                "prompt_n": 267,
+                "prompt_per_second": 164.55842871969847,
+                "prompt_per_token_ms": 6.076868913857678
+              },
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 2527,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2260
+                },
+                "total_tokens": 2557
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:14:31.310598+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.54
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2556,
+                "predicted_ms": 90004.069,
+                "predicted_n": 2796,
+                "predicted_per_second": 31.05415156285878,
+                "predicted_per_token_ms": 32.20181359570662,
+                "prompt_ms": 3411.662,
+                "prompt_n": 601,
+                "prompt_per_second": 176.1604754515541,
+                "prompt_per_token_ms": 5.676642262895174
+              },
+              "usage": {
+                "completion_tokens": 2796,
+                "prompt_tokens": 3157,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2556
+                },
+                "total_tokens": 5953
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:14:33.927341+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 93.423
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5952,
+                "predicted_ms": 1439.31,
+                "predicted_n": 46,
+                "predicted_per_second": 31.264981136794713,
+                "predicted_per_token_ms": 31.984666666666666,
+                "prompt_ms": 296.64,
+                "prompt_n": 21,
+                "prompt_per_second": 70.79288025889969,
+                "prompt_per_token_ms": 14.125714285714285
+              },
+              "usage": {
+                "completion_tokens": 46,
+                "prompt_tokens": 5973,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5952
+                },
+                "total_tokens": 6019
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:16:07.471235+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.744
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 6018,
+                "predicted_ms": 9570.421,
+                "predicted_n": 301,
+                "predicted_per_second": 31.346583394816175,
+                "predicted_per_token_ms": 31.901403333333334,
+                "prompt_ms": 370.575,
+                "prompt_n": 30,
+                "prompt_per_second": 80.95527221210283,
+                "prompt_per_token_ms": 12.3525
+              },
+              "usage": {
+                "completion_tokens": 301,
+                "prompt_tokens": 6048,
+                "prompt_tokens_details": {
+                  "cached_tokens": 6018
+                },
+                "total_tokens": 6349
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:16:09.481124+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.95
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 19904,
+        "wall_seconds": 124.132
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 4,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 2,
+        "read": 1,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "two_bucket.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/two_bucket.py b/two_bucket.py\nindex 7029bcb..f1d0db1 100644\n--- a/two_bucket.py\n+++ b/two_bucket.py\n@@ -1,2 +1,72 @@\n+from collections import deque\n+\n+\n def measure(bucket_one, bucket_two, goal, start_bucket):\n-    pass\n+    \"\"\"Return (actions, bucket_holding_goal, liters_in_other_bucket).\n+\n+    Raises ValueError when the goal cannot be measured.\n+    \"\"\"\n+    if start_bucket not in (\"one\", \"two\"):\n+        raise ValueError(\"start_bucket must be either 'one' or 'two'.\")\n+\n+    cap_one = bucket_one\n+    cap_two = bucket_two\n+\n+    if cap_one <= 0 or cap_two <= 0:\n+        raise ValueError(\"Bucket sizes must be positive.\")\n+\n+    if goal < 0 or goal > max(cap_one, cap_two):\n+        raise ValueError(\"Goal is larger than both buckets.\")\n+\n+    # A state is the pair (contents of bucket one, contents of bucket two).\n+    if start_bucket == \"one\":\n+        start = (cap_one, 0)\n+        # The starting bucket may never be empty while the other is full.\n+        forbidden = (0, cap_two)\n+    else:\n+        start = (0, cap_two)\n+        forbidden = (cap_one, 0)\n+\n+    def neighbors(state):\n+        a, b = state\n+        moves = []\n+        # Pour one bucket into the other.\n+        amount = min(a, cap_two - b)\n+        if amount > 0:\n+            moves.append((a - amount, b + amount))\n+        amount = min(b, cap_one - a)\n+        if amount > 0:\n+            moves.append((a + amount, b - amount))\n+        # Empty a bucket.\n+        moves.append((0, b))\n+        moves.append((a, 0))\n+        # Fill a bucket.\n+        moves.append((cap_one, b))\n+        moves.append((a, cap_two))\n+        return moves\n+\n+    def holds_goal(state):\n+        return goal in state\n+\n+    if holds_goal(start):\n+        # The very first fill already produced the goal.\n+        if start_bucket == \"one\":\n+            return (1, \"one\", start[1])\n+        return (1, \"two\", start[0])\n+\n+    seen = {start}\n+    queue = deque([(start, 1)])\n+\n+    while queue:\n+        state, actions = queue.popleft()\n+        for nxt in neighbors(state):\n+            if nxt in seen or nxt == forbidden:\n+                continue\n+            seen.add(nxt)\n+            if holds_goal(nxt):\n+                if nxt[0] == goal:\n+                    return (actions + 1, \"one\", nxt[1])\n+                return (actions + 1, \"two\", nxt[0])\n+            queue.append((nxt, actions + 1))\n+\n+    raise ValueError(\"Goal is not reachable with the given buckets.\")\n",
+        "git_diff_error": null,
+        "git_diff_stat": "two_bucket.py | 72 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 71 insertions(+), 1 deletion(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ".........                                                                [100%]\n9 passed in 0.01s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-3",
+        "capture": "<scratch>/host-capture-3.jsonl",
+        "pi_events": "<scratch>/pi-events-3.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-3.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 3,
+      "attempt_id": "20261208T221209Z-0cb711c3-python-two-bucket/3",
+      "capture_error": null,
+      "elapsed_wall_seconds": 126.215,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 84.335,
+        "cached_prompt_tokens": 16786,
+        "failed_requests": 0,
+        "generated_tokens": 3235,
+        "initial_prompt_tokens": 2199,
+        "new_prompt_tokens": 3118,
+        "requests": 5,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 1905.122,
+                "predicted_n": 62,
+                "predicted_per_second": 32.018946818104034,
+                "predicted_per_token_ms": 31.23150819672131,
+                "prompt_ms": 11604.139,
+                "prompt_n": 2199,
+                "prompt_per_second": 189.5013494753898,
+                "prompt_per_token_ms": 5.277007276034561
+              },
+              "usage": {
+                "completion_tokens": 62,
+                "prompt_tokens": 2199,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 2261
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:16:22.058999+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 13.515
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2260,
+                "predicted_ms": 951.818,
+                "predicted_n": 30,
+                "predicted_per_second": 30.4680096404985,
+                "predicted_per_token_ms": 32.82131034482759,
+                "prompt_ms": 1601.005,
+                "prompt_n": 267,
+                "prompt_per_second": 166.7702474383278,
+                "prompt_per_token_ms": 5.996273408239701
+              },
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 2527,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2260
+                },
+                "total_tokens": 2557
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:16:35.617175+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.559
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2556,
+                "predicted_ms": 91730.67,
+                "predicted_n": 2796,
+                "predicted_per_second": 30.469634638011474,
+                "predicted_per_token_ms": 32.819559928443645,
+                "prompt_ms": 3507.066,
+                "prompt_n": 601,
+                "prompt_per_second": 171.36831756231564,
+                "prompt_per_token_ms": 5.835384359400998
+              },
+              "usage": {
+                "completion_tokens": 2796,
+                "prompt_tokens": 3157,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2556
+                },
+                "total_tokens": 5953
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:16:38.236763+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 95.246
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5952,
+                "predicted_ms": 1438.472,
+                "predicted_n": 46,
+                "predicted_per_second": 31.28319494574799,
+                "predicted_per_token_ms": 31.966044444444442,
+                "prompt_ms": 318.083,
+                "prompt_n": 21,
+                "prompt_per_second": 66.02050408226783,
+                "prompt_per_token_ms": 15.146809523809525
+              },
+              "usage": {
+                "completion_tokens": 46,
+                "prompt_tokens": 5973,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5952
+                },
+                "total_tokens": 6019
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:18:13.544119+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.767
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 6018,
+                "predicted_ms": 10191.125,
+                "predicted_n": 301,
+                "predicted_per_second": 29.43737811085626,
+                "predicted_per_token_ms": 33.970416666666665,
+                "prompt_ms": 404.537,
+                "prompt_n": 30,
+                "prompt_per_second": 74.158853207494,
+                "prompt_per_token_ms": 13.484566666666666
+              },
+              "usage": {
+                "completion_tokens": 301,
+                "prompt_tokens": 6048,
+                "prompt_tokens_details": {
+                  "cached_tokens": 6018
+                },
+                "total_tokens": 6349
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:18:15.559428+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 10.606
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 19904,
+        "wall_seconds": 126.215
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 4,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 2,
+        "read": 1,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "two_bucket.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/two_bucket.py b/two_bucket.py\nindex 7029bcb..f1d0db1 100644\n--- a/two_bucket.py\n+++ b/two_bucket.py\n@@ -1,2 +1,72 @@\n+from collections import deque\n+\n+\n def measure(bucket_one, bucket_two, goal, start_bucket):\n-    pass\n+    \"\"\"Return (actions, bucket_holding_goal, liters_in_other_bucket).\n+\n+    Raises ValueError when the goal cannot be measured.\n+    \"\"\"\n+    if start_bucket not in (\"one\", \"two\"):\n+        raise ValueError(\"start_bucket must be either 'one' or 'two'.\")\n+\n+    cap_one = bucket_one\n+    cap_two = bucket_two\n+\n+    if cap_one <= 0 or cap_two <= 0:\n+        raise ValueError(\"Bucket sizes must be positive.\")\n+\n+    if goal < 0 or goal > max(cap_one, cap_two):\n+        raise ValueError(\"Goal is larger than both buckets.\")\n+\n+    # A state is the pair (contents of bucket one, contents of bucket two).\n+    if start_bucket == \"one\":\n+        start = (cap_one, 0)\n+        # The starting bucket may never be empty while the other is full.\n+        forbidden = (0, cap_two)\n+    else:\n+        start = (0, cap_two)\n+        forbidden = (cap_one, 0)\n+\n+    def neighbors(state):\n+        a, b = state\n+        moves = []\n+        # Pour one bucket into the other.\n+        amount = min(a, cap_two - b)\n+        if amount > 0:\n+            moves.append((a - amount, b + amount))\n+        amount = min(b, cap_one - a)\n+        if amount > 0:\n+            moves.append((a + amount, b - amount))\n+        # Empty a bucket.\n+        moves.append((0, b))\n+        moves.append((a, 0))\n+        # Fill a bucket.\n+        moves.append((cap_one, b))\n+        moves.append((a, cap_two))\n+        return moves\n+\n+    def holds_goal(state):\n+        return goal in state\n+\n+    if holds_goal(start):\n+        # The very first fill already produced the goal.\n+        if start_bucket == \"one\":\n+            return (1, \"one\", start[1])\n+        return (1, \"two\", start[0])\n+\n+    seen = {start}\n+    queue = deque([(start, 1)])\n+\n+    while queue:\n+        state, actions = queue.popleft()\n+        for nxt in neighbors(state):\n+            if nxt in seen or nxt == forbidden:\n+                continue\n+            seen.add(nxt)\n+            if holds_goal(nxt):\n+                if nxt[0] == goal:\n+                    return (actions + 1, \"one\", nxt[1])\n+                return (actions + 1, \"two\", nxt[0])\n+            queue.append((nxt, actions + 1))\n+\n+    raise ValueError(\"Goal is not reachable with the given buckets.\")\n",
+        "git_diff_error": null,
+        "git_diff_stat": "two_bucket.py | 72 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 71 insertions(+), 1 deletion(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ".........                                                                [100%]\n9 passed in 0.01s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8080/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-08T22:18:27.455868+00:00",
+  "fixture": "evals/tasks/polyglot/python-two-bucket",
+  "language": "python",
+  "machine_id": "personal-4060ti",
+  "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+  "record_type": "task_run",
+  "run_id": "20261208T221209Z-0cb711c3-python-two-bucket",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "alias": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "cpu_moe": 18,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 32768,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 64
+    },
+    "model_alias": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+    "n_ctx": 32768,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 3,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 32768,
+    "id": "987f8f150f95b60e78c7edac3cfb104e7ec863fba4e24cdd18ffece6aee26194",
+    "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-q4-k-m-32768-pi-local"
+  },
+  "started_at": "2026-12-08T22:12:09.405558+00:00",
+  "summary": {
+    "attempt_count": 3,
+    "fail_count": 0,
+    "intervention_count": 0,
+    "pass_count": 3
+  },
+  "task": "python-two-bucket",
+  "task_set": {
+    "id": "polyglot-10",
+    "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

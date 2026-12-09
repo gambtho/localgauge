@@ -1,0 +1,872 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261208T220914Z-8de3ed29-python-pig-latin/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 57.779,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 85.456,
+        "cached_prompt_tokens": 20624,
+        "failed_requests": 0,
+        "generated_tokens": 1161,
+        "initial_prompt_tokens": 1941,
+        "new_prompt_tokens": 3510,
+        "requests": 7,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 2025.741,
+                "predicted_n": 68,
+                "predicted_per_second": 33.07431700301272,
+                "predicted_per_token_ms": 30.234940298507464,
+                "prompt_ms": 9973.887,
+                "prompt_n": 1941,
+                "prompt_per_second": 194.6081803413253,
+                "prompt_per_token_ms": 5.138530139103556
+              },
+              "usage": {
+                "completion_tokens": 68,
+                "prompt_tokens": 1941,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 2009
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:09:15.272948+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 12.095
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2008,
+                "predicted_ms": 878.678,
+                "predicted_n": 29,
+                "predicted_per_second": 31.866053321011794,
+                "predicted_per_token_ms": 31.381357142857144,
+                "prompt_ms": 1559.101,
+                "prompt_n": 268,
+                "prompt_per_second": 171.89393118213636,
+                "prompt_per_token_ms": 5.81754104477612
+              },
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 2276,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2008
+                },
+                "total_tokens": 2305
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:09:27.420188+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.444
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2304,
+                "predicted_ms": 19652.976,
+                "predicted_n": 647,
+                "predicted_per_second": 32.87033984064297,
+                "predicted_per_token_ms": 30.422563467492257,
+                "prompt_ms": 3622.529,
+                "prompt_n": 698,
+                "prompt_per_second": 192.6830675475614,
+                "prompt_per_token_ms": 5.189869627507163
+              },
+              "usage": {
+                "completion_tokens": 647,
+                "prompt_tokens": 3002,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2304
+                },
+                "total_tokens": 3649
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:09:29.932553+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 23.282
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3648,
+                "predicted_ms": 1086.764,
+                "predicted_n": 37,
+                "predicted_per_second": 33.125867253607964,
+                "predicted_per_token_ms": 30.187888888888885,
+                "prompt_ms": 331.536,
+                "prompt_n": 19,
+                "prompt_per_second": 57.30901018290623,
+                "prompt_per_token_ms": 17.449263157894737
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 3667,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3648
+                },
+                "total_tokens": 3704
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:09:53.287774+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.426
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3703,
+                "predicted_ms": 7004.008,
+                "predicted_n": 221,
+                "predicted_per_second": 31.410586624115794,
+                "predicted_per_token_ms": 31.836399999999998,
+                "prompt_ms": 3030.175,
+                "prompt_n": 527,
+                "prompt_per_second": 173.9173480079533,
+                "prompt_per_token_ms": 5.749857685009488
+              },
+              "usage": {
+                "completion_tokens": 221,
+                "prompt_tokens": 4230,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3703
+                },
+                "total_tokens": 4451
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:09:55.010640+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 10.042
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4450,
+                "predicted_ms": 1130.422,
+                "predicted_n": 37,
+                "predicted_per_second": 31.84651395673474,
+                "predicted_per_token_ms": 31.40061111111111,
+                "prompt_ms": 380.43,
+                "prompt_n": 25,
+                "prompt_per_second": 65.71511184712037,
+                "prompt_per_token_ms": 15.2172
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 4475,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4450
+                },
+                "total_tokens": 4512
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:10:05.139503+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.521
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4511,
+                "predicted_ms": 3836.125,
+                "predicted_n": 122,
+                "predicted_per_second": 31.542246407507573,
+                "predicted_per_token_ms": 31.703512396694215,
+                "prompt_ms": 399.761,
+                "prompt_n": 32,
+                "prompt_per_second": 80.0478285775751,
+                "prompt_per_token_ms": 12.49253125
+              },
+              "usage": {
+                "completion_tokens": 122,
+                "prompt_tokens": 4543,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4511
+                },
+                "total_tokens": 4665
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:10:06.944646+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.246
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 24134,
+        "wall_seconds": 57.779
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 7,
+      "tool_errors": 1,
+      "tools_by_name": {
+        "bash": 3,
+        "edit": 1,
+        "read": 2,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "pig_latin.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/pig_latin.py b/pig_latin.py\nindex dda3f07..f20b594 100644\n--- a/pig_latin.py\n+++ b/pig_latin.py\n@@ -1,2 +1,21 @@\n+VOWELS = \"aeiou\"\n+\n+\n+def _translate_word(word):\n+    lower = word.lower()\n+    # Rule 1: begins with a vowel, or with \"xr\" / \"yt\"\n+    if lower[0] in VOWELS or lower.startswith((\"xr\", \"yt\")):\n+        return word + \"ay\"\n+    # Otherwise find the first vowel (y counts as a vowel after the first letter)\n+    for i in range(1, len(lower)):\n+        if lower[i] == \"u\" and lower[i - 1] == \"q\":\n+            continue  # the \"u\" in \"qu\" is part of the consonant cluster\n+        if lower[i] in VOWELS or lower[i] == \"y\":\n+            # Rules 2, 3, 4: move the leading consonants (including \"qu\" or\n+            # consonants before \"y\") to the end, then add \"ay\"\n+            return word[i:] + word[:i] + \"ay\"\n+    return word + \"ay\"\n+\n+\n def translate(text):\n-    pass\n+    return \" \".join(_translate_word(w) for w in text.split())\n",
+        "git_diff_error": null,
+        "git_diff_stat": "pig_latin.py | 21 ++++++++++++++++++++-\n 1 file changed, 20 insertions(+), 1 deletion(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "......................                                                   [100%]\n22 passed in 0.01s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-2",
+        "capture": "<scratch>/host-capture-2.jsonl",
+        "pi_events": "<scratch>/pi-events-2.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-2.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 2,
+      "attempt_id": "20261208T220914Z-8de3ed29-python-pig-latin/2",
+      "capture_error": null,
+      "elapsed_wall_seconds": 57.881,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 85.456,
+        "cached_prompt_tokens": 20624,
+        "failed_requests": 0,
+        "generated_tokens": 1161,
+        "initial_prompt_tokens": 1941,
+        "new_prompt_tokens": 3510,
+        "requests": 7,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 1998.486,
+                "predicted_n": 68,
+                "predicted_per_second": 33.525378711684745,
+                "predicted_per_token_ms": 29.828149253731343,
+                "prompt_ms": 10008.279,
+                "prompt_n": 1941,
+                "prompt_per_second": 193.9394375396609,
+                "prompt_per_token_ms": 5.15624884080371
+              },
+              "usage": {
+                "completion_tokens": 68,
+                "prompt_tokens": 1941,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 2009
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:10:13.379023+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 12.205
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2008,
+                "predicted_ms": 870.129,
+                "predicted_n": 29,
+                "predicted_per_second": 32.1791366567486,
+                "predicted_per_token_ms": 31.076035714285716,
+                "prompt_ms": 1563.26,
+                "prompt_n": 268,
+                "prompt_per_second": 171.4366132313243,
+                "prompt_per_token_ms": 5.833059701492537
+              },
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 2276,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2008
+                },
+                "total_tokens": 2305
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:10:25.626674+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.439
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2304,
+                "predicted_ms": 19805.776,
+                "predicted_n": 647,
+                "predicted_per_second": 32.61674776085521,
+                "predicted_per_token_ms": 30.6590959752322,
+                "prompt_ms": 3666.263,
+                "prompt_n": 698,
+                "prompt_per_second": 190.38459597688438,
+                "prompt_per_token_ms": 5.252525787965616
+              },
+              "usage": {
+                "completion_tokens": 647,
+                "prompt_tokens": 3002,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2304
+                },
+                "total_tokens": 3649
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:10:28.139715+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 23.478
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3648,
+                "predicted_ms": 1142.999,
+                "predicted_n": 37,
+                "predicted_per_second": 31.49609054776076,
+                "predicted_per_token_ms": 31.749972222222222,
+                "prompt_ms": 331.378,
+                "prompt_n": 19,
+                "prompt_per_second": 57.33633494076252,
+                "prompt_per_token_ms": 17.440947368421053
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 3667,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3648
+                },
+                "total_tokens": 3704
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:10:51.696590+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.483
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3703,
+                "predicted_ms": 6951.773,
+                "predicted_n": 221,
+                "predicted_per_second": 31.64660296013693,
+                "predicted_per_token_ms": 31.598968181818183,
+                "prompt_ms": 2936.152,
+                "prompt_n": 527,
+                "prompt_per_second": 179.48662058367552,
+                "prompt_per_token_ms": 5.5714459203036055
+              },
+              "usage": {
+                "completion_tokens": 221,
+                "prompt_tokens": 4230,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3703
+                },
+                "total_tokens": 4451
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:10:53.421105+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.898
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4450,
+                "predicted_ms": 1145.103,
+                "predicted_n": 37,
+                "predicted_per_second": 31.43821996798541,
+                "predicted_per_token_ms": 31.80841666666667,
+                "prompt_ms": 397.269,
+                "prompt_n": 25,
+                "prompt_per_second": 62.92965220039822,
+                "prompt_per_token_ms": 15.89076
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 4475,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4450
+                },
+                "total_tokens": 4512
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:11:03.350353+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.553
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4511,
+                "predicted_ms": 3877.647,
+                "predicted_n": 122,
+                "predicted_per_second": 31.204490764631235,
+                "predicted_per_token_ms": 32.0466694214876,
+                "prompt_ms": 377.592,
+                "prompt_n": 32,
+                "prompt_per_second": 84.74755821097905,
+                "prompt_per_token_ms": 11.79975
+              },
+              "usage": {
+                "completion_tokens": 122,
+                "prompt_tokens": 4543,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4511
+                },
+                "total_tokens": 4665
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:11:05.145920+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.266
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 24134,
+        "wall_seconds": 57.881
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 7,
+      "tool_errors": 1,
+      "tools_by_name": {
+        "bash": 3,
+        "edit": 1,
+        "read": 2,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "pig_latin.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/pig_latin.py b/pig_latin.py\nindex dda3f07..f20b594 100644\n--- a/pig_latin.py\n+++ b/pig_latin.py\n@@ -1,2 +1,21 @@\n+VOWELS = \"aeiou\"\n+\n+\n+def _translate_word(word):\n+    lower = word.lower()\n+    # Rule 1: begins with a vowel, or with \"xr\" / \"yt\"\n+    if lower[0] in VOWELS or lower.startswith((\"xr\", \"yt\")):\n+        return word + \"ay\"\n+    # Otherwise find the first vowel (y counts as a vowel after the first letter)\n+    for i in range(1, len(lower)):\n+        if lower[i] == \"u\" and lower[i - 1] == \"q\":\n+            continue  # the \"u\" in \"qu\" is part of the consonant cluster\n+        if lower[i] in VOWELS or lower[i] == \"y\":\n+            # Rules 2, 3, 4: move the leading consonants (including \"qu\" or\n+            # consonants before \"y\") to the end, then add \"ay\"\n+            return word[i:] + word[:i] + \"ay\"\n+    return word + \"ay\"\n+\n+\n def translate(text):\n-    pass\n+    return \" \".join(_translate_word(w) for w in text.split())\n",
+        "git_diff_error": null,
+        "git_diff_stat": "pig_latin.py | 21 ++++++++++++++++++++-\n 1 file changed, 20 insertions(+), 1 deletion(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "......................                                                   [100%]\n22 passed in 0.01s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    },
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-3",
+        "capture": "<scratch>/host-capture-3.jsonl",
+        "pi_events": "<scratch>/pi-events-3.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-3.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 3,
+      "attempt_id": "20261208T220914Z-8de3ed29-python-pig-latin/3",
+      "capture_error": null,
+      "elapsed_wall_seconds": 58.557,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 85.456,
+        "cached_prompt_tokens": 20624,
+        "failed_requests": 0,
+        "generated_tokens": 1161,
+        "initial_prompt_tokens": 1941,
+        "new_prompt_tokens": 3510,
+        "requests": 7,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 2006.142,
+                "predicted_n": 68,
+                "predicted_per_second": 33.397436472592666,
+                "predicted_per_token_ms": 29.942417910447762,
+                "prompt_ms": 10090.919,
+                "prompt_n": 1941,
+                "prompt_per_second": 192.3511624659756,
+                "prompt_per_token_ms": 5.198824832560536
+              },
+              "usage": {
+                "completion_tokens": 68,
+                "prompt_tokens": 1941,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 2009
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:11:11.513097+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 12.102
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2008,
+                "predicted_ms": 874.68,
+                "predicted_n": 29,
+                "predicted_per_second": 32.011707138610696,
+                "predicted_per_token_ms": 31.238571428571426,
+                "prompt_ms": 1527.716,
+                "prompt_n": 268,
+                "prompt_per_second": 175.42527537840803,
+                "prompt_per_token_ms": 5.700432835820895
+              },
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 2276,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2008
+                },
+                "total_tokens": 2305
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:11:23.661594+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.408
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2304,
+                "predicted_ms": 19897.622,
+                "predicted_n": 647,
+                "predicted_per_second": 32.46619118606233,
+                "predicted_per_token_ms": 30.801272445820434,
+                "prompt_ms": 3650.776,
+                "prompt_n": 698,
+                "prompt_per_second": 191.19222872068843,
+                "prompt_per_token_ms": 5.230338108882521
+              },
+              "usage": {
+                "completion_tokens": 647,
+                "prompt_tokens": 3002,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2304
+                },
+                "total_tokens": 3649
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:11:26.174432+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 23.555
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3648,
+                "predicted_ms": 1165.275,
+                "predicted_n": 37,
+                "predicted_per_second": 30.893994979725814,
+                "predicted_per_token_ms": 32.368750000000006,
+                "prompt_ms": 332.266,
+                "prompt_n": 19,
+                "prompt_per_second": 57.18310028711936,
+                "prompt_per_token_ms": 17.487684210526318
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 3667,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3648
+                },
+                "total_tokens": 3704
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:11:49.831972+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.506
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3703,
+                "predicted_ms": 6980.684,
+                "predicted_n": 221,
+                "predicted_per_second": 31.515536299881216,
+                "predicted_per_token_ms": 31.73038181818182,
+                "prompt_ms": 2989.504,
+                "prompt_n": 527,
+                "prompt_per_second": 176.28342360471837,
+                "prompt_per_token_ms": 5.672683111954459
+              },
+              "usage": {
+                "completion_tokens": 221,
+                "prompt_tokens": 4230,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3703
+                },
+                "total_tokens": 4451
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:11:51.665281+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.98
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4450,
+                "predicted_ms": 1210.112,
+                "predicted_n": 37,
+                "predicted_per_second": 29.74931246033425,
+                "predicted_per_token_ms": 33.614222222222224,
+                "prompt_ms": 351.178,
+                "prompt_n": 25,
+                "prompt_per_second": 71.18896969627939,
+                "prompt_per_token_ms": 14.04712
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 4475,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4450
+                },
+                "total_tokens": 4512
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:12:01.695074+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.571
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4511,
+                "predicted_ms": 4392.581,
+                "predicted_n": 122,
+                "predicted_per_second": 27.54644706608711,
+                "predicted_per_token_ms": 36.30232231404959,
+                "prompt_ms": 348.065,
+                "prompt_n": 32,
+                "prompt_per_second": 91.93685087555485,
+                "prompt_per_token_ms": 10.87703125
+              },
+              "usage": {
+                "completion_tokens": 122,
+                "prompt_tokens": 4543,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4511
+                },
+                "total_tokens": 4665
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-08T22:12:03.513077+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.752
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 24134,
+        "wall_seconds": 58.557
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 7,
+      "tool_errors": 1,
+      "tools_by_name": {
+        "bash": 3,
+        "edit": 1,
+        "read": 2,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "pig_latin.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/pig_latin.py b/pig_latin.py\nindex dda3f07..f20b594 100644\n--- a/pig_latin.py\n+++ b/pig_latin.py\n@@ -1,2 +1,21 @@\n+VOWELS = \"aeiou\"\n+\n+\n+def _translate_word(word):\n+    lower = word.lower()\n+    # Rule 1: begins with a vowel, or with \"xr\" / \"yt\"\n+    if lower[0] in VOWELS or lower.startswith((\"xr\", \"yt\")):\n+        return word + \"ay\"\n+    # Otherwise find the first vowel (y counts as a vowel after the first letter)\n+    for i in range(1, len(lower)):\n+        if lower[i] == \"u\" and lower[i - 1] == \"q\":\n+            continue  # the \"u\" in \"qu\" is part of the consonant cluster\n+        if lower[i] in VOWELS or lower[i] == \"y\":\n+            # Rules 2, 3, 4: move the leading consonants (including \"qu\" or\n+            # consonants before \"y\") to the end, then add \"ay\"\n+            return word[i:] + word[:i] + \"ay\"\n+    return word + \"ay\"\n+\n+\n def translate(text):\n-    pass\n+    return \" \".join(_translate_word(w) for w in text.split())\n",
+        "git_diff_error": null,
+        "git_diff_stat": "pig_latin.py | 21 ++++++++++++++++++++-\n 1 file changed, 20 insertions(+), 1 deletion(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "......................                                                   [100%]\n22 passed in 0.01s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8080/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-08T22:12:09.393139+00:00",
+  "fixture": "evals/tasks/polyglot/python-pig-latin",
+  "language": "python",
+  "machine_id": "personal-4060ti",
+  "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+  "record_type": "task_run",
+  "run_id": "20261208T220914Z-8de3ed29-python-pig-latin",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "alias": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "cpu_moe": 18,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 32768,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 64
+    },
+    "model_alias": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+    "n_ctx": 32768,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 3,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 32768,
+    "id": "987f8f150f95b60e78c7edac3cfb104e7ec863fba4e24cdd18ffece6aee26194",
+    "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-q4-k-m-32768-pi-local"
+  },
+  "started_at": "2026-12-08T22:09:14.151580+00:00",
+  "summary": {
+    "attempt_count": 3,
+    "fail_count": 0,
+    "intervention_count": 0,
+    "pass_count": 3
+  },
+  "task": "python-pig-latin",
+  "task_set": {
+    "id": "polyglot-10",
+    "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

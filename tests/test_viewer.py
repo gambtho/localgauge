@@ -510,7 +510,7 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertIn("shared tasks", html)
         self.assertIn("Paired difference vs resident", html)
         self.assertIn(
-            "The 3 Qwen4 setups score about the same and finish shared passed tasks about 2½ minutes sooner (median).",
+            "Nothing scores clearly better than the resident. 4 setups finish shared passed tasks about 3 minutes sooner (median).",
             html,
         )
         self.assertNotIn("finish median task-time savings", html)
