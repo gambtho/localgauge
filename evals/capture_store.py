@@ -9,6 +9,7 @@ a hit moves the files to the ignored `quarantine/` directory and refuses the wri
 from __future__ import annotations
 
 import argparse
+import base64
 import copy
 import fcntl
 import hashlib
@@ -18,6 +19,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import unicodedata
 import uuid
 from collections import Counter
@@ -38,6 +40,7 @@ STORE_SCHEMA_VERSION = 1
 CAPTURE_SCHEMA_VERSION = 1
 WRITER = f"localgauge capture {CAPTURE_SCHEMA_VERSION}"
 TRAINING = "excluded"
+BASE64_DIFF_PREFIX = "localgauge-diff-base64-v1:"
 IGNORED = ("quarantine/", "transcripts/", "config/private-repos.json")
 MARKER = (
     "NOT FOR TRAINING.\n\n"
@@ -188,23 +191,35 @@ def _refuse_nested(path: Path) -> None:
         )
 
 
-def _write_private(path: Path, data: bytes) -> None:
-    _make_private_dirs(path.parent)
-    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+def _write_private(root: Path, relative: str, data: bytes) -> None:
+    """Write root/relative with mode 0600, refusing symlinks anywhere below root."""
+    path = root / relative
+    _make_private_dirs(root, path.parent)
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
     with os.fdopen(descriptor, "wb") as handle:
+        os.fchmod(handle.fileno(), 0o600)
         handle.write(data)
-    os.chmod(path, 0o600)
 
 
-def _make_private_dirs(path: Path) -> None:
-    missing = []
-    probe = path
-    while not probe.exists():
-        missing.append(probe)
-        probe = probe.parent
-    for directory in reversed(missing):
-        directory.mkdir(mode=0o700)
-        os.chmod(directory, 0o700)
+def _refuse_symlinks(root: Path, relative: str) -> None:
+    current = root
+    for part in Path(relative).parts:
+        current = current / part
+        if current.is_symlink():
+            raise CaptureError(f"refusing a symlink inside the capture store: {current.relative_to(root)}")
+
+
+def _make_private_dirs(root: Path, path: Path) -> None:
+    """Create missing directories from root down to path with mode 0700; refuse symlinks."""
+    relative = path.relative_to(root)
+    current = root
+    for part in relative.parts:
+        current = current / part
+        if current.is_symlink():
+            raise CaptureError(f"refusing a symlink inside the capture store: {current.relative_to(root)}")
+        if not current.exists():
+            current.mkdir(mode=0o700)
+            os.chmod(current, 0o700)
 
 
 def _json_bytes(document: Mapping[str, Any]) -> bytes:
@@ -215,7 +230,10 @@ def _commit(root: Path, paths: Sequence[str], message: str) -> None:
     added = _git(["add", "--", *paths], root)
     if added.returncode != 0:
         raise CaptureError(f"git add failed in the capture store: {added.stderr.strip()}")
-    committed = _git([*GIT_IDENTITY, "commit", "-q", "--no-gpg-sign", "--no-verify", "-m", message], root)
+    # Commit only these paths, never anything else that happens to be staged.
+    committed = _git(
+        [*GIT_IDENTITY, "commit", "-q", "--no-gpg-sign", "--no-verify", "-m", message, "--only", "--", *paths], root,
+    )
     if committed.returncode != 0:
         raise CaptureError(f"git commit failed in the capture store: {committed.stderr.strip()}")
 
@@ -226,7 +244,8 @@ def init_store(path: Path) -> dict[str, Any]:
     _refuse_nested(path)
     if path.exists() and any(path.iterdir()):
         raise CaptureError("capture store path already exists and is not empty")
-    _make_private_dirs(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _make_private_dirs(path.parent, path)
     os.chmod(path, 0o700)
     completed = _git(["init", "-q", "--template=", "-b", "main"], path)
     if completed.returncode != 0:
@@ -244,9 +263,9 @@ def init_store(path: Path) -> dict[str, Any]:
         "config/public-remotes.txt": PUBLIC_REMOTES_HEADER.encode(),
     }
     for relative, data in files.items():
-        _write_private(path / relative, data)
+        _write_private(path, relative, data)
     for directory in ("tasks/public", "tasks/private", "runs", "quarantine", "transcripts"):
-        _make_private_dirs(path / directory)
+        _make_private_dirs(path, path / directory)
     _commit(path, list(files), "capture: init store")
     return config
 
@@ -320,15 +339,22 @@ def normalize_https_remote(url: str) -> str | None:
 
 
 def anonymous_ls_remote(url: str) -> bool:
-    try:
-        completed = subprocess.run(
-            ["git", "-c", "credential.helper=", "-c", "http.followRedirects=false",
-             "ls-remote", "--exit-code", url, "HEAD"],
-            env={**_git_environment(), "GIT_ASKPASS": "true", "SSH_ASKPASS": "true"},
-            stdin=subprocess.DEVNULL, capture_output=True, timeout=30, check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return False
+    # Run outside any repository so no repository-local auth headers, cookies or URL rewrites apply.
+    with tempfile.TemporaryDirectory(prefix="localgauge-ls-remote-") as empty:
+        environment = {
+            **_git_environment(), "GIT_ASKPASS": "true", "SSH_ASKPASS": "true",
+            "GIT_CEILING_DIRECTORIES": str(Path(empty).parent),
+        }
+        try:
+            completed = subprocess.run(
+                ["git", "-c", "credential.helper=", "-c", "http.followRedirects=false",
+                 "-c", "http.extraHeader=", "-c", "http.cookieFile=",
+                 "ls-remote", "--exit-code", url, "HEAD"],
+                cwd=empty, env=environment, stdin=subprocess.DEVNULL,
+                capture_output=True, timeout=30, check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return False
     return completed.returncode == 0
 
 
@@ -404,15 +430,15 @@ class CaptureResult:
 
 
 def _quarantine(store: Store, run_id: str, files: Mapping[str, bytes], findings: Mapping[str, list[str]]) -> Path:
-    destination = store.root / "quarantine" / f"{run_id}-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:6]}"
+    destination = f"quarantine/{run_id}-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:6]}"
     for relative, data in files.items():
-        _write_private(destination / relative, data)
-    _write_private(destination / "REASON.json", _json_bytes({
+        _write_private(store.root, f"{destination}/{relative}", data)
+    _write_private(store.root, f"{destination}/REASON.json", _json_bytes({
         "findings": {name: kinds for name, kinds in sorted(findings.items())},
         "refused_at": utc_now(),
         "run_id": run_id,
     }))
-    return destination
+    return Path(destination)
 
 
 def record_delegate_run(
@@ -478,6 +504,7 @@ def record_delegate_run(
     documents: dict[str, str | Mapping[str, Any]] = {run_path: run, transcript_path: transcript}
 
     with store.locked():
+        _refuse_nested(store.root)
         new_task = not (store.root / task_dir / "capture.json").exists()
         if new_task:
             documents[f"{task_dir}/TASK.md"] = text
@@ -511,15 +538,33 @@ def record_delegate_run(
             for name, value in documents.items()
         }
         findings = {name: kinds for name, value in documents.items() if (kinds := scan_content(value, terms))}
+        if diff.startswith(BASE64_DIFF_PREFIX):
+            # Scan the decoded bytes too, so non-UTF-8 diffs cannot hide text from the scan.
+            decoded = base64.b64decode(diff[len(BASE64_DIFF_PREFIX):]).decode("utf-8", errors="replace")
+            if kinds := scan_content(decoded, terms):
+                findings[transcript_path] = sorted(set(findings.get(transcript_path, [])) | set(kinds))
         if findings:
             where = _quarantine(store, run_id, files, findings)
             summary = "; ".join(f"{name}: {', '.join(kinds)}" for name, kinds in sorted(findings.items()))
             raise CaptureRefused(
-                f"capture refused, files left in {where.relative_to(store.root)} for review ({summary})"
+                f"capture refused, files left in {where} for review ({summary})"
             )
-        for name, data in files.items():
-            _write_private(store.root / name, data)
-        _commit(store.root, [name for name in files if not name.startswith("transcripts/")], f"capture: run {run_id}")
+        for name in files:
+            _refuse_symlinks(store.root, name)
+            if (store.root / name).exists():
+                raise CaptureError(f"capture target already exists: {name}")
+        written: list[str] = []
+        try:
+            for name, data in files.items():
+                _write_private(store.root, name, data)
+                written.append(name)
+            _commit(store.root, [name for name in files if not name.startswith("transcripts/")], f"capture: run {run_id}")
+        except BaseException:
+            # Leave no half-written capture behind: count and list read files on disk.
+            _git(["reset", "-q", "--", *[name for name in written if not name.startswith("transcripts/")]], store.root)
+            for name in written:
+                (store.root / name).unlink(missing_ok=True)
+            raise
     return CaptureResult(identifier, run_id, source.visibility, source.label, new_task)
 
 

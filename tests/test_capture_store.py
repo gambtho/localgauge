@@ -269,6 +269,69 @@ class CaptureStoreTests(unittest.TestCase):
         tracked = "\n".join(path.read_text() for path in self.store_path.rglob("*") if path.is_file() and ".git" not in path.parts and "quarantine" not in path.parts)
         self.assertNotIn("anzibar", tracked)
 
+    def test_commit_holds_only_the_capture_files(self):
+        repo = self.root / "local"
+        make_repo(repo)
+        (self.store_path / "stray.txt").write_text(FAKE_TOKEN)
+        git(self.store_path, "add", "stray.txt")
+        self.capture(repo)
+        committed = git(self.store_path, "show", "--name-only", "--format=", "HEAD").splitlines()
+        self.assertNotIn("stray.txt", committed)
+        self.assertTrue(all(name.startswith(("tasks/", "runs/")) for name in committed), committed)
+
+    def test_refuses_symlink_inside_the_store(self):
+        repo = self.root / "local"
+        make_repo(repo)
+        outside = self.root / "outside.txt"
+        outside.write_text("keep\n")
+        (self.store_path / "transcripts" / "delegate-0001.json").symlink_to(outside)
+        with self.assertRaisesRegex(CaptureError, "symlink"):
+            self.capture(repo)
+        self.assertEqual(outside.read_text(), "keep\n")
+        self.assertEqual(list((self.store_path / "runs").rglob("*.json")), [])
+        (self.store_path / "transcripts" / "delegate-0001.json").unlink()
+        (self.store_path / "runs" / "2026").symlink_to(self.root, target_is_directory=True)
+        with self.assertRaisesRegex(CaptureError, "symlink"):
+            self.capture(repo)
+        self.assertFalse((self.root / "W50").exists())
+
+    def test_failed_commit_leaves_no_partial_capture(self):
+        repo = self.root / "local"
+        make_repo(repo)
+        with mock.patch("evals.capture_store._commit", side_effect=CaptureError("git commit failed")):
+            with self.assertRaises(CaptureError):
+                self.capture(repo)
+        self.assertEqual(list((self.store_path / "runs").rglob("*.json")), [])
+        self.assertEqual(list((self.store_path / "transcripts").iterdir()), [])
+        self.assertEqual(list((self.store_path / "tasks").rglob("*.json")), [])
+        self.capture(repo)
+        self.assertEqual(count_runs(self.store)[0]["runs"], 1)
+
+    def test_base64_diff_is_decoded_before_scanning(self):
+        import base64
+        repo = self.root / "local"
+        make_repo(repo)
+        payload = b"\xff\xfe binary\n+key = " + FAKE_TOKEN.encode() + b"\n"
+        diff = "localgauge-diff-base64-v1:" + base64.b64encode(payload).decode()
+        with self.assertRaisesRegex(CaptureRefused, "key-prefix"):
+            self.capture(repo, delegate_record(diff=diff))
+
+    def test_write_rechecks_that_the_store_is_outside_checkouts(self):
+        repo = self.root / "local"
+        make_repo(repo)
+        git(self.root, "init", "-q", "--template=")
+        with self.assertRaisesRegex(CaptureError, "inside another Git work tree"):
+            self.capture(repo)
+
+    def test_anonymous_probe_runs_outside_any_repository(self):
+        with mock.patch("evals.capture_store.subprocess.run") as run:
+            run.return_value = subprocess.CompletedProcess([], 0)
+            self.assertTrue(capture_store.anonymous_ls_remote(PUBLIC_URL))
+        options = run.call_args.kwargs
+        self.assertIsNone(capture_store._enclosing_work_tree(Path(options["cwd"]) / "x"))
+        self.assertIn("credential.helper=", run.call_args.args[0])
+        self.assertIn("http.extraHeader=", run.call_args.args[0])
+
     def test_count_groups_runs_by_iso_week_and_verdict(self):
         repo = self.root / "local"
         make_repo(repo)
