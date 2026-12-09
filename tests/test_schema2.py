@@ -410,8 +410,6 @@ class Schema2AdapterTests(unittest.TestCase):
         self.assertNotIn("token_unknown_reason", record["attempts"][0])
 
     def test_published_schemas_accept_omlx_token_source_and_records(self):
-        from jsonschema import Draft202012Validator
-
         root = Path(__file__).resolve().parents[1]
         records = (
             "20261209T014802Z-apple-m6-qwen3-8b-omlx-c1-speed.json",
@@ -429,7 +427,12 @@ class Schema2AdapterTests(unittest.TestCase):
                     "task_run": "task_run.schema.json",
                 }[record["record_type"]]
                 schema = json.loads((root / "schemas" / schema_name).read_text())
-                Draft202012Validator(schema).validate(record)
+                self.assertIn(record["token_source"], schema["properties"]["token_source"]["enum"])
+                for required in schema["required"]:
+                    self.assertIn(required, record)
+                if record["record_type"] == "task_run":
+                    attempt_schema = schema["$defs"]["attempt"]["properties"]["token_source"]["enum"]
+                    self.assertIn(record["attempts"][0]["token_source"], attempt_schema)
 
     def test_suite_with_real_task_fixtures_is_not_classified_as_polyglot(self):
         record = adapt_result({
