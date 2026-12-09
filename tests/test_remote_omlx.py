@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 from bench.remote import RemotePlanError, load_remote_plan, prepare_run
-from bench.remote_cli import _manifest
+from bench.remote_cli import _manifest, validate_requested_steps
 from scripts.remote.bootstrap import OMLX_PIN, _python311, select_runtime_pin, validate_plan_pin
 from scripts.remote.serve_omlx import build_omlx_command, portable_receipt
 from tests.test_remote_benchmark import FIXTURES, plan_document
@@ -76,6 +76,9 @@ class OmlxPlanTests(unittest.TestCase):
             path.write_text(json.dumps(stock_invalid))
             with self.assertRaisesRegex(RemotePlanError, "adapter is unsupported"):
                 load_remote_plan(path, repo_root=Path(__file__).resolve().parents[1])
+
+    def test_omlx_accepts_the_default_manifest_step(self):
+        validate_requested_steps(self.omlx_plan(), ["manifest", "speed", "interference"])
 
     def test_manifest_measures_the_external_remote_root_separately(self):
         with tempfile.TemporaryDirectory() as root:

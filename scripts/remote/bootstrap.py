@@ -460,12 +460,11 @@ def _install_omlx(pin: dict[str, Any], runtime_root: Path, downloads: Path, lock
         "UV_CACHE_DIR": str(cache),
         "TMPDIR": str(temporary),
     })
-    base_python = _python311()
     if python.is_file() and _python_version(python) != (3, 11):
         raise BootstrapError("existing oMLX venv is not Python 3.11; use a separate runtime root")
     if not python.is_file():
         subprocess.run(
-            [uv, "venv", "--python", str(base_python), str(venv)],
+            [uv, "venv", "--python", str(_python311()), str(venv)],
             env=environment,
             check=True,
         )

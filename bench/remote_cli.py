@@ -166,7 +166,7 @@ def validate_requested_steps(plan: dict[str, Any], steps: list[str]) -> None:
         raise ValueError("MLX has no llama-batched-bench path; omit batch for MLX runs")
     if engine == "mlx-lm" and "fit" in steps:
         raise ValueError("stock mlx-lm fit is context-unbounded; use speed/interference evidence instead")
-    if engine == "omlx" and any(step not in {"fit", "coding", "coding-smoke", "speed", "interference"} for step in steps):
+    if engine == "omlx" and any(step not in {"manifest", "fit", "coding", "coding-smoke", "speed", "interference"} for step in steps):
         raise ValueError("oMLX C1 supports fit, speed, interference and coding steps")
     if engine == "omlx" and any(step == "batch" for step in steps):
         raise ValueError("oMLX C1 has no supported native batch path")
