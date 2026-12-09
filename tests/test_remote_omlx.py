@@ -3,9 +3,11 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from bench.remote import RemotePlanError, load_remote_plan
-from scripts.remote.bootstrap import OMLX_PIN, select_runtime_pin, validate_plan_pin
+from bench.remote import RemotePlanError, load_remote_plan, prepare_run
+from bench.remote_cli import _manifest
+from scripts.remote.bootstrap import OMLX_PIN, _python311, select_runtime_pin, validate_plan_pin
 from scripts.remote.serve_omlx import build_omlx_command, portable_receipt
 from tests.test_remote_benchmark import FIXTURES, plan_document
 
@@ -56,6 +58,49 @@ class OmlxPlanTests(unittest.TestCase):
             with self.assertRaisesRegex(RemotePlanError, "C1"):
                 load_remote_plan(path, repo_root=Path(__file__).resolve().parents[1])
 
+            missing_adapter = self.omlx_plan()
+            missing_adapter["runtime"].pop("adapter")
+            path.write_text(json.dumps(missing_adapter))
+            with self.assertRaisesRegex(RemotePlanError, "adapter.*required"):
+                load_remote_plan(path, repo_root=Path(__file__).resolve().parents[1])
+
+            stock_invalid = self.omlx_plan()
+            stock_invalid["runtime"] = {
+                "engine": "mlx-lm",
+                "adapter": "mlx-lm-v1",
+                "build": "0.32.2",
+                "revision": "9" * 40,
+                "sha256": "8" * 64,
+                "source": "prebuilt",
+            }
+            path.write_text(json.dumps(stock_invalid))
+            with self.assertRaisesRegex(RemotePlanError, "adapter is unsupported"):
+                load_remote_plan(path, repo_root=Path(__file__).resolve().parents[1])
+
+    def test_manifest_measures_the_external_remote_root_separately(self):
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root)
+            plan_path = root / "plan.json"
+            plan_path.write_text(json.dumps(self.omlx_plan()))
+            run = prepare_run(
+                plan_path,
+                output_root=root / "runs",
+                host_ref="opaque-host",
+                remote_root="/external/remote-run",
+                repo_root=Path(__file__).resolve().parents[1],
+            )
+            probes = [
+                json.dumps({"disk_free_bytes": 20 * 1024 ** 3}).encode(),
+                json.dumps({"disk_free_bytes": 30 * 1024 ** 3}).encode(),
+            ]
+            with mock.patch("bench.remote_cli.stream_remote_script", side_effect=probes), \
+                    mock.patch("bench.remote_cli.ssh_run") as ssh:
+                manifest = _manifest(run, repo_root=Path(__file__).resolve().parents[1])
+
+        self.assertEqual(manifest["remote_root_disk_free_bytes"], 30 * 1024 ** 3)
+        self.assertEqual(manifest["remote_root_disk_path"], "/external/remote-run")
+        ssh.assert_called_once_with("opaque-host", ["mkdir", "-p", "/external/remote-run"])
+
     def test_omlx_runtime_pin_is_exact_and_revision_verified(self):
         pin = select_runtime_pin("mlx", "arm64", engine="omlx")
         self.assertEqual(pin["engine"], "omlx")
@@ -64,6 +109,12 @@ class OmlxPlanTests(unittest.TestCase):
         self.assertEqual(pin["sha256"], "31e217f4b90f3902066298c1f9e03b3f7213b31051259c25a3061a5ed0477698")
         self.assertEqual(pin["size_bytes"], 41769123)
         validate_plan_pin(self.omlx_plan(), pin)
+
+    def test_omlx_bootstrap_selects_an_explicit_python_311_interpreter(self):
+        with mock.patch("scripts.remote.bootstrap.sys.executable", "/python3.13"), \
+                mock.patch("scripts.remote.bootstrap._python_version", side_effect=lambda path: (3, 13) if str(path) == "/python3.13" else (3, 11)), \
+                mock.patch("scripts.remote.bootstrap.shutil.which", return_value="/private/python3.11"):
+            self.assertEqual(_python311(), Path("/private/python3.11"))
 
     def test_omlx_lock_records_hash_verified_dependency_set(self):
         lock = Path(__file__).resolve().parents[1] / "scripts" / "remote" / "omlx-0.8.5-requirements.txt"
@@ -87,7 +138,7 @@ class OmlxLauncherTests(unittest.TestCase):
         command = build_omlx_command(
             plan,
             python=Path("/private/venv/bin/python"),
-            model_root=Path("/private/models"),
+            model_root=Path("/private/models/Qwen3-8B-4bit"),
             base_path=Path("/private/omlx-base"),
         )
 
@@ -97,6 +148,10 @@ class OmlxLauncherTests(unittest.TestCase):
         self.assertEqual(command[command.index("--host") + 1], "127.0.0.1")
         self.assertEqual(command[command.index("--port") + 1], "18080")
         self.assertEqual(command[command.index("--max-concurrent-requests") + 1], "1")
+        self.assertEqual(
+            command[command.index("--model-dir") + 1],
+            "/private/models/Qwen3-8B-4bit",
+        )
         self.assertIn("--headless", command)
         self.assertNotIn("--no-cache", command)
         self.assertEqual(
@@ -106,6 +161,22 @@ class OmlxLauncherTests(unittest.TestCase):
         self.assertEqual(command[command.index("--hot-cache-max-size") + 1], "2GB")
         self.assertNotIn("--api-key", command)
         self.assertNotIn("secret", " ".join(command))
+
+    def test_rejects_model_directory_whose_name_does_not_match_alias(self):
+        plan = {
+            "server": {
+                "port": 18080,
+                "model_alias": "Qwen3-8B-4bit",
+                "args": {"parallel": 1, "max_concurrent_requests": 1},
+            },
+        }
+        with self.assertRaisesRegex(ValueError, "directory name"):
+            build_omlx_command(
+                plan,
+                python=Path("python"),
+                model_root=Path("/private/models/apple-m6-mac-mini-24gb"),
+                base_path=Path("/private/base"),
+            )
 
     def test_portable_receipt_redacts_private_paths_and_key(self):
         receipt = portable_receipt(

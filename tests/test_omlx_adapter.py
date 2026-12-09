@@ -120,6 +120,15 @@ class OmlxAdapterTests(unittest.TestCase):
                 fail_closed=True,
                 api_key="secret",
             )
+        with self.assertRaisesRegex(RuntimeError, "active=1"):
+            adapter.ensure_capacity(
+                "http://127.0.0.1:18080/v1",
+                "Qwen3-8B-4bit",
+                required_slots=1,
+                allowed_busy_slots=0,
+                fail_closed=False,
+                api_key="secret",
+            )
         self.documents["/api/status"]["active_requests"] = 0
 
         self.documents["/v1/models"]["data"].append({
@@ -201,6 +210,13 @@ class OmlxAdapterTests(unittest.TestCase):
         self.assertEqual(aggregate["usage"]["prompt_tokens_per_second"], 100.0)
         self.assertEqual(aggregate["usage"]["generation_tokens_per_second"], 40.0)
         self.assertNotIn("timings", aggregate)
+
+        incomplete = adapter.aggregate_payloads([
+            payloads[0],
+            {"usage": {"generation_duration": 0.5}},
+        ])
+        self.assertNotIn("prompt_tokens_per_second", incomplete.get("usage", {}))
+        self.assertNotIn("generation_tokens_per_second", incomplete.get("usage", {}))
 
     def test_factory_selects_adapter_from_environment_without_engine_inference(self):
         with mock.patch.dict("os.environ", {"LOCALGAUGE_SERVING_ADAPTER": "omlx-v1"}, clear=False):

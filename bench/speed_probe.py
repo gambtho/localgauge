@@ -120,7 +120,11 @@ def direct_speed_plan(
                         "repetition": repetition,
                         "cache_prompt": cache_prompt,
                         "status": (
-                            "warm_cache_unknown"
+                            "cold_cache_contaminated"
+                            if not cache_prompt
+                            and isinstance(metrics.get("cached_tokens"), (int, float))
+                            and metrics["cached_tokens"] > 0
+                            else "warm_cache_unknown"
                             if cache_prompt and metrics.get("cached_tokens") is None
                             else "warm_cache_miss"
                             if cache_prompt and metrics.get("cached_tokens") == 0

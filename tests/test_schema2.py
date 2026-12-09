@@ -409,6 +409,28 @@ class Schema2AdapterTests(unittest.TestCase):
         self.assertEqual(record["attempts"][0]["token_source"], "omlx")
         self.assertNotIn("token_unknown_reason", record["attempts"][0])
 
+    def test_published_schemas_accept_omlx_token_source_and_records(self):
+        from jsonschema import Draft202012Validator
+
+        root = Path(__file__).resolve().parents[1]
+        records = (
+            "20261209T014802Z-apple-m6-qwen3-8b-omlx-c1-speed.json",
+            "20261209T032710Z-apple-m6-qwen3-8b-omlx-c1-residency.json",
+            "20261209T033719Z-qwen3-8b-omlx-c1-8-task-smoke-suite.json",
+            "20261209T033719Z-d18945d9-go-alphametics.json",
+        )
+        for name in records:
+            with self.subTest(name=name):
+                record = json.loads((root / "results" / "reference" / name).read_text())
+                schema_name = {
+                    "speed_probe": "speed_probe.schema.json",
+                    "fit_probe": "fit_probe.schema.json",
+                    "suite_summary": "suite_summary.schema.json",
+                    "task_run": "task_run.schema.json",
+                }[record["record_type"]]
+                schema = json.loads((root / "schemas" / schema_name).read_text())
+                Draft202012Validator(schema).validate(record)
+
     def test_suite_with_real_task_fixtures_is_not_classified_as_polyglot(self):
         record = adapt_result({
             "benchmark_commit": "example-commit",

@@ -79,16 +79,32 @@ def _write_private(path: Path, document: dict[str, Any]) -> None:
 
 def _manifest(run: RemoteRun, *, repo_root: Path) -> dict[str, Any]:
     source = (Path(repo_root) / "scripts" / "probe_machine.py").read_bytes()
+    arguments = ["--id", run.plan.document["machine"]["id"]]
+    if run.plan.document["runtime"]["engine"] == "llama.cpp":
+        arguments.extend(("--llama-build", run.plan.document["runtime"]["build"]))
     output = stream_remote_script(
         run.host_ref,
         source,
-        [
-            "--id", run.plan.document["machine"]["id"],
-            "--llama-build", run.plan.document["runtime"]["build"],
-        ],
+        arguments,
         allowed_returncodes=(0, 1),
     )
     document = json.loads(output.decode("utf-8"))
+    if run.plan.document["runtime"]["engine"] == "omlx":
+        if int(document.get("disk_free_bytes") or 0) < minimum_mac_main_free(run.plan.document):
+            raise RuntimeError("Mac main drive is below the approved floor; stopped before remote-root changes")
+        ssh_run(run.host_ref, ["mkdir", "-p", run.remote_root])
+        external_output = stream_remote_script(
+            run.host_ref,
+            source,
+            [
+                *arguments,
+                "--disk-path", run.remote_root,
+            ],
+            allowed_returncodes=(0, 1),
+        )
+        external = json.loads(external_output.decode("utf-8"))
+        document["remote_root_disk_free_bytes"] = external.get("disk_free_bytes")
+        document["remote_root_disk_path"] = run.remote_root
     _write_private(run.run_dir / "manifest.json", document)
     run.mark_step("manifest")
     return document
@@ -510,6 +526,12 @@ def run_private(
     main_free_floor = minimum_mac_main_free(run.plan.document)
     if backend in {"metal", "mlx"} and int(manifest.get("disk_free_bytes") or 0) < main_free_floor:
         raise RuntimeError(f"Mac main drive is below {main_free_floor // 1024 ** 3} GiB; stopped before server changes")
+    if run.plan.document["runtime"].get("engine") == "omlx" and int(
+        manifest.get("remote_root_disk_free_bytes") or 0
+    ) < main_free_floor:
+        raise RuntimeError(
+            f"oMLX remote root is below {main_free_floor // 1024 ** 3} GiB; stopped before server changes"
+        )
     if "fit" in steps and ("speed" in steps or "interference" in steps or "coding" in steps or "coding-smoke" in steps or "batch" in steps):
         raise RuntimeError("fit must run as its own step so every row gets a fresh endpoint generation")
     if ({"coding", "coding-smoke"} & set(steps)) and not coding_released:

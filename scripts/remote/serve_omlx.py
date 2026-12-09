@@ -32,11 +32,14 @@ def build_omlx_command(
         raise ValueError("oMLX port must be a valid loopback port")
     if concurrency != 1:
         raise ValueError("oMLX is C1-only in this serving path")
+    model_alias = str(server.get("model_alias") or "")
+    if not model_alias or model_root.name != model_alias:
+        raise ValueError("oMLX model directory name must match server.model_alias")
     if server.get("host", "127.0.0.1") != "127.0.0.1":
         raise ValueError("oMLX server must use loopback host")
     return [
         str(python), "-m", "omlx.cli", "serve",
-        "--model-dir", str(model_root.parent),
+        "--model-dir", str(model_root),
         "--base-path", str(base_path),
         "--host", "127.0.0.1",
         "--port", str(port),

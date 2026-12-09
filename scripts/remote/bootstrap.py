@@ -413,6 +413,33 @@ for d in m.distributions():
     return installed.get("omlx", ("", ""))[0] == OMLX_PIN["version"]
 
 
+def _python_version(python: Path) -> tuple[int, int] | None:
+    completed = subprocess.run(
+        [str(python), "-c", "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"],
+        text=True,
+        capture_output=True,
+        timeout=30,
+        check=False,
+    )
+    if completed.returncode != 0:
+        return None
+    try:
+        major, minor = completed.stdout.strip().split(".", 1)
+        return int(major), int(minor)
+    except ValueError:
+        return None
+
+
+def _python311() -> Path:
+    current = Path(sys.executable)
+    if _python_version(current) == (3, 11):
+        return current
+    candidate = shutil.which("python3.11")
+    if candidate and _python_version(Path(candidate)) == (3, 11):
+        return Path(candidate)
+    raise BootstrapError("oMLX 0.8.5 requires an existing Python 3.11 interpreter")
+
+
 def _install_omlx(pin: dict[str, Any], runtime_root: Path, downloads: Path, lock_path: Path) -> Path:
     wheel = downloads / pin["filename"]
     download_file(pin["url"], wheel, pin["sha256"], pin["size_bytes"])
@@ -433,9 +460,12 @@ def _install_omlx(pin: dict[str, Any], runtime_root: Path, downloads: Path, lock
         "UV_CACHE_DIR": str(cache),
         "TMPDIR": str(temporary),
     })
+    base_python = _python311()
+    if python.is_file() and _python_version(python) != (3, 11):
+        raise BootstrapError("existing oMLX venv is not Python 3.11; use a separate runtime root")
     if not python.is_file():
         subprocess.run(
-            [uv, "venv", "--python", sys.executable, str(venv)],
+            [uv, "venv", "--python", str(base_python), str(venv)],
             env=environment,
             check=True,
         )
@@ -488,7 +518,15 @@ def bootstrap(
     root = root.resolve()
     runtime_root = (runtime_root_override or (root / "runtime")).resolve()
     model_base = (model_root_override or (root / "models")).resolve()
-    model_root = model_base / "" if model_root_override is not None else model_base / str((plan.get("machine") or {}).get("id") or "model")
+    runtime_engine = str((plan.get("runtime") or {}).get("engine") or "")
+    default_model_name = (
+        str((plan.get("server") or {}).get("model_alias") or "")
+        if runtime_engine == "omlx"
+        else str((plan.get("machine") or {}).get("id") or "model")
+    )
+    if runtime_engine == "omlx" and (not default_model_name or Path(default_model_name).name != default_model_name):
+        raise BootstrapError("oMLX model alias must be a single directory name")
+    model_root = model_base / "" if model_root_override is not None else model_base / default_model_name
     downloads = root / "downloads"
     receipt = build_bootstrap_receipt(plan, pin, model_root=model_root, runtime_root=runtime_root)
     if dry_run:

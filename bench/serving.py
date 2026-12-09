@@ -627,17 +627,16 @@ class OmlxAdapter:
             raise RuntimeError("oMLX C1 only is supported in this implementation")
         try:
             status = self._status(base_url, api_key)
-            active = int(status["active_requests"])
-            waiting = int(status["waiting_requests"])
-            if waiting > 0 or active > allowed_busy_slots:
-                raise RuntimeError(
-                    f"oMLX has foreign active or waiting work: active={active}, waiting={waiting}"
-                )
         except (HTTPError, URLError, OSError, TimeoutError, ValueError, RuntimeError, json.JSONDecodeError) as error:
             if fail_closed:
-                if isinstance(error, RuntimeError):
-                    raise
                 raise RuntimeError(f"could not inspect oMLX capacity: {error}") from error
+            return
+        active = int(status["active_requests"])
+        waiting = int(status["waiting_requests"])
+        if waiting > 0 or active > allowed_busy_slots:
+            raise RuntimeError(
+                f"oMLX has foreign active or waiting work: active={active}, waiting={waiting}"
+            )
 
     def wait_for_capacity(
         self,
@@ -719,10 +718,16 @@ class OmlxAdapter:
             value = self._number(details.get("cached_tokens"))
             if value is not None:
                 cached_values.append(value)
+        prompt_complete = bool(usages) and all(
+            self._number(item.get("prompt_tokens")) is not None for item in usages
+        )
+        completion_complete = bool(usages) and all(
+            self._number(item.get("completion_tokens")) is not None for item in usages
+        )
         usage: dict[str, Any] = {}
-        if usages and len([item for item in usages if item.get("prompt_tokens") is not None]) == len(usages):
+        if prompt_complete:
             usage["prompt_tokens"] = prompt
-        if usages and len([item for item in usages if item.get("completion_tokens") is not None]) == len(usages):
+        if completion_complete:
             usage["completion_tokens"] = completion
         if len(cached_values) == len(usages):
             usage["prompt_tokens_details"] = {"cached_tokens": sum(cached_values)}
@@ -736,7 +741,11 @@ class OmlxAdapter:
             if values and all(value is not None for value in values):
                 usage[field] = sum(float(value) for value in values if value is not None)
         prompt_seconds = usage.get("prompt_eval_duration")
-        new_tokens = prompt - sum(cached_values) if len(cached_values) == len(usages) else None
+        new_tokens = (
+            prompt - sum(cached_values)
+            if prompt_complete and len(cached_values) == len(usages)
+            else None
+        )
         if (
             isinstance(prompt_seconds, (int, float))
             and prompt_seconds > 0
@@ -748,6 +757,7 @@ class OmlxAdapter:
         if (
             isinstance(generation_seconds, (int, float))
             and generation_seconds > 0
+            and completion_complete
             and completion > 0
         ):
             usage["generation_tokens_per_second"] = completion / generation_seconds

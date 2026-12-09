@@ -188,10 +188,10 @@ def _validate_runtime(document: dict[str, Any]) -> None:
     if value["engine"] not in {"llama.cpp", "mlx-lm", "omlx"}:
         raise RemotePlanError("runtime.engine must be llama.cpp, mlx-lm or omlx")
     adapter = value.get("adapter")
-    if adapter is not None and adapter not in {"llama-v1", "mlx-lm-v1", "omlx-v1"}:
+    if adapter is not None and adapter not in {"llama-v1", "omlx-v1"}:
         raise RemotePlanError("runtime.adapter is unsupported")
-    if value["engine"] == "omlx" and adapter not in {None, "omlx-v1"}:
-        raise RemotePlanError("runtime.adapter must be omlx-v1 for oMLX")
+    if value["engine"] == "omlx" and adapter != "omlx-v1":
+        raise RemotePlanError("oMLX runtime.adapter is required and must be omlx-v1")
     _text(value["build"], "runtime.build")
     revision = _text(value["revision"], "runtime.revision")
     if not _HEX_40.fullmatch(revision):
