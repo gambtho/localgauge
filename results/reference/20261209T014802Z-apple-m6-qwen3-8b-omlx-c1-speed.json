@@ -1,0 +1,1050 @@
+{
+  "aborted": "RuntimeError: server error: {\"code\": \"prefill_memory_exceeded\", \"estimated_bytes\": 12167456586, \"limit_bytes\": 11368034176, \"message\": \"oMLX prefill memory guard rejected this prompt: Prefill would require ~11.33 GB peak (current 11.32 GB + KV+SDPA 13.92 MB) but the prefill limit is 10.59 GB (dynamic ceiling 13.51 GB - hot cache 2.00 GB - safety margin 942.73 MB). Close other apps to free RAM (macOS and other apps leave oMLX 13.51 GB of the 21.00 GB static cap, and oMLX itself uses 13.32 GB of that), raise memory_guard_tier (safe \\u2192 balanced \\u2192 aggressive), lower hot_cache_max_size, or reduce context length. To continue, set Memory Guard to aggressive, raise the custom memory guard ceiling, free system memory, or compact/reduce context.\", \"omlx_code\": \"prefill_memory_exceeded\", \"param\": null, \"type\": \"invalid_request_error\"}",
+  "attempts": [
+    {
+      "attempt": 1,
+      "attempt_id": "20261209T014802Z-apple-m6-qwen3-8b-omlx-c1-speed/1",
+      "configuration": "direct_cold",
+      "error": null,
+      "failure_category": null,
+      "metrics": {
+        "cached_tokens": 0,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 28.33,
+        "input_tokens": 5032,
+        "new_tokens": 5032,
+        "prefill_tokens_per_second": 1029.13,
+        "server_generation_seconds": 9.04,
+        "server_prompt_seconds": 4.89,
+        "server_time_to_first_token_seconds": 4.89,
+        "server_visible_time_to_first_token_seconds": 4.91,
+        "time_to_first_token_seconds": 6.267053758027032,
+        "wall_seconds": 15.277198625961319
+      },
+      "pass": null,
+      "status": "ok",
+      "token_source": "omlx"
+    },
+    {
+      "attempt": 2,
+      "attempt_id": "20261209T014802Z-apple-m6-qwen3-8b-omlx-c1-speed/2",
+      "configuration": "direct_warm",
+      "error": null,
+      "failure_category": null,
+      "metrics": {
+        "cached_tokens": 4864,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 28.03,
+        "input_tokens": 5032,
+        "new_tokens": 168,
+        "prefill_tokens_per_second": 253.63,
+        "server_generation_seconds": 9.13,
+        "server_prompt_seconds": 0.66,
+        "server_time_to_first_token_seconds": 0.66,
+        "server_visible_time_to_first_token_seconds": 0.7,
+        "time_to_first_token_seconds": 0.7064098949776962,
+        "wall_seconds": 9.8051106040366
+      },
+      "pass": null,
+      "status": "ok",
+      "token_source": "omlx"
+    },
+    {
+      "attempt": 3,
+      "attempt_id": "20261209T014802Z-apple-m6-qwen3-8b-omlx-c1-speed/3",
+      "configuration": "direct_cold",
+      "error": null,
+      "failure_category": null,
+      "metrics": {
+        "cached_tokens": 4864,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 27.88,
+        "input_tokens": 5032,
+        "new_tokens": 168,
+        "prefill_tokens_per_second": 490.31,
+        "server_generation_seconds": 9.18,
+        "server_prompt_seconds": 0.34,
+        "server_time_to_first_token_seconds": 0.34,
+        "server_visible_time_to_first_token_seconds": 0.38,
+        "time_to_first_token_seconds": 0.38811167899984866,
+        "wall_seconds": 9.532400085940026
+      },
+      "pass": null,
+      "status": "ok",
+      "token_source": "omlx"
+    },
+    {
+      "attempt": 4,
+      "attempt_id": "20261209T014802Z-apple-m6-qwen3-8b-omlx-c1-speed/4",
+      "configuration": "direct_warm",
+      "error": null,
+      "failure_category": null,
+      "metrics": {
+        "cached_tokens": 4864,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 27.01,
+        "input_tokens": 5032,
+        "new_tokens": 168,
+        "prefill_tokens_per_second": 498.53,
+        "server_generation_seconds": 9.48,
+        "server_prompt_seconds": 0.34,
+        "server_time_to_first_token_seconds": 0.34,
+        "server_visible_time_to_first_token_seconds": 0.37,
+        "time_to_first_token_seconds": 0.38065376004669815,
+        "wall_seconds": 9.82236930995714
+      },
+      "pass": null,
+      "status": "ok",
+      "token_source": "omlx"
+    },
+    {
+      "attempt": 5,
+      "attempt_id": "20261209T014802Z-apple-m6-qwen3-8b-omlx-c1-speed/5",
+      "configuration": "direct_cold",
+      "error": null,
+      "failure_category": null,
+      "metrics": {
+        "cached_tokens": 4864,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 27.38,
+        "input_tokens": 5032,
+        "new_tokens": 168,
+        "prefill_tokens_per_second": 482.4,
+        "server_generation_seconds": 9.35,
+        "server_prompt_seconds": 0.35,
+        "server_time_to_first_token_seconds": 0.35,
+        "server_visible_time_to_first_token_seconds": 0.39,
+        "time_to_first_token_seconds": 0.395689242053777,
+        "wall_seconds": 9.70463362999726
+      },
+      "pass": null,
+      "status": "ok",
+      "token_source": "omlx"
+    },
+    {
+      "attempt": 6,
+      "attempt_id": "20261209T014802Z-apple-m6-qwen3-8b-omlx-c1-speed/6",
+      "configuration": "direct_warm",
+      "error": null,
+      "failure_category": null,
+      "metrics": {
+        "cached_tokens": 4864,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 26.52,
+        "input_tokens": 5032,
+        "new_tokens": 168,
+        "prefill_tokens_per_second": 480.51,
+        "server_generation_seconds": 9.65,
+        "server_prompt_seconds": 0.35,
+        "server_time_to_first_token_seconds": 0.35,
+        "server_visible_time_to_first_token_seconds": 0.39,
+        "time_to_first_token_seconds": 0.3971970740240067,
+        "wall_seconds": 10.009372852975503
+      },
+      "pass": null,
+      "status": "ok",
+      "token_source": "omlx"
+    },
+    {
+      "attempt": 7,
+      "attempt_id": "20261209T014802Z-apple-m6-qwen3-8b-omlx-c1-speed/7",
+      "configuration": "direct_cold",
+      "error": null,
+      "failure_category": null,
+      "metrics": {
+        "cached_tokens": 0,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 18.81,
+        "input_tokens": 20033,
+        "new_tokens": 20033,
+        "prefill_tokens_per_second": 771.29,
+        "server_generation_seconds": 13.61,
+        "server_prompt_seconds": 25.97,
+        "server_time_to_first_token_seconds": 25.97,
+        "server_visible_time_to_first_token_seconds": 25.97,
+        "time_to_first_token_seconds": 26.00494337908458,
+        "wall_seconds": 39.61171906499658
+      },
+      "pass": null,
+      "status": "ok",
+      "token_source": "omlx"
+    },
+    {
+      "attempt": 8,
+      "attempt_id": "20261209T014802Z-apple-m6-qwen3-8b-omlx-c1-speed/8",
+      "configuration": "direct_warm",
+      "error": null,
+      "failure_category": null,
+      "metrics": {
+        "cached_tokens": 19968,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 19.14,
+        "input_tokens": 20033,
+        "new_tokens": 65,
+        "prefill_tokens_per_second": 30.45,
+        "server_generation_seconds": 13.38,
+        "server_prompt_seconds": 2.13,
+        "server_time_to_first_token_seconds": 2.13,
+        "server_visible_time_to_first_token_seconds": 2.14,
+        "time_to_first_token_seconds": 2.1496284200111404,
+        "wall_seconds": 15.524850926012732
+      },
+      "pass": null,
+      "status": "ok",
+      "token_source": "omlx"
+    },
+    {
+      "attempt": 9,
+      "attempt_id": "20261209T014802Z-apple-m6-qwen3-8b-omlx-c1-speed/9",
+      "configuration": "direct_cold",
+      "error": null,
+      "failure_category": null,
+      "metrics": {
+        "cached_tokens": 19968,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 19.42,
+        "input_tokens": 20033,
+        "new_tokens": 65,
+        "prefill_tokens_per_second": 52.02,
+        "server_generation_seconds": 13.18,
+        "server_prompt_seconds": 1.25,
+        "server_time_to_first_token_seconds": 1.25,
+        "server_visible_time_to_first_token_seconds": 1.25,
+        "time_to_first_token_seconds": 1.2648553519975394,
+        "wall_seconds": 14.444443488959223
+      },
+      "pass": null,
+      "status": "ok",
+      "token_source": "omlx"
+    },
+    {
+      "attempt": 10,
+      "attempt_id": "20261209T014802Z-apple-m6-qwen3-8b-omlx-c1-speed/10",
+      "configuration": "direct_warm",
+      "error": null,
+      "failure_category": null,
+      "metrics": {
+        "cached_tokens": 19968,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 19.31,
+        "input_tokens": 20033,
+        "new_tokens": 65,
+        "prefill_tokens_per_second": 69.54,
+        "server_generation_seconds": 13.26,
+        "server_prompt_seconds": 0.93,
+        "server_time_to_first_token_seconds": 0.93,
+        "server_visible_time_to_first_token_seconds": 0.93,
+        "time_to_first_token_seconds": 0.948707174975425,
+        "wall_seconds": 14.20607806101907
+      },
+      "pass": null,
+      "status": "ok",
+      "token_source": "omlx"
+    },
+    {
+      "attempt": 11,
+      "attempt_id": "20261209T014802Z-apple-m6-qwen3-8b-omlx-c1-speed/11",
+      "configuration": "direct_cold",
+      "error": null,
+      "failure_category": null,
+      "metrics": {
+        "cached_tokens": 19968,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 19.44,
+        "input_tokens": 20033,
+        "new_tokens": 65,
+        "prefill_tokens_per_second": 73.87,
+        "server_generation_seconds": 13.17,
+        "server_prompt_seconds": 0.88,
+        "server_time_to_first_token_seconds": 0.88,
+        "server_visible_time_to_first_token_seconds": 0.88,
+        "time_to_first_token_seconds": 0.8933158429572359,
+        "wall_seconds": 14.058701345929876
+      },
+      "pass": null,
+      "status": "ok",
+      "token_source": "omlx"
+    },
+    {
+      "attempt": 12,
+      "attempt_id": "20261209T014802Z-apple-m6-qwen3-8b-omlx-c1-speed/12",
+      "configuration": "direct_warm",
+      "error": null,
+      "failure_category": null,
+      "metrics": {
+        "cached_tokens": 19968,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 19.2,
+        "input_tokens": 20033,
+        "new_tokens": 65,
+        "prefill_tokens_per_second": 68.48,
+        "server_generation_seconds": 13.33,
+        "server_prompt_seconds": 0.95,
+        "server_time_to_first_token_seconds": 0.95,
+        "server_visible_time_to_first_token_seconds": 0.96,
+        "time_to_first_token_seconds": 0.9724880789872259,
+        "wall_seconds": 14.293977941968478
+      },
+      "pass": null,
+      "status": "ok",
+      "token_source": "omlx"
+    },
+    {
+      "attempt": 13,
+      "attempt_id": "20261209T014802Z-apple-m6-qwen3-8b-omlx-c1-speed/13",
+      "configuration": "direct_cold",
+      "error": null,
+      "failure_category": null,
+      "metrics": {
+        "cached_tokens": 0,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 14.9,
+        "input_tokens": 32033,
+        "new_tokens": 32033,
+        "prefill_tokens_per_second": 633.23,
+        "server_generation_seconds": 17.18,
+        "server_prompt_seconds": 50.59,
+        "server_time_to_first_token_seconds": 50.59,
+        "server_visible_time_to_first_token_seconds": 50.59,
+        "time_to_first_token_seconds": 50.647529855021276,
+        "wall_seconds": 67.83006065909285
+      },
+      "pass": null,
+      "status": "ok",
+      "token_source": "omlx"
+    }
+  ],
+  "base_url": "http://127.0.0.1:46239/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-09T01:52:09.679452+00:00",
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "medians": {
+    "20000": {
+      "direct_cold": {
+        "cached_tokens": 19968,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 19.42,
+        "input_tokens": 20033,
+        "new_tokens": 65,
+        "prefill_tokens_per_second": 73.87,
+        "server_generation_seconds": 13.18,
+        "server_prompt_seconds": 1.25,
+        "server_time_to_first_token_seconds": 1.25,
+        "server_visible_time_to_first_token_seconds": 1.25,
+        "time_to_first_token_seconds": 1.2648553519975394,
+        "wall_seconds": 14.444443488959223
+      },
+      "direct_warm": {
+        "cached_tokens": 19968,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 19.2,
+        "input_tokens": 20033,
+        "new_tokens": 65,
+        "prefill_tokens_per_second": 68.48,
+        "server_generation_seconds": 13.33,
+        "server_prompt_seconds": 0.95,
+        "server_time_to_first_token_seconds": 0.95,
+        "server_visible_time_to_first_token_seconds": 0.96,
+        "time_to_first_token_seconds": 0.9724880789872259,
+        "wall_seconds": 14.293977941968478
+      }
+    },
+    "32000": {
+      "direct_cold": {
+        "cached_tokens": 0,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 14.9,
+        "input_tokens": 32033,
+        "new_tokens": 32033,
+        "prefill_tokens_per_second": 633.23,
+        "server_generation_seconds": 17.18,
+        "server_prompt_seconds": 50.59,
+        "server_time_to_first_token_seconds": 50.59,
+        "server_visible_time_to_first_token_seconds": 50.59,
+        "time_to_first_token_seconds": 50.647529855021276,
+        "wall_seconds": 67.83006065909285
+      }
+    },
+    "5000": {
+      "direct_cold": {
+        "cached_tokens": 4864,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 27.88,
+        "input_tokens": 5032,
+        "new_tokens": 168,
+        "prefill_tokens_per_second": 490.31,
+        "server_generation_seconds": 9.18,
+        "server_prompt_seconds": 0.35,
+        "server_time_to_first_token_seconds": 0.35,
+        "server_visible_time_to_first_token_seconds": 0.39,
+        "time_to_first_token_seconds": 0.395689242053777,
+        "wall_seconds": 9.70463362999726
+      },
+      "direct_warm": {
+        "cached_tokens": 4864,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 27.01,
+        "input_tokens": 5032,
+        "new_tokens": 168,
+        "prefill_tokens_per_second": 480.51,
+        "server_generation_seconds": 9.48,
+        "server_prompt_seconds": 0.35,
+        "server_time_to_first_token_seconds": 0.35,
+        "server_visible_time_to_first_token_seconds": 0.39,
+        "time_to_first_token_seconds": 0.3971970740240067,
+        "wall_seconds": 9.82236930995714
+      }
+    }
+  },
+  "memory": {
+    "peak_process_rss_bytes": null,
+    "reason": "process peak memory is not measured by this runner"
+  },
+  "model": "Qwen3-8B-4bit",
+  "model_quant": null,
+  "profile": "direct-http",
+  "question": "repeated benchmark words; answer briefly with a two-sentence summary",
+  "record_type": "speed_probe",
+  "repetitions": 3,
+  "run_id": "20261209T014802Z-apple-m6-qwen3-8b-omlx-c1-speed",
+  "runs": [
+    {
+      "cache_prompt": false,
+      "configuration": "direct_cold",
+      "metrics": {
+        "cached_tokens": 0,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 28.33,
+        "input_tokens": 5032,
+        "new_tokens": 5032,
+        "prefill_tokens_per_second": 1029.13,
+        "server_generation_seconds": 9.04,
+        "server_prompt_seconds": 4.89,
+        "server_time_to_first_token_seconds": 4.89,
+        "server_visible_time_to_first_token_seconds": 4.91,
+        "time_to_first_token_seconds": 6.267053758027032,
+        "wall_seconds": 15.277198625961319
+      },
+      "prompt_target_tokens": 5000,
+      "repetition": 1,
+      "server_payload": {
+        "usage": {
+          "completion_tokens": 256,
+          "completion_tokens_details": {
+            "reasoning_tokens": 254
+          },
+          "generation_duration": 9.04,
+          "generation_tokens_per_second": 28.33,
+          "input_tokens": 5032,
+          "model_load_duration": 1.3,
+          "output_tokens": 256,
+          "prompt_eval_duration": 4.89,
+          "prompt_tokens": 5032,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "prompt_tokens_per_second": 1029.13,
+          "time_to_first_token": 4.89,
+          "time_to_first_visible_token": 4.91,
+          "total_time": 13.92,
+          "total_tokens": 5288
+        }
+      },
+      "status": "ok"
+    },
+    {
+      "cache_prompt": true,
+      "configuration": "direct_warm",
+      "metrics": {
+        "cached_tokens": 4864,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 28.03,
+        "input_tokens": 5032,
+        "new_tokens": 168,
+        "prefill_tokens_per_second": 253.63,
+        "server_generation_seconds": 9.13,
+        "server_prompt_seconds": 0.66,
+        "server_time_to_first_token_seconds": 0.66,
+        "server_visible_time_to_first_token_seconds": 0.7,
+        "time_to_first_token_seconds": 0.7064098949776962,
+        "wall_seconds": 9.8051106040366
+      },
+      "prompt_target_tokens": 5000,
+      "repetition": 1,
+      "server_payload": {
+        "usage": {
+          "completion_tokens": 256,
+          "completion_tokens_details": {
+            "reasoning_tokens": 252
+          },
+          "generation_duration": 9.13,
+          "generation_tokens_per_second": 28.03,
+          "input_tokens": 5032,
+          "output_tokens": 256,
+          "prompt_eval_duration": 0.66,
+          "prompt_tokens": 5032,
+          "prompt_tokens_details": {
+            "cached_tokens": 4864
+          },
+          "prompt_tokens_per_second": 253.63,
+          "time_to_first_token": 0.66,
+          "time_to_first_visible_token": 0.7,
+          "total_time": 9.8,
+          "total_tokens": 5288
+        }
+      },
+      "status": "ok"
+    },
+    {
+      "cache_prompt": false,
+      "configuration": "direct_cold",
+      "metrics": {
+        "cached_tokens": 4864,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 27.88,
+        "input_tokens": 5032,
+        "new_tokens": 168,
+        "prefill_tokens_per_second": 490.31,
+        "server_generation_seconds": 9.18,
+        "server_prompt_seconds": 0.34,
+        "server_time_to_first_token_seconds": 0.34,
+        "server_visible_time_to_first_token_seconds": 0.38,
+        "time_to_first_token_seconds": 0.38811167899984866,
+        "wall_seconds": 9.532400085940026
+      },
+      "prompt_target_tokens": 5000,
+      "repetition": 2,
+      "server_payload": {
+        "usage": {
+          "completion_tokens": 256,
+          "completion_tokens_details": {
+            "reasoning_tokens": 252
+          },
+          "generation_duration": 9.18,
+          "generation_tokens_per_second": 27.88,
+          "input_tokens": 5032,
+          "output_tokens": 256,
+          "prompt_eval_duration": 0.34,
+          "prompt_tokens": 5032,
+          "prompt_tokens_details": {
+            "cached_tokens": 4864
+          },
+          "prompt_tokens_per_second": 490.31,
+          "time_to_first_token": 0.34,
+          "time_to_first_visible_token": 0.38,
+          "total_time": 9.52,
+          "total_tokens": 5288
+        }
+      },
+      "status": "ok"
+    },
+    {
+      "cache_prompt": true,
+      "configuration": "direct_warm",
+      "metrics": {
+        "cached_tokens": 4864,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 27.01,
+        "input_tokens": 5032,
+        "new_tokens": 168,
+        "prefill_tokens_per_second": 498.53,
+        "server_generation_seconds": 9.48,
+        "server_prompt_seconds": 0.34,
+        "server_time_to_first_token_seconds": 0.34,
+        "server_visible_time_to_first_token_seconds": 0.37,
+        "time_to_first_token_seconds": 0.38065376004669815,
+        "wall_seconds": 9.82236930995714
+      },
+      "prompt_target_tokens": 5000,
+      "repetition": 2,
+      "server_payload": {
+        "usage": {
+          "completion_tokens": 256,
+          "completion_tokens_details": {
+            "reasoning_tokens": 252
+          },
+          "generation_duration": 9.48,
+          "generation_tokens_per_second": 27.01,
+          "input_tokens": 5032,
+          "output_tokens": 256,
+          "prompt_eval_duration": 0.34,
+          "prompt_tokens": 5032,
+          "prompt_tokens_details": {
+            "cached_tokens": 4864
+          },
+          "prompt_tokens_per_second": 498.53,
+          "time_to_first_token": 0.34,
+          "time_to_first_visible_token": 0.37,
+          "total_time": 9.81,
+          "total_tokens": 5288
+        }
+      },
+      "status": "ok"
+    },
+    {
+      "cache_prompt": false,
+      "configuration": "direct_cold",
+      "metrics": {
+        "cached_tokens": 4864,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 27.38,
+        "input_tokens": 5032,
+        "new_tokens": 168,
+        "prefill_tokens_per_second": 482.4,
+        "server_generation_seconds": 9.35,
+        "server_prompt_seconds": 0.35,
+        "server_time_to_first_token_seconds": 0.35,
+        "server_visible_time_to_first_token_seconds": 0.39,
+        "time_to_first_token_seconds": 0.395689242053777,
+        "wall_seconds": 9.70463362999726
+      },
+      "prompt_target_tokens": 5000,
+      "repetition": 3,
+      "server_payload": {
+        "usage": {
+          "completion_tokens": 256,
+          "completion_tokens_details": {
+            "reasoning_tokens": 252
+          },
+          "generation_duration": 9.35,
+          "generation_tokens_per_second": 27.38,
+          "input_tokens": 5032,
+          "output_tokens": 256,
+          "prompt_eval_duration": 0.35,
+          "prompt_tokens": 5032,
+          "prompt_tokens_details": {
+            "cached_tokens": 4864
+          },
+          "prompt_tokens_per_second": 482.4,
+          "time_to_first_token": 0.35,
+          "time_to_first_visible_token": 0.39,
+          "total_time": 9.7,
+          "total_tokens": 5288
+        }
+      },
+      "status": "ok"
+    },
+    {
+      "cache_prompt": true,
+      "configuration": "direct_warm",
+      "metrics": {
+        "cached_tokens": 4864,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 26.52,
+        "input_tokens": 5032,
+        "new_tokens": 168,
+        "prefill_tokens_per_second": 480.51,
+        "server_generation_seconds": 9.65,
+        "server_prompt_seconds": 0.35,
+        "server_time_to_first_token_seconds": 0.35,
+        "server_visible_time_to_first_token_seconds": 0.39,
+        "time_to_first_token_seconds": 0.3971970740240067,
+        "wall_seconds": 10.009372852975503
+      },
+      "prompt_target_tokens": 5000,
+      "repetition": 3,
+      "server_payload": {
+        "usage": {
+          "completion_tokens": 256,
+          "completion_tokens_details": {
+            "reasoning_tokens": 252
+          },
+          "generation_duration": 9.65,
+          "generation_tokens_per_second": 26.52,
+          "input_tokens": 5032,
+          "output_tokens": 256,
+          "prompt_eval_duration": 0.35,
+          "prompt_tokens": 5032,
+          "prompt_tokens_details": {
+            "cached_tokens": 4864
+          },
+          "prompt_tokens_per_second": 480.51,
+          "time_to_first_token": 0.35,
+          "time_to_first_visible_token": 0.39,
+          "total_time": 10.0,
+          "total_tokens": 5288
+        }
+      },
+      "status": "ok"
+    },
+    {
+      "cache_prompt": false,
+      "configuration": "direct_cold",
+      "metrics": {
+        "cached_tokens": 0,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 18.81,
+        "input_tokens": 20033,
+        "new_tokens": 20033,
+        "prefill_tokens_per_second": 771.29,
+        "server_generation_seconds": 13.61,
+        "server_prompt_seconds": 25.97,
+        "server_time_to_first_token_seconds": 25.97,
+        "server_visible_time_to_first_token_seconds": 25.97,
+        "time_to_first_token_seconds": 26.00494337908458,
+        "wall_seconds": 39.61171906499658
+      },
+      "prompt_target_tokens": 20000,
+      "repetition": 1,
+      "server_payload": {
+        "usage": {
+          "completion_tokens": 256,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "generation_duration": 13.61,
+          "generation_tokens_per_second": 18.81,
+          "input_tokens": 20033,
+          "output_tokens": 256,
+          "prompt_eval_duration": 25.97,
+          "prompt_tokens": 20033,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "prompt_tokens_per_second": 771.29,
+          "time_to_first_token": 25.97,
+          "time_to_first_visible_token": 25.97,
+          "total_time": 39.58,
+          "total_tokens": 20289
+        }
+      },
+      "status": "ok"
+    },
+    {
+      "cache_prompt": true,
+      "configuration": "direct_warm",
+      "metrics": {
+        "cached_tokens": 19968,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 19.14,
+        "input_tokens": 20033,
+        "new_tokens": 65,
+        "prefill_tokens_per_second": 30.45,
+        "server_generation_seconds": 13.38,
+        "server_prompt_seconds": 2.13,
+        "server_time_to_first_token_seconds": 2.13,
+        "server_visible_time_to_first_token_seconds": 2.14,
+        "time_to_first_token_seconds": 2.1496284200111404,
+        "wall_seconds": 15.524850926012732
+      },
+      "prompt_target_tokens": 20000,
+      "repetition": 1,
+      "server_payload": {
+        "usage": {
+          "completion_tokens": 256,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "generation_duration": 13.38,
+          "generation_tokens_per_second": 19.14,
+          "input_tokens": 20033,
+          "output_tokens": 256,
+          "prompt_eval_duration": 2.13,
+          "prompt_tokens": 20033,
+          "prompt_tokens_details": {
+            "cached_tokens": 19968
+          },
+          "prompt_tokens_per_second": 30.45,
+          "time_to_first_token": 2.13,
+          "time_to_first_visible_token": 2.14,
+          "total_time": 15.51,
+          "total_tokens": 20289
+        }
+      },
+      "status": "ok"
+    },
+    {
+      "cache_prompt": false,
+      "configuration": "direct_cold",
+      "metrics": {
+        "cached_tokens": 19968,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 19.42,
+        "input_tokens": 20033,
+        "new_tokens": 65,
+        "prefill_tokens_per_second": 52.02,
+        "server_generation_seconds": 13.18,
+        "server_prompt_seconds": 1.25,
+        "server_time_to_first_token_seconds": 1.25,
+        "server_visible_time_to_first_token_seconds": 1.25,
+        "time_to_first_token_seconds": 1.2648553519975394,
+        "wall_seconds": 14.444443488959223
+      },
+      "prompt_target_tokens": 20000,
+      "repetition": 2,
+      "server_payload": {
+        "usage": {
+          "completion_tokens": 256,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "generation_duration": 13.18,
+          "generation_tokens_per_second": 19.42,
+          "input_tokens": 20033,
+          "output_tokens": 256,
+          "prompt_eval_duration": 1.25,
+          "prompt_tokens": 20033,
+          "prompt_tokens_details": {
+            "cached_tokens": 19968
+          },
+          "prompt_tokens_per_second": 52.02,
+          "time_to_first_token": 1.25,
+          "time_to_first_visible_token": 1.25,
+          "total_time": 14.43,
+          "total_tokens": 20289
+        }
+      },
+      "status": "ok"
+    },
+    {
+      "cache_prompt": true,
+      "configuration": "direct_warm",
+      "metrics": {
+        "cached_tokens": 19968,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 19.31,
+        "input_tokens": 20033,
+        "new_tokens": 65,
+        "prefill_tokens_per_second": 69.54,
+        "server_generation_seconds": 13.26,
+        "server_prompt_seconds": 0.93,
+        "server_time_to_first_token_seconds": 0.93,
+        "server_visible_time_to_first_token_seconds": 0.93,
+        "time_to_first_token_seconds": 0.948707174975425,
+        "wall_seconds": 14.20607806101907
+      },
+      "prompt_target_tokens": 20000,
+      "repetition": 2,
+      "server_payload": {
+        "usage": {
+          "completion_tokens": 256,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "generation_duration": 13.26,
+          "generation_tokens_per_second": 19.31,
+          "input_tokens": 20033,
+          "output_tokens": 256,
+          "prompt_eval_duration": 0.93,
+          "prompt_tokens": 20033,
+          "prompt_tokens_details": {
+            "cached_tokens": 19968
+          },
+          "prompt_tokens_per_second": 69.54,
+          "time_to_first_token": 0.93,
+          "time_to_first_visible_token": 0.93,
+          "total_time": 14.19,
+          "total_tokens": 20289
+        }
+      },
+      "status": "ok"
+    },
+    {
+      "cache_prompt": false,
+      "configuration": "direct_cold",
+      "metrics": {
+        "cached_tokens": 19968,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 19.44,
+        "input_tokens": 20033,
+        "new_tokens": 65,
+        "prefill_tokens_per_second": 73.87,
+        "server_generation_seconds": 13.17,
+        "server_prompt_seconds": 0.88,
+        "server_time_to_first_token_seconds": 0.88,
+        "server_visible_time_to_first_token_seconds": 0.88,
+        "time_to_first_token_seconds": 0.8933158429572359,
+        "wall_seconds": 14.058701345929876
+      },
+      "prompt_target_tokens": 20000,
+      "repetition": 3,
+      "server_payload": {
+        "usage": {
+          "completion_tokens": 256,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "generation_duration": 13.17,
+          "generation_tokens_per_second": 19.44,
+          "input_tokens": 20033,
+          "output_tokens": 256,
+          "prompt_eval_duration": 0.88,
+          "prompt_tokens": 20033,
+          "prompt_tokens_details": {
+            "cached_tokens": 19968
+          },
+          "prompt_tokens_per_second": 73.87,
+          "time_to_first_token": 0.88,
+          "time_to_first_visible_token": 0.88,
+          "total_time": 14.05,
+          "total_tokens": 20289
+        }
+      },
+      "status": "ok"
+    },
+    {
+      "cache_prompt": true,
+      "configuration": "direct_warm",
+      "metrics": {
+        "cached_tokens": 19968,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 19.2,
+        "input_tokens": 20033,
+        "new_tokens": 65,
+        "prefill_tokens_per_second": 68.48,
+        "server_generation_seconds": 13.33,
+        "server_prompt_seconds": 0.95,
+        "server_time_to_first_token_seconds": 0.95,
+        "server_visible_time_to_first_token_seconds": 0.96,
+        "time_to_first_token_seconds": 0.9724880789872259,
+        "wall_seconds": 14.293977941968478
+      },
+      "prompt_target_tokens": 20000,
+      "repetition": 3,
+      "server_payload": {
+        "usage": {
+          "completion_tokens": 256,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "generation_duration": 13.33,
+          "generation_tokens_per_second": 19.2,
+          "input_tokens": 20033,
+          "output_tokens": 256,
+          "prompt_eval_duration": 0.95,
+          "prompt_tokens": 20033,
+          "prompt_tokens_details": {
+            "cached_tokens": 19968
+          },
+          "prompt_tokens_per_second": 68.48,
+          "time_to_first_token": 0.95,
+          "time_to_first_visible_token": 0.96,
+          "total_time": 14.28,
+          "total_tokens": 20289
+        }
+      },
+      "status": "ok"
+    },
+    {
+      "cache_prompt": false,
+      "configuration": "direct_cold",
+      "metrics": {
+        "cached_tokens": 0,
+        "generated_tokens": 256,
+        "generation_tokens_per_second": 14.9,
+        "input_tokens": 32033,
+        "new_tokens": 32033,
+        "prefill_tokens_per_second": 633.23,
+        "server_generation_seconds": 17.18,
+        "server_prompt_seconds": 50.59,
+        "server_time_to_first_token_seconds": 50.59,
+        "server_visible_time_to_first_token_seconds": 50.59,
+        "time_to_first_token_seconds": 50.647529855021276,
+        "wall_seconds": 67.83006065909285
+      },
+      "prompt_target_tokens": 32000,
+      "repetition": 1,
+      "server_payload": {
+        "usage": {
+          "completion_tokens": 256,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "generation_duration": 17.18,
+          "generation_tokens_per_second": 14.9,
+          "input_tokens": 32033,
+          "output_tokens": 256,
+          "prompt_eval_duration": 50.59,
+          "prompt_tokens": 32033,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "prompt_tokens_per_second": 633.23,
+          "time_to_first_token": 50.59,
+          "time_to_first_visible_token": 50.59,
+          "total_time": 67.77,
+          "total_tokens": 32289
+        }
+      },
+      "status": "ok"
+    }
+  ],
+  "schema_version": 2,
+  "server": {
+    "adapter": "omlx-v1",
+    "build_info": "omlx-0.8.5",
+    "capacity_model": "continuous_batch",
+    "command": "python -m omlx.cli serve --model-dir mlx --base-path omlx-data --host 127.0.0.1 --port 18080 --max-concurrent-requests 1 --paged-ssd-cache-dir paged --paged-ssd-cache-max-size 10GB --hot-cache-max-size 2GB --headless",
+    "engine": "omlx",
+    "evidence": "measured",
+    "launch": {
+      "alias": "Qwen3-8B-4bit",
+      "batch": null,
+      "build": "omlx-0.8.5",
+      "cpu_moe": null,
+      "draft": null,
+      "flash_attention": null,
+      "gpu_layers": null,
+      "kv_type_k": null,
+      "kv_type_v": null,
+      "mtp": null,
+      "n_ctx": 40960,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": null
+    },
+    "max_active_requests": 1,
+    "model_alias": "Qwen3-8B-4bit",
+    "model_path": null,
+    "n_ctx": 40960,
+    "total_slots": 1,
+    "unknown_reasons": {
+      "batch": "not reported by the historical result or matching machine note",
+      "cpu_moe": "not reported by the historical result or matching machine note",
+      "flash_attention": "not reported by the historical result or matching machine note",
+      "gpu_layers": "not reported by the historical result or matching machine note",
+      "kv_type_k": "not reported by the historical result or matching machine note",
+      "kv_type_v": "not reported by the historical result or matching machine note",
+      "ubatch": "not reported by the historical result or matching machine note"
+    }
+  },
+  "settings": {
+    "cold_cache_prompt": false,
+    "max_tokens": 256,
+    "prompt_token_targets": [
+      5000,
+      20000,
+      32000
+    ],
+    "reasoning_control": "server reasoning budget not specified",
+    "temperature": 0.0,
+    "warm_cache_prompt": true
+  },
+  "setup": {
+    "context": 40960,
+    "id": "82b24d68872e772c12ac83249067fd62d9f42be7cb7962d561eaa5fc0a7f002b",
+    "model": "Qwen3-8B-4bit",
+    "profile": "direct-http",
+    "quant": null,
+    "sampling": {
+      "max_tokens": 256,
+      "temperature": 0.0
+    },
+    "slug": "qwen3-8b-4bit-40960-direct-http"
+  },
+  "started_at": "2026-12-09T01:48:02.600259+00:00",
+  "task_set": {
+    "id": "speed-probe",
+    "version": "e1a97b0509d9377f7e5f7e7a80d040f1097c2ac3653dd1f52fe674b6db72f90b"
+  },
+  "token_source": "omlx",
+  "unknown_reasons": {
+    "server.launch.batch": "not reported by the historical result or matching machine note",
+    "server.launch.cpu_moe": "not reported by the historical result or matching machine note",
+    "server.launch.flash_attention": "not reported by the historical result or matching machine note",
+    "server.launch.gpu_layers": "not reported by the historical result or matching machine note",
+    "server.launch.kv_type_k": "not reported by the historical result or matching machine note",
+    "server.launch.kv_type_v": "not reported by the historical result or matching machine note",
+    "server.launch.ubatch": "not reported by the historical result or matching machine note"
+  }
+}

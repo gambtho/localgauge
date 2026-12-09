@@ -57,7 +57,7 @@ The bootstrap module uses official pinned assets for llama.cpp b13034:
 - Vulkan x86-64 and arm64;
 - Metal arm64 and x86-64.
 
-MLX uses exact `mlx-lm` 0.32.2 from its pinned PyPI wheel. The allowed MLX venv is isolated; no system install or sudo is used.
+MLX is split by serving engine. Stock `mlx-lm` uses exact 0.32.2 from its pinned PyPI wheel. oMLX uses its own pinned 0.8.5 macOS wheel plus a generated, hash-checked Python 3.11 dependency lock. Both use isolated venvs; no system install, sudo or Homebrew is used.
 
 Downloads resume and are accepted only after exact byte-size and SHA-256 checks. An archive is extracted only after every member is checked for traversal and symlink escape. A Metal validation may verify an existing exact build instead of replacing it. Before a llama.cpp server starts, the driver also verifies the executable SHA-256 and the first pinned model shard; the receipt records those exact launch identities rather than only basenames.
 
@@ -69,7 +69,11 @@ python3 scripts/remote/bootstrap.py \
   --root <private-remote-download-directory>
 ```
 
-For MLX, use a Python 3.11+ interpreter, copy `scripts/remote/mlx-0.32.2-requirements.txt`, and pass it with `--mlx-lock`. The bootstrap installs and verifies all 40 exact native/Python dependency hashes, not only `mlx-lm`. Set `--runtime-root` and `--model-root` separately so the venv can stay in the lab directory while model files stay on an external volume. MLX 0.32.2 does not expose llama.cpp `/slots`; Localgauge therefore refuses coding rows against the MLX adapter until occupancy and recovery semantics are implemented and tested. It also refuses `llama-batched-bench` rows and labelled context-fit rows for MLX because `mlx_lm.server` does not enforce the same per-slot context contract. Use MLX speed, interference and paging evidence instead.
+For stock MLX, use a Python 3.11+ interpreter, copy `scripts/remote/mlx-0.32.2-requirements.txt`, and pass it with `--mlx-lock`. The bootstrap installs and verifies the complete exact dependency set. Stock `mlx_lm.server` has no verified occupancy endpoint, so C2+ and coding remain refused.
+
+oMLX has a separate `omlx-v1` adapter and C1-only plan shape. `plans/remote-m6-qwen3-8b-omlx-c1.json` pins oMLX 0.8.5, MLX 0.32.5 and the exact MLX `mlx-lm`/VLM/audio commits used by that release. The bootstrap verifies the release wheel and the generated dependency lock, installs into a private venv, and verifies installed versions and VCS commit IDs. Set `--runtime-root` and `--model-root` separately so the venv stays in the lab directory while model files and caches stay on the external volume. The remote launcher starts one headless loopback oMLX process, keeps the API key in the process environment rather than argv, uses a 2 GiB hot cache plus a 10 GiB SSD cache, and exposes no management endpoint to the model sandbox.
+
+The oMLX adapter reads authenticated `/health`, `/v1/models`, `/v1/models/status` and `/api/status`. It requires exactly one discovered model, one configured C1 capacity and zero foreign active/waiting work. It records oMLX `usage` timings without relabelling them as llama `timings`; missing timing stays unavailable. oMLX C1 fit uses the same corrected equal-duration loaded-idle control as the M6 residency workflow. Current support is intentionally C1-only: no C2 request-ownership claim, no stock-MLX coding and no llama `llama-batched-bench` emulation.
 
 ### Model choice on a 24 GiB Mac
 

@@ -385,6 +385,30 @@ class Schema2AdapterTests(unittest.TestCase):
         self.assertEqual(record["unknown_reasons"], source["unknown_reasons"])
         self.assertEqual(record["attempts"][0]["token_source"], "llama.cpp")
 
+    def test_omlx_server_records_keep_omlx_token_source(self):
+        record = adapt_result({
+            "record_type": "task_run",
+            "task": "sample",
+            "model": "Qwen3-8B-4bit",
+            "server": {
+                "engine": "omlx",
+                "adapter": "omlx-v1",
+                "build_info": "omlx-0.8.5",
+                "model_alias": "Qwen3-8B-4bit",
+                "n_ctx": 40960,
+                "total_slots": 1,
+            },
+            "attempts": [{
+                "attempt": 1,
+                "pass": False,
+                "metrics": {"input_tokens": 120, "generated_tokens": 30},
+            }],
+        }, "omlx.json", evidence="measured")
+
+        self.assertEqual(record["token_source"], "omlx")
+        self.assertEqual(record["attempts"][0]["token_source"], "omlx")
+        self.assertNotIn("token_unknown_reason", record["attempts"][0])
+
     def test_suite_with_real_task_fixtures_is_not_classified_as_polyglot(self):
         record = adapt_result({
             "benchmark_commit": "example-commit",
@@ -472,8 +496,8 @@ class Schema2AdapterTests(unittest.TestCase):
             with self.subTest(run_id=record["run_id"], check="canonical setup id"):
                 self.assertEqual(setup["id"], expected["id"])
                 self.assertNotIn("route", setup)
-        self.assertEqual(report["clean"], 268)
-        self.assertEqual(report["partial"], 55)
+        self.assertEqual(report["clean"], 277)
+        self.assertEqual(report["partial"], 57)
         self.assertEqual(report["failed"], 0)
 
     def test_adapter_reads_every_committed_reference_json_without_writes(self):

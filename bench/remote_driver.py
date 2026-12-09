@@ -17,6 +17,7 @@ from bench.metrics import extract_metrics
 from bench.remote import RemoteRun
 from bench.remote_tunnel import EndpointGenerationChanged
 from bench.run import direct_completion
+from bench.serving import ServingAdapter, serving_adapter
 from bench.speed_probe import build_probe_prompt
 from scripts.remote.paging_probe import phase_delta
 
@@ -35,6 +36,7 @@ def residency_probe(
     operation: Callable[[bool], dict[str, Any]],
     *,
     snapshot: Callable[[], dict[str, Any]],
+    adapter: ServingAdapter | None = None,
 ) -> list[dict[str, Any]]:
     """Run one cold, one warm and three measured warm repeats with paging deltas."""
     phases = (
@@ -57,6 +59,7 @@ def residency_probe(
                 measured["payload"],
                 wall_seconds=measured.get("wall_seconds"),
                 ttft_seconds=measured.get("ttft_seconds"),
+                adapter=adapter,
             ),
             "payload": measured["payload"],
             "paging": phase_delta(
@@ -138,7 +141,13 @@ def run_residency_step(
             cache_prompt=cache_prompt,
         )
 
-    requests = residency_probe(operation, snapshot=snapshot)
+    adapter = serving_adapter(
+        run.plan.document["runtime"].get("adapter"),
+        model=run.plan.document["server"]["model_alias"],
+        version=run.plan.document["runtime"]["build"],
+        capacity=1,
+    )
+    requests = residency_probe(operation, snapshot=snapshot, adapter=adapter)
     idle_baseline = collect_idle_residency_baseline(requests, snapshot=snapshot)
     endpoint.assert_unchanged()
     return requests, idle_baseline
@@ -148,13 +157,26 @@ def runner_environment(run: RemoteRun, *, require_writable_runtime: bool = False
     """Return a host process environment containing the one per-run key."""
     environment = os.environ.copy()
     environment["LOCALGAUGE_REMOTE_API_KEY"] = run.key_path.read_text(encoding="utf-8")
-    if require_writable_runtime and run.plan.document["machine"]["backend"] == "metal":
-        runtime = environment.get("XDG_RUNTIME_DIR")
-        if not runtime or not os.access(runtime, os.W_OK):
-            candidate = f"/run/user/{os.getuid()}"
-            if not os.access(candidate, os.W_OK):
-                raise RuntimeError("Metal coding requires a writable local runtime directory")
-            environment["XDG_RUNTIME_DIR"] = candidate
+    runtime = run.plan.document.get("runtime") or {}
+    if runtime.get("engine") == "omlx":
+        environment.update({
+            "LOCALGAUGE_SERVING_ADAPTER": "omlx-v1",
+            "LOCALGAUGE_SERVING_MODEL": run.plan.document["server"]["model_alias"],
+            "LOCALGAUGE_SERVING_VERSION": runtime["build"],
+            "LOCALGAUGE_SERVING_CAPACITY": "1",
+        })
+    if require_writable_runtime:
+        if run.plan.document["runtime"].get("engine") == "omlx":
+            scratch = run.run_dir / "coding-scratch"
+            scratch.mkdir(parents=True, exist_ok=True, mode=0o700)
+            environment["XDG_RUNTIME_DIR"] = str(scratch)
+        elif run.plan.document["machine"]["backend"] == "metal":
+            runtime = environment.get("XDG_RUNTIME_DIR")
+            if not runtime or not os.access(runtime, os.W_OK):
+                candidate = f"/run/user/{os.getuid()}"
+                if not os.access(candidate, os.W_OK):
+                    raise RuntimeError("Metal coding requires a writable local runtime directory")
+                environment["XDG_RUNTIME_DIR"] = candidate
     return environment
 
 

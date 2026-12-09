@@ -143,6 +143,22 @@ class RemoteMetricsTests(unittest.TestCase):
             {"concurrency": 4, "context_tokens": 32768, "server_ctx_size": 131072, "fit_id": "4x32k"},
         ])
 
+    def test_residency_coding_selects_one_omlx_c1_shape_without_c2(self):
+        matrix = {"rows": [
+            {"row": {"id": "1x32k", "context_tokens": 32768, "slots": 1},
+             "warm_rate": 26.56, "verdict": {"passed": True}},
+            {"row": {"id": "1x64k", "context_tokens": 65536, "slots": 1},
+             "effective_context_tokens": 40960, "warm_rate": 27.31,
+             "verdict": {"passed": True}},
+        ]}
+
+        self.assertEqual(residency_coding_generations(matrix), [{
+            "concurrency": 1,
+            "context_tokens": 40960,
+            "server_ctx_size": 40960,
+            "fit_id": "1x64k",
+        }])
+
     def test_coding_smoke_requires_four_of_eight_passes(self):
         self.assertFalse(coding_smoke_qualifies({"overall": {"passes": 3, "attempts": 8}}))
         self.assertTrue(coding_smoke_qualifies({"overall": {"passes": 4, "attempts": 8}}))
@@ -176,6 +192,15 @@ class RemoteMetricsTests(unittest.TestCase):
         self.assertEqual(rows[0]["server_ctx_size"], 32768)
         self.assertEqual(rows[2]["server_ctx_size"], 131072)
         self.assertEqual(rows[4]["server_ctx_size"], 262144)
+
+    def test_omlx_c1_matrix_preserves_requested_context_shapes(self):
+        rows = expanded_fit_rows([
+            {"id": "1x32k", "slots": 1, "context_tokens": 32768},
+            {"id": "1x64k", "slots": 1, "context_tokens": 65536},
+        ])
+
+        self.assertEqual([row["id"] for row in rows], ["1x32k", "1x64k"])
+        self.assertEqual([row["server_ctx_size"] for row in rows], [32768, 65536])
 
     def test_residency_matrix_preserves_the_exact_m6_order(self):
         rows = expanded_fit_rows([

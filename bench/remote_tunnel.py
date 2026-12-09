@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from bench.http import get_json, validate_api_key, validate_endpoint_transport
-from bench.serving import EndpointFingerprint, LlamaCppAdapter, ServingAdapter
+from bench.serving import EndpointFingerprint, ServingAdapter, serving_adapter
 
 
 class EndpointGenerationChanged(RuntimeError):
@@ -136,7 +136,7 @@ def endpoint_fingerprint(
     adapter: ServingAdapter | None = None,
 ) -> EndpointFingerprint:
     """Hash portable model/server fields through the serving adapter."""
-    selected = adapter if adapter is not None else LlamaCppAdapter()
+    selected = adapter if adapter is not None else serving_adapter()
     return selected.fingerprint(props)
 
 
@@ -216,7 +216,7 @@ def start_endpoint(
         raise ValueError("authenticated tunnel requires an API key")
     base_url = f"http://127.0.0.1:{local_port}/v1"
     validate_endpoint_transport(base_url, key)
-    selected_adapter = adapter if adapter is not None else LlamaCppAdapter(get_json=get_json)
+    selected_adapter = adapter if adapter is not None else serving_adapter(get_json=get_json)
     command = build_tunnel_argv(host_ref, local_port=local_port, remote_port=remote_port)
     log_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     descriptor = os.open(log_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)

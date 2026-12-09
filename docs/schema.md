@@ -28,7 +28,7 @@ Every record has:
 | `task_set` | Stable `{id, version}` pair for comparison. |
 | `server.launch` | Build, alias, context, slots, KV types, CPU-MoE, GPU layers, batch/ubatch, flash attention, draft/MTP and reasoning budget. |
 | `evidence` | `measured`, `derived`, or `inferred`. |
-| `token_source` | `llama.cpp`, `provider`, or null for a mixed record. |
+| `token_source` | `llama.cpp`, `omlx`, `provider`, or null for a mixed record. |
 | `unknown_reasons` | Reason for each unavailable or intentionally mixed value. |
 
 Legacy fields keep schema-1 readers compatible while new consumers get one normalized root. The adapter starts with the original object, then replaces normalized fields. `server` is merged: original facts remain beside normalized `launch`, `evidence` and `unknown_reasons`. Prefer the normalized field when they disagree.
@@ -136,7 +136,7 @@ A record without one of those sources uses `unclassified` and a null version wit
 
 Historical adapter values are derived, even when the source was measured. Schema 2 reconstructed them without changing the immutable file.
 
-Local token counters come from llama.cpp timing/usage payloads. Hosted counters come from the provider. A mixed hybrid record has null root `token_source` and marks that reason; child attempts state their own source. Missing or unreliable counters stay null and carry `token_unknown_reason`; they are never replaced with a plausible value.
+Local token counters come from llama.cpp timing payloads or oMLX usage payloads. Hosted counters come from the provider. A mixed hybrid record has null root `token_source` and marks that reason; child attempts state their own source. Missing or unreliable counters stay null and carry `token_unknown_reason`; they are never replaced with a plausible value.
 
 ## Failure categories
 

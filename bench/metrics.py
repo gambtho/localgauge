@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from statistics import median
 from typing import Any, TextIO
 
-from bench.serving import ServingAdapter, llama_adapter
+from bench.serving import ServingAdapter, serving_adapter
 
 
 def extract_metrics(
@@ -19,7 +19,7 @@ def extract_metrics(
     adapter: ServingAdapter | None = None,
 ) -> dict[str, int | float | None]:
     """Shape a serving response through the selected backend adapter."""
-    selected = adapter if adapter is not None else llama_adapter()
+    selected = adapter if adapter is not None else serving_adapter()
     return selected.normalize_metrics(
         payload,
         wall_seconds=wall_seconds,

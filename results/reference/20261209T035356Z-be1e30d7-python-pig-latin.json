@@ -1,0 +1,189 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261209T035356Z-be1e30d7-python-pig-latin/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 318.42,
+      "failing_criteria": [
+        "test_failed",
+        "no_implementation_diff"
+      ],
+      "failure_category": "out_of_tokens",
+      "failure_modes": [
+        "never_ran_tests"
+      ],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 68.013,
+        "cached_prompt_tokens": 1280,
+        "failed_requests": 0,
+        "generated_tokens": 8192,
+        "initial_prompt_tokens": 1882,
+        "new_prompt_tokens": 602,
+        "requests": 1,
+        "server_requests": [
+          {
+            "payload": {
+              "usage": {
+                "completion_tokens": 8192,
+                "completion_tokens_details": {
+                  "reasoning_tokens": 8155
+                },
+                "generation_duration": 315.91,
+                "generation_tokens_per_second": 25.93,
+                "input_tokens": 1882,
+                "output_tokens": 8192,
+                "prompt_eval_duration": 0.62,
+                "prompt_tokens": 1882,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1280
+                },
+                "prompt_tokens_per_second": 972.52,
+                "time_to_first_token": 0.62,
+                "time_to_first_visible_token": 0.65,
+                "total_time": 316.53,
+                "total_tokens": 10074
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-09T03:53:57.772155+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 316.545
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 1882,
+        "wall_seconds": 318.42
+      },
+      "needed_intervention": false,
+      "pass": false,
+      "pi_returncode": 0,
+      "ran_tests": false,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "omlx",
+      "tool_calls": 0,
+      "tool_errors": 0,
+      "tools_by_name": {},
+      "verification": {
+        "changed_paths": [],
+        "failing_criteria": [
+          "test_failed",
+          "no_implementation_diff"
+        ],
+        "git_diff": "",
+        "git_diff_error": null,
+        "git_diff_stat": "",
+        "out_of_scope_paths": [],
+        "pass": false,
+        "test": {
+          "command": [
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 1,
+          "stderr": "",
+          "stdout": "FFFFFFFFFFFFFFFFFFFFFF                                                   [100%]\n=================================== FAILURES ===================================\n_______________________ PigLatinTest.test_a_whole_phrase _______________________\n\nself = <pig_latin_test.PigLatinTest testMethod=test_a_whole_phrase>\n\n    def test_a_whole_phrase(self):\n>       self.assertEqual(translate(\"quick fast run\"), \"ickquay astfay unray\")\nE       AssertionError: None != 'ickquay astfay unray'\n\npig_latin_test.py:77: AssertionError\n___________________ PigLatinTest.test_word_beginning_with_a ____________________\n\nself = <pig_latin_test.PigLatinTest testMethod=test_word_beginning_with_a>\n\n    def test_word_beginning_with_a(self):\n>       self.assertEqual(translate(\"apple\"), \"appleay\")\nE       AssertionError: None != 'appleay'\n\npig_latin_test.py:14: AssertionError\n______ PigLatinTest.test_word_beginning_with_a_vowel_and_followed_by_a_qu ______\n\nself = <pig_latin_test.PigLatinTest testMethod=test_word_beginning_with_a_vowel_and_followed_by_a_qu>\n\n    def test_word_beginning_with_a_vowel_and_followed_by_a_qu(self):\n>       self.assertEqual(translate(\"equal\"), \"equalay\")\nE       AssertionError: None != 'equalay'\n\npig_latin_test.py:29: AssertionError\n___________________ PigLatinTest.test_word_beginning_with_ch ___________________\n\nself = <pig_latin_test.PigLatinTest testMethod=test_word_beginning_with_ch>\n\n    def test_word_beginning_with_ch(self):\n>       self.assertEqual(translate(\"chair\"), \"airchay\")\nE       AssertionError: None != 'airchay'\n\npig_latin_test.py:44: AssertionError\n___________________ PigLatinTest.test_word_beginning_with_e ____________________\n\nself = <pig_latin_test.PigLatinTest testMethod=test_word_beginning_with_e>\n\n    def test_word_beginning_with_e(self):\n>       self.assertEqual(translate(\"ear\"), \"earay\")\nE       AssertionError: None != 'earay'\n\npig_latin_test.py:17: AssertionError\n___________________ PigLatinTest.test_word_beginning_with_i ____________________\n\nself = <pig_latin_test.PigLatinTest testMethod=test_word_beginning_with_i>\n\n    def test_word_beginning_with_i(self):\n>       self.assertEqual(translate(\"igloo\"), \"iglooay\")\nE       AssertionError: None != 'iglooay'\n\npig_latin_test.py:20: AssertionError\n___________________ PigLatinTest.test_word_beginning_with_k ____________________\n\nself = <pig_latin_test.PigLatinTest testMethod=test_word_beginning_with_k>\n\n    def test_word_beginning_with_k(self):\n>       self.assertEqual(translate(\"koala\"), \"oalakay\")\nE       AssertionError: None != 'oalakay'\n\npig_latin_test.py:35: AssertionError\n___________________ PigLatinTest.test_word_beginning_with_o ____________________\n\nself = <pig_latin_test.PigLatinTest testMethod=test_word_beginning_with_o>\n\n    def test_word_beginning_with_o(self):\n>       self.assertEqual(translate(\"object\"), \"objectay\")\nE       AssertionError: None != 'objectay'\n\npig_latin_test.py:23: AssertionError\n___________________ PigLatinTest.test_word_beginning_with_p ____________________\n\nself = <pig_latin_test.PigLatinTest testMethod=test_word_beginning_with_p>\n\n    def test_word_beginning_with_p(self):\n>       self.assertEqual(translate(\"pig\"), \"igpay\")\nE       AssertionError: None != 'igpay'\n\npig_latin_test.py:32: AssertionError\n________ PigLatinTest.test_word_beginning_with_q_without_a_following_u _________\n\nself = <pig_latin_test.PigLatinTest testMethod=test_word_beginning_with_q_without_a_following_u>\n\n    def test_word_beginning_with_q_without_a_following_u(self):\n>       self.assertEqual(translate(\"qat\"), \"atqay\")\nE       AssertionError: None != 'atqay'\n\npig_latin_test.py:41: AssertionError\n___________________ PigLatinTest.test_word_beginning_with_qu ___________________\n\nself = <pig_latin_test.PigLatinTest testMethod=test_word_beginning_with_qu>\n\n    def test_word_beginning_with_qu(self):\n>       self.assertEqual(translate(\"queen\"), \"eenquay\")\nE       AssertionError: None != 'eenquay'\n\npig_latin_test.py:47: AssertionError\n______ PigLatinTest.test_word_beginning_with_qu_and_a_preceding_consonant ______\n\nself = <pig_latin_test.PigLatinTest testMethod=test_word_beginning_with_qu_and_a_preceding_consonant>\n\n    def test_word_beginning_with_qu_and_a_preceding_consonant(self):\n>       self.assertEqual(translate(\"square\"), \"aresquay\")\nE       AssertionError: None != 'aresquay'\n\npig_latin_test.py:50: AssertionError\n__________________ PigLatinTest.test_word_beginning_with_sch ___________________\n\nself = <pig_latin_test.PigLatinTest testMethod=test_word_beginning_with_sch>\n\n    def test_word_beginning_with_sch(self):\n>       self.assertEqual(translate(\"school\"), \"oolschay\")\nE       AssertionError: None != 'oolschay'\n\npig_latin_test.py:59: AssertionError\n___________________ PigLatinTest.test_word_beginning_with_th ___________________\n\nself = <pig_latin_test.PigLatinTest testMethod=test_word_beginning_with_th>\n\n    def test_word_beginning_with_th(self):\n>       self.assertEqual(translate(\"therapy\"), \"erapythay\")\nE       AssertionError: None != 'erapythay'\n\npig_latin_test.py:53: AssertionError\n__________________ PigLatinTest.test_word_beginning_with_thr ___________________\n\nself = <pig_latin_test.PigLatinTest testMethod=test_word_beginning_with_thr>\n\n    def test_word_beginning_with_thr(self):\n>       self.assertEqual(translate(\"thrush\"), \"ushthray\")\nE       AssertionError: None != 'ushthray'\n\npig_latin_test.py:56: AssertionError\n___________________ PigLatinTest.test_word_beginning_with_u ____________________\n\nself = <pig_latin_test.PigLatinTest testMethod=test_word_beginning_with_u>\n\n    def test_word_beginning_with_u(self):\n>       self.assertEqual(translate(\"under\"), \"underay\")\nE       AssertionError: None != 'underay'\n\npig_latin_test.py:26: AssertionError\n___________________ PigLatinTest.test_word_beginning_with_x ____________________\n\nself = <pig_latin_test.PigLatinTest testMethod=test_word_beginning_with_x>\n\n    def test_word_beginning_with_x(self):\n>       self.assertEqual(translate(\"xenon\"), \"enonxay\")\nE       AssertionError: None != 'enonxay'\n\npig_latin_test.py:38: AssertionError\n___________________ PigLatinTest.test_word_beginning_with_xr ___________________\n\nself = <pig_latin_test.PigLatinTest testMethod=test_word_beginning_with_xr>\n\n    def test_word_beginning_with_xr(self):\n>       self.assertEqual(translate(\"xray\"), \"xrayay\")\nE       AssertionError: None != 'xrayay'\n\npig_latin_test.py:65: AssertionError\n___________________ PigLatinTest.test_word_beginning_with_yt ___________________\n\nself = <pig_latin_test.PigLatinTest testMethod=test_word_beginning_with_yt>\n\n    def test_word_beginning_with_yt(self):\n>       self.assertEqual(translate(\"yttria\"), \"yttriaay\")\nE       AssertionError: None != 'yttriaay'\n\npig_latin_test.py:62: AssertionError\n___________ PigLatinTest.test_y_as_second_letter_in_two_letter_word ____________\n\nself = <pig_latin_test.PigLatinTest testMethod=test_y_as_second_letter_in_two_letter_word>\n\n    def test_y_as_second_letter_in_two_letter_word(self):\n>       self.assertEqual(translate(\"my\"), \"ymay\")\nE       AssertionError: None != 'ymay'\n\npig_latin_test.py:74: AssertionError\n__ PigLatinTest.test_y_is_treated_like_a_consonant_at_the_beginning_of_a_word __\n\nself = <pig_latin_test.PigLatinTest testMethod=test_y_is_treated_like_a_consonant_at_the_beginning_of_a_word>\n\n    def test_y_is_treated_like_a_consonant_at_the_beginning_of_a_word(self):\n>       self.assertEqual(translate(\"yellow\"), \"ellowyay\")\nE       AssertionError: None != 'ellowyay'\n\npig_latin_test.py:68: AssertionError\n_ PigLatinTest.test_y_is_treated_like_a_vowel_at_the_end_of_a_consonant_cluster _\n\nself = <pig_latin_test.PigLatinTest testMethod=test_y_is_treated_like_a_vowel_at_the_end_of_a_consonant_cluster>\n\n    def test_y_is_treated_like_a_vowel_at_the_end_of_a_consonant_cluster(self):\n>       self.assertEqual(translate(\"rhythm\"), \"ythmrhay\")\nE       AssertionError: None != 'ythmrhay'\n\npig_latin_test.py:71: AssertionError\n=========================== short test summary info ============================\nFAILED pig_latin_test.py::PigLatinTest::test_a_whole_phrase - AssertionError:...\nFAILED pig_latin_test.py::PigLatinTest::test_word_beginning_with_a - Assertio...\nFAILED pig_latin_test.py::PigLatinTest::test_word_beginning_with_a_vowel_and_followed_by_a_qu\nFAILED pig_latin_test.py::PigLatinTest::test_word_beginning_with_ch - Asserti...\nFAILED pig_latin_test.py::PigLatinTest::test_word_beginning_with_e - Assertio...\nFAILED pig_latin_test.py::PigLatinTest::test_word_beginning_with_i - Assertio...\nFAILED pig_latin_test.py::PigLatinTest::test_word_beginning_with_k - Assertio...\nFAILED pig_latin_test.py::PigLatinTest::test_word_beginning_with_o - Assertio...\nFAILED pig_latin_test.py::PigLatinTest::test_word_beginning_with_p - Assertio...\nFAILED pig_latin_test.py::PigLatinTest::test_word_beginning_with_q_without_a_following_u\nFAILED pig_latin_test.py::PigLatinTest::test_word_beginning_with_qu - Asserti...\nFAILED pig_latin_test.py::PigLatinTest::test_word_beginning_with_qu_and_a_preceding_consonant\nFAILED pig_latin_test.py::PigLatinTest::test_word_beginning_with_sch - Assert...\nFAILED pig_latin_test.py::PigLatinTest::test_word_beginning_with_th - Asserti...\nFAILED pig_latin_test.py::PigLatinTest::test_word_beginning_with_thr - Assert...\nFAILED pig_latin_test.py::PigLatinTest::test_word_beginning_with_u - Assertio...\nFAILED pig_latin_test.py::PigLatinTest::test_word_beginning_with_x - Assertio...\nFAILED pig_latin_test.py::PigLatinTest::test_word_beginning_with_xr - Asserti...\nFAILED pig_latin_test.py::PigLatinTest::test_word_beginning_with_yt - Asserti...\nFAILED pig_latin_test.py::PigLatinTest::test_y_as_second_letter_in_two_letter_word\nFAILED pig_latin_test.py::PigLatinTest::test_y_is_treated_like_a_consonant_at_the_beginning_of_a_word\nFAILED pig_latin_test.py::PigLatinTest::test_y_is_treated_like_a_vowel_at_the_end_of_a_consonant_cluster\n22 failed in 0.04s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:46209/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-09T03:59:15.436799+00:00",
+  "fixture": "evals/tasks/polyglot/python-pig-latin",
+  "language": "python",
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "Qwen3-8B-4bit",
+  "record_type": "task_run",
+  "run_id": "20261209T035356Z-be1e30d7-python-pig-latin",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "adapter": "omlx-v1",
+    "build_info": "omlx-0.8.5",
+    "capacity_model": "continuous_batch",
+    "effective_n_ctx": 40960,
+    "engine": "omlx",
+    "evidence": "measured",
+    "launch": {
+      "alias": "Qwen3-8B-4bit",
+      "batch": null,
+      "build": "omlx-0.8.5",
+      "cpu_moe": null,
+      "draft": null,
+      "flash_attention": null,
+      "gpu_layers": null,
+      "kv_type_k": null,
+      "kv_type_v": null,
+      "mtp": null,
+      "n_ctx": 32768,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": null
+    },
+    "max_active_requests": 1,
+    "model_alias": "Qwen3-8B-4bit",
+    "n_ctx": 32768,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 32768,
+    "id": "f491beb5f6725f200b158ae85390cacb0caa96d48dc1fbaf5e027be10696d828",
+    "model": "Qwen3-8B-4bit",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen3-8b-4bit-32768-pi-local"
+  },
+  "started_at": "2026-12-09T03:53:56.655598+00:00",
+  "summary": {
+    "attempt_count": 1,
+    "fail_count": 1,
+    "intervention_count": 0,
+    "pass_count": 0
+  },
+  "task": "python-pig-latin",
+  "task_set": {
+    "id": "polyglot-10",
+    "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"
+  },
+  "token_source": "omlx",
+  "unknown_reasons": {}
+}

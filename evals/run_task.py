@@ -26,7 +26,7 @@ from bench.metrics import extract_metrics
 from bench.portable import normalize_home_paths
 from bench.profile import extract_max_tokens
 from bench.run import DEFAULT_MODEL
-from bench.serving import LlamaCppAdapter, ServingAdapter
+from bench.serving import ServingAdapter, serving_adapter
 from evals.capture_proxy import RecordingProxy
 from evals.real_tasks import (
     RealTaskManifest,
@@ -336,7 +336,7 @@ def server_metadata(
     *,
     adapter: ServingAdapter | None = None,
 ) -> dict[str, Any]:
-    selected = adapter if adapter is not None else LlamaCppAdapter(get_json=get_json)
+    selected = adapter if adapter is not None else serving_adapter(get_json=get_json)
     return selected.server_metadata(
         base_url,
         context_window,
@@ -359,7 +359,7 @@ def wait_for_slot_idle(
     adapter: ServingAdapter | None = None,
 ) -> float:
     """Wait for a timed-out generation to stop, then report the wait time."""
-    selected = adapter if adapter is not None else LlamaCppAdapter(get_json=get_slots)
+    selected = adapter if adapter is not None else serving_adapter(get_json=get_slots)
     return selected.wait_for_capacity(
         base_url,
         model=model,
@@ -383,7 +383,7 @@ def ensure_slot_available(
     adapter: ServingAdapter | None = None,
 ) -> None:
     """Stop rather than queue behind capacity not owned by this runner."""
-    selected = adapter if adapter is not None else LlamaCppAdapter(get_json=get_json)
+    selected = adapter if adapter is not None else serving_adapter(get_json=get_json)
     selected.ensure_capacity(
         base_url,
         model,

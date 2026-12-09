@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "id": "m6-qwen3-8b-omlx-c1",
+  "machine": {
+    "id": "apple-m6-mac-mini-24gb",
+    "class": "Apple M6 24 GiB unified memory",
+    "backend": "mlx"
+  },
+  "runtime": {
+    "engine": "omlx",
+    "adapter": "omlx-v1",
+    "build": "0.8.5",
+    "revision": "318f6c65e1ba74772233e67b0c0e1b094f5ba96c",
+    "sha256": "31e217f4b90f3902066298c1f9e03b3f7213b31051259c25a3061a5ed0477698",
+    "source": "prebuilt"
+  },
+  "model": {
+    "repository": "mlx-community/Qwen3-8B-4bit",
+    "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+    "files": [
+      {"path": "added_tokens.json", "sha256": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680", "size_bytes": 707},
+      {"path": "config.json", "sha256": "e5485285fd7e289e76e9cffa112f6dc2e3426519082f7db9b69041589f81a218", "size_bytes": 939},
+      {"path": "merges.txt", "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5", "size_bytes": 1671853},
+      {"path": "model.safetensors", "sha256": "f2d29621aab300336ad645567ff38c42aac755513006ef4e8a579cf7ef5256d8", "size_bytes": 4607835174},
+      {"path": "model.safetensors.index.json", "sha256": "3fb25463b4078b1fc27159daa605190029c2e965f533bf0b1b594f96cbfceb8a", "size_bytes": 64065},
+      {"path": "special_tokens_map.json", "sha256": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd", "size_bytes": 613},
+      {"path": "tokenizer.json", "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4", "size_bytes": 11422654},
+      {"path": "tokenizer_config.json", "sha256": "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0", "size_bytes": 9706},
+      {"path": "vocab.json", "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910", "size_bytes": 2776833}
+    ]
+  },
+  "server": {
+    "port": 18080,
+    "model_alias": "Qwen3-8B-4bit",
+    "args": {
+      "parallel": 1,
+      "ctx_size": 32768,
+      "max_concurrent_requests": 1
+    }
+  },
+  "fit": [
+    {"id": "1x32k", "slots": 1, "context_tokens": 32768},
+    {"id": "1x64k", "slots": 1, "context_tokens": 65536}
+  ],
+  "speed": {
+    "prompt_token_targets": [5000, 20000, 32000],
+    "repetitions": 3,
+    "max_tokens": 256,
+    "batch_streams": [1],
+    "interference_prompt_tokens": 20000,
+    "interference_repetitions": 3
+  },
+  "coding": {
+    "fixtures": [
+      "evals/tasks/polyglot/go-alphametics",
+      "evals/tasks/polyglot/go-octal",
+      "evals/tasks/polyglot/go-paasio",
+      "evals/tasks/polyglot/go-poker",
+      "evals/tasks/polyglot/python-list-ops",
+      "evals/tasks/polyglot/python-pig-latin",
+      "evals/tasks/polyglot/python-two-bucket",
+      "evals/tasks/polyglot/python-zipper"
+    ],
+    "attempts": 3,
+    "concurrency": [1],
+    "max_tokens": 8192,
+    "timeout_seconds": 900
+  },
+  "teardown": {"required": ["instance", "volumes", "keys"]}
+}

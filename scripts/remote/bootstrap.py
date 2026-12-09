@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -17,7 +18,6 @@ import urllib.parse
 from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
-
 
 LLAMA_REVISION = "04a0341f21138bd25e19bc04ecfd4df38dd0866f"
 LLAMA_BUILD = "b13034"
@@ -72,6 +72,18 @@ LLAMA_ASSETS: dict[str, dict[str, dict[str, Any]]] = {
         },
     },
 }
+OMLX_PIN = {
+    "engine": "omlx",
+    "version": "0.8.5",
+    "revision": "318f6c65e1ba74772233e67b0c0e1b094f5ba96c",
+    "sha256": "31e217f4b90f3902066298c1f9e03b3f7213b31051259c25a3061a5ed0477698",
+    "filename": "omlx-0.8.5-cp311-cp311-macosx_15_0_universal2.whl",
+    "url": "https://github.com/jundot/omlx/releases/download/v0.8.5/omlx-0.8.5-cp311-cp311-macosx_15_0_universal2.whl",
+    "source": "prebuilt",
+    "size_bytes": 41769123,
+    "dependency_lock": "omlx-0.8.5-requirements.txt",
+    "dependency_lock_sha256": "3e1a9775a2106fbd702a5a24ec53d1441b9fcaefb90cce5350c01d3918b86bb5",
+}
 MLX_PIN = {
     "engine": "mlx-lm",
     "version": "0.32.2",
@@ -90,13 +102,22 @@ class BootstrapError(RuntimeError):
     """A runtime or model bootstrap check failed closed."""
 
 
-def select_runtime_pin(backend: str, architecture: str) -> dict[str, Any]:
+def select_runtime_pin(
+    backend: str,
+    architecture: str,
+    *,
+    engine: str | None = None,
+) -> dict[str, Any]:
     """Select one immutable runtime asset for the backend and host architecture."""
     architecture = "arm64" if architecture in {"arm64", "aarch64"} else "x86_64" if architecture == "x86_64" else architecture
     if backend == "mlx":
         if architecture != "arm64":
             raise BootstrapError("MLX is supported only on Apple arm64 hosts")
-        return dict(MLX_PIN)
+        if engine == "omlx":
+            return dict(OMLX_PIN)
+        if engine in {None, "mlx-lm"}:
+            return dict(MLX_PIN)
+        raise BootstrapError(f"unknown MLX serving engine: {engine}")
     os_name = "darwin" if backend == "metal" else "linux"
     try:
         asset = LLAMA_ASSETS[os_name][backend][architecture]
@@ -163,6 +184,40 @@ def model_downloads(plan: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _portable_path(path: str | Path) -> str:
     return "<private-root>/" + Path(path).name if Path(path).name else "<private-root>"
+
+
+def parse_omlx_lock(path: Path) -> dict[str, str]:
+    """Read the exact package versions pinned by the oMLX uv lock."""
+    packages: dict[str, str] = {}
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError) as error:
+        raise BootstrapError("cannot read oMLX dependency lock") from error
+    for line in lines:
+        value = line.split("#", 1)[0].strip()
+        if not value:
+            continue
+        if " @ git+" in value:
+            name, source = value.split(" @ git+", 1)
+            revision = source.rsplit("@", 1)[-1].rstrip("\\")
+            packages[re.sub(r"[-_.]+", "-", name.lower())] = revision
+            continue
+        requirement = value.removesuffix("\\").split(" ", 1)[0]
+        name, equal, version = requirement.partition("==")
+        if equal and name and version:
+            packages[re.sub(r"[-_.]+", "-", name.lower())] = version
+    required = {
+        "omlx": OMLX_PIN["version"],
+        "mlx": "0.32.5",
+        "mlx-metal": "0.32.5",
+        "mlx-lm": "0d4d3d04f8ab7ce4a51e7209e8615755a48ba94d",
+    }
+    for name, expected in required.items():
+        if packages.get(name) != expected:
+            if name == "omlx" and "omlx @ https://github.com/jundot/omlx/releases/download/v0.8.5/" in path.read_text(encoding="utf-8"):
+                continue
+            raise BootstrapError(f"oMLX lock is missing required pin: {name}")
+    return packages
 
 
 def parse_mlx_lock(path: Path) -> dict[str, str]:
@@ -324,6 +379,75 @@ def _install_llama(pin: dict[str, Any], runtime_root: Path, downloads: Path) -> 
         shutil.rmtree(staging, ignore_errors=True)
 
 
+def verify_omlx_environment(python: Path, lock_path: Path) -> bool:
+    """Compare installed distributions and VCS revisions with the oMLX lock."""
+    locked = parse_omlx_lock(lock_path)
+    script = r'''import importlib.metadata as m, json
+for d in m.distributions():
+    name = __import__("re").sub(r"[-_.]+", "-", (d.metadata["Name"] or "").lower())
+    source = ""
+    for file in d.files or ():
+        if str(file).endswith("direct_url.json"):
+            try:
+                document = json.loads(file.locate().read_text())
+                source = str(((document.get("vcs_info") or {}).get("commit_id") or ""))
+            except Exception:
+                pass
+            break
+    print(f"{name}=={d.version}=={source}")
+'''
+    completed = subprocess.run([str(python), "-c", script], text=True, capture_output=True, timeout=30, check=False)
+    if completed.returncode != 0:
+        return False
+    installed: dict[str, tuple[str, str]] = {}
+    for line in completed.stdout.splitlines():
+        parts = line.split("==", 2)
+        if len(parts) == 3:
+            installed[parts[0]] = (parts[1], parts[2])
+    for name, expected in locked.items():
+        current = installed.get(name)
+        if current is None:
+            return False
+        if expected != current[0] and not (current[1] and current[1].startswith(expected)):
+            return False
+    return installed.get("omlx", ("", ""))[0] == OMLX_PIN["version"]
+
+
+def _install_omlx(pin: dict[str, Any], runtime_root: Path, downloads: Path, lock_path: Path) -> Path:
+    wheel = downloads / pin["filename"]
+    download_file(pin["url"], wheel, pin["sha256"], pin["size_bytes"])
+    lock_digest = hashlib.sha256(lock_path.read_bytes()).hexdigest()
+    if lock_digest != pin["dependency_lock_sha256"]:
+        raise BootstrapError("oMLX dependency lock SHA-256 mismatch")
+    uv = shutil.which("uv")
+    if uv is None:
+        raise BootstrapError("uv is required to install the hash-locked oMLX environment")
+    venv = runtime_root / "omlx-venv"
+    python = venv / "bin" / "python"
+    cache = downloads.parent / "cache" / "uv"
+    temporary = downloads.parent / "tmp"
+    cache.mkdir(parents=True, exist_ok=True)
+    temporary.mkdir(parents=True, exist_ok=True)
+    environment = os.environ.copy()
+    environment.update({
+        "UV_CACHE_DIR": str(cache),
+        "TMPDIR": str(temporary),
+    })
+    if not python.is_file():
+        subprocess.run(
+            [uv, "venv", "--python", sys.executable, str(venv)],
+            env=environment,
+            check=True,
+        )
+    if not verify_omlx_environment(python, lock_path):
+        subprocess.run([
+            uv, "pip", "sync", "--python", str(python), "--strict", str(lock_path),
+        ], env=environment, check=True)
+    if not verify_omlx_environment(python, lock_path):
+        raise BootstrapError("installed oMLX environment does not match the pinned lock")
+    return python
+
+
 def _install_mlx(pin: dict[str, Any], runtime_root: Path, downloads: Path, lock_path: Path) -> Path:
     wheel = downloads / pin["filename"]
     download_file(pin["url"], wheel, pin["sha256"], pin["size_bytes"])
@@ -359,7 +483,7 @@ def bootstrap(
     except (OSError, UnicodeError, json.JSONDecodeError) as error:
         raise BootstrapError("cannot read bootstrap plan") from error
     backend = str((plan.get("machine") or {}).get("backend") or "")
-    pin = select_runtime_pin(backend, platform.machine())
+    pin = select_runtime_pin(backend, platform.machine(), engine=str((plan.get("runtime") or {}).get("engine") or ""))
     validate_plan_pin(plan, pin)
     root = root.resolve()
     runtime_root = (runtime_root_override or (root / "runtime")).resolve()
@@ -375,6 +499,9 @@ def bootstrap(
     model_root.mkdir(parents=True, exist_ok=True, mode=0o700)
     if pin["engine"] == "llama.cpp":
         receipt["runtime_binary"] = _portable_path(_install_llama(pin, runtime_root, downloads))
+    elif pin["engine"] == "omlx":
+        lock_path = (mlx_lock or Path(__file__).with_name(pin["dependency_lock"])).resolve()
+        receipt["runtime_binary"] = _portable_path(_install_omlx(pin, runtime_root, downloads, lock_path))
     else:
         lock_path = (mlx_lock or Path(__file__).with_name(pin["dependency_lock"])).resolve()
         receipt["runtime_binary"] = _portable_path(_install_mlx(pin, runtime_root, downloads, lock_path))
