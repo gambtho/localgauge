@@ -26,7 +26,7 @@ from bench.metrics import extract_metrics
 from bench.portable import normalize_home_paths
 from bench.profile import extract_max_tokens
 from bench.run import DEFAULT_MODEL
-from bench.serving import LlamaCppAdapter, ServingAdapter
+from bench.serving import ServingAdapter, serving_adapter
 from evals.capture_proxy import RecordingProxy
 from evals.real_tasks import (
     RealTaskManifest,
@@ -336,7 +336,7 @@ def server_metadata(
     *,
     adapter: ServingAdapter | None = None,
 ) -> dict[str, Any]:
-    selected = adapter if adapter is not None else LlamaCppAdapter(get_json=get_json)
+    selected = adapter if adapter is not None else serving_adapter(get_json=get_json)
     return selected.server_metadata(
         base_url,
         context_window,
@@ -359,7 +359,7 @@ def wait_for_slot_idle(
     adapter: ServingAdapter | None = None,
 ) -> float:
     """Wait for a timed-out generation to stop, then report the wait time."""
-    selected = adapter if adapter is not None else LlamaCppAdapter(get_json=get_slots)
+    selected = adapter if adapter is not None else serving_adapter(get_json=get_slots)
     return selected.wait_for_capacity(
         base_url,
         model=model,
@@ -383,7 +383,7 @@ def ensure_slot_available(
     adapter: ServingAdapter | None = None,
 ) -> None:
     """Stop rather than queue behind capacity not owned by this runner."""
-    selected = adapter if adapter is not None else LlamaCppAdapter(get_json=get_json)
+    selected = adapter if adapter is not None else serving_adapter(get_json=get_json)
     selected.ensure_capacity(
         base_url,
         model,
@@ -482,6 +482,58 @@ def verify_submission(
                           sandbox_command=sandbox, run_control=run_control)
 
 
+def pi_local_sampling_params(inherited: Mapping[str, str] | None = None) -> dict[str, Any]:
+    """Return the validated request overrides allowed for the selected adapter."""
+    source = os.environ if inherited is None else inherited
+    if source.get("LOCALGAUGE_SERVING_ADAPTER") != "omlx-v1":
+        return {}
+    encoded = source.get("PI_LOCAL_SAMPLING_PARAMS")
+    if not encoded:
+        return {}
+    try:
+        value = json.loads(encoded)
+    except json.JSONDecodeError as error:
+        raise ValueError(f"PI_LOCAL_SAMPLING_PARAMS is not valid JSON: {error.msg}") from error
+    if not isinstance(value, dict):
+        raise ValueError("PI_LOCAL_SAMPLING_PARAMS must be a JSON object")
+    controlled = sorted({
+        "temperature", "max_tokens", "top_p", "top_k", "min_p",
+        "stream", "model", "messages", "tools", "tool_choice",
+    } & value.keys())
+    if controlled:
+        raise ValueError(
+            "PI_LOCAL_SAMPLING_PARAMS cannot override benchmark-controlled fields: "
+            + ", ".join(controlled)
+        )
+    return value
+
+
+def pi_local_environment(
+    *,
+    model: str,
+    context_window: int,
+    max_tokens: int,
+    inherited: Mapping[str, str] | None = None,
+) -> dict[str, str]:
+    """Build the narrow Pi environment crossing the bwrap boundary."""
+    environment = {
+        "PI_LOCAL_BASE_URL": "{proxy}",
+        "PI_LOCAL_MODEL": model,
+        "PI_LOCAL_CONTEXT_WINDOW": str(context_window),
+        "NODE_OPTIONS": "--require=/opt/model/bench/pi_fetch_capture.cjs",
+        "PI_BENCH_CAPTURE": "/dev/null",
+        "PI_BENCH_SERVER_URL": "{proxy}",
+        "PI_BENCH_MAX_TOKENS": str(max_tokens),
+        "PI_BENCH_TEMPERATURE": "0",
+        "PI_BENCH_CACHE_PROMPT": "first-cold",
+        "PI_BENCH_REDIRECT": "1",
+    }
+    sampling_params = pi_local_sampling_params(inherited)
+    if sampling_params:
+        environment["PI_LOCAL_SAMPLING_PARAMS"] = json.dumps(sampling_params, sort_keys=True)
+    return environment
+
+
 def run_attempt(
     *,
     number: int,
@@ -533,23 +585,15 @@ def run_attempt(
     capture_path = artifact_paths["capture"]
     events_path = artifact_paths["events"]
     stderr_path = artifact_paths["stderr"]
-    capture_inside = "/dev/null"
     proxy_token = uuid.uuid4().hex
     socket_path = _proxy_socket_path(run_root, number)
     socket_dir = socket_path.parent
     socket_dir.mkdir(parents=True, exist_ok=True)
-    environment = {
-        "PI_LOCAL_BASE_URL": "{proxy}",
-        "PI_LOCAL_MODEL": model,
-        "PI_LOCAL_CONTEXT_WINDOW": str(context_window),
-        "NODE_OPTIONS": "--require=/opt/model/bench/pi_fetch_capture.cjs",
-        "PI_BENCH_CAPTURE": capture_inside,
-        "PI_BENCH_SERVER_URL": "{proxy}",
-        "PI_BENCH_MAX_TOKENS": str(max_tokens),
-        "PI_BENCH_TEMPERATURE": "0",
-        "PI_BENCH_CACHE_PROMPT": "first-cold",
-        "PI_BENCH_REDIRECT": "1",
-    }
+    environment = pi_local_environment(
+        model=model,
+        context_window=context_window,
+        max_tokens=max_tokens,
+    )
     started = time.monotonic()
     timed_out = False
     slot_wait_seconds = 0.0
@@ -750,6 +794,7 @@ def evaluate(args: argparse.Namespace) -> int:
     paths = SandboxPaths.from_repo(repo_root)
 
     task_spec = load_runner_task(fixture)
+    request_sampling = pi_local_sampling_params()
     document: dict[str, Any] = {
         "schema_version": 2,
         "record_type": "task_run",
@@ -769,6 +814,7 @@ def evaluate(args: argparse.Namespace) -> int:
             "timeout_seconds": args.timeout_seconds,
             "cache_dir": str(getattr(args, "cache_dir", None)) if getattr(args, "cache_dir", None) else None,
             "cache_only": bool(getattr(args, "cache_only", False)),
+            **({"request_sampling": request_sampling} if request_sampling else {}),
             **({"concurrency": int(args.concurrency)} if int(getattr(args, "concurrency", 1)) > 1 else {}),
             "GOTOOLCHAIN": "local",
             "GOFLAGS": "-mod=mod",

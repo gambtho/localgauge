@@ -1,0 +1,209 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261209T193407Z-18b93398-go-poker/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 19.798,
+      "failing_criteria": [
+        "test_failed",
+        "no_implementation_diff"
+      ],
+      "failure_category": "no_edit",
+      "failure_modes": [
+        "never_ran_tests"
+      ],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 85.276,
+        "cached_prompt_tokens": 1280,
+        "failed_requests": 1,
+        "generated_tokens": 54,
+        "initial_prompt_tokens": 1501,
+        "new_prompt_tokens": 221,
+        "requests": 2,
+        "server_requests": [
+          {
+            "payload": {
+              "usage": {
+                "completion_tokens": 54,
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "generation_duration": 1.84,
+                "generation_tokens_per_second": 29.37,
+                "input_tokens": 1501,
+                "output_tokens": 54,
+                "prompt_eval_duration": 0.32,
+                "prompt_tokens": 1501,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1280
+                },
+                "prompt_tokens_per_second": 696.92,
+                "time_to_first_token": 0.32,
+                "time_to_first_visible_token": 0.32,
+                "total_time": 2.16,
+                "total_tokens": 1555
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-09T19:34:08.484155+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.172
+          },
+          {
+            "error": {
+              "code": "invalid_tool_call",
+              "message": "Model output contains an unrecoverable tool call. Previously delivered tool calls must not be executed again on retry.",
+              "param": null,
+              "type": "server_error"
+            },
+            "response_status": 200,
+            "started_at": "2026-12-09T19:34:10.705505+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 15.704
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 1501,
+        "wall_seconds": 19.798
+      },
+      "needed_intervention": false,
+      "pass": false,
+      "pi_returncode": 0,
+      "ran_tests": false,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "omlx",
+      "tool_calls": 1,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "read": 1
+      },
+      "verification": {
+        "changed_paths": [],
+        "failing_criteria": [
+          "test_failed",
+          "no_implementation_diff"
+        ],
+        "git_diff": "",
+        "git_diff_error": null,
+        "git_diff_stat": "",
+        "out_of_scope_paths": [],
+        "pass": false,
+        "test": {
+          "command": [
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 1,
+          "stderr": "failed to start telemetry sidecar: os.Executable: readlink /proc/self/exe: no such file or directory\n",
+          "stdout": "--- FAIL: TestBestHandValid (0.00s)\n    --- FAIL: TestBestHandValid/single_hand_always_wins (0.00s)\npanic: Please implement the BestHand function [recovered, repanicked]\n\ngoroutine 7 [running]:\ntesting.tRunner.func1.2({0x5520e0, 0x596720})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x5520e0?, 0x596720?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\npoker.BestHand(...)\n\t/workspace/poker.go:4\npoker.TestBestHandValid.func1(0x2a4a58880488?)\n\t/workspace/poker_test.go:57 +0x25\ntesting.tRunner(0x2a4a58880488, 0x2a4a5872c430)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 6\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\tpoker\t0.005s\nFAIL\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:48361/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-09T19:34:36.091562+00:00",
+  "fixture": "evals/tasks/polyglot/go-poker",
+  "language": "go",
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "Qwen3-8B-4bit",
+  "record_type": "task_run",
+  "run_id": "20261209T193407Z-18b93398-go-poker",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "adapter": "omlx-v1",
+    "build_info": "omlx-0.8.5",
+    "capacity_model": "continuous_batch",
+    "effective_n_ctx": 40960,
+    "engine": "omlx",
+    "evidence": "measured",
+    "launch": {
+      "alias": "Qwen3-8B-4bit",
+      "batch": null,
+      "build": "omlx-0.8.5",
+      "cpu_moe": null,
+      "draft": null,
+      "flash_attention": null,
+      "gpu_layers": null,
+      "kv_type_k": null,
+      "kv_type_v": null,
+      "mtp": null,
+      "n_ctx": 32768,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": null
+    },
+    "max_active_requests": 1,
+    "model_alias": "Qwen3-8B-4bit",
+    "n_ctx": 32768,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "request_sampling": {
+      "enable_thinking": false
+    },
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 32768,
+    "id": "a86cf38b74ed03357de91d07d394a630d2400bac2d11ff04d501eb8c664488aa",
+    "model": "Qwen3-8B-4bit",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "enable_thinking": false,
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen3-8b-4bit-32768-pi-local"
+  },
+  "started_at": "2026-12-09T19:34:07.389378+00:00",
+  "summary": {
+    "attempt_count": 1,
+    "fail_count": 1,
+    "intervention_count": 0,
+    "pass_count": 0
+  },
+  "task": "go-poker",
+  "task_set": {
+    "id": "polyglot-10",
+    "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"
+  },
+  "token_source": "omlx",
+  "unknown_reasons": {}
+}

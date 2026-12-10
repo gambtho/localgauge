@@ -13,6 +13,14 @@ from bench.portable import normalize_home_paths
 from evals.schema2 import adapt_result
 
 
+def _aggregate_counter(metrics: list[dict[str, Any]], field: str) -> tuple[int | None, int]:
+    values = [metric.get(field) for metric in metrics]
+    unknown = sum(value is None for value in values)
+    if unknown:
+        return None, unknown
+    return sum(int(value) for value in values), 0
+
+
 def _aggregate(attempts: Iterable[dict[str, Any]]) -> dict[str, Any]:
     rows = list(attempts)
     metrics = [attempt.get("metrics") or {} for attempt in rows]
@@ -23,6 +31,12 @@ def _aggregate(attempts: Iterable[dict[str, Any]]) -> dict[str, Any]:
         if not attempt.get("pass") and attempt.get("failure_category")
     )
     wall = sum(float(attempt.get("elapsed_wall_seconds") or 0) for attempt in rows)
+    counters: dict[str, int | None] = {}
+    counter_unknown_attempts: dict[str, int] = {}
+    for field in ("requests", "cached_prompt_tokens", "new_prompt_tokens", "generated_tokens"):
+        counters[field], unknown = _aggregate_counter(metrics, field)
+        if unknown:
+            counter_unknown_attempts[field] = unknown
     return {
         "attempts": len(rows),
         "passes": passed,
@@ -32,10 +46,8 @@ def _aggregate(attempts: Iterable[dict[str, Any]]) -> dict[str, Any]:
         "mean_wall_seconds": round(wall / len(rows), 3) if rows else 0.0,
         "tool_calls": sum(int(attempt.get("tool_calls") or 0) for attempt in rows),
         "tool_errors": sum(int(attempt.get("tool_errors") or 0) for attempt in rows),
-        "requests": sum(int(metric.get("requests") or 0) for metric in metrics),
-        "cached_prompt_tokens": sum(int(metric.get("cached_prompt_tokens") or 0) for metric in metrics),
-        "new_prompt_tokens": sum(int(metric.get("new_prompt_tokens") or 0) for metric in metrics),
-        "generated_tokens": sum(int(metric.get("generated_tokens") or 0) for metric in metrics),
+        **counters,
+        **({"counter_unknown_attempts": counter_unknown_attempts} if counter_unknown_attempts else {}),
         "failure_categories": dict(sorted(categories.items())),
     }
 
@@ -152,9 +164,14 @@ def _table_row(row: dict[str, Any], label: str) -> str:
         label,
         row["passes"], row["attempts"], row["pass_rate"], row["wall_seconds"],
         row["mean_wall_seconds"], row["tool_calls"], row["tool_errors"],
-        row["requests"], row["cached_prompt_tokens"], row["new_prompt_tokens"],
-        row["generated_tokens"], categories,
+        *(_table_count(row[field]) for field in (
+            "requests", "cached_prompt_tokens", "new_prompt_tokens", "generated_tokens",
+        )), categories,
     )
+
+
+def _table_count(value: Any) -> str | int:
+    return "unknown" if value is None else value
 
 
 def main() -> int:

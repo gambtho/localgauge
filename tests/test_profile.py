@@ -55,6 +55,26 @@ class PiLocalInstallerTests(unittest.TestCase):
             "http://127.0.0.1:8080/props",
         )
 
+    def test_forwards_runtime_sampling_params_to_generated_profile(self):
+        installer = load_pi_local_installer()
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            argv = [
+                "install.py",
+                "--base-url", "http://127.0.0.1:18080/v1",
+                "--model", "Qwen3-8B-4bit",
+                "--agent-dir", str(Path(temporary_dir) / "agent"),
+            ]
+            with (
+                mock.patch.object(installer.sys, "argv", argv),
+                mock.patch.dict(os.environ, {"PI_LOCAL_SAMPLING_PARAMS": '{"enable_thinking":false}'}),
+                mock.patch.object(installer, "validate_endpoint_transport"),
+                mock.patch.object(installer, "get_json", return_value={"n_ctx": 40960}),
+                mock.patch.object(installer, "generate_agent_dir") as generate,
+            ):
+                self.assertEqual(installer.main(), 0)
+
+        self.assertEqual(generate.call_args.kwargs["sampling_params"], {"enable_thinking": False})
+
 
 class PropsParsingTests(unittest.TestCase):
     def test_reads_live_context_from_llama_props(self):
@@ -232,6 +252,23 @@ class ProfileGenerationTests(unittest.TestCase):
             self.assertEqual(settings["httpIdleTimeoutMs"], 0)
             self.assertEqual({path.name for path in agent_dir.iterdir()}, {"models.json", "settings.json"})
             self.assertEqual(extract_max_tokens(models), 8192)
+
+    def test_generates_request_sampling_params_without_changing_defaults(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            agent_dir = Path(temporary_dir) / "agent"
+            generate_agent_dir(
+                repo_root / "profiles" / "pi-local" / "templates",
+                agent_dir,
+                base_url="http://127.0.0.1:18080/v1",
+                model="Qwen3-8B-4bit",
+                context_window=40960,
+                sampling_params={"enable_thinking": False},
+            )
+
+            model = json.loads((agent_dir / "models.json").read_text())["providers"]["local-llama"]["models"][0]
+
+        self.assertEqual(model["samplingParams"], {"enable_thinking": False})
 
     def test_generates_the_requested_profile_max_tokens(self):
         repo_root = Path(__file__).resolve().parents[1]

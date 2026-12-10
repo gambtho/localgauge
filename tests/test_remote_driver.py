@@ -126,6 +126,32 @@ class RemoteDriverTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "already complete"):
             run_coding_smoke(self.run, endpoint, repo_root=self.repo, context_window=65536)
 
+    def test_omlx_coding_scratch_stays_inside_the_private_run_directory(self):
+        self.run.plan.document["runtime"]["engine"] = "omlx"
+        self.run.plan.document["runtime"]["build"] = "0.8.5"
+        environment = runner_environment(self.run, require_writable_runtime=True)
+
+        self.assertEqual(
+            Path(environment["XDG_RUNTIME_DIR"]),
+            self.run.run_dir / "coding-scratch",
+        )
+        self.assertTrue(Path(environment["XDG_RUNTIME_DIR"]).is_dir())
+        self.assertEqual(environment["LOCALGAUGE_SERVING_ADAPTER"], "omlx-v1")
+        self.assertEqual(environment["LOCALGAUGE_SERVING_CAPACITY"], "1")
+        self.assertEqual(
+            json.loads(environment["PI_LOCAL_SAMPLING_PARAMS"]),
+            {"enable_thinking": False},
+        )
+
+    def test_llama_runner_clears_ambient_pi_sampling_params(self):
+        with mock.patch.dict(
+            os.environ,
+            {"PI_LOCAL_SAMPLING_PARAMS": '{"enable_thinking":false}'},
+        ):
+            environment = runner_environment(self.run)
+
+        self.assertNotIn("PI_LOCAL_SAMPLING_PARAMS", environment)
+
     def test_metal_runner_refuses_missing_writable_runtime_directory(self):
         self.run.plan.document["machine"]["backend"] = "metal"
         with mock.patch.dict(os.environ, {}, clear=True), \

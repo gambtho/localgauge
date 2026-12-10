@@ -385,6 +385,73 @@ class Schema2AdapterTests(unittest.TestCase):
         self.assertEqual(record["unknown_reasons"], source["unknown_reasons"])
         self.assertEqual(record["attempts"][0]["token_source"], "llama.cpp")
 
+    def test_omlx_server_records_keep_omlx_token_source(self):
+        record = adapt_result({
+            "record_type": "task_run",
+            "task": "sample",
+            "model": "Qwen3-8B-4bit",
+            "server": {
+                "engine": "omlx",
+                "adapter": "omlx-v1",
+                "build_info": "omlx-0.8.5",
+                "model_alias": "Qwen3-8B-4bit",
+                "n_ctx": 40960,
+                "total_slots": 1,
+            },
+            "attempts": [{
+                "attempt": 1,
+                "pass": False,
+                "metrics": {"input_tokens": 120, "generated_tokens": 30},
+            }],
+        }, "omlx.json", evidence="measured")
+
+        self.assertEqual(record["token_source"], "omlx")
+        self.assertEqual(record["attempts"][0]["token_source"], "omlx")
+        self.assertNotIn("token_unknown_reason", record["attempts"][0])
+
+    def test_request_sampling_params_are_part_of_setup_identity(self):
+        base = {
+            "schema_version": 2,
+            "record_type": "task_run",
+            "model": "Qwen3-8B-4bit",
+            "server": {"engine": "omlx", "adapter": "omlx-v1", "n_ctx": 32768},
+            "settings": {"max_tokens": 8192, "temperature": 0.0},
+            "attempts": [],
+        }
+        baseline = adapt_result(base, "baseline.json", evidence="measured")
+        controlled = adapt_result({
+            **base,
+            "settings": {**base["settings"], "request_sampling": {"enable_thinking": False}},
+        }, "controlled.json", evidence="measured")
+
+        self.assertEqual(controlled["setup"]["sampling"]["enable_thinking"], False)
+        self.assertNotEqual(controlled["setup"]["id"], baseline["setup"]["id"])
+
+    def test_published_schemas_accept_omlx_token_source_and_records(self):
+        root = Path(__file__).resolve().parents[1]
+        records = (
+            "20261209T014802Z-apple-m6-qwen3-8b-omlx-c1-speed.json",
+            "20261209T032710Z-apple-m6-qwen3-8b-omlx-c1-residency.json",
+            "20261209T193157Z-qwen3-8b-omlx-c1-8-task-smoke-suite.json",
+            "20261209T193157Z-c1d15ba4-go-alphametics.json",
+        )
+        for name in records:
+            with self.subTest(name=name):
+                record = json.loads((root / "results" / "reference" / name).read_text())
+                schema_name = {
+                    "speed_probe": "speed_probe.schema.json",
+                    "fit_probe": "fit_probe.schema.json",
+                    "suite_summary": "suite_summary.schema.json",
+                    "task_run": "task_run.schema.json",
+                }[record["record_type"]]
+                schema = json.loads((root / "schemas" / schema_name).read_text())
+                self.assertIn(record["token_source"], schema["properties"]["token_source"]["enum"])
+                for required in schema["required"]:
+                    self.assertIn(required, record)
+                if record["record_type"] == "task_run":
+                    attempt_schema = schema["$defs"]["attempt"]["properties"]["token_source"]["enum"]
+                    self.assertIn(record["attempts"][0]["token_source"], attempt_schema)
+
     def test_suite_with_real_task_fixtures_is_not_classified_as_polyglot(self):
         record = adapt_result({
             "benchmark_commit": "example-commit",
@@ -472,8 +539,8 @@ class Schema2AdapterTests(unittest.TestCase):
             with self.subTest(run_id=record["run_id"], check="canonical setup id"):
                 self.assertEqual(setup["id"], expected["id"])
                 self.assertNotIn("route", setup)
-        self.assertEqual(report["clean"], 310)
-        self.assertEqual(report["partial"], 55)
+        self.assertEqual(report["clean"], 319)
+        self.assertEqual(report["partial"], 57)
         self.assertEqual(report["failed"], 0)
 
     def test_adapter_reads_every_committed_reference_json_without_writes(self):

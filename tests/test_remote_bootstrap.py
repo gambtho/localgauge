@@ -9,6 +9,7 @@ from unittest import mock
 
 from scripts.remote.bootstrap import (
     BootstrapError,
+    bootstrap,
     build_bootstrap_receipt,
     model_downloads,
     parse_mlx_lock,
@@ -99,6 +100,24 @@ class BootstrapPinTests(unittest.TestCase):
                 downloads = model_downloads(plan)
                 self.assertEqual(downloads[0]["path"], filename)
                 self.assertTrue(downloads[0]["url"].endswith("/" + filename))
+
+    def test_omlx_default_model_directory_uses_the_served_alias(self):
+        plan = self.plan("mlx")
+        plan["runtime"] = {
+            "engine": "omlx",
+            "build": "0.8.5",
+            "revision": "318f6c65e1ba74772233e67b0c0e1b094f5ba96c",
+            "sha256": "31e217f4b90f3902066298c1f9e03b3f7213b31051259c25a3061a5ed0477698",
+            "source": "prebuilt",
+        }
+        plan["server"]["model_alias"] = "Qwen3-8B-4bit"
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "plan.json"
+            path.write_text(json.dumps(plan))
+            with mock.patch("scripts.remote.bootstrap.platform.machine", return_value="arm64"):
+                receipt = bootstrap(path, Path(root) / "bootstrap", dry_run=True)
+
+        self.assertEqual(receipt["model_destination"], "<private-root>/Qwen3-8B-4bit")
 
     def test_builds_resume_download_manifest_without_private_paths(self):
         plan = self.plan("mlx")

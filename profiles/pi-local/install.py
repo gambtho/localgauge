@@ -2,6 +2,7 @@
 """Generate the isolated pi-local agent directory from the live server."""
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
@@ -37,6 +38,15 @@ def main() -> int:
             parser.error(f"cannot read live server /props: {error}")
         context_window = extract_n_ctx(props)
 
+    sampling_params = {}
+    if encoded := os.environ.get("PI_LOCAL_SAMPLING_PARAMS"):
+        try:
+            sampling_params = json.loads(encoded)
+        except json.JSONDecodeError as error:
+            parser.error(f"PI_LOCAL_SAMPLING_PARAMS is not valid JSON: {error.msg}")
+        if not isinstance(sampling_params, dict):
+            parser.error("PI_LOCAL_SAMPLING_PARAMS must be a JSON object")
+
     generate_agent_dir(
         Path(__file__).resolve().parent / "templates",
         args.agent_dir,
@@ -44,6 +54,7 @@ def main() -> int:
         model=args.model,
         context_window=context_window,
         max_tokens=args.max_tokens,
+        sampling_params=sampling_params,
     )
     return 0
 

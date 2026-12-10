@@ -447,7 +447,9 @@ def expanded_fit_rows(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
     """Add the standard denominator or preserve the exact Metal residency matrix."""
     required = [dict(row) for row in rows]
     identifiers = [row.get("id") for row in required]
-    if identifiers == ["1x32k", "1x64k", "2x32k", "2x64k"]:
+    if identifiers == ["1x32k", "1x64k"]:
+        result = required
+    elif identifiers == ["1x32k", "1x64k", "2x32k", "2x64k"]:
         result = required
     elif set(identifiers) == {"1x64k", "2x64k", "4x32k", "4x64k"}:
         result = [
@@ -455,7 +457,7 @@ def expanded_fit_rows(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
             *required,
         ]
     else:
-        raise ValueError("fit rows must contain a supported fixed four-row matrix")
+        raise ValueError("fit rows must contain a supported C1 or fixed four-row matrix")
     for row in result:
         slots = row.get("slots")
         context = row.get("context_tokens")

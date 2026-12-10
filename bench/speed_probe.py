@@ -19,7 +19,8 @@ from urllib.parse import urlsplit, urlunsplit
 from bench.http import get_json, validate_api_key, validate_endpoint_transport
 from bench.metrics import extract_metrics
 from bench.portable import normalize_home_paths
-from bench.run import direct_completion, model_url, redact_text
+from bench.run import direct_completion, redact_text
+from bench.serving import serving_adapter
 from evals.schema2 import adapt_result
 
 DEFAULT_MODEL = "unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL"
@@ -119,7 +120,11 @@ def direct_speed_plan(
                         "repetition": repetition,
                         "cache_prompt": cache_prompt,
                         "status": (
-                            "warm_cache_unknown"
+                            "cold_cache_contaminated"
+                            if not cache_prompt
+                            and isinstance(metrics.get("cached_tokens"), (int, float))
+                            and metrics["cached_tokens"] > 0
+                            else "warm_cache_unknown"
                             if cache_prompt and metrics.get("cached_tokens") is None
                             else "warm_cache_miss"
                             if cache_prompt and metrics.get("cached_tokens") == 0
@@ -232,8 +237,9 @@ def probe(args: argparse.Namespace) -> int:
         raise RuntimeError(f"API-key environment variable {args.api_key_env} is not set")
     api_key = validate_api_key(raw_api_key)
     validate_endpoint_transport(args.base_url, api_key)
-    get_json(model_url(args.base_url, "/health", args.model), api_key=api_key)
-    props = get_json(model_url(args.base_url, "/props", args.model), api_key=api_key)
+    adapter = serving_adapter(get_json=get_json)
+    adapter.health(args.base_url, args.model, api_key)
+    props = adapter.props(args.base_url, args.model, api_key)
     generation = props.get("default_generation_settings") or {}
 
     output_dir = Path(args.output_dir)
@@ -276,6 +282,10 @@ def probe(args: argparse.Namespace) -> int:
             "model_alias": props.get("model_alias"),
             "total_slots": props.get("total_slots"),
             "model_path": Path(props["model_path"]).name if isinstance(props.get("model_path"), str) else None,
+            **({"engine": props["engine"]} if props.get("engine") else {}),
+            **({"adapter": props["adapter"]} if props.get("adapter") else {}),
+            **({"capacity_model": props["capacity_model"]} if props.get("capacity_model") else {}),
+            **({"max_active_requests": props["max_active_requests"]} if props.get("max_active_requests") else {}),
         },
         "memory": {
             "peak_process_rss_bytes": None,
