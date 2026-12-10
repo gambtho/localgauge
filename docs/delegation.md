@@ -101,9 +101,9 @@ Reconcile looks for the first commit on the source repository's default branch, 
 
 Only the run's own files are compared, so one squashed pull request that holds several delegate runs on different files keeps each of them. A run that starts from an earlier run's edit to the same file is compared with the whole landed change to that file, so it shows as `reworked` unless the earlier edit was already on the default branch.
 
-Public sources are fetched anonymously into the store's `.git` directory. A private source needs its label in `config/private-repos.json`. Reconcile reads a private repository as it is on disk, so fetch it first. A run stays `pending` when its source or its history can't be read, or when its transcript is gone and its diff hash doesn't match.
+Public sources are fetched anonymously into the store's `.git` directory. A private source needs its label in `config/private-repos.json`. Reconcile reads a private repository as it is on disk, so fetch its full history first; a shallow clone leaves runs `pending`. A run stays `pending` when its source or its history can't be read, or when its transcript is gone and its diff hash doesn't match.
 
-The landed change also builds the task. Test files go to `hidden.patch` and other files to `reference.patch`. When both exist, reconcile runs the task's test command in the delegate sandbox at the start commit with `hidden.patch`, then with both patches. A task whose first check fails and whose second passes becomes `ready`. Other tasks stay `candidate`, including tasks whose start commit is missing from the source repository.
+The landed change also builds the task. Test files go to `hidden.patch` and other files to `reference.patch`. When both exist, reconcile runs the task's test command in the delegate sandbox at the start commit with `hidden.patch`, then with both patches. A task whose first check fails and whose second passes becomes `ready`. Other tasks stay `candidate`, including tasks whose start commit is missing from the source repository. A landed change with binary files writes no patches, because the scans can't read compressed binary contents.
 
 `capture override` writes `overrides/<run-id>-<time>.json` with the outcome, reason and time. The latest override for a run wins over reconcile. Overrides never edit the run record.
 

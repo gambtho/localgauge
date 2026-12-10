@@ -155,6 +155,8 @@ def find_landed(source: SourceRepo, start_commit: str | None, started_at: str, f
     """First first-parent commit on the default branch after the run that touches files, within 14 days."""
     if not files:
         return None
+    if _git_text(source.path, ["rev-parse", "--is-shallow-repository"]) != "false":
+        raise CaptureError("the source repository is shallow or unreadable; fetch its full history")
     since = _epoch(started_at)
     until = since + int(WINDOW.total_seconds())
     base = None
@@ -409,6 +411,10 @@ def _reconcile_task(
             [str(name) for name in request.get("allowed_paths") or []],
         )
         updated_task = {**task, "reference_commit": landed, "reconciled_at": stamp}
+        if b"\nGIT binary patch\n" in b"\n" + hidden + reference:
+            # The scans can't read compressed binary contents, so binary patches are never stored.
+            hidden = reference = b""
+            updated_task["check_skipped"] = "binary patch"
         if hidden:
             documents[f"{task_dir}/hidden.patch"] = hidden
         if reference:

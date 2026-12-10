@@ -312,6 +312,29 @@ class ReconcileTests(SourceFixture):
         self.assertEqual(self.checks, [])
         self.assertEqual(self.task_doc(captured.task_id)["check_skipped"], "start commit not in the source repository")
 
+    def test_binary_patches_are_never_stored(self):
+        captured = self.capture("delegate-1", self.worker_diff(self.start, {"calc.py": self.FIX}), ["calc.py"],
+                                allowed=("calc.py", "tests", "logo.bin"))
+        (self.repo / "calc.py").write_text(self.FIX)
+        (self.repo / "logo.bin").write_bytes(bytes(range(256)))
+        _commit(self.repo, "land", STARTED + timedelta(hours=1))
+        [change] = self.reconcile().changes
+        self.assertEqual(change.outcome, "kept")
+        task_dir = self.store_path / "tasks" / "public" / captured.task_id
+        self.assertEqual(sorted(path.name for path in task_dir.iterdir()), ["TASK.md", "capture.json"])
+        self.assertEqual(self.task_doc(captured.task_id)["check_skipped"], "binary patch")
+
+    def test_shallow_source_leaves_runs_pending(self):
+        self.capture("delegate-1", self.worker_diff(self.start, {"calc.py": self.FIX}), ["calc.py"])
+        (self.repo / "calc.py").write_text(self.FIX)
+        _commit(self.repo, "land", STARTED + timedelta(hours=1))
+        shallow = self.root / "shallow"
+        _git(self.root, "clone", "-q", "--depth", "1", "--no-local", str(self.repo), str(shallow))
+        report = reconcile(self.store, now=STARTED + timedelta(days=30), checker=self.checker,
+                           resolver=lambda _task: SourceRepo(shallow, "HEAD"))
+        self.assertEqual([c.outcome for c in report.skipped], ["pending"])
+        self.assertIn("shallow", report.skipped[0].detail)
+
     def test_squash_of_several_runs_on_a_side_branch_keeps_each_run(self):
         _git(self.repo, "checkout", "-q", "-b", "lane")
         first = self.worker_diff(self.start, {"calc.py": self.FIX})
