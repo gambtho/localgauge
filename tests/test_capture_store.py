@@ -256,8 +256,9 @@ class CaptureStoreTests(unittest.TestCase):
         self.assertEqual(git(self.store_path, "status", "--porcelain"), "")
 
     def test_home_path_and_private_term_are_refused(self):
-        repo = self.root / "local"
-        make_repo(repo)
+        repo = self.root / "public"
+        make_repo(repo, PUBLIC_URL)
+        (self.store_path / "config" / "public-remotes.txt").write_text(PUBLIC_URL + "\n")
         with self.assertRaisesRegex(CaptureRefused, "home-path"):
             self.capture(repo, task=f"Read {HOST_HOME}/notes.txt and fix x.")
         denylist = self.root / "denylist.txt"
@@ -268,6 +269,27 @@ class CaptureStoreTests(unittest.TestCase):
         self.assertEqual(list((self.store_path / "runs").rglob("*.json")), [])
         tracked = "\n".join(path.read_text() for path in self.store_path.rglob("*") if path.is_file() and ".git" not in path.parts and "quarantine" not in path.parts)
         self.assertNotIn("anzibar", tracked)
+
+    def test_private_capture_skips_only_the_denylist_scan(self):
+        repo = self.root / "local"
+        make_repo(repo)
+        denylist = self.root / "denylist.txt"
+        denylist.write_text("Zanzibar Project\n")
+        result = self.capture(repo, task="Fix x for the zanzibar project.", denylist=denylist)
+        self.assertEqual(result.visibility, "private")
+        self.assertIn("zanzibar", (self.store_path / "tasks" / "private" / result.task_id / "TASK.md").read_text())
+        with self.assertRaisesRegex(CaptureRefused, "home-path"):
+            self.capture(repo, delegate_record("delegate-0002"), task=f"Read {HOST_HOME}/notes.txt.", denylist=denylist)
+        with self.assertRaisesRegex(CaptureRefused, "key-prefix"):
+            self.capture(repo, delegate_record("delegate-0003", stdout=FAKE_TOKEN), denylist=denylist)
+
+    def test_start_commit_fallback_keeps_a_setup_error_on_the_retry_task(self):
+        repo = self.root / "local"
+        ref = make_repo(repo)
+        failed = self.capture(repo, delegate_record("delegate-0001", ref=None, status="error"), start_commit=ref)
+        retried = self.capture(repo, delegate_record("delegate-0002", ref=ref))
+        self.assertEqual(failed.task_id, retried.task_id)
+        self.assertEqual(list_tasks(self.store)[0]["runs"], 2)
 
     def test_commit_holds_only_the_capture_files(self):
         repo = self.root / "local"
@@ -485,12 +507,29 @@ class DelegateCaptureTests(unittest.TestCase):
         self.assertEqual((code, output), (2, ""))
         self.assertIn("capture init", errors)
 
+    def test_hosted_profile_is_refused_for_a_private_repo_before_the_run(self):
+        init_store(self.store_path)
+        with mock.patch("evals.delegate.delegate") as run:
+            code, output, errors = self.run_main("--capture", str(self.store_path), "--profile", "pi-hosted-executor")
+        run.assert_not_called()
+        self.assertEqual((code, output), (2, ""))
+        self.assertIn("refusing to give a private task to the hosted profile", errors)
+
+    def test_setup_error_records_the_start_commit_resolved_before_the_run(self):
+        init_store(self.store_path)
+        failure = {"run_id": "delegate-setup", "status": "error", "error": "RuntimeError: pytest missing",
+                   "files_changed": [], "diff": "", "independent_tests": {"passed": False}}
+        with mock.patch("evals.delegate.delegate", return_value=failure):
+            code, _output, errors = self.run_main("--capture", str(self.store_path))
+        self.assertEqual(code, 1, errors)
+        [task] = capture_store.load_tasks(Store.open(self.store_path))
+        head = git(self.helper.repo, "rev-parse", "HEAD")
+        self.assertEqual(task["request"]["start_commit"], head)
+
     def test_refused_capture_exits_3_after_printing_the_result(self):
         init_store(self.store_path)
-        denylist = self.root / "denylist.txt"
-        denylist.write_text("answer()\n")
         code, output, errors = self.run_main(
-            "--capture", str(self.store_path), environment={capture_store.DENYLIST_ENV: str(denylist)},
+            "--capture", str(self.store_path), "--plan", f"Notes are in {HOST_HOME}/notes.txt.",
         )
         self.assertEqual(code, 3)
         self.assertEqual(json.loads(output)["status"], "passed")

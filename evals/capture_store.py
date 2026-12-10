@@ -389,6 +389,44 @@ def classify_source(
     return Source("private", f"private:url-{hashlib.sha256(text.encode()).hexdigest()[:12]}")
 
 
+def resolve_start_commit(repo: str | Path, ref: str | None) -> str | None:
+    """Commit a delegate run will start from, resolved before any setup step can fail."""
+    text = str(repo)
+    if urlparse(text).scheme or text.startswith("git@"):
+        return ref.lower() if ref and re.fullmatch(r"[0-9a-fA-F]{40}", ref) else None
+    path = Path(text).expanduser()
+    if not path.is_dir():
+        return None
+    completed = _git(["rev-parse", "--verify", "--quiet", f"{ref or 'HEAD'}^{{commit}}"], path)
+    if completed.returncode != 0:
+        return None
+    return completed.stdout.strip() or None
+
+
+# --- hosted refusal ----------------------------------------------------------
+
+def is_hosted_profile(profile: str) -> bool:
+    from evals.routes import RESPONSES_PROFILES
+
+    return profile in RESPONSES_PROFILES or "hosted" in profile.split("-")
+
+
+def refuse_hosted_private(visibility: str, profile: str) -> None:
+    """Private code never reaches a hosted model; refuse before any task preparation."""
+    if visibility != "public" and is_hosted_profile(profile):
+        raise CaptureError(f"refusing to give a {visibility} task to the hosted profile {profile}")
+
+
+def task_for_profile(store: Store, identifier: str, profile: str) -> Path:
+    """The store's task loader: the task directory, refused for private tasks on hosted profiles."""
+    matches = [path for path in (store.root / "tasks").glob(f"*/{identifier}/capture.json")]
+    if len(matches) != 1 or not re.fullmatch(r"[0-9a-f]{16}", identifier):
+        raise CaptureError(f"no captured task {identifier}")
+    task = _load(matches[0], "schema_version")
+    refuse_hosted_private(str(task.get("visibility")), profile)
+    return matches[0].parent
+
+
 # --- writing runs ----------------------------------------------------------
 
 def utc_now() -> str:
@@ -455,14 +493,19 @@ def record_delegate_run(
     produced_by: str = "tom",
     denylist: Path | None = None,
     probe: Callable[[str], bool] = anonymous_ls_remote,
+    start_commit: str | None = None,
 ) -> CaptureResult:
-    """Write one candidate task (if new), its run and its transcript as one store commit."""
+    """Write one candidate task (if new), its run and its transcript as one store commit.
+
+    `start_commit` is the commit resolved before the run. It is used when the record has
+    no `ref` (a run that failed during setup), so a retry lands on the same task.
+    """
     if not PRODUCED_BY.fullmatch(produced_by):
         raise CaptureError("produced_by must be `tom` or `orchestrator:<name>`")
-    terms = _denylist_terms(denylist)
     source = classify_source(store, repo, probe=probe)
+    terms = scan_terms(source.visibility, denylist)
     run_id = str(record["run_id"])
-    start_commit = record.get("ref")
+    start_commit = record.get("ref") or start_commit
     text = task_text(task, plan)
     identifier = task_id(source.label, start_commit, text, allowed_paths, [test_command])
     task_dir = f"tasks/{source.visibility}/{identifier}"
@@ -533,39 +576,76 @@ def record_delegate_run(
                 "upstream_merged_at": None,
                 "visibility": source.visibility,
             }
-        files = {
-            name: (value.encode() if isinstance(value, str) else _json_bytes(value))
-            for name, value in documents.items()
-        }
-        findings = {name: kinds for name, value in documents.items() if (kinds := scan_content(value, terms))}
+        extra: dict[str, str] = {}
         if diff.startswith(BASE64_DIFF_PREFIX):
             # Scan the decoded bytes too, so non-UTF-8 diffs cannot hide text from the scan.
-            decoded = base64.b64decode(diff[len(BASE64_DIFF_PREFIX):]).decode("utf-8", errors="replace")
-            if kinds := scan_content(decoded, terms):
-                findings[transcript_path] = sorted(set(findings.get(transcript_path, [])) | set(kinds))
-        if findings:
-            where = _quarantine(store, run_id, files, findings)
-            summary = "; ".join(f"{name}: {', '.join(kinds)}" for name, kinds in sorted(findings.items()))
-            raise CaptureRefused(
-                f"capture refused, files left in {where} for review ({summary})"
-            )
-        for name in files:
-            _refuse_symlinks(store.root, name)
-            if (store.root / name).exists():
-                raise CaptureError(f"capture target already exists: {name}")
-        written: list[str] = []
-        try:
-            for name, data in files.items():
-                _write_private(store.root, name, data)
-                written.append(name)
-            _commit(store.root, [name for name in files if not name.startswith("transcripts/")], f"capture: run {run_id}")
-        except BaseException:
-            # Leave no half-written capture behind: count and list read files on disk.
-            _git(["reset", "-q", "--", *[name for name in written if not name.startswith("transcripts/")]], store.root)
-            for name in written:
-                (store.root / name).unlink(missing_ok=True)
-            raise
+            extra[transcript_path] = base64.b64decode(diff[len(BASE64_DIFF_PREFIX):]).decode("utf-8", errors="replace")
+        write_documents(
+            store, documents, terms=terms, quarantine_id=run_id, message=f"capture: run {run_id}",
+            extra_scans=extra,
+        )
     return CaptureResult(identifier, run_id, source.visibility, source.label, new_task)
+
+
+def scan_terms(visibility: str, denylist: Path | None) -> tuple[str, ...]:
+    """Publication-denylist terms for a capture of this visibility.
+
+    Private captures can never be published, so they skip the denylist. Home-path and
+    secret scans still run on every file; promotion runs the denylist again.
+    """
+    return _denylist_terms(denylist) if visibility == "public" else ()
+
+
+def write_documents(
+    store: Store,
+    documents: Mapping[str, str | Mapping[str, Any]],
+    *,
+    terms: Sequence[str],
+    quarantine_id: str,
+    message: str,
+    replace: Sequence[str] = (),
+    extra_scans: Mapping[str, str] | None = None,
+) -> None:
+    """Scan, write and commit documents as one store commit. Call with the store locked.
+
+    A scan hit moves every file to quarantine and raises CaptureRefused. Only paths
+    named in `replace` may already exist. Files under transcripts/ are written but not committed.
+    """
+    files = {
+        name: (value.encode() if isinstance(value, str) else _json_bytes(value))
+        for name, value in documents.items()
+    }
+    findings = {name: kinds for name, value in documents.items() if (kinds := scan_content(value, terms))}
+    for name, text in (extra_scans or {}).items():
+        if kinds := scan_content(text, terms):
+            findings[name] = sorted(set(findings.get(name, [])) | set(kinds))
+    if findings:
+        where = _quarantine(store, quarantine_id, files, findings)
+        summary = "; ".join(f"{name}: {', '.join(kinds)}" for name, kinds in sorted(findings.items()))
+        raise CaptureRefused(f"capture refused, files left in {where} for review ({summary})")
+    previous: dict[str, bytes] = {}
+    for name in files:
+        _refuse_symlinks(store.root, name)
+        if (store.root / name).exists():
+            if name not in replace:
+                raise CaptureError(f"capture target already exists: {name}")
+            previous[name] = (store.root / name).read_bytes()
+    written: list[str] = []
+    committed = [name for name in files if not name.startswith("transcripts/")]
+    try:
+        for name, data in files.items():
+            _write_private(store.root, name, data)
+            written.append(name)
+        _commit(store.root, committed, message)
+    except BaseException:
+        # Leave no half-written capture behind: count and list read files on disk.
+        _git(["reset", "-q", "--", *[name for name in written if name in committed]], store.root)
+        for name in written:
+            if name in previous:
+                _write_private(store.root, name, previous[name])
+            else:
+                (store.root / name).unlink(missing_ok=True)
+        raise
 
 
 # --- reading ---------------------------------------------------------------
@@ -603,28 +683,97 @@ def list_tasks(store: Store) -> list[dict[str, Any]]:
     return sorted(rows, key=lambda row: (row["captured_at"] or "", row["task_id"]))
 
 
+OUTCOMES = ("kept", "reworked", "rejected", "pending", "no-diff")
+OVERRIDE_OUTCOMES = ("kept", "reworked", "rejected")
+LIVE_SOURCES = ("delegate",)
+
+
+def record_override(store: Store, run_id: str, outcome: str, reason: str, *, denylist: Path | None = None) -> str:
+    """Write overrides/<run_id>-<utc>.json as one store commit; the latest override wins."""
+    if outcome not in OVERRIDE_OUTCOMES:
+        raise CaptureError(f"--outcome must be one of {', '.join(OVERRIDE_OUTCOMES)}")
+    if not reason.strip():
+        raise CaptureError("--reason must not be empty")
+    runs = {run["run_id"]: run for run in load_runs(store)}
+    if run_id not in runs:
+        raise CaptureError(f"no captured run {run_id}")
+    with store.locked():
+        at = utc_now()
+        name = f"overrides/{run_id}-{at.replace('-', '').replace(':', '')}.json"
+        serial = 1
+        while (store.root / name).exists():
+            serial += 1
+            name = f"overrides/{run_id}-{at.replace('-', '').replace(':', '')}-{serial}.json"
+        document = {
+            "at": at,
+            "by": "tom",
+            "canary": store.canary,
+            "capture_schema_version": CAPTURE_SCHEMA_VERSION,
+            "outcome": outcome,
+            "reason": reason.strip(),
+            "run_id": run_id,
+            "training": TRAINING,
+        }
+        terms = scan_terms(str(runs[run_id].get("visibility")), denylist)
+        write_documents(store, {name: document}, terms=terms, quarantine_id=f"override-{run_id}",
+                        message=f"capture: override {run_id}")
+    return name
+
+
+def load_overrides(store: Store) -> dict[str, dict[str, Any]]:
+    """Latest override per run, by time and then file name."""
+    latest: dict[str, tuple[tuple[str, str], dict[str, Any]]] = {}
+    for path in sorted((store.root / "overrides").glob("*.json")):
+        document = _load(path, "capture_schema_version")
+        key = (str(document.get("at")), path.name)
+        run_id = str(document.get("run_id"))
+        if document.get("outcome") in OVERRIDE_OUTCOMES and (run_id not in latest or key > latest[run_id][0]):
+            latest[run_id] = (key, document)
+    return {run_id: document for run_id, (_key, document) in latest.items()}
+
+
 def count_runs(store: Store, week: str | None = None) -> list[dict[str, Any]]:
+    """Runs per ISO week by verdict, outcome and endpoint, plus the N3 number.
+
+    N3 counts distinct tasks with a live, local run that passed and was kept. Overrides
+    replace the reconciled outcome. A week is final when no run in it is still pending.
+    """
+    sources = {task["task_id"]: task.get("source") for task in load_tasks(store)}
+    overrides = load_overrides(store)
     weeks: dict[str, Counter[str]] = {}
+    counted: dict[str, set[str]] = {}
     for run in load_runs(store):
         year, number = _iso_week(run["started_at"])
         label = f"{year:04d}-W{number:02d}"
         if week and label != week:
             continue
         counter = weeks.setdefault(label, Counter())
+        override = overrides.get(str(run.get("run_id")))
+        outcome = override["outcome"] if override else run.get("outcome", "pending")
+        endpoint = run.get("endpoint_class", "local")
         counter["runs"] += 1
         counter[f"verdict:{run.get('status', 'unknown')}"] += 1
-        counter[f"outcome:{run.get('outcome', 'pending')}"] += 1
-        counter[f"endpoint:{run.get('endpoint_class', 'local')}"] += 1
-    return [
-        {
+        counter[f"outcome:{outcome}"] += 1
+        counter[f"endpoint:{endpoint}"] += 1
+        counter["overrides"] += 1 if override else 0
+        if (outcome == "kept" and run.get("status") == "passed" and endpoint == "local"
+                and sources.get(run.get("task_id")) in LIVE_SOURCES):
+            counted.setdefault(label, set()).add(str(run.get("task_id")))
+    rows = []
+    for label, counter in sorted(weeks.items()):
+        endpoints = {name: counter[f"endpoint:{name}"] for name in ("local", "hosted")}
+        rows.append({
             "week": label,
             "runs": counter["runs"],
             "verdict": {name: counter[f"verdict:{name}"] for name in ("passed", "failed", "error")},
-            "outcome": {name: counter[f"outcome:{name}"] for name in ("kept", "reworked", "rejected", "pending")},
-            "endpoint": {name: counter[f"endpoint:{name}"] for name in ("local", "hosted")},
-        }
-        for label, counter in sorted(weeks.items())
-    ]
+            "outcome": {name: counter[f"outcome:{name}"] for name in OUTCOMES},
+            "endpoint": endpoints,
+            "local_share": round(endpoints["local"] / counter["runs"], 3) if counter["runs"] else None,
+            "overrides": counter["overrides"],
+            "n3": len(counted.get(label, ())),
+            "final": counter["outcome:pending"] == 0,
+        })
+    return rows
 
 
 # --- command line ----------------------------------------------------------
@@ -636,9 +785,15 @@ def parser() -> argparse.ArgumentParser:
     commands.add_parser("init", help="Create a new private store (no remote)")
     listing = commands.add_parser("list", help="List captured tasks")
     listing.add_argument("--json", action="store_true")
-    counting = commands.add_parser("count", help="Count runs by ISO week, verdict and outcome")
+    counting = commands.add_parser("count", help="Count runs and the N3 number by ISO week")
     counting.add_argument("--week", help="One ISO week, for example 2026-W50")
     counting.add_argument("--json", action="store_true")
+    reconciling = commands.add_parser("reconcile", help="Decide outcomes for pending runs from what landed")
+    reconciling.add_argument("--json", action="store_true")
+    overriding = commands.add_parser("override", help="Set a run's outcome by hand; the latest override wins")
+    overriding.add_argument("run_id")
+    overriding.add_argument("--outcome", required=True, choices=OVERRIDE_OUTCOMES)
+    overriding.add_argument("--reason", required=True)
     return result
 
 
@@ -665,6 +820,29 @@ def main(arguments: Sequence[str] | None = None) -> int:
                 for row in rows:
                     print(f"{row['task_id']}  {row['visibility']:<7}  {row['state']:<9}  runs {row['runs']:<3}  {row['repo']}  {row['title']}")
             return 0
+        denylist = os.environ.get(DENYLIST_ENV)
+        if args.command == "override":
+            name = record_override(store, args.run_id, args.outcome, args.reason,
+                                   denylist=Path(denylist) if denylist else None)
+            print(f"recorded {name}")
+            return 0
+        if args.command == "reconcile":
+            from evals.capture_reconcile import reconcile
+
+            report = reconcile(store, denylist=Path(denylist) if denylist else None)
+            if args.json:
+                print(json.dumps({
+                    "changed": [vars(change) for change in report.changes],
+                    "skipped": [vars(change) for change in report.skipped],
+                }, indent=2, sort_keys=True))
+                return 0
+            for change in report.changes:
+                print(f"{change.run_id}  task {change.task_id}  {change.outcome:<8}  {change.detail}  (task {change.task_state})")
+            for change in report.skipped:
+                print(f"{change.run_id}  task {change.task_id}  pending   {change.detail}")
+            if not report.changes and not report.skipped:
+                print("no pending runs")
+            return 0
         rows = count_runs(store, args.week)
         if args.json:
             print(json.dumps(rows, indent=2, sort_keys=True))
@@ -675,7 +853,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
                 verdict = " ".join(f"{name} {value}" for name, value in row["verdict"].items())
                 outcome = " ".join(f"{name} {value}" for name, value in row["outcome"].items())
                 endpoint = " ".join(f"{name} {value}" for name, value in row["endpoint"].items())
-                print(f"{row['week']}  runs {row['runs']}  | {verdict}  | {outcome}  | {endpoint}")
+                share = f" (local {row['local_share']:.0%})" if row["local_share"] is not None else ""
+                final = "final" if row["final"] else "open"
+                print(f"{row['week']}  runs {row['runs']}  | {verdict}  | {outcome}  | {endpoint}{share}"
+                      f"  | overrides {row['overrides']}  | N3 {row['n3']} ({final})")
         return 0
     except (CaptureError, OSError, ValueError) as error:
         print(f"capture: {error}", file=sys.stderr)
