@@ -21,7 +21,7 @@ Start with the [findings and recommendations](docs/findings.md) for what these m
   <img alt="Pass rate with 95% Wilson interval for six local setups on ten Polyglot tasks and for local, frontier and hybrid setups on a fixed eight-task subset, with exact passes, attempts and mean time per attempt." src="docs/charts/pass-rate-light.svg">
 </picture>
 
-*Caveling-2-Mini Q4_K_M at 64K passed 24/30 · 62.7–90.5% on ten Polyglot tasks, three attempts each. Qwen4-35B-A3B Q4_K_M tied at 24/30 · 62.7–90.5% in a separate full run, with 22.60 accepted tasks/hour versus Caveling's 6.57 on these samples; Qwen4 has no real-repository run yet. Frontier and hybrid rows ran a fixed eight-task subset once per task (`1×`). Frontier rows predate a [review-check correction](docs/hybrid-workflows.md#review-task-acceptance-finding). Samples, not rankings. [Quantization](docs/quantization-comparison.md) · [frontier](docs/frontier-comparison.md)*
+*Caveling-2-Mini Q4_K_M at 64K passed 24/30 · 62.7–90.5% on ten Polyglot tasks, three attempts each. Qwen4-35B-A3B Q4_K_M tied at 24/30 · 62.7–90.5% in a separate full run, with 22.60 accepted tasks/hour versus Caveling's 6.57 on these samples. On the real-repository corpus, Caveling, Qwen4 Q4_K_M and Qwen4 IQ3_XXS passed 14/30, 16/30 and 21/30. Frontier and hybrid rows ran a fixed eight-task subset once per task (`1×`). Frontier rows predate a [review-check correction](docs/hybrid-workflows.md#review-task-acceptance-finding). Samples, not rankings. [Quantization](docs/quantization-comparison.md) · [frontier](docs/frontier-comparison.md)*
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/charts/hybrid-workflows-dark-narrow.svg">
@@ -32,7 +32,7 @@ Start with the [findings and recommendations](docs/findings.md) for what these m
 
 *A GPT-6.1 Sol plan followed by Caveling implementation passed 8/8 · 68–100%, one attempt per task; the plan calls added 6.9 seconds per attempt on average. C is derived, not rerun. [Hybrid results](docs/hybrid-workflows.md)*
 
-On a harder ten-task real-repository corpus, the same Caveling setup passed 14/30 · 30–64%. [Frontier comparison](docs/frontier-comparison.md#full-caveling-real-world-corpus)
+On a harder ten-task real-repository corpus, Qwen4-35B-A3B IQ3_XXS passed 21/30 · 52–83%, Q4_K_M passed 16/30 · 36–70%, and Caveling Q4_K_M passed 14/30 · 30–64%. [Qwen4 real-repository run](docs/qwen4-35b-a3b.md#qwen4-real-repository-run)
 
 ## See every attempt
 

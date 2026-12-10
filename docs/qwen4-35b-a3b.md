@@ -48,6 +48,40 @@ Accepted tasks/hour uses successful attempts × 3,600 divided by summed attempt 
 
 Raw records: [fit](../results/reference/20261208T020000Z-qwen4-small-quant-fit.json), [matched speed](../results/reference/20261208T020100Z-qwen4-small-quant-matched-speed.json), [four-slot fit](../results/reference/20261208T020200Z-qwen4-small-quant-four-slot-fit.json), [PLE swap](../results/reference/20261208T020300Z-qwen4-ud-iq2-s-ple-swap.json), [UD-IQ2_S coding suite](../results/reference/20261208T023929Z-qwen4-35b-a3b-ud-iq2-s-polyglot-suite.json), and [GSQ-RCO IQ3_XXS coding suite](../results/reference/20261208T192558Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-polyglot-suite.json).
 
+### Qwen4 real-repository run
+
+**Measured:** GSQ-RCO IQ3_XXS and Q4_K_M each ran the same ten real-repository tasks, three attempts per task, with 8,192 generated tokens per model request and 900 seconds per task attempt, one 65,536-token slot, Q8 K/V, batch 2,048, ubatch 64, flash attention, Jinja, MTP off and template-default reasoning. IQ3_XXS used all experts on GPU; Q4_K_M used `--n-cpu-moe 16`.
+
+| Run | Pass rate · 95% Wilson | Accepted tasks/hour | Generated tokens / successful task | Total generated tokens | Total wall (s) |
+|---|---:|---:|---:|---:|---:|
+| GSQ-RCO IQ3_XXS | **21/30 · 52.1–83.3%** | **21.16** | **2,496.4** | 146,382 | 3,572.771 |
+| Q4_K_M | 16/30 · 36.1–69.8% | 7.57 | 3,902.3 | 171,206 | 7,608.756 |
+| Caveling Q4_K_M baseline | 14/30 · 30.2–63.9% | 2.45 | 4,762.0 | 149,298 | 20,533.934 |
+
+IQ3_XXS's point estimate matched or beat Q4_K_M and Caveling on this sample and on accepted tasks/hour. The Wilson intervals overlap, so these single rows do not establish a pass-rate ranking. The result is a measured comparison for this corpus, harness and card, not a daily-driver or hardware recommendation.
+
+| Run | Timeout | Tool error | Wrong patch / answer | No patch |
+|---|---:|---:|---:|---:|
+| GSQ-RCO IQ3_XXS | 0 | 0 | 6 | 3 |
+| Q4_K_M | 0 | 3 | 5 | 6 |
+
+The IQ3_XXS `wrong patch` group comprises six out-of-scope submissions. Its three no-patch attempts exhausted the output cap. Q4_K_M's five wrong patches/answers comprise three failed behavior fixes and two failed structured reviews; its six no-patch attempts also exhausted the output cap. The three Q4_K_M tool-error attempts submitted patches but failed the independent structural check.
+
+| Task | Caveling Q4_K_M | IQ3_XXS | Q4_K_M |
+|---|---:|---:|---:|
+| `bugfix-dhlisting-json` | 0/3 | 3/3 | 0/3 |
+| `bugfix-intelligence-json` | 3/3 | 3/3 | 3/3 |
+| `ci-paths-filter` | 0/3 | 0/3 | 0/3 |
+| `feature-config-default-port` | 2/3 | 3/3 | 3/3 |
+| `plan-dh-cert-resolution` | 0/3 | 3/3 | 0/3 |
+| `recover-migration-index` | 3/3 | 0/3 | 3/3 |
+| `refactor-sell-sheet-cents` | 3/3 | 3/3 | 3/3 |
+| `refactor-shared-helpers` | 0/3 | 0/3 | 0/3 |
+| `review-config-default-port` | 0/3 | 3/3 | 1/3 |
+| `testgen-intelligence-json` | 3/3 | 3/3 | 3/3 |
+
+Raw evidence: [Caveling suite](../results/reference/20261202T080000Z-caveling-real-suite.json), [IQ3_XXS suite](../results/reference/20261209T000000Z-qwen4-35b-a3b-iq3-xxs-real-repo-10-suite.json), and [Q4_K_M suite](../results/reference/20261210T003556Z-qwen4-35b-a3b-q4-k-m-real-repo-10-suite.json).
+
 ### PLE and unified-memory reconciliation
 
 The scouting sum for GSQ-RCO IQ3_XXS mixed the download footprint with resident memory. Its arithmetic is `15.54 + 21.76 + 2.00 = 39.30 GB` with the Q8_0 table, or `15.54 + 40.96 + 2.00 = 58.50 GB` with BF16—not 48–64 GB as a single required resident size. Even 58.50 GB remains a file-plus-cache arithmetic total, not a measurement of resident memory.
@@ -92,7 +126,7 @@ Caveling Q4_K_M's same five tasks passed **12/15** with its three-attempt sample
 
 ## Full Polyglot suite: model versus response and timeout limits
 
-**Measured:** Qwen4-35B-A3B Q4_K_M passed **24/30 · 62.7–90.5%** at both tested settings. At the standard 8,192-token / 900-second limits it tied Caveling-2-Mini Q4_K_M's pass count, while Qwen4's 22.60 accepted tasks/hour was about 3.44× Caveling's 6.57 on these samples. Caveling also has a 14/30 · 30.2–63.9% real-repository run; Qwen4 has no real-repository run yet, so throughput and pass-count evidence do not make Qwen4 a settled default. Raising the limits to 32,768 / 1,800 changed the failure category, not any pass outcome, so the looser setting bought no observed accepted tasks and reduced throughput.
+**Measured:** Qwen4-35B-A3B Q4_K_M passed **24/30 · 62.7–90.5%** at both tested settings. At the standard 8,192-token / 900-second limits it tied Caveling-2-Mini Q4_K_M's pass count, while Qwen4's 22.60 accepted tasks/hour was about 3.44× Caveling's 6.57 on these samples. The later real-repository comparison measured 16/30 · 36.1–69.8% for Q4_K_M and 21/30 · 52.1–83.3% for GSQ-RCO IQ3_XXS, beside Caveling's 14/30 · 30.2–63.9%. Raising the limits to 32,768 / 1,800 changed the failure category, not any pass outcome, so the looser setting bought no observed accepted tasks and reduced throughput.
 
 | Run | Limits | Pass rate · 95% Wilson | Accepted tasks/hour | Mean / max wall per attempt | Generated tokens | Failure categories |
 |---|---:|---:|---:|---:|---:|---|
