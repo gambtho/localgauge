@@ -80,7 +80,7 @@ class DelegateTests(unittest.TestCase):
             }
         return run
 
-    def test_delegate_defaults_to_the_standard_caveling_model(self):
+    def test_delegate_defaults_to_the_standard_qwen4_model(self):
         args = parser().parse_args([
             "--repo", str(self.repo),
             "--task", "fix",
@@ -88,7 +88,8 @@ class DelegateTests(unittest.TestCase):
             "--test-command", "python3 -m unittest",
         ])
 
-        self.assertEqual(args.model, "caveman-so/caveling-2-mini-GGUF:Q4_K_M")
+        self.assertEqual(args.model, "ggml-org/Qwen4-35B-A3B-GGUF:IQ3_XXS")
+        self.assertIsNone(args.context_window)
         self.assertEqual(args.max_tokens, 8192)
         self.assertEqual(args.timeout_seconds, 900)
 

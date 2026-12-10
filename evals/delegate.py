@@ -50,7 +50,7 @@ from evals.schema2 import adapt_result
 from evals.task import snapshot_tree
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_LOCAL_MODEL = "caveman-so/caveling-2-mini-GGUF:Q4_K_M"
+DEFAULT_LOCAL_MODEL = "ggml-org/Qwen4-35B-A3B-GGUF:IQ3_XXS"
 
 
 @dataclass(frozen=True)

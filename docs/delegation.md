@@ -12,7 +12,7 @@ Use `localgauge delegate` when an orchestrator needs a worker result it can pars
   --timeout-seconds 900
 ```
 
-A local path uses committed `HEAD` unless `--ref` selects another commit. Caller working-tree edits are not copied. A Git URL must use public HTTPS and include `--ref`. `--profile` defaults to `pi-local`, and the model defaults to the standard Caveling server profile. Pass `--module-cache /path/to/cache` when an offline test command needs a caller-owned Go module cache.
+A local path uses committed `HEAD` unless `--ref` selects another commit. Caller working-tree edits are not copied. A Git URL must use public HTTPS and include `--ref`. `--profile` defaults to `pi-local`, and `--model` defaults to `ggml-org/Qwen4-35B-A3B-GGUF:IQ3_XXS`, the [Qwen4 IQ3_XXS](qwen4-35b-a3b.md#qwen4-real-repository-run) model on the standard local server. Pass `--model` to use another server model. The context window comes from the server unless `--context-window` sets it. Pass `--module-cache /path/to/cache` when an offline test command needs a caller-owned Go module cache.
 
 The command prints one JSON object:
 
