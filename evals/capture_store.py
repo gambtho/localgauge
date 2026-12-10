@@ -195,10 +195,19 @@ def _write_private(root: Path, relative: str, data: bytes) -> None:
     """Write root/relative with mode 0600, refusing symlinks anywhere below root."""
     path = root / relative
     _make_private_dirs(root, path.parent)
-    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
-    with os.fdopen(descriptor, "wb") as handle:
-        os.fchmod(handle.fileno(), 0o600)
-        handle.write(data)
+    if path.is_symlink():
+        raise CaptureError(f"refusing a symlink inside the capture store: {relative}")
+    # Write a temporary file and rename it, so a failed write never truncates the old file.
+    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex[:8]}.tmp")
+    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            os.fchmod(handle.fileno(), 0o600)
+            handle.write(data)
+        os.replace(temporary, path)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
 
 
 def _refuse_symlinks(root: Path, relative: str) -> None:
@@ -397,7 +406,10 @@ def resolve_start_commit(repo: str | Path, ref: str | None) -> str | None:
     path = Path(text).expanduser()
     if not path.is_dir():
         return None
-    completed = _git(["rev-parse", "--verify", "--quiet", f"{ref or 'HEAD'}^{{commit}}"], path)
+    try:
+        completed = _git(["rev-parse", "--verify", "--quiet", f"{ref or 'HEAD'}^{{commit}}"], path)
+    except (OSError, subprocess.SubprocessError):
+        return None
     if completed.returncode != 0:
         return None
     return completed.stdout.strip() or None
@@ -598,7 +610,7 @@ def scan_terms(visibility: str, denylist: Path | None) -> tuple[str, ...]:
 
 def write_documents(
     store: Store,
-    documents: Mapping[str, str | Mapping[str, Any]],
+    documents: Mapping[str, bytes | str | Mapping[str, Any]],
     *,
     terms: Sequence[str],
     quarantine_id: str,
@@ -612,10 +624,13 @@ def write_documents(
     named in `replace` may already exist. Files under transcripts/ are written but not committed.
     """
     files = {
-        name: (value.encode() if isinstance(value, str) else _json_bytes(value))
+        name: value if isinstance(value, bytes) else value.encode() if isinstance(value, str) else _json_bytes(value)
         for name, value in documents.items()
     }
-    findings = {name: kinds for name, value in documents.items() if (kinds := scan_content(value, terms))}
+    findings = {
+        name: kinds for name, value in documents.items()
+        if (kinds := scan_content(value.decode("utf-8", errors="replace") if isinstance(value, bytes) else value, terms))
+    }
     for name, text in (extra_scans or {}).items():
         if kinds := scan_content(text, terms):
             findings[name] = sorted(set(findings.get(name, [])) | set(kinds))
@@ -639,7 +654,10 @@ def write_documents(
         _commit(store.root, committed, message)
     except BaseException:
         # Leave no half-written capture behind: count and list read files on disk.
-        _git(["reset", "-q", "--", *[name for name in written if name in committed]], store.root)
+        try:
+            _git(["reset", "-q", "--", *[name for name in written if name in committed]], store.root)
+        except (OSError, subprocess.SubprocessError):
+            pass  # Restore the files below even when the index cleanup fails.
         for name in written:
             if name in previous:
                 _write_private(store.root, name, previous[name])
@@ -722,10 +740,11 @@ def record_override(store: Store, run_id: str, outcome: str, reason: str, *, den
 
 def load_overrides(store: Store) -> dict[str, dict[str, Any]]:
     """Latest override per run, by time and then file name."""
-    latest: dict[str, tuple[tuple[str, str], dict[str, Any]]] = {}
+    latest: dict[str, tuple[tuple[str, int], dict[str, Any]]] = {}
     for path in sorted((store.root / "overrides").glob("*.json")):
         document = _load(path, "capture_schema_version")
-        key = (str(document.get("at")), path.name)
+        suffix = re.search(r"Z-(\d+)\.json$", path.name)
+        key = (str(document.get("at")), int(suffix.group(1)) if suffix else 1)
         run_id = str(document.get("run_id"))
         if document.get("outcome") in OVERRIDE_OUTCOMES and (run_id not in latest or key > latest[run_id][0]):
             latest[run_id] = (key, document)
@@ -738,11 +757,12 @@ def count_runs(store: Store, week: str | None = None) -> list[dict[str, Any]]:
     N3 counts distinct tasks with a live, local run that passed and was kept. Overrides
     replace the reconciled outcome. A week is final when no run in it is still pending.
     """
-    sources = {task["task_id"]: task.get("source") for task in load_tasks(store)}
-    overrides = load_overrides(store)
+    with store.locked():
+        tasks, overrides, runs = load_tasks(store), load_overrides(store), load_runs(store)
+    sources = {task["task_id"]: task.get("source") for task in tasks}
     weeks: dict[str, Counter[str]] = {}
     counted: dict[str, set[str]] = {}
-    for run in load_runs(store):
+    for run in runs:
         year, number = _iso_week(run["started_at"])
         label = f"{year:04d}-W{number:02d}"
         if week and label != week:

@@ -61,7 +61,7 @@ Then add `--capture` to a delegate command, or set `LOCALGAUGE_CAPTURE_STORE` to
 
 Each capture writes one commit:
 
-- `tasks/<public|private>/<task-id>/` holds `TASK.md` (the task text and plan) and `capture.json` (repository label, start commit, allowed paths, test command and state). A repeated request adds a run to the same task, including a retry after a run that failed during setup: the start commit is resolved before the run. Every task starts as `candidate`.
+- `tasks/<public|private>/<task-id>/` holds `TASK.md` (the task text and plan) and `capture.json` (repository label, start commit, allowed paths, test command and state). A repeated request adds a run to the same task, including a retry after a run that failed during setup: the start commit is resolved before the run. For a Git URL this works only when `--ref` is a full commit SHA. Every task starts as `candidate`.
 - `runs/<year>/W<week>/<run-id>.json` holds the delegate record without its diff, tool calls or test output. The repository path becomes a label, and the record adds `task_id`, `diff_sha256`, `started_at` and an `outcome` of `pending`.
 - `transcripts/<run-id>.json` keeps the diff, tool calls and test output. Git ignores this directory.
 
@@ -99,11 +99,11 @@ Reconcile looks for the first commit on the source repository's default branch, 
 | `rejected` | Nothing landed within 14 days. |
 | `no-diff` | The run produced no diff, for example a setup error. |
 
-Only the run's own files are compared, so one squashed pull request that holds several delegate runs on different files keeps each of them. Two runs that edit the same file in one pull request can't both be `kept`.
+Only the run's own files are compared, so one squashed pull request that holds several delegate runs on different files keeps each of them. A run that starts from an earlier run's edit to the same file is compared with the whole landed change to that file, so it shows as `reworked` unless the earlier edit was already on the default branch.
 
-Public sources are fetched anonymously into the store's `.git` directory. A private source needs its label in `config/private-repos.json`. A run stays `pending` when its source is unavailable, or when its transcript is gone and its diff hash doesn't match.
+Public sources are fetched anonymously into the store's `.git` directory. A private source needs its label in `config/private-repos.json`. Reconcile reads a private repository as it is on disk, so fetch it first. A run stays `pending` when its source or its history can't be read, or when its transcript is gone and its diff hash doesn't match.
 
-The landed change also builds the task. Test files go to `hidden.patch` and other files to `reference.patch`. When both exist, reconcile runs the task's test command in the delegate sandbox at the start commit with `hidden.patch`, then with both patches. A task whose first check fails and whose second passes becomes `ready`. Other tasks stay `candidate`.
+The landed change also builds the task. Test files go to `hidden.patch` and other files to `reference.patch`. When both exist, reconcile runs the task's test command in the delegate sandbox at the start commit with `hidden.patch`, then with both patches. A task whose first check fails and whose second passes becomes `ready`. Other tasks stay `candidate`, including tasks whose start commit is missing from the source repository.
 
 `capture override` writes `overrides/<run-id>-<time>.json` with the outcome, reason and time. The latest override for a run wins over reconcile. Overrides never edit the run record.
 

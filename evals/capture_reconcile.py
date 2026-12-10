@@ -72,8 +72,9 @@ Checker = Callable[[Path, Sequence[str], int], dict[str, Any]]
 
 
 def _git_bytes(repo: Path, arguments: Sequence[str], *, data: bytes | None = None, timeout: int = 120) -> subprocess.CompletedProcess[bytes]:
+    # Literal pathspecs: a captured file name such as `item[1].txt` must not match as a glob.
     return subprocess.run(
-        ["git", *arguments], cwd=repo, env=capture_store._git_environment(), input=data,
+        ["git", "--literal-pathspecs", *arguments], cwd=repo, env=capture_store._git_environment(), input=data,
         capture_output=True, timeout=timeout, check=False,
     )
 
@@ -110,8 +111,10 @@ def _public_mirror(store: Store, url: str) -> SourceRepo:
     fetched = _anonymous_git(["fetch", "--quiet", "--prune", "--no-tags", url, "+refs/heads/*:refs/heads/*"], path)
     if fetched.returncode != 0:
         raise CaptureError(f"anonymous fetch of {url} failed")
-    _git_bytes(path, ["symbolic-ref", "HEAD", match.group(1).decode()])
-    return SourceRepo(path, "HEAD")
+    default = match.group(1).decode()
+    if not _git_text(path, ["rev-parse", "--verify", "--quiet", f"{default}^{{commit}}"]):
+        raise CaptureError(f"the fetched copy of {url} lacks its default branch")
+    return SourceRepo(path, default)
 
 
 def _private_checkout(store: Store, label: str) -> SourceRepo:
@@ -161,13 +164,15 @@ def find_landed(source: SourceRepo, start_commit: str | None, started_at: str, f
     listing = _git_text(source.path, [
         "log", "--first-parent", "--format=%H %ct", *revisions, "--", *files,
     ])
+    if listing is None:
+        raise CaptureError("could not read the default branch history")
     candidates = []
-    for line in (listing or "").splitlines():
+    for line in listing.splitlines():
         commit, _, stamp = line.partition(" ")
         if since <= int(stamp) <= until:
-            candidates.append((int(stamp), commit))
-    # git log lists newest first; the landed change is the earliest qualifying commit.
-    return min(candidates)[1] if candidates else None
+            candidates.append(commit)
+    # git log lists the first-parent chain newest first; the landed change is the oldest match.
+    return candidates[-1] if candidates else None
 
 
 def _diff(source: SourceRepo, commit: str, files: Sequence[str]) -> bytes:
@@ -203,7 +208,12 @@ def delegate_diff(store: Store, run_id: str) -> bytes | None:
 def compare(landed: bytes, delegated: bytes | None, diff_sha256: str | None) -> str | None:
     """`kept` or `reworked`; None when the delegate diff is gone and the hashes differ."""
     if delegated is None:
-        return "kept" if hashlib.sha256(landed).hexdigest() == diff_sha256 else None
+        try:
+            stored = landed.decode("utf-8")
+        except UnicodeDecodeError:
+            stored = BASE64_DIFF_PREFIX + base64.b64encode(landed).decode("ascii")
+        same = diff_sha256 in {hashlib.sha256(landed).hexdigest(), hashlib.sha256(stored.encode()).hexdigest()}
+        return "kept" if same else None
     same = patch_id(landed) is not None and patch_id(landed) == patch_id(delegated)
     return "kept" if same else "reworked"
 
@@ -342,7 +352,7 @@ def _reconcile_task(
     store: Store, task: dict[str, Any], runs: list[tuple[Path, dict[str, Any]]], now: datetime, stamp: str,
     resolve: SourceResolver, checker: Checker, denylist: Path | None, report: ReconcileReport,
 ) -> None:
-    documents: dict[str, str | Mapping[str, Any]] = {}
+    documents: dict[str, bytes | str | Mapping[str, Any]] = {}
     changes: list[RunChange] = []
     source: SourceRepo | None = None
     source_error: str | None = None
@@ -363,7 +373,11 @@ def _reconcile_task(
                 report.skipped.append(RunChange(run_id, task["task_id"], "pending", f"source unavailable: {source_error}"))
                 continue
             start = run.get("ref") or (task.get("request") or {}).get("start_commit")
-            landed = find_landed(source, start, str(run["started_at"]), files)
+            try:
+                landed = find_landed(source, start, str(run["started_at"]), files)
+            except CaptureError as error:
+                report.skipped.append(RunChange(run_id, task["task_id"], "pending", str(error)))
+                continue
             if landed is None:
                 if now - datetime.fromtimestamp(_epoch(str(run["started_at"])), timezone.utc) <= WINDOW:
                     report.skipped.append(RunChange(run_id, task["task_id"], "pending", "nothing landed yet"))
@@ -396,21 +410,23 @@ def _reconcile_task(
         )
         updated_task = {**task, "reference_commit": landed, "reconciled_at": stamp}
         if hidden:
-            documents[f"{task_dir}/hidden.patch"] = hidden.decode("utf-8", errors="replace")
+            documents[f"{task_dir}/hidden.patch"] = hidden
         if reference:
-            documents[f"{task_dir}/reference.patch"] = reference.decode("utf-8", errors="replace")
-        if hidden and reference:
-            start = run.get("ref") or request.get("start_commit")
-            base = start if start and _git_text(source.path, ["rev-parse", "--verify", "--quiet", f"{start}^{{commit}}"]) else f"{landed}^1"
+            documents[f"{task_dir}/reference.patch"] = reference
+        start = run.get("ref") or request.get("start_commit")
+        base = _git_text(source.path, ["rev-parse", "--verify", "--quiet", f"{start}^{{commit}}"]) if start else None
+        if hidden and reference and base is None:
+            # Checks prove nothing unless they run at the recorded start; the task stays a candidate.
+            updated_task["check_skipped"] = "start commit not in the source repository"
+        elif hidden and reference:
             start_check, reference_check = run_checks(
-                source, _git_text(source.path, ["rev-parse", base]) or base, hidden, reference,
+                source, base, hidden, reference,
                 [str(part) for part in request.get("test_command") or []],
                 int(request.get("timeout_seconds") or 900), checker,
             )
             discriminates = not start_check.get("passed") and not start_check.get("timed_out") and start_check.get("returncode") is not None
             updated_task.update({
-                "check": "tests", "start_check": start_check, "reference_check": reference_check,
-                "check_base": _git_text(source.path, ["rev-parse", base]),
+                "check": "tests", "start_check": start_check, "reference_check": reference_check, "check_base": base,
             })
             if discriminates and reference_check.get("passed"):
                 updated_task["state"] = "ready"

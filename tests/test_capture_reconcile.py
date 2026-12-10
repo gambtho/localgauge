@@ -279,6 +279,39 @@ class ReconcileTests(SourceFixture):
         task = self.task_doc(captured.task_id)
         self.assertEqual(task["start_check"], {"passed": False, "returncode": None, "timed_out": False, "error": "OSError"})
 
+    def test_glob_characters_in_file_names_match_literally(self):
+        diff = self.worker_diff(self.start, {"item[1].txt": "one\n"})
+        self.capture("delegate-1", diff, ["item[1].txt"], allowed=("item[1].txt",))
+        (self.repo / "item1.txt").write_text("other\n")
+        _commit(self.repo, "lookalike", STARTED + timedelta(hours=1))
+        (self.repo / "item[1].txt").write_text("one\n")
+        landed = _commit(self.repo, "land", STARTED + timedelta(hours=2))
+        [change] = self.reconcile().changes
+        self.assertEqual((change.outcome, self.run_doc("delegate-1")["landed_commit"]), ("kept", landed))
+
+    def test_same_second_commits_pick_the_first_in_history(self):
+        diff = self.worker_diff(self.start, {"calc.py": self.FIX})
+        self.capture("delegate-1", diff, ["calc.py"])
+        when = STARTED + timedelta(hours=1)
+        (self.repo / "calc.py").write_text(self.FIX)
+        first = _commit(self.repo, "land", when)
+        (self.repo / "calc.py").write_text("def answer():\n    return 3\n")
+        _commit(self.repo, "follow-up", when)
+        [change] = self.reconcile().changes
+        self.assertEqual((change.outcome, self.run_doc("delegate-1")["landed_commit"]), ("kept", first))
+
+    def test_missing_start_commit_keeps_the_task_candidate(self):
+        edits = {"calc.py": self.FIX, "tests/test_calc.py": self.TEST}
+        captured = self.capture("delegate-1", self.worker_diff(self.start, edits), list(edits), ref="f" * 40)
+        for name, text in edits.items():
+            (self.repo / name).parent.mkdir(exist_ok=True)
+            (self.repo / name).write_text(text)
+        _commit(self.repo, "land", STARTED + timedelta(hours=2))
+        [change] = self.reconcile().changes
+        self.assertEqual((change.outcome, change.task_state), ("kept", "candidate"))
+        self.assertEqual(self.checks, [])
+        self.assertEqual(self.task_doc(captured.task_id)["check_skipped"], "start commit not in the source repository")
+
     def test_squash_of_several_runs_on_a_side_branch_keeps_each_run(self):
         _git(self.repo, "checkout", "-q", "-b", "lane")
         first = self.worker_diff(self.start, {"calc.py": self.FIX})
@@ -381,6 +414,22 @@ class OverrideAndCountTests(SourceFixture):
         self.assertEqual((row["outcome"]["kept"], row["outcome"]["reworked"], row["n3"], row["overrides"]), (1, 0, 1, 1))
         self.assertEqual(self.run_doc("delegate-1")["outcome"], "reworked")
         self.assertEqual(_git(self.store_path, "log", "-1", "--format=%s"), "capture: override delegate-1")
+
+    def test_same_second_overrides_apply_in_write_order(self):
+        self.capture("delegate-1", self.worker_diff(self.start, {"calc.py": self.FIX}), ["calc.py"])
+        with mock.patch("evals.capture_store.utc_now", return_value="2026-12-10T01:00:00Z"):
+            for outcome in ("kept", "rejected", "reworked", "rejected", "reworked", "rejected",
+                            "reworked", "rejected", "reworked", "rejected", "kept"):
+                capture_store.record_override(self.store, "delegate-1", outcome, "Changed my mind.")
+        self.assertEqual(capture_store.load_overrides(self.store)["delegate-1"]["outcome"], "kept")
+
+    def test_failed_write_keeps_the_previous_file(self):
+        target = self.store_path / "runs" / "keep.json"
+        capture_store._write_private(self.store_path, "runs/keep.json", b"old\n")
+        with mock.patch("os.replace", side_effect=OSError("disk full")), self.assertRaises(OSError):
+            capture_store._write_private(self.store_path, "runs/keep.json", b"new\n")
+        self.assertEqual(target.read_bytes(), b"old\n")
+        self.assertEqual(sorted(path.name for path in target.parent.iterdir()), ["keep.json"])
 
     def test_override_validates_its_input_and_scans_the_reason(self):
         self.capture("delegate-1", self.worker_diff(self.start, {"calc.py": self.FIX}), ["calc.py"])
