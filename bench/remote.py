@@ -61,7 +61,7 @@ class RemoteRun:
             os.close(descriptor)
         temporary.replace(self.state_path)
 
-    def set_generation(self, fingerprint: dict[str, Any]) -> None:
+    def set_generation(self, fingerprint: Mapping[str, Any]) -> None:
         state = self.load_state()
         previous = state.get("endpoint_generation")
         if previous is not None and previous != fingerprint and state.get("completed_steps"):
@@ -117,6 +117,10 @@ _METAL_RESIDENCY_FIT_ROWS = (
     ("1x64k", 1, 65536),
     ("2x32k", 2, 32768),
     ("2x64k", 2, 65536),
+)
+_OMLX_C1_FIT_ROWS = (
+    ("1x32k", 1, 32768),
+    ("1x64k", 1, 65536),
 )
 
 
@@ -180,9 +184,16 @@ def _validate_machine(document: dict[str, Any]) -> None:
 
 def _validate_runtime(document: dict[str, Any]) -> None:
     value = _mapping(document["runtime"], "runtime")
-    _keys(value, "runtime", ("engine", "build", "revision", "sha256", "source"), ("executable_sha256",))
-    if value["engine"] not in {"llama.cpp", "mlx-lm"}:
-        raise RemotePlanError("runtime.engine must be llama.cpp or mlx-lm")
+    _keys(value, "runtime", ("engine", "build", "revision", "sha256", "source"), ("adapter", "executable_sha256"))
+    if value["engine"] not in {"llama.cpp", "mlx-lm", "omlx"}:
+        raise RemotePlanError("runtime.engine must be llama.cpp, mlx-lm or omlx")
+    adapter = value.get("adapter")
+    if adapter is not None and adapter not in {"llama-v1", "omlx-v1"}:
+        raise RemotePlanError("runtime.adapter is unsupported")
+    if value["engine"] == "omlx" and adapter != "omlx-v1":
+        raise RemotePlanError("oMLX runtime.adapter is required and must be omlx-v1")
+    if value["engine"] != "omlx" and adapter == "omlx-v1":
+        raise RemotePlanError("omlx-v1 cannot be selected for a non-oMLX runtime")
     _text(value["build"], "runtime.build")
     revision = _text(value["revision"], "runtime.revision")
     if not _HEX_40.fullmatch(revision):
@@ -234,6 +245,13 @@ def _validate_server(document: dict[str, Any]) -> None:
     _integer(value["port"], "server.port", minimum=1024, maximum=65535)
     _text(value["model_alias"], "server.model_alias")
     args = _mapping(value["args"], "server.args")
+    engine = document.get("runtime", {}).get("engine")
+    if engine == "omlx":
+        _keys(args, "server.args", ("parallel", "ctx_size", "max_concurrent_requests"))
+        if args["parallel"] != 1 or args["max_concurrent_requests"] != 1:
+            raise RemotePlanError("oMLX C1 requires parallel and max_concurrent_requests to equal 1")
+        _integer(args["ctx_size"], "server.args.ctx_size")
+        return
     _keys(args, "server.args", (
         "parallel", "ctx_size", "batch_size", "ubatch_size", "cache_type_k",
         "cache_type_v", "gpu_layers", "cpu_moe", "flash_attention", "mtp",
@@ -253,9 +271,12 @@ def _validate_fit(document: dict[str, Any]) -> None:
     expected_matrices = {_REQUIRED_FIT_ROWS}
     if document.get("machine", {}).get("backend") == "metal":
         expected_matrices.add(_METAL_RESIDENCY_FIT_ROWS)
+    engine = document.get("runtime", {}).get("engine")
+    if engine == "omlx":
+        expected_matrices = {_OMLX_C1_FIT_ROWS}
     rows = document["fit"]
-    if not isinstance(rows, list) or len(rows) != 4:
-        raise RemotePlanError("fit must contain exactly the four fixed capacity rows")
+    if not isinstance(rows, list) or not rows:
+        raise RemotePlanError("fit must contain a supported capacity matrix")
     observed = []
     for index, item in enumerate(rows):
         row = _mapping(item, f"fit[{index}]")
@@ -277,7 +298,8 @@ def _validate_speed(document: dict[str, Any]) -> None:
         "interference_prompt_tokens", "interference_repetitions",
     ))
     _integer_list(value["prompt_token_targets"], "speed.prompt_token_targets", expected=(5000, 20000, 32000))
-    _integer_list(value["batch_streams"], "speed.batch_streams", expected=(1, 2, 4))
+    expected_batch = (1,) if document.get("runtime", {}).get("engine") == "omlx" else (1, 2, 4)
+    _integer_list(value["batch_streams"], "speed.batch_streams", expected=expected_batch)
     _integer(value["repetitions"], "speed.repetitions", minimum=3)
     _integer(value["max_tokens"], "speed.max_tokens")
     _integer(value["interference_prompt_tokens"], "speed.interference_prompt_tokens", minimum=20000, maximum=20000)
@@ -296,7 +318,11 @@ def _validate_coding(document: dict[str, Any], repo_root: Path) -> None:
         if not resolved.is_relative_to(public_root) or not (resolved / "acceptance.json").is_file():
             raise RemotePlanError("coding.fixtures must name existing public Polyglot fixtures")
     _integer(value["attempts"], "coding.attempts", minimum=3, maximum=3)
-    _integer_list(value["concurrency"], "coding.concurrency", expected=(1, 2, 4))
+    if document.get("runtime", {}).get("engine") == "omlx":
+        if value["concurrency"] != [1]:
+            raise RemotePlanError("oMLX coding.concurrency must be C1 only: [1]")
+    else:
+        _integer_list(value["concurrency"], "coding.concurrency", expected=(1, 2, 4))
     _integer(value["max_tokens"], "coding.max_tokens", minimum=8192, maximum=8192)
     _integer(value["timeout_seconds"], "coding.timeout_seconds", minimum=900, maximum=900)
 
@@ -518,6 +544,7 @@ def install_remote_run(run: RemoteRun, *, repo_root: Path) -> dict[str, str]:
         "key": str(remote / "api-key"),
         "serve": str(remote / "serve.py"),
         "serve_mlx": str(remote / "serve_mlx.py"),
+        "serve_omlx": str(remote / "serve_omlx.py"),
         "mlx_proxy": str(remote / "mlx_auth_proxy.py"),
         "paging": str(remote / "paging_probe.py"),
         "batched": str(remote / "batched_probe.py"),
@@ -528,6 +555,7 @@ def install_remote_run(run: RemoteRun, *, repo_root: Path) -> dict[str, str]:
     scripts = Path(repo_root) / "scripts"
     install_remote_file(run.host_ref, paths["serve"], (scripts / "remote" / "serve.py").read_bytes(), mode=0o700)
     install_remote_file(run.host_ref, paths["serve_mlx"], (scripts / "remote" / "serve_mlx.py").read_bytes(), mode=0o700)
+    install_remote_file(run.host_ref, paths["serve_omlx"], (scripts / "remote" / "serve_omlx.py").read_bytes(), mode=0o700)
     install_remote_file(run.host_ref, paths["mlx_proxy"], (scripts / "remote" / "mlx_auth_proxy.py").read_bytes(), mode=0o700)
     install_remote_file(run.host_ref, paths["paging"], (scripts / "remote" / "paging_probe.py").read_bytes(), mode=0o700)
     install_remote_file(run.host_ref, paths["batched"], (scripts / "remote" / "batched_probe.py").read_bytes(), mode=0o700)
@@ -554,7 +582,24 @@ def start_remote_server(
         )
     remote = Path(run.remote_root)
     try:
-        if run.plan.document["machine"]["backend"] == "mlx":
+        if run.plan.document["runtime"]["engine"] == "omlx":
+            source = (Path(repo_root) / "scripts" / "remote" / "serve_omlx.py").read_bytes()
+            stream_remote_script(
+                run.host_ref,
+                source,
+                [
+                    "--plan", paths["plan"],
+                    "--python", binary,
+                    "--model-root", model_root,
+                    "--api-key-file", paths["key"],
+                    "--base-path", str(remote / "omlx-data"),
+                    "--log", str(remote / "omlx-server.log"),
+                    "--pid-file", str(remote / "server.pid"),
+                    "--receipt", str(remote / "server-receipt.json"),
+                ],
+                timeout=60 * 60,
+            )
+        elif run.plan.document["machine"]["backend"] == "mlx":
             source = (Path(repo_root) / "scripts" / "remote" / "serve_mlx.py").read_bytes()
             stream_remote_script(
                 run.host_ref,
@@ -676,7 +721,7 @@ def remote_paging_snapshot(run: RemoteRun, *, repo_root: Path, server_started: b
         raw_pid = ssh_run(run.host_ref, ["cat", str(Path(run.remote_root) / "server.pid")]).decode().strip()
         try:
             records = json.loads(raw_pid)
-            pid = str(next(item["pid"] for item in records if item.get("name") == "mlx"))
+            pid = str(next(item["pid"] for item in records if item.get("name") in {"mlx", "omlx"}))
         except (json.JSONDecodeError, StopIteration, TypeError, KeyError):
             pid = raw_pid
     output = stream_remote_script(

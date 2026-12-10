@@ -30,6 +30,7 @@ from evals.run_task import (
     make_result_portable,
     parse_pi_events,
     parser,
+    pi_local_environment,
     result_metrics,
     server_metadata,
     summarize_attempts,
@@ -37,7 +38,49 @@ from evals.run_task import (
     write_summary,
 )
 from evals.sandbox import OfflineSandboxPaths, build_offline_bwrap_command
-from evals.summarize_suite import summarize_suite
+from evals.summarize_suite import markdown, summarize_suite
+
+
+class PiLocalEnvironmentTests(unittest.TestCase):
+    def test_preserves_only_explicit_sampling_override_for_oMLX_requests(self):
+        environment = pi_local_environment(
+            model="Qwen3-8B-4bit",
+            context_window=32768,
+            max_tokens=8192,
+            inherited={
+                "LOCALGAUGE_SERVING_ADAPTER": "omlx-v1",
+                "PI_LOCAL_SAMPLING_PARAMS": '{"enable_thinking":false}',
+                "SECRET": "keep-out",
+            },
+        )
+
+        self.assertEqual(json.loads(environment["PI_LOCAL_SAMPLING_PARAMS"]), {"enable_thinking": False})
+        self.assertNotIn("SECRET", environment)
+
+    def test_rejects_sampling_overrides_owned_by_the_benchmark(self):
+        with self.assertRaisesRegex(ValueError, "temperature"):
+            pi_local_environment(
+                model="Qwen3-8B-4bit",
+                context_window=32768,
+                max_tokens=8192,
+                inherited={
+                    "LOCALGAUGE_SERVING_ADAPTER": "omlx-v1",
+                    "PI_LOCAL_SAMPLING_PARAMS": '{"temperature":0.7}',
+                },
+            )
+
+    def test_does_not_forward_sampling_override_without_omlx_adapter(self):
+        environment = pi_local_environment(
+            model="qwen3-8b-q4-k-m",
+            context_window=32768,
+            max_tokens=8192,
+            inherited={
+                "LOCALGAUGE_SERVING_ADAPTER": "llama-v1",
+                "PI_LOCAL_SAMPLING_PARAMS": '{"enable_thinking":false}',
+            },
+        )
+
+        self.assertNotIn("PI_LOCAL_SAMPLING_PARAMS", environment)
 
 
 class FailureCategoryTests(unittest.TestCase):
@@ -202,6 +245,29 @@ class SuiteSummaryTests(unittest.TestCase):
         })
         self.assertEqual(summary["tasks"][0]["result"], "<home>/results/sample.json")
 
+    def test_missing_attempt_metrics_leave_aggregate_counters_unavailable(self):
+        documents = [{
+            "task": "sample", "language": "python", "fixture": "fixture", "aborted": None,
+            "attempts": [
+                {"attempt": 1, "pass": False, "metrics": {
+                    "requests": 1, "cached_prompt_tokens": 0,
+                    "new_prompt_tokens": 0, "generated_tokens": 0,
+                }},
+                {"attempt": 2, "pass": False, "metrics": None},
+            ],
+        }]
+
+        summary = summarize_suite(documents, benchmark_commit="abc", selection_seed=1)
+
+        self.assertIsNone(summary["overall"]["requests"])
+        self.assertIsNone(summary["tasks"][0]["generated_tokens"])
+        self.assertEqual(summary["languages"][0]["counter_unknown_attempts"], {
+            "cached_prompt_tokens": 1,
+            "generated_tokens": 1,
+            "new_prompt_tokens": 1,
+            "requests": 1,
+        })
+        self.assertIn("| unknown | unknown | unknown | unknown |", markdown(summary))
 
     def test_hosted_summary_keeps_one_identity_and_refuses_other_sets_or_versions(self):
         identity = {"id": "calibration", "version": "a" * 64}

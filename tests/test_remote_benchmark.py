@@ -211,8 +211,17 @@ class RemotePlanTests(unittest.TestCase):
             {"id": "2x64k", "slots": 2, "context_tokens": 65536},
         ])
 
+        omlx = {
+            "runtime": {"engine": "omlx"},
+            "machine": {"backend": "mlx"},
+            "fit": [
+                {"id": "1x32k", "slots": 1, "context_tokens": 32768},
+                {"id": "1x64k", "slots": 1, "context_tokens": 65536},
+            ],
+        }
         self.assertEqual(minimum_mac_main_free(standard), 40 * 1024 ** 3)
         self.assertEqual(minimum_mac_main_free(residency), 15 * 1024 ** 3)
+        self.assertEqual(minimum_mac_main_free(omlx), 15 * 1024 ** 3)
 
     def test_rejects_non_public_fixture_and_wrong_limits(self):
         with tempfile.TemporaryDirectory() as root:

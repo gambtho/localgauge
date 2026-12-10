@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import time
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -51,6 +52,7 @@ from bench.remote_metrics import (
     valid_warm_rate,
 )
 from bench.remote_tunnel import read_private_key, start_endpoint, timed_operation
+from bench.serving import ServingAdapter, serving_adapter
 from scripts.remote.paging_probe import phase_delta
 
 MIN_MAC_MAIN_FREE = 40 * 1024 ** 3
@@ -58,8 +60,10 @@ MIN_LOCAL_HOME_FREE = 200 * 1024 ** 3
 
 
 def minimum_mac_main_free(plan: dict[str, Any]) -> int:
-    """Keep the M6 residency lane's prompt-specific 15 GiB stop below the workflow default."""
+    """Keep the approved M6 residency floors below the workflow default."""
     rows = [row.get("id") for row in plan.get("fit") or []]
+    if plan.get("runtime", {}).get("engine") == "omlx" and rows == ["1x32k", "1x64k"]:
+        return 15 * 1024 ** 3
     if plan.get("machine", {}).get("backend") == "metal" and rows == [
         "1x32k", "1x64k", "2x32k", "2x64k",
     ]:
@@ -75,16 +79,32 @@ def _write_private(path: Path, document: dict[str, Any]) -> None:
 
 def _manifest(run: RemoteRun, *, repo_root: Path) -> dict[str, Any]:
     source = (Path(repo_root) / "scripts" / "probe_machine.py").read_bytes()
+    arguments = ["--id", run.plan.document["machine"]["id"]]
+    if run.plan.document["runtime"]["engine"] == "llama.cpp":
+        arguments.extend(("--llama-build", run.plan.document["runtime"]["build"]))
     output = stream_remote_script(
         run.host_ref,
         source,
-        [
-            "--id", run.plan.document["machine"]["id"],
-            "--llama-build", run.plan.document["runtime"]["build"],
-        ],
+        arguments,
         allowed_returncodes=(0, 1),
     )
     document = json.loads(output.decode("utf-8"))
+    if run.plan.document["runtime"]["engine"] == "omlx":
+        if int(document.get("disk_free_bytes") or 0) < minimum_mac_main_free(run.plan.document):
+            raise RuntimeError("Mac main drive is below the approved floor; stopped before remote-root changes")
+        ssh_run(run.host_ref, ["mkdir", "-p", run.remote_root])
+        external_output = stream_remote_script(
+            run.host_ref,
+            source,
+            [
+                *arguments,
+                "--disk-path", run.remote_root,
+            ],
+            allowed_returncodes=(0, 1),
+        )
+        external = json.loads(external_output.decode("utf-8"))
+        document["remote_root_disk_free_bytes"] = external.get("disk_free_bytes")
+        document["remote_root_disk_path"] = run.remote_root
     _write_private(run.run_dir / "manifest.json", document)
     run.mark_step("manifest")
     return document
@@ -108,14 +128,53 @@ def stop_owned_endpoint(run: RemoteRun, endpoint: Any | None, server_started: bo
         raise error
 
 
+def adapter_for_run(run: RemoteRun) -> ServingAdapter:
+    runtime = run.plan.document.get("runtime") or {}
+    adapter = runtime.get("adapter") or (
+        "omlx-v1" if runtime.get("engine") == "omlx" else "llama-v1"
+    )
+    return serving_adapter(
+        adapter,
+        model=run.plan.document["server"]["model_alias"],
+        version=runtime.get("build"),
+        capacity=1,
+    )
+
+
+def assert_quiescent_endpoint(run: RemoteRun, endpoint: Any) -> None:
+    """Verify oMLX C1 ownership before a row starts."""
+    if run.plan.document.get("runtime", {}).get("engine") != "omlx":
+        return
+    adapter_for_run(run).ensure_capacity(
+        endpoint.base_url,
+        endpoint.model,
+        required_slots=1,
+        allowed_busy_slots=0,
+        fail_closed=True,
+        api_key=endpoint.api_key,
+    )
+
+
+def is_c1_residency_plan(plan: dict[str, Any]) -> bool:
+    rows = [row.get("id") for row in plan.get("fit") or []]
+    return plan.get("runtime", {}).get("engine") == "omlx" and rows == ["1x32k", "1x64k"]
+
+
 def validate_requested_steps(plan: dict[str, Any], steps: list[str]) -> None:
     if ("coding" in steps or "coding-smoke" in steps) and any(step not in {"coding", "coding-smoke"} for step in steps):
         raise ValueError("coding must run separately from speed, fit, interference and batch steps")
     backend = (plan.get("machine") or {}).get("backend")
+    engine = (plan.get("runtime") or {}).get("engine")
     if backend == "mlx" and "batch" in steps:
         raise ValueError("MLX has no llama-batched-bench path; omit batch for MLX runs")
-    if backend == "mlx" and "fit" in steps:
-        raise ValueError("MLX fit is context-unbounded; use speed/interference evidence instead of labelled fit rows")
+    if engine == "mlx-lm" and "fit" in steps:
+        raise ValueError("stock mlx-lm fit is context-unbounded; use speed/interference evidence instead")
+    if engine == "omlx" and any(step not in {"manifest", "fit", "coding", "coding-smoke", "speed", "interference"} for step in steps):
+        raise ValueError("oMLX C1 supports fit, speed, interference and coding steps")
+    if engine == "omlx" and any(step == "batch" for step in steps):
+        raise ValueError("oMLX C1 has no supported native batch path")
+    if engine == "omlx" and "coding" in steps and plan.get("coding", {}).get("concurrency") != [1]:
+        raise ValueError("oMLX coding is C1-only")
 
 
 def _run_fit_matrix(
@@ -131,9 +190,11 @@ def _run_fit_matrix(
     backend = run.plan.document["machine"]["backend"]
     manifest = json.loads((run.run_dir / "manifest.json").read_text())
     rows = expanded_fit_rows(run.plan.document["fit"])
-    residency_matrix = backend == "metal" and [row["id"] for row in rows] == [
-        "1x32k", "1x64k", "2x32k", "2x64k",
-    ]
+    residency_matrix = (
+        backend == "metal" and [row["id"] for row in rows] == [
+            "1x32k", "1x64k", "2x32k", "2x64k",
+        ]
+    ) or is_c1_residency_plan(run.plan.document)
     residency_reference: float | None = None
     for row in rows:
         row_failed = False
@@ -161,7 +222,9 @@ def _run_fit_matrix(
                 api_key=read_private_key(run.key_path),
                 log_path=run.run_dir / f"fit-{row['id']}-tunnel.log",
                 timeout_seconds=180,
+                adapter=adapter_for_run(run),
             )
+            assert_quiescent_endpoint(run, endpoint)
             after_load = remote_paging_snapshot(run, repo_root=repo_root, server_started=True)
             load_delta = phase_delta(
                 before_load,
@@ -270,7 +333,7 @@ def _run_fit_matrix(
 def _reuse_completed_coding_smoke(
     run: RemoteRun,
     generation: dict[str, Any],
-    fingerprint: dict[str, Any],
+    fingerprint: Mapping[str, Any],
 ) -> dict[str, Any] | None:
     """Reuse a complete smoke only on the same endpoint generation and context."""
     metadata_dir = run.run_dir / "coding-smoke"
@@ -343,7 +406,7 @@ def _run_coding_matrix(
         run.plan.document["machine"]["backend"] == "metal"
         and [row.get("id") for row in run.plan.document["fit"]]
         == ["1x32k", "1x64k", "2x32k", "2x64k"]
-    )
+    ) or is_c1_residency_plan(run.plan.document)
     concurrency_values = run.plan.document["coding"]["concurrency"]
     generations = (
         residency_coding_generations(fit_matrix)
@@ -389,8 +452,11 @@ def _run_coding_matrix(
                 api_key=read_private_key(run.key_path),
                 log_path=run.run_dir / f"coding-c{generation['concurrency']}-tunnel.log",
                 timeout_seconds=180,
+                adapter=adapter_for_run(run),
             )
-            slots = (endpoint.fingerprint.get("identity") or {}).get("total_slots")
+            assert_quiescent_endpoint(run, endpoint)
+            capacity = endpoint.fingerprint.get("identity") or {}
+            slots = capacity.get("total_slots") or capacity.get("max_active_requests")
             if slots != generation["concurrency"]:
                 raise RuntimeError(f"coding endpoint has {slots} slots; expected {generation['concurrency']}")
             if residency_matrix and generation["concurrency"] == 1:
@@ -463,6 +529,12 @@ def run_private(
     main_free_floor = minimum_mac_main_free(run.plan.document)
     if backend in {"metal", "mlx"} and int(manifest.get("disk_free_bytes") or 0) < main_free_floor:
         raise RuntimeError(f"Mac main drive is below {main_free_floor // 1024 ** 3} GiB; stopped before server changes")
+    if run.plan.document["runtime"].get("engine") == "omlx" and int(
+        manifest.get("remote_root_disk_free_bytes") or 0
+    ) < main_free_floor:
+        raise RuntimeError(
+            f"oMLX remote root is below {main_free_floor // 1024 ** 3} GiB; stopped before server changes"
+        )
     if "fit" in steps and ("speed" in steps or "interference" in steps or "coding" in steps or "coding-smoke" in steps or "batch" in steps):
         raise RuntimeError("fit must run as its own step so every row gets a fresh endpoint generation")
     if ({"coding", "coding-smoke"} & set(steps)) and not coding_released:
@@ -478,6 +550,10 @@ def run_private(
             model_root=model_root,
             local_port=local_port,
         )
+        collect_private_run(run)
+        return
+
+    if set(steps) == {"manifest"}:
         collect_private_run(run)
         return
 
@@ -507,7 +583,9 @@ def run_private(
             api_key=read_private_key(run.key_path),
             log_path=run.run_dir / "tunnel.log",
             timeout_seconds=180,
+            adapter=adapter_for_run(run),
         )
+        assert_quiescent_endpoint(run, endpoint)
         ssh_noop = timed_operation(lambda: ssh_run(run.host_ref, ["true"]), repetitions=3)
         _write_private(run.run_dir / "tunnel-latency.json", {
             "ssh_noop": ssh_noop,

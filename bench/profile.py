@@ -38,6 +38,7 @@ def generate_agent_dir(
     model: str,
     context_window: int,
     max_tokens: int = 8192,
+    sampling_params: dict[str, Any] | None = None,
 ) -> None:
     """Render the profile templates into a dedicated Pi agent directory."""
     if context_window <= 0:
@@ -57,7 +58,10 @@ def generate_agent_dir(
             text = text.replace(old, new)
         document = json.loads(text)
         if name == "models.json":
-            document["providers"]["local-llama"]["models"][0]["maxTokens"] = max_tokens
+            model = document["providers"]["local-llama"]["models"][0]
+            model["maxTokens"] = max_tokens
+            if sampling_params:
+                model["samplingParams"] = dict(sampling_params)
         rendered[name] = json.dumps(document, indent=2, sort_keys=True) + "\n"
 
     protected_dirs = {Path.home() / ".pi" / "agent"}

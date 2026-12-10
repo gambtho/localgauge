@@ -426,9 +426,13 @@ def _task_set(source: Mapping[str, Any], record_type: str, repo_root: Path) -> d
 
 def _token_source(source: Mapping[str, Any]) -> str | None:
     setup = source.get("setup")
+    server = source.get("server")
+    engine = server.get("engine") if isinstance(server, Mapping) else None
     profile = source.get("profile") or (setup.get("profile") if isinstance(setup, Mapping) else None)
     if source.get("frontier_model") and source.get("local_model"):
         return None
+    if engine == "omlx":
+        return "omlx"
     if source.get("provider") or profile in ("pi-frontier", "pi-hosted-executor"):
         return "provider"
     if source.get("models") or source.get("fixed_subset"):
@@ -494,7 +498,7 @@ def _adapt_attempts(source: Mapping[str, Any], run_id: str, token_source: str | 
         metrics = item.get("metrics")
         token_groups = (
             (("total_prompt_tokens", "input_tokens"), ("generated_tokens", "output_tokens"))
-            if token_source == "llama.cpp"
+            if token_source in {"llama.cpp", "omlx"}
             else (("input_tokens",), ("output_tokens", "generated_tokens")) if token_source == "provider" else ()
         )
         tokens_missing = not isinstance(metrics, Mapping) or any(
@@ -578,6 +582,9 @@ def adapt_result(
             for key in ("temperature", "max_tokens", "top_p", "top_k", "min_p", "cache_prompt")
             if key in settings
         }
+        request_sampling = settings.get("request_sampling")
+        if isinstance(request_sampling, Mapping):
+            sampling.update(request_sampling)
         setup = build_setup(
             model=model or "unknown",
             quant=_quant(model, document),

@@ -5,7 +5,7 @@ import json
 from typing import Any, TextIO
 
 from bench.metrics import final_server_payload, parse_sse_events
-from bench.serving import ServingAdapter, llama_adapter
+from bench.serving import ServingAdapter, serving_adapter
 
 _ERROR_LIMIT = 4096
 
@@ -75,7 +75,7 @@ def parse_capture(
     if not successful:
         raise ValueError("capture has no successful server response")
     payloads = [request["payload"] for request in successful]
-    selected = adapter if adapter is not None else llama_adapter()
+    selected = adapter if adapter is not None else serving_adapter()
     walls = [request["wall_seconds"] for request in attempts if request["wall_seconds"] is not None]
     first_usage = payloads[0].get("usage") or {}
     return {

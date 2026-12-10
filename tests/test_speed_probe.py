@@ -168,6 +168,22 @@ class SpeedProbePlanTests(unittest.TestCase):
             ["http://127.0.0.1:8080/health", "http://127.0.0.1:8080/props"],
         )
 
+    def test_marks_cached_cold_samples_as_contaminated(self):
+        def operation(_prompt, cache_prompt):
+            return {
+                "payload": {
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 1},
+                    "timings": {"cache_n": 7, "prompt_n": 3, "predicted_n": 1},
+                },
+                "wall_seconds": 0.5,
+                "ttft_seconds": 0.25,
+            }
+
+        runs = direct_speed_plan(operation, [1000], 1, nonce="stable")
+
+        self.assertEqual(runs[0]["status"], "cold_cache_contaminated")
+        self.assertNotIn("direct_cold", summarize_speed_runs(runs)["1000"])
+
     def test_marks_warm_cache_state_unknown_instead_of_confirmed(self):
         def operation(_prompt, _cache_prompt):
             return {

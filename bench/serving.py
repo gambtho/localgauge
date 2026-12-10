@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,7 +13,7 @@ from typing import Any, Protocol, TypedDict
 from urllib.error import HTTPError, URLError
 
 from bench.http import get_json as http_get_json
-from bench.http import model_url
+from bench.http import model_url, root_url
 
 
 class EndpointFingerprint(TypedDict):
@@ -429,6 +430,369 @@ class LlamaCppAdapter:
         return aggregate
 
 
+class OmlxAdapter:
+    """oMLX C1 capability adapter with no llama-slot emulation."""
+
+    engine = "omlx"
+
+    def __init__(
+        self,
+        *,
+        get_json: Callable[..., Any] = http_get_json,
+        expected_model: str,
+        expected_version: str,
+        expected_capacity: int = 1,
+    ) -> None:
+        self._get_json = get_json
+        self._expected_model = expected_model
+        self._expected_version = expected_version
+        if expected_capacity != 1:
+            raise ValueError("oMLX C2 is not implemented; C1 is the supported capacity")
+        self._expected_capacity = expected_capacity
+
+    @staticmethod
+    def _key_kwargs(api_key: str | None) -> dict[str, str]:
+        return {"api_key": api_key} if api_key else {}
+
+    @staticmethod
+    def _number(value: Any) -> int | float | None:
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            return None
+        return value if math.isfinite(value) else None
+
+    def _get(self, base_url: str, path: str, api_key: str | None) -> dict[str, Any]:
+        value = self._get_json(root_url(base_url, path), **self._key_kwargs(api_key))
+        if not isinstance(value, dict):
+            raise TypeError(f"oMLX {path} did not return an object")
+        return value
+
+    def health(self, base_url: str, model: str | None = None, api_key: str | None = None) -> Any:
+        try:
+            observed = self._get(base_url, "/health", api_key)
+        except HTTPError as error:
+            if error.code == 503:
+                error.close()
+                raise TimeoutError("oMLX is loading a pinned model") from error
+            raise
+        status = observed.get("status")
+        if status == "loading":
+            raise TimeoutError("oMLX is loading a pinned model")
+        if status != "healthy":
+            raise RuntimeError(f"oMLX health is not ready: {status}")
+        return observed
+
+    def props(self, base_url: str, model: str | None = None, api_key: str | None = None) -> dict[str, Any]:
+        model_id = model or self._expected_model
+        models = self._get(base_url, "/v1/models", api_key).get("data")
+        if not isinstance(models, list) or len(models) != 1 or not isinstance(models[0], dict):
+            raise RuntimeError("oMLX must expose exactly one serving model for C1")
+        listed = models[0]
+        if listed.get("id") != model_id or listed.get("model_type") not in {None, "llm"}:
+            raise RuntimeError("oMLX model identity did not match the plan")
+        max_model_len = listed.get("max_model_len")
+        if not isinstance(max_model_len, int) or isinstance(max_model_len, bool) or max_model_len < 1:
+            raise RuntimeError("oMLX model listing did not provide a positive context limit")
+
+        status_models = self._get(base_url, "/v1/models/status", api_key).get("models")
+        if not isinstance(status_models, list) or len(status_models) != 1 or not isinstance(status_models[0], dict):
+            raise RuntimeError("oMLX model status must expose exactly one model")
+        model_status = status_models[0]
+        status_id = model_status.get("id")
+        status_alias = model_status.get("model_alias")
+        if model_id not in {status_id, status_alias}:
+            raise RuntimeError("oMLX model status did not match the plan")
+        context = model_status.get("max_context_window")
+        if context is not None and context != max_model_len:
+            raise RuntimeError("oMLX model context observations disagree")
+
+        runtime = self._get(base_url, "/api/status", api_key)
+        if runtime.get("status") != "ok" or runtime.get("version") != self._expected_version:
+            raise RuntimeError("oMLX runtime version did not match the pinned version")
+        if runtime.get("models_discovered") != 1 or runtime.get("models_loaded") not in {0, 1}:
+            raise RuntimeError("oMLX runtime model population is ambiguous")
+        loaded_models = runtime.get("loaded_models")
+        if loaded_models not in (None, [], [model_id]):
+            raise RuntimeError("oMLX loaded model set is ambiguous")
+        kernels = runtime.get("custom_kernels")
+        required_kernels = ("attention", "lowbit", "quant_matmul")
+        if not isinstance(kernels, dict) or any(
+            not isinstance(kernels.get(name), dict)
+            or kernels[name].get("available") is not True
+            for name in required_kernels
+        ):
+            raise RuntimeError("oMLX required native kernels are unavailable")
+        active = runtime.get("active_requests")
+        waiting = runtime.get("waiting_requests")
+        if not isinstance(active, int) or isinstance(active, bool) or active < 0:
+            raise RuntimeError("oMLX active request count is unavailable")
+        if not isinstance(waiting, int) or isinstance(waiting, bool) or waiting < 0:
+            raise RuntimeError("oMLX waiting request count is unavailable")
+        return {
+            "engine": "omlx",
+            "adapter": "omlx-v1",
+            "build_info": f"omlx-{self._expected_version}",
+            "model_alias": model_id,
+            "model_id": status_id or model_id,
+            "n_ctx": max_model_len,
+            "default_generation_settings": {"n_ctx": max_model_len},
+            "capacity_model": "continuous_batch",
+            "max_active_requests": self._expected_capacity,
+            "active_requests": active,
+            "waiting_requests": waiting,
+            "models_discovered": runtime.get("models_discovered"),
+            "models_loaded": runtime.get("models_loaded"),
+            "custom_kernels": runtime.get("custom_kernels"),
+        }
+
+    def inspect_identity(self, props: dict[str, Any]) -> EndpointIdentity:
+        execution = {
+            "engine": "omlx",
+            "adapter": "omlx-v1",
+            "build_info": props.get("build_info"),
+        }
+        lifecycle = {
+            **execution,
+            "model_id": props.get("model_id"),
+            "model_alias": props.get("model_alias"),
+            "n_ctx": props.get("n_ctx"),
+            "capacity_model": props.get("capacity_model"),
+            "max_active_requests": props.get("max_active_requests"),
+        }
+        encoded = json.dumps(lifecycle, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+        fingerprint: EndpointFingerprint = {
+            "sha256": hashlib.sha256(encoded).hexdigest(),
+            "identity": lifecycle,
+        }
+        return EndpointIdentity(
+            execution=execution,
+            lifecycle=dict(lifecycle),
+            observations={
+                "active_requests": props.get("active_requests"),
+                "waiting_requests": props.get("waiting_requests"),
+                "models_loaded": props.get("models_loaded"),
+                "models_discovered": props.get("models_discovered"),
+            },
+            legacy_fingerprint=fingerprint,
+        )
+
+    def fingerprint(self, props: dict[str, Any]) -> EndpointFingerprint:
+        return self.inspect_identity(props).legacy_fingerprint
+
+    def server_metadata(
+        self,
+        base_url: str,
+        context_window: int | None,
+        model: str | None = None,
+        api_key: str | None = None,
+    ) -> dict[str, Any]:
+        props = self.props(base_url, model, api_key)
+        n_ctx = props["n_ctx"]
+        if context_window is not None and context_window > n_ctx:
+            raise RuntimeError(
+                f"oMLX effective context {n_ctx} is below the requested context {context_window}"
+            )
+        return {
+            "n_ctx": n_ctx if context_window is None else int(context_window),
+            "effective_n_ctx": n_ctx,
+            "build_info": props["build_info"],
+            "model_alias": props["model_alias"],
+            "total_slots": 1,
+            "capacity_model": "continuous_batch",
+            "max_active_requests": 1,
+            "engine": "omlx",
+            "adapter": "omlx-v1",
+        }
+
+    def _status(self, base_url: str, api_key: str | None) -> dict[str, Any]:
+        status = self._get(base_url, "/api/status", api_key)
+        active = status.get("active_requests")
+        waiting = status.get("waiting_requests")
+        if not isinstance(active, int) or isinstance(active, bool) or active < 0:
+            raise RuntimeError("oMLX active request count is unavailable")
+        if not isinstance(waiting, int) or isinstance(waiting, bool) or waiting < 0:
+            raise RuntimeError("oMLX waiting request count is unavailable")
+        return status
+
+    def ensure_capacity(
+        self,
+        base_url: str,
+        model: str | None = None,
+        *,
+        required_slots: int,
+        allowed_busy_slots: int,
+        fail_closed: bool,
+        api_key: str | None = None,
+    ) -> None:
+        if required_slots != 1:
+            raise RuntimeError("oMLX C1 only is supported in this implementation")
+        try:
+            status = self._status(base_url, api_key)
+        except (HTTPError, URLError, OSError, TimeoutError, ValueError, RuntimeError, json.JSONDecodeError) as error:
+            if fail_closed:
+                raise RuntimeError(f"could not inspect oMLX capacity: {error}") from error
+            return
+        active = int(status["active_requests"])
+        waiting = int(status["waiting_requests"])
+        if waiting > 0 or active > allowed_busy_slots:
+            raise RuntimeError(
+                f"oMLX has foreign active or waiting work: active={active}, waiting={waiting}"
+            )
+
+    def wait_for_capacity(
+        self,
+        base_url: str,
+        *,
+        model: str | None = None,
+        timeout_seconds: float,
+        poll_interval: float,
+        allowed_busy_slots: int,
+        monotonic: Callable[[], float],
+        sleep: Callable[[float], None],
+        api_key: str | None = None,
+    ) -> float:
+        started = monotonic()
+        last_error: Exception | None = None
+        while True:
+            try:
+                status = self._status(base_url, api_key)
+                busy = int(status["active_requests"]) + int(status["waiting_requests"])
+                last_error = None
+            except (HTTPError, URLError, OSError, TimeoutError, ValueError, RuntimeError, json.JSONDecodeError) as error:
+                last_error = error
+                busy = allowed_busy_slots + 1
+            elapsed = monotonic() - started
+            if busy <= allowed_busy_slots:
+                return elapsed
+            if elapsed >= timeout_seconds:
+                detail = f"; last oMLX status error: {last_error}" if last_error else ""
+                raise RuntimeError(
+                    f"oMLX request did not drain after {timeout_seconds:g} seconds{detail}"
+                )
+            sleep(poll_interval)
+
+    def normalize_metrics(
+        self,
+        payload: dict[str, Any],
+        *,
+        wall_seconds: float | None = None,
+        ttft_seconds: float | None = None,
+    ) -> dict[str, int | float | None]:
+        usage = payload.get("usage") or {}
+        details = usage.get("prompt_tokens_details") or {}
+        input_tokens = self._number(usage.get("prompt_tokens"))
+        generated = self._number(usage.get("completion_tokens"))
+        cached = self._number(details.get("cached_tokens"))
+        new = None
+        if input_tokens is not None and cached is not None:
+            new = max(0, input_tokens - cached)
+        metrics: dict[str, int | float | None] = {
+            "input_tokens": input_tokens,
+            "cached_tokens": cached,
+            "new_tokens": new,
+            "generated_tokens": generated,
+            "prefill_tokens_per_second": self._number(usage.get("prompt_tokens_per_second")),
+            "generation_tokens_per_second": self._number(usage.get("generation_tokens_per_second")),
+            "wall_seconds": wall_seconds,
+            "time_to_first_token_seconds": ttft_seconds,
+            "server_time_to_first_token_seconds": self._number(usage.get("time_to_first_token")),
+            "server_visible_time_to_first_token_seconds": self._number(usage.get("time_to_first_visible_token")),
+            "server_prompt_seconds": self._number(usage.get("prompt_eval_duration")),
+            "server_generation_seconds": self._number(usage.get("generation_duration")),
+        }
+        return metrics
+
+    def aggregate_payloads(self, payloads: list[dict[str, Any]]) -> dict[str, Any]:
+        aggregate: dict[str, Any] = {}
+        usages = [payload.get("usage") or {} for payload in payloads]
+        prompt = sum(
+            value for item in usages
+            if isinstance((value := self._number(item.get("prompt_tokens"))), (int, float))
+        )
+        completion = sum(
+            value for item in usages
+            if isinstance((value := self._number(item.get("completion_tokens"))), (int, float))
+        )
+        cached_values = []
+        for item in usages:
+            details = item.get("prompt_tokens_details") or {}
+            value = self._number(details.get("cached_tokens"))
+            if value is not None:
+                cached_values.append(value)
+        prompt_complete = bool(usages) and all(
+            self._number(item.get("prompt_tokens")) is not None for item in usages
+        )
+        completion_complete = bool(usages) and all(
+            self._number(item.get("completion_tokens")) is not None for item in usages
+        )
+        usage: dict[str, Any] = {}
+        if prompt_complete:
+            usage["prompt_tokens"] = prompt
+        if completion_complete:
+            usage["completion_tokens"] = completion
+        if len(cached_values) == len(usages):
+            usage["prompt_tokens_details"] = {"cached_tokens": sum(cached_values)}
+
+        summed_fields = (
+            "prompt_eval_duration",
+            "generation_duration",
+        )
+        for field in summed_fields:
+            values = [self._number(item.get(field)) for item in usages]
+            if values and all(value is not None for value in values):
+                usage[field] = sum(float(value) for value in values if value is not None)
+        prompt_seconds = usage.get("prompt_eval_duration")
+        new_tokens = (
+            prompt - sum(cached_values)
+            if prompt_complete and len(cached_values) == len(usages)
+            else None
+        )
+        if (
+            isinstance(prompt_seconds, (int, float))
+            and prompt_seconds > 0
+            and isinstance(new_tokens, (int, float))
+            and new_tokens > 0
+        ):
+            usage["prompt_tokens_per_second"] = new_tokens / prompt_seconds
+        generation_seconds = usage.get("generation_duration")
+        if (
+            isinstance(generation_seconds, (int, float))
+            and generation_seconds > 0
+            and completion_complete
+            and completion > 0
+        ):
+            usage["generation_tokens_per_second"] = completion / generation_seconds
+        if usage:
+            aggregate["usage"] = usage
+        return aggregate
+
+
 def llama_adapter(*, get_json: Callable[..., Any] = http_get_json) -> LlamaCppAdapter:
-    """Build the default adapter without inferring an engine from the endpoint."""
+    """Build the default llama adapter without endpoint inference."""
     return LlamaCppAdapter(get_json=get_json)
+
+
+def serving_adapter(
+    name: str | None = None,
+    *,
+    get_json: Callable[..., Any] = http_get_json,
+    model: str | None = None,
+    version: str | None = None,
+    capacity: int | None = None,
+) -> ServingAdapter:
+    """Select an explicit serving adapter from caller input or process environment."""
+    selected = name or os.environ.get("LOCALGAUGE_SERVING_ADAPTER", "llama-v1")
+    if selected in {"llama-v1", "llama.cpp"}:
+        return LlamaCppAdapter(get_json=get_json)
+    if selected in {"omlx-v1", "omlx"}:
+        expected_model = model or os.environ.get("LOCALGAUGE_SERVING_MODEL")
+        expected_version = version or os.environ.get("LOCALGAUGE_SERVING_VERSION")
+        expected_capacity = capacity or int(os.environ.get("LOCALGAUGE_SERVING_CAPACITY", "1"))
+        if not expected_model or not expected_version:
+            raise RuntimeError("oMLX adapter requires an expected model and version")
+        return OmlxAdapter(
+            get_json=get_json,
+            expected_model=expected_model,
+            expected_version=expected_version,
+            expected_capacity=expected_capacity,
+        )
+    raise RuntimeError(f"unknown serving adapter: {selected}")
