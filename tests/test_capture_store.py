@@ -346,6 +346,26 @@ class CaptureStoreTests(unittest.TestCase):
         self.assertEqual(rows[1]["verdict"]["error"], 1)
         self.assertEqual([row["week"] for row in count_runs(self.store, "2026-W51")], ["2026-W51"])
 
+    def test_task_text_strips_task_and_appends_plan_under_heading(self):
+        self.assertEqual(capture_store.task_text("  Fix x.  ", None), "Fix x.\n")
+        self.assertEqual(capture_store.task_text("\n\nFix x.\n\n", "   \t \n"), "Fix x.\n")
+        self.assertEqual(
+            capture_store.task_text("  Fix x.  ", "  Step one\nStep two\n\n"),
+            "Fix x.\n\n## Plan\n\nStep one\nStep two\n",
+        )
+
+    def test_count_groups_runs_by_iso_week_across_the_year_boundary(self):
+        repo = self.root / "local"
+        make_repo(repo)
+        self.capture(repo, delegate_record("delegate-1"), started_at="2026-12-31T00:00:00Z")
+        self.capture(repo, delegate_record("delegate-2"), started_at="2027-01-01T00:00:00Z")
+        self.capture(repo, delegate_record("delegate-3"), started_at="2027-01-04T00:00:00Z")
+        rows = count_runs(self.store)
+        self.assertEqual([row["week"] for row in rows], ["2026-W53", "2027-W01"])
+        self.assertEqual(rows[0]["runs"], 2)
+        self.assertEqual(rows[1]["runs"], 1)
+        self.assertEqual([row["week"] for row in count_runs(self.store, "2026-W53")], ["2026-W53"])
+
     def test_readers_reject_unknown_capture_schema(self):
         repo = self.root / "local"
         make_repo(repo)
