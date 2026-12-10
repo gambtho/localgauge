@@ -50,7 +50,7 @@ Raw records: [fit](../results/reference/20261208T020000Z-qwen4-small-quant-fit.j
 
 ### Qwen4 real-repository run
 
-**Measured:** GSQ-RCO IQ3_XXS and Q4_K_M each ran the same ten real-repository tasks, three attempts per task, with 8,192 generated tokens and 900 seconds per attempt, one 65,536-token slot, Q8 K/V, batch 2,048, ubatch 64, flash attention, Jinja, MTP off and template-default reasoning. IQ3_XXS used all experts on GPU; Q4_K_M used `--n-cpu-moe 16`.
+**Measured:** GSQ-RCO IQ3_XXS and Q4_K_M each ran the same ten real-repository tasks, three attempts per task, with 8,192 generated tokens per model request and 900 seconds per task attempt, one 65,536-token slot, Q8 K/V, batch 2,048, ubatch 64, flash attention, Jinja, MTP off and template-default reasoning. IQ3_XXS used all experts on GPU; Q4_K_M used `--n-cpu-moe 16`.
 
 | Run | Pass rate · 95% Wilson | Accepted tasks/hour | Generated tokens / successful task | Total generated tokens | Total wall (s) |
 |---|---:|---:|---:|---:|---:|
