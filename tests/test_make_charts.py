@@ -3,7 +3,16 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from scripts.make_charts import _read_json, collect_reference_data, render_charts, wilson_interval
+from scripts.make_charts import (
+    DARK,
+    LIGHT,
+    _hybrid_chart_rows,
+    _read_json,
+    _strip_groups,
+    collect_reference_data,
+    render_charts,
+    wilson_interval,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -119,6 +128,29 @@ class ChartRenderingTests(unittest.TestCase):
             self.assertEqual(len(dashed), 3)
             description = root.find(f"{SVG}desc").text
             self.assertIn("Caveling Q4_K_M (local) 24/30, interval 63% to 90%", description)
+
+    def test_narrow_chart_row_labels_have_background_halo(self):
+        data = collect_reference_data(ROOT / "results" / "reference")
+        expected_labels = {
+            "pass-rate": {item.label for group, rows in _strip_groups(data) for item in rows},
+            "hybrid-workflows": {label for label, _ in _hybrid_chart_rows(data)},
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            render_charts(data, Path(temp))
+            for name, labels in expected_labels.items():
+                for theme, palette in (("light", LIGHT), ("dark", DARK)):
+                    path = Path(temp) / f"{name}-{theme}-narrow.svg"
+                    root = ET.fromstring(path.read_text())
+                    haloed = {
+                        node.text
+                        for node in root.iter(f"{SVG}text")
+                        if node.attrib.get("paint-order") == "stroke"
+                        and node.attrib.get("stroke") == palette.background
+                        and node.attrib.get("stroke-width") == "4"
+                    }
+                    with self.subTest(chart=name, theme=theme):
+                        self.assertTrue(labels)
+                        self.assertTrue(labels.issubset(haloed))
 
     def test_hybrid_chart_splits_local_and_frontier_time(self):
         data = collect_reference_data(ROOT / "results" / "reference")
