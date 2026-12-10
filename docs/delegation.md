@@ -61,13 +61,13 @@ Then add `--capture` to a delegate command, or set `LOCALGAUGE_CAPTURE_STORE` to
 
 Each capture writes one commit:
 
-- `tasks/<public|private>/<task-id>/` holds `TASK.md` (the task text and plan) and `capture.json` (repository label, start commit, allowed paths, test command and state). A repeated request adds a run to the same task. Every task starts as `candidate`.
+- `tasks/<public|private>/<task-id>/` holds `TASK.md` (the task text and plan) and `capture.json` (repository label, start commit, allowed paths, test command and state). A repeated request adds a run to the same task, including a retry after a run that failed during setup: the start commit is resolved before the run. For a Git URL this works only when `--ref` is a full commit SHA. Every task starts as `candidate`.
 - `runs/<year>/W<week>/<run-id>.json` holds the delegate record without its diff, tool calls or test output. The repository path becomes a label, and the record adds `task_id`, `diff_sha256`, `started_at` and an `outcome` of `pending`.
 - `transcripts/<run-id>.json` keeps the diff, tool calls and test output. Git ignores this directory.
 
 A source is private by default. It is public only when the repository's `origin` (or the `--repo` URL) is a credential-free HTTPS URL listed in `config/public-remotes.txt` and an anonymous `git ls-remote` of it succeeds. A private repository is labelled `private:<directory name>`. Name it differently in the untracked `config/private-repos.json`, as `{"label": "/path/to/repo"}`.
 
-Every file is scanned before it is written. The scan looks for absolute home-directory paths, terms from the file named by `LOCALGAUGE_PUBLIC_DENYLIST`, and common secret shapes (authorization headers, known key prefixes, private keys, `KEY=` lines, and high-entropy strings on added diff lines). On a hit, the files go to the ignored `quarantine/` directory for review and nothing is committed. The error names the file and the kind of finding, never the value.
+Every file is scanned before it is written. The scan looks for absolute home-directory paths, terms from the file named by `LOCALGAUGE_PUBLIC_DENYLIST` (public sources only, since private captures are never published), and common secret shapes (authorization headers, known key prefixes, private keys, `KEY=` lines, and high-entropy strings on added diff lines). On a hit, the files go to the ignored `quarantine/` directory for review and nothing is committed. The error names the file and the kind of finding, never the value.
 
 The store root holds `NOT-FOR-TRAINING`. Every task, run and transcript carries `"training": "excluded"` and the store's random canary from `config/store.json`. Do not use any file that contains the canary to train or tune a model.
 
@@ -78,4 +78,35 @@ List and count what was captured:
 ./localgauge capture count --week 2026-W50
 ```
 
-`count` reports runs by ISO week (UTC start time), by verdict (`passed`, `failed`, `error`), by outcome and by local or hosted endpoint. Outcomes stay `pending` until a later step compares runs with the change that landed.
+`count` reports runs by ISO week (UTC start time), by verdict (`passed`, `failed`, `error`), by outcome and by local or hosted endpoint.
+
+## Reconcile runs with what landed
+
+Outcomes start as `pending`. Reconcile compares each pending run with the change that landed:
+
+```bash
+./localgauge capture reconcile
+./localgauge capture count --week 2026-W50
+./localgauge capture override <run-id> --outcome kept --reason "Squashed with an unrelated rename."
+```
+
+Reconcile looks for the first commit on the source repository's default branch, after the run started and within 14 days, that touches the run's `files_changed`. It follows first parents, so a squash or merge commit counts as one change. Then it sets the outcome:
+
+| Outcome | When |
+|---|---|
+| `kept` | That commit's diff on `files_changed` has the same `git patch-id` as the delegate diff. Patch-id ignores whitespace, so whitespace-only edits still count. |
+| `reworked` | The diff differs. |
+| `rejected` | Nothing landed within 14 days. |
+| `no-diff` | The run produced no diff, for example a setup error. |
+
+Only the run's own files are compared, so one squashed pull request that holds several delegate runs on different files keeps each of them. A run that starts from an earlier run's edit to the same file is compared with the whole landed change to that file, so it shows as `reworked` unless the earlier edit was already on the default branch.
+
+Public sources are fetched anonymously into the store's `.git` directory. A private source needs its label in `config/private-repos.json`. Reconcile reads a private repository as it is on disk, so fetch its full history first; a shallow clone leaves runs `pending`. A run stays `pending` when its source or its history can't be read, or when its transcript is gone and its diff hash doesn't match.
+
+The landed change also builds the task. Test files go to `hidden.patch` and other files to `reference.patch`. When both exist, reconcile runs the task's test command in the delegate sandbox at the start commit with `hidden.patch`, then with both patches. A task whose first check fails and whose second passes becomes `ready`. Other tasks stay `candidate`, including tasks whose start commit is missing from the source repository. A landed change with binary files writes no patches, because the scans can't read compressed binary contents.
+
+`capture override` writes `overrides/<run-id>-<time>.json` with the outcome, reason and time. The latest override for a run wins over reconcile. Overrides never edit the run record.
+
+`count` applies overrides and adds, per week, the local share of runs, how many outcomes came from overrides, and N3: the number of distinct tasks with a live local run that passed and was kept. A week is final when none of its runs is `pending`.
+
+A hosted profile never gets a private task. With `--capture`, `delegate` refuses a hosted profile for a private repository before the run starts.

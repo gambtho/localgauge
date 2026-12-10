@@ -950,10 +950,15 @@ def main(arguments: Sequence[str] | None = None) -> int:
             denylist = os.environ.get(capture_store.DENYLIST_ENV)
             if denylist and not Path(denylist).is_file():
                 raise capture_store.CaptureError(f"{capture_store.DENYLIST_ENV} does not name a file")
+            if capture_store.is_hosted_profile(request.profile):
+                source = capture_store.classify_source(store, request.repo)
+                capture_store.refuse_hosted_private(source.visibility, request.profile)
         except (capture_store.CaptureError, OSError, ValueError) as error:
             print(f"capture: {error}", file=sys.stderr)
             return 2
     started_at = capture_store.utc_now()
+    # Resolved now, so a run that fails during setup still names its start commit.
+    start_commit = capture_store.resolve_start_commit(request.repo, request.ref) if store is not None else None
     document = delegate(request)
     print(json.dumps(document, indent=2, sort_keys=True, allow_nan=False))
     status = 0 if document["status"] == "passed" else 1
@@ -968,6 +973,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
             allowed_paths=request.allowed_paths, test_command=request.test_command,
             timeout_seconds=request.timeout_seconds, record=document, started_at=started_at,
             produced_by=args.produced_by, denylist=Path(denylist) if denylist else None,
+            start_commit=start_commit,
         )
     except (capture_store.CaptureError, OSError, ValueError) as error:
         print(f"capture: {error}", file=sys.stderr)
