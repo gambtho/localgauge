@@ -235,11 +235,17 @@ def _text(
     weight: int = 400,
     anchor: str = "start",
     mono: bool = False,
+    halo: str = "",
 ) -> str:
     family = f' font-family="{MONO}"' if mono else ""
+    halo_attrs = (
+        f' stroke="{halo}" stroke-width="4" stroke-linejoin="round" paint-order="stroke"'
+        if halo
+        else ""
+    )
     return (
         f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" font-weight="{weight}" '
-        f'text-anchor="{anchor}" fill="{fill}"{family}>{escape(str(text))}</text>'
+        f'text-anchor="{anchor}" fill="{fill}"{family}{halo_attrs}>{escape(str(text))}</text>'
     )
 
 
@@ -400,10 +406,10 @@ def _pass_rate_chart_narrow(data: ChartData, palette: Palette) -> str:
         rows_body.append(_text(0, y, group.upper(), size=12, fill=palette.muted, weight=600))
         y += 22
         for item in rows:
-            rows_body.append(_text(0, y, item.label, size=14, fill=palette.ink))
+            rows_body.append(_text(0, y, item.label, size=14, fill=palette.ink, halo=palette.background))
             tag = f" {item.tag}" if item.tag else ""
             rows_body.append(
-                _text(width - 4, y, f"{item.row.passes}/{item.row.attempts}{tag}", size=13, fill=palette.ink, weight=600, anchor="end", mono=True)
+                _text(width - 4, y, f"{item.row.passes}/{item.row.attempts}{tag}", size=13, fill=palette.ink, weight=600, anchor="end", mono=True, halo=palette.background)
             )
             _strip(rows_body, item, palette, y + 16, left, right)
             y += 46
@@ -497,9 +503,9 @@ def _hybrid_chart_narrow(data: ChartData, palette: Palette) -> str:
     top, y = 58.0, 84.0
     bars: list[str] = []
     for label, row in rows:
-        bars.append(_text(0, y, label, size=14, fill=palette.ink))
+        bars.append(_text(0, y, label, size=14, fill=palette.ink, halo=palette.background))
         times = f"{row.passes}/{row.attempts} · {row.local_seconds / row.attempts:.0f}+{row.hosted_seconds / row.attempts:.0f} s"
-        bars.append(_text(width - 4, y, times, size=13, fill=palette.ink2, anchor="end", mono=True))
+        bars.append(_text(width - 4, y, times, size=13, fill=palette.ink2, anchor="end", mono=True, halo=palette.background))
         _time_bar(bars, row, palette, y + 16, left, right, scale)
         y += 46
     bottom = y - 22

@@ -12,7 +12,10 @@ python3 scripts/check_home_paths.py
 bash -n profiles/pi-local/pi-local
 bash -n scripts/pre-push-public-privacy
 node --check bench/pi_fetch_capture.cjs
+python3 scripts/check_markdown_links.py
 ```
+
+If you changed `scripts/make_charts.py` or the reference results, run `python3 scripts/make_charts.py` and commit the regenerated `docs/charts/*.svg`. CI fails when they differ.
 
 Keep machine-specific home prefixes out of committed JSON. Add a regression test when changing serialization, redaction or capture handling.
 
