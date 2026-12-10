@@ -15,6 +15,7 @@ import signal
 import socket
 import stat
 import subprocess
+import sys
 import tempfile
 import time
 import uuid
@@ -27,6 +28,7 @@ from urllib.parse import urlparse
 
 from bench.capture import parse_capture
 from bench.profile import extract_max_tokens
+from evals import capture_store
 from evals.capture_proxy import RecordingProxy
 from evals.hosted_executor import TOKEN_FIELDS, HostedExecutor, HostedProviderFailure, HostedWorkerStop, run_hosted_worker
 from evals.hosted_privacy import PrivacyRefusal
@@ -907,6 +909,14 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--max-tokens", type=int, default=profile_max_tokens)
     result.add_argument("--module-cache", type=Path)
     result.add_argument("--scratch-dir", type=Path, default=Path(tempfile.gettempdir()))
+    result.add_argument(
+        "--capture", nargs="?", const="", metavar="STORE",
+        help="Record the run in the private capture store (default: $LOCALGAUGE_CAPTURE_STORE or ~/localgauge-capture)",
+    )
+    result.add_argument(
+        "--produced-by", default="tom",
+        help="Who wrote the task text, for the capture record: tom or orchestrator:<name>",
+    )
     return result
 
 
@@ -930,9 +940,43 @@ def main(arguments: Sequence[str] | None = None) -> int:
         server_command=args.server_command,
         machine_id=args.machine_id,
     )
+    store = None
+    if args.capture is not None or os.environ.get(capture_store.STORE_ENV):
+        # Check the store before the run so a bad store never wastes a worker run.
+        try:
+            if not capture_store.PRODUCED_BY.fullmatch(args.produced_by):
+                raise capture_store.CaptureError("--produced-by must be `tom` or `orchestrator:<name>`")
+            store = capture_store.Store.open(capture_store.store_path(args.capture or None))
+            denylist = os.environ.get(capture_store.DENYLIST_ENV)
+            if denylist and not Path(denylist).is_file():
+                raise capture_store.CaptureError(f"{capture_store.DENYLIST_ENV} does not name a file")
+        except (capture_store.CaptureError, OSError, ValueError) as error:
+            print(f"capture: {error}", file=sys.stderr)
+            return 2
+    started_at = capture_store.utc_now()
     document = delegate(request)
     print(json.dumps(document, indent=2, sort_keys=True, allow_nan=False))
-    return 0 if document["status"] == "passed" else 1
+    status = 0 if document["status"] == "passed" else 1
+    if store is None:
+        return status
+    denylist = os.environ.get(capture_store.DENYLIST_ENV)
+    if not denylist:
+        print(f"capture: {capture_store.DENYLIST_ENV} is not set; private-term scan skipped", file=sys.stderr)
+    try:
+        captured = capture_store.record_delegate_run(
+            store, repo=request.repo, task=request.task, plan=request.plan,
+            allowed_paths=request.allowed_paths, test_command=request.test_command,
+            timeout_seconds=request.timeout_seconds, record=document, started_at=started_at,
+            produced_by=args.produced_by, denylist=Path(denylist) if denylist else None,
+        )
+    except (capture_store.CaptureError, OSError, ValueError) as error:
+        print(f"capture: {error}", file=sys.stderr)
+        return 3
+    print(
+        f"capture: run {captured.run_id} -> task {captured.task_id} ({captured.visibility}, {captured.repo})",
+        file=sys.stderr,
+    )
+    return status
 
 
 if __name__ == "__main__":
