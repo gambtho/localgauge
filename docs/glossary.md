@@ -14,7 +14,7 @@ Terms used in Localgauge's results and reference pages.
 : Inkling-2-Mini from `unsloth/Inkling-2-Mini-GGUF`, used by the quick start.
 
 **Caveling**
-: Caveling-2-Mini (`caveman-so/caveling-2-mini-GGUF`), used for most reference results. It passed 24/30 on Polyglot and 14/30 on the real-repository corpus; neither is one score.
+: Caveling-2-Mini (`caveman-so/caveling-2-mini-GGUF`), used for most reference results. It passed 24/30 on Polyglot and 14/30 on the real-repository corpus. In the matched real-repository comparison, Qwen4 Q4_K_M passed 16/30 and Qwen4 IQ3_XXS passed 21/30; none of these samples is one score.
 
 **Frontier models**
 : Hosted models reached through GitHub Copilot from host Pi with sandboxed tools: MAI-Code-2, GPT-6.1 Sol and Claude Opus 5.5.
@@ -57,7 +57,7 @@ Terms used in Localgauge's results and reference pages.
 : Ten pinned Go and Python exercises from Aider's Polyglot benchmark (Exercism). A full run has three attempts per task (30 attempts); one-attempt samples have 10 attempts and carry 1×.
 
 **Real-repository corpus**
-: Ten pinned public-repository tasks with hidden and category-specific checks. It is separate and harder: Caveling passed 14/30 here, versus 24/30 on Polyglot.
+: Ten pinned public-repository tasks with hidden and category-specific checks. It is separate and harder than Polyglot. Caveling passed 14/30, Qwen4 Q4_K_M passed 16/30, and Qwen4 IQ3_XXS passed 21/30.
 
 **Fixed eight-task subset**
 : Four Polyglot and four real-repository tasks used for frontier and hybrid comparisons.

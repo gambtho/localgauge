@@ -1,0 +1,437 @@
+{
+  "attempts": [],
+  "benchmark_commit": "f1ea01061872c2024a7947d6317fd0c8c6dfd63e2a50470f8c7800ed6a283f41",
+  "evidence": "measured",
+  "failed_attempts": [
+    {
+      "attempt": 1,
+      "category": "wrong_fix",
+      "failing_criteria": [
+        "behavioral_test_failed"
+      ],
+      "task": "bugfix-dhlisting-json"
+    },
+    {
+      "attempt": 2,
+      "category": "wrong_fix",
+      "failing_criteria": [
+        "behavioral_test_failed"
+      ],
+      "task": "bugfix-dhlisting-json"
+    },
+    {
+      "attempt": 3,
+      "category": "wrong_fix",
+      "failing_criteria": [
+        "behavioral_test_failed"
+      ],
+      "task": "bugfix-dhlisting-json"
+    },
+    {
+      "attempt": 1,
+      "category": "out_of_tokens",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "ci-paths-filter"
+    },
+    {
+      "attempt": 2,
+      "category": "out_of_tokens",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "ci-paths-filter"
+    },
+    {
+      "attempt": 3,
+      "category": "out_of_tokens",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "ci-paths-filter"
+    },
+    {
+      "attempt": 1,
+      "category": "out_of_tokens",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff",
+        "plan_step_failed"
+      ],
+      "task": "plan-dh-cert-resolution"
+    },
+    {
+      "attempt": 2,
+      "category": "out_of_tokens",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff",
+        "plan_step_failed"
+      ],
+      "task": "plan-dh-cert-resolution"
+    },
+    {
+      "attempt": 3,
+      "category": "out_of_tokens",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff",
+        "plan_step_failed"
+      ],
+      "task": "plan-dh-cert-resolution"
+    },
+    {
+      "attempt": 1,
+      "category": "tool_error",
+      "failing_criteria": [
+        "structural_check_failed"
+      ],
+      "task": "refactor-shared-helpers"
+    },
+    {
+      "attempt": 2,
+      "category": "tool_error",
+      "failing_criteria": [
+        "structural_check_failed"
+      ],
+      "task": "refactor-shared-helpers"
+    },
+    {
+      "attempt": 3,
+      "category": "tool_error",
+      "failing_criteria": [
+        "structural_check_failed"
+      ],
+      "task": "refactor-shared-helpers"
+    },
+    {
+      "attempt": 1,
+      "category": null,
+      "failing_criteria": [
+        "review_known_defect_missed",
+        "unexpected_review_finding"
+      ],
+      "task": "review-config-default-port"
+    },
+    {
+      "attempt": 2,
+      "category": null,
+      "failing_criteria": [
+        "review_known_defect_missed",
+        "unexpected_review_finding"
+      ],
+      "task": "review-config-default-port"
+    }
+  ],
+  "finished_at": "2026-12-10T03:06:21.814052+00:00",
+  "languages": [
+    {
+      "attempts": 30,
+      "cached_prompt_tokens": 5651931,
+      "failure_categories": {
+        "out_of_tokens": 6,
+        "tool_error": 3,
+        "wrong_fix": 3
+      },
+      "failures": 14,
+      "generated_tokens": 171206,
+      "language": "go",
+      "mean_wall_seconds": 253.625,
+      "new_prompt_tokens": 337004,
+      "pass_rate": 0.5333333333333333,
+      "passes": 16,
+      "requests": 493,
+      "tool_calls": 559,
+      "tool_errors": 11,
+      "wall_seconds": 7608.756
+    }
+  ],
+  "machine_id": "personal-4060ti",
+  "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+  "overall": {
+    "attempts": 30,
+    "cached_prompt_tokens": 5651931,
+    "failure_categories": {
+      "out_of_tokens": 6,
+      "tool_error": 3,
+      "wrong_fix": 3
+    },
+    "failures": 14,
+    "generated_tokens": 171206,
+    "mean_wall_seconds": 253.625,
+    "new_prompt_tokens": 337004,
+    "pass_rate": 0.5333333333333333,
+    "passes": 16,
+    "requests": 493,
+    "tool_calls": 559,
+    "tool_errors": 11,
+    "wall_seconds": 7608.756
+  },
+  "profile": "pi-local",
+  "record_type": "suite_summary",
+  "run_id": "20261210T003556Z-qwen4-q4-k-m-real-repo-10",
+  "schema_version": 2,
+  "selection_seed": 0,
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "alias": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "cpu_moe": 16,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 64
+    },
+    "model_alias": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 3,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "8029a3af66f236ba00d6fec52a2a87169e1b6958c8a7261ea93cd85f0eb7f007",
+    "model": "ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-q4-k-m-65536-pi-local"
+  },
+  "started_at": "2026-12-10T00:54:04.722448+00:00",
+  "task_count": 10,
+  "task_set": {
+    "id": "real-tasks",
+    "version": "f1ea01061872c2024a7947d6317fd0c8c6dfd63e2a50470f8c7800ed6a283f41"
+  },
+  "tasks": [
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 81252,
+      "failure_categories": {
+        "wrong_fix": 3
+      },
+      "failures": 3,
+      "fixture": "evals/tasks/real/bugfix-dhlisting-json",
+      "generated_tokens": 3849,
+      "language": "go",
+      "mean_wall_seconds": 73.219,
+      "new_prompt_tokens": 14703,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 21,
+      "result": "20261210T005404Z-7e03c7b6-bugfix-dhlisting-json.json",
+      "task": "bugfix-dhlisting-json",
+      "tool_calls": 18,
+      "tool_errors": 0,
+      "wall_seconds": 219.656
+    },
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 194469,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/bugfix-intelligence-json",
+      "generated_tokens": 6687,
+      "language": "go",
+      "mean_wall_seconds": 143.736,
+      "new_prompt_tokens": 18816,
+      "pass_rate": 1.0,
+      "passes": 3,
+      "requests": 39,
+      "result": "20261210T005819Z-33de33ae-bugfix-intelligence-json.json",
+      "task": "bugfix-intelligence-json",
+      "tool_calls": 36,
+      "tool_errors": 0,
+      "wall_seconds": 431.209
+    },
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 53904,
+      "failure_categories": {
+        "out_of_tokens": 3
+      },
+      "failures": 3,
+      "fixture": "evals/tasks/real/ci-paths-filter",
+      "generated_tokens": 34663,
+      "language": "go",
+      "mean_wall_seconds": 390.811,
+      "new_prompt_tokens": 13470,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 12,
+      "result": "20261210T010553Z-aefc1683-ci-paths-filter.json",
+      "task": "ci-paths-filter",
+      "tool_calls": 9,
+      "tool_errors": 0,
+      "wall_seconds": 1172.434
+    },
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 841332,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/feature-config-default-port",
+      "generated_tokens": 14442,
+      "language": "go",
+      "mean_wall_seconds": 281.441,
+      "new_prompt_tokens": 64578,
+      "pass_rate": 1.0,
+      "passes": 3,
+      "requests": 51,
+      "result": "20261210T012550Z-4c404277-feature-config-default-port.json",
+      "task": "feature-config-default-port",
+      "tool_calls": 81,
+      "tool_errors": 0,
+      "wall_seconds": 844.323
+    },
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 100185,
+      "failure_categories": {
+        "out_of_tokens": 3
+      },
+      "failures": 3,
+      "fixture": "evals/tasks/real/plan-dh-cert-resolution",
+      "generated_tokens": 26376,
+      "language": "go",
+      "mean_wall_seconds": 325.818,
+      "new_prompt_tokens": 34032,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 18,
+      "result": "20261210T014020Z-564dab73-plan-dh-cert-resolution.json",
+      "task": "plan-dh-cert-resolution",
+      "tool_calls": 27,
+      "tool_errors": 0,
+      "wall_seconds": 977.454
+    },
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 1096866,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/recover-migration-index",
+      "generated_tokens": 18033,
+      "language": "go",
+      "mean_wall_seconds": 282.724,
+      "new_prompt_tokens": 44853,
+      "pass_rate": 1.0,
+      "passes": 3,
+      "requests": 99,
+      "result": "20261210T015711Z-5fdbb848-recover-migration-index.json",
+      "task": "recover-migration-index",
+      "tool_calls": 120,
+      "tool_errors": 3,
+      "wall_seconds": 848.173
+    },
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 484648,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/refactor-sell-sheet-cents",
+      "generated_tokens": 11492,
+      "language": "go",
+      "mean_wall_seconds": 185.873,
+      "new_prompt_tokens": 24499,
+      "pass_rate": 1.0,
+      "passes": 3,
+      "requests": 69,
+      "result": "20261210T021132Z-61c4aebc-refactor-sell-sheet-cents.json",
+      "task": "refactor-sell-sheet-cents",
+      "tool_calls": 69,
+      "tool_errors": 2,
+      "wall_seconds": 557.619
+    },
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 2264696,
+      "failure_categories": {
+        "tool_error": 3
+      },
+      "failures": 3,
+      "fixture": "evals/tasks/real/refactor-shared-helpers",
+      "generated_tokens": 33117,
+      "language": "go",
+      "mean_wall_seconds": 496.075,
+      "new_prompt_tokens": 55963,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 128,
+      "result": "20261210T022123Z-3e9cbc7b-refactor-shared-helpers.json",
+      "task": "refactor-shared-helpers",
+      "tool_calls": 125,
+      "tool_errors": 6,
+      "wall_seconds": 1488.226
+    },
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 485058,
+      "failure_categories": {},
+      "failures": 2,
+      "fixture": "evals/tasks/real/review-config-default-port",
+      "generated_tokens": 16224,
+      "language": "go",
+      "mean_wall_seconds": 271.288,
+      "new_prompt_tokens": 56073,
+      "pass_rate": 0.3333333333333333,
+      "passes": 1,
+      "requests": 38,
+      "result": "20261210T024658Z-eef07f50-review-config-default-port.json",
+      "task": "review-config-default-port",
+      "tool_calls": 59,
+      "tool_errors": 0,
+      "wall_seconds": 813.864
+    },
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 49521,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/testgen-intelligence-json",
+      "generated_tokens": 6323,
+      "language": "go",
+      "mean_wall_seconds": 85.266,
+      "new_prompt_tokens": 10017,
+      "pass_rate": 1.0,
+      "passes": 3,
+      "requests": 18,
+      "result": "20261210T030043Z-1e0da221-testgen-intelligence-json.json",
+      "task": "testgen-intelligence-json",
+      "tool_calls": 15,
+      "tool_errors": 0,
+      "wall_seconds": 255.798
+    }
+  ],
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
