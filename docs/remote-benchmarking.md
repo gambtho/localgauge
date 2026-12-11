@@ -131,6 +131,46 @@ Residency alone did not make the endpoint useful. The C1 smoke ran all eight fix
 - [Qwen3-14B C1 smoke](../results/reference/20261208T042820Z-qwen3-14b-q4-k-m-c1-8-task-smoke-suite.json)
 - [Superseded Qwen3-8B raw-counter run](../results/reference/20261208T015242Z-apple-m6-qwen3-8b-q4-k-m-residency.json), [superseded Inkling raw-counter run](../results/reference/20261208T015437Z-apple-m6-inkling-2-mini-q3-k-xl-residency.json), and [superseded Qwen3-14B raw-counter run](../results/reference/20261208T015826Z-apple-m6-qwen3-14b-q4-k-m-residency.json)
 
+### Newer small models on the 24 GiB Mac
+
+This pass looked for open-weight models from the last six months that fit the 24 GiB M6 with at least 32K context and publish stronger coding evidence than Qwen3-14B. Qwen3-14B's own model card publishes no SWE-bench-style score; all three shortlisted cards instead compare against newer 9B–15B models and report agentic coding scores. Their numbers are vendor-reported and were not reproduced here.
+
+| Model, quant, file | Released | Published coding evidence (vendor) | Licence | Source |
+|---|---|---|---|---|
+| MiniCPM5-15B-A2.5B (MoE), Q4_K_M, 9.12 GB | 2026-11 | SWE-bench Verified 68.4, SWE-bench Pro 52.2, Terminal-Bench 2.1 50.2, BFCL v4 65.1 | Apache-2.0 | [model card](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B) |
+| Qwen3.8-27B (dense), UD-IQ3_XXS, 10.93 GB | 2026-08 | SWE-bench Pro 61.7, DeepSWE 1.1 42.2, Terminal-Bench 2.1 73.0 | Apache-2.0 | [model card](https://huggingface.co/Qwen/Qwen3.8-27B) |
+| Nanbeige4.3-3B (looped), Q8_0, 4.43 GB | 2026-12 | SWE-bench Pro 67.85, Terminal-Bench 2.1 68.57 | Apache-2.0 | [model card](https://huggingface.co/Nanbeige/Nanbeige4.3-3B) |
+
+All three ship GGUF files whose architecture names are present in the pinned llama.cpp b13034 library, and all three chat templates handle tools. Models left out: Qwen3.8-Flash-Next and Apprentice-19B-A3B (too large), Gemma 4 26B-A4B and Qwen3.5-9B (older than six months), MiniCPM5-2B (weaker published scores than the 15B), and OmniCoder-2-9B (no SWE-bench-style score). Each model file is pinned by revision and SHA-256 in its plan: [MiniCPM5](https://github.com/gambtho/localgauge/blob/main/plans/remote-m6-minicpm5-15b-a2.5b-q4-k-m.json), [Qwen3.8](https://github.com/gambtho/localgauge/blob/main/plans/remote-m6-qwen3.8-27b-ud-iq3-xxs.json), [Nanbeige](https://github.com/gambtho/localgauge/blob/main/plans/remote-m6-nanbeige4.3-3b-q8-0.json).
+
+**Residency.** Each model ran the same loaded-idle protocol as above, twice. The second run also sampled each llama-server process's own page-ins and disk reads with `proc_pid_rusage` every 2 seconds. That sampler is supplementary and is not part of the pass rule.
+
+| Model | Run 1 | Run 2 | Server page-ins after load (run 2) | Footprint | Warm decode |
+|---|---|---|---:|---:|---:|
+| MiniCPM5-15B-A2.5B | 1×32K fail: 1,268 warm page-ins over a 241 ceiling | **1×32K pass, 1×64K pass** (65,536 effective); 2×32K fail | 0 in all three rows, 0 bytes read | 9.7–10.2 GB | 61–62 t/s |
+| Qwen3.8-27B | 1×32K fail: 6,586 over 5,791 | 1×32K fail: 9,721 over 5,295 | 0 over 180 s, 0 bytes read | 11.8 GB | 11.2–11.6 t/s |
+| Nanbeige4.3-3B | 1×32K fail: 14,369 over 4,474 | 1×32K fail: 7,148 over 5,418 | 0 over 151 s, 0 bytes read | 7.7 GB | 15.9–16.2 t/s |
+
+Every failure was the host-wide page-in ceiling alone. Pageouts and swap growth stayed at zero, pressure stayed normal, footprint was flat and decode varied by under 3% (the MiniCPM5 2×32K row also varied 6.4%). With no model loaded, the host still recorded about 127 page-ins per second. **Measured:** the server processes themselves paged nothing after load in any sampled row. **Inferred:** Qwen3.8-27B and Nanbeige were probably resident too, and their failures came from other host activity that the three idle windows did not capture. The rule still counts them as failures, so only MiniCPM5 went on to coding.
+
+**Coding.** MiniCPM5 ran the same eight-task C1 smoke at 1×32K, 8,192 output tokens and a 900-second timeout. It accepted **4/8** · 21.5–78.5% Wilson in 1,468 suite seconds. All four failures ran out of tokens; the model's default thinking mode was left on, as in the Qwen3 runs. Qwen3-14B had accepted 2/8 · 7.1–59.1% on the same path. The 4/8 result met the threshold, so MiniCPM5 then ran `real-repo-10` once per task and accepted **1/10** · 1.8–40.4%: two no-edit, four out-of-scope and three timeout failures in 5,911 seconds. The 16 GB desktop card's Qwen4 IQ3_XXS run accepted 21/30 on the same corpus ([Qwen4 page](qwen4-35b-a3b.md)).
+
+**Supporting job: PR text.** The job was writing a PR description from a merged PR's title and diff, for ten merged PRs in this repository (#68, #67, #65, #59, #58, #54, #44, #41, #24 and #46, with result-data hunks removed). The acceptance check was fixed before any run. A hosted Claude Sonnet 5.5 model scored each description on its own, without the model name, from 1 to 5 for accuracy against the diff, coverage, reviewer use and clarity. An item was acceptable at accuracy ≥ 4 and total ≥ 14 of 20. The M6 model passed if at least 7/10 items were acceptable and its mean total was no more than 1.0 below Qwen3-14B's. Both models ran on the M6 at 1×32K with thinking off and temperature 0.
+
+| Model | Acceptable | Mean total / 20 | Mean accuracy | Generation time for all ten |
+|---|---:|---:|---:|---:|
+| MiniCPM5-15B-A2.5B | 3/10 | 14.1 | 3.3 | 156 s |
+| Qwen3-14B | 4/10 | 13.0 | 4.1 | 330 s |
+
+Neither model passed. MiniCPM5 covered more of each change but made more unsupported claims, for example a wrong sandbox flag or a wrong exit code. Qwen3-14B stayed more accurate but missed main changes.
+
+**Assessment.** **Measured:** MiniCPM5-15B-A2.5B Q4_K_M is the first model on the 24 GiB M6 to pass residency at a full 64K context and to reach 4/8 on the coding smoke, at about 62 t/s. It still accepted only 1/10 real-repository tasks and failed the PR-text check. **Inferred:** it is the best M6 candidate found so far, at 1×64K, but it is not yet good enough for a gateway route for coding or PR text. Two cheap follow-ups could change that: rerun the coding smoke with thinking off, and add per-process page-in sampling to the residency rule so that host noise cannot fail a resident model.
+
+- [MiniCPM5 residency run 1](../results/reference/20261211T034540Z-apple-m6-minicpm5-15b-a2.5b-q4-k-m-residency.json) and [run 2](../results/reference/20261211T035437Z-apple-m6-minicpm5-15b-a2.5b-q4-k-m-residency.json)
+- [Qwen3.8-27B residency run 1](../results/reference/20261211T034540Z-apple-m6-qwen3.8-27b-ud-iq3-xxs-residency.json) and [run 2](../results/reference/20261211T035752Z-apple-m6-qwen3.8-27b-ud-iq3-xxs-residency.json)
+- [Nanbeige4.3-3B residency run 1](../results/reference/20261211T034540Z-apple-m6-nanbeige4.3-3b-q8-0-residency.json) and [run 2](../results/reference/20261211T040134Z-apple-m6-nanbeige4.3-3b-q8-0-residency.json)
+- [MiniCPM5 C1 smoke](../results/reference/20261211T040630Z-minicpm5-15b-a2.5b-q4-k-m-c1-8-task-smoke-suite.json) and [MiniCPM5 real-repo-10](../results/reference/20261211T043253Z-minicpm5-15b-a2.5b-q4-k-m-c1-real-repo-10-suite.json)
+
 A dedicated-GPU fit requires at least 300 MiB measured VRAM margin. A multi-slot fit also requires one-stream warm decode at least 85% of the C1 reference with the same per-slot context. Coding rows require that the candidate pass rate fall inside the 95% Wilson interval for C1 at the same context: concurrent rows preserve raw tasks/hour but are quality-qualified only when their pass rate remains in that interval. The fit command creates a separate 1×32K denominator before testing 4×32K.
 
 For a 128 GiB Mac, each fit row must say whether the measured footprint would fit inside a 64 GiB budget. Do not infer that answer from model file size alone.
