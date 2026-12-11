@@ -551,7 +551,7 @@ class Schema2AdapterTests(unittest.TestCase):
             with self.subTest(run_id=record["run_id"], check="canonical setup id"):
                 self.assertEqual(setup["id"], expected["id"])
                 self.assertNotIn("route", setup)
-        self.assertEqual(report["clean"], 359)
+        self.assertEqual(report["clean"], 368)
         self.assertEqual(report["partial"], 66)
         self.assertEqual(report["failed"], 0)
 
