@@ -181,6 +181,8 @@ class Schema2ServerLaunchTests(unittest.TestCase):
         self.assertEqual(thinking_off["chat_template_kwargs"], '{"enable_thinking":false}')
         common = dict(model="m", quant=None, context=32768, profile="pi-local", sampling={})
         self.assertNotEqual(build_setup(**common, launch=plain)["id"], build_setup(**common, launch=thinking_off)["id"])
+        spaced = parse_server_launch({}, base + " --chat-template-kwargs '{ \"enable_thinking\": false }'")
+        self.assertEqual(spaced["chat_template_kwargs"], thinking_off["chat_template_kwargs"])
 
     def test_zero_cpu_moe_is_a_value_not_a_missing_flag(self):
         launch = parse_server_launch({}, "llama serve --ctx-size 65536 --n-cpu-moe 0")

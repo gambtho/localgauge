@@ -217,6 +217,10 @@ def parse_server_launch(
     # set, so setups launched without the flag keep their existing identity.
     template_kwargs = _option_text(options, "--chat-template-kwargs")
     if template_kwargs:
+        try:
+            template_kwargs = json.dumps(json.loads(template_kwargs), sort_keys=True, separators=(",", ":"))
+        except json.JSONDecodeError:
+            pass
         launch["chat_template_kwargs"] = template_kwargs
     return launch
 

@@ -159,8 +159,14 @@ def residency_verdict(
     requests: Sequence[dict[str, Any]],
     *,
     idle_baseline: Sequence[dict[str, Any]],
+    per_process_gate: bool = True,
 ) -> dict[str, Any]:
-    """Apply the corrected M6 gate using equal-duration idle baselines."""
+    """Apply the corrected M6 gate using equal-duration idle baselines.
+
+    With per_process_gate, the server's own page-ins and disk reads decide the
+    page-in gate when all three repeats carry them. oMLX passes False: its SSD
+    cache reads are attributed to the server process, so it keeps the host gate.
+    """
     warm = [request for request in requests if request.get("phase") == "warm"]
     repeats = [request for request in requests if str(request.get("phase") or "").startswith("warm_repeat_")]
     baseline_windows = [
@@ -276,7 +282,7 @@ def residency_verdict(
     idle_pageouts_max = max(baseline_pageouts) if len(baseline_pageouts) == 3 else None
     idle_swap_max = max(0, *baseline_swap) if len(baseline_swap) == 3 else None
     pageins_ceiling = idle_pageins_max * 1.25 if idle_pageins_max is not None else None
-    per_process = len(process_pageins) == 3 and len(process_disk_reads) == 3
+    per_process = per_process_gate and len(process_pageins) == 3 and len(process_disk_reads) == 3
     if per_process:
         if max(process_pageins) > 16:
             reasons.append("server page-ins exceeded 16 pages in a warm repeat")

@@ -251,7 +251,11 @@ def _run_fit_matrix(
                     residency_reference = float(warm_rate)
                 if residency_reference is None:
                     raise RuntimeError("1x32K residency reference was not established")
-                verdict = residency_verdict(requests, idle_baseline=idle_baseline)
+                verdict = residency_verdict(
+                    requests,
+                    idle_baseline=idle_baseline,
+                    per_process_gate=run.plan.document.get("runtime", {}).get("engine") != "omlx",
+                )
                 final_snapshot = requests[-1]["paging"]["end"]
                 observed_context = (endpoint.fingerprint.get("identity") or {}).get("n_ctx")
                 requested_context = int(row["context_tokens"])
