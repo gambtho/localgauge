@@ -1,0 +1,405 @@
+{
+  "attempts": [],
+  "benchmark_commit": "f1ea01061872c2024a7947d6317fd0c8c6dfd63e2a50470f8c7800ed6a283f41",
+  "evidence": "measured",
+  "failed_attempts": [
+    {
+      "attempt": 1,
+      "category": "no_edit",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "bugfix-dhlisting-json"
+    },
+    {
+      "attempt": 1,
+      "category": "out_of_scope",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "diff_out_of_scope"
+      ],
+      "task": "bugfix-intelligence-json"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "ci-paths-filter"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "feature-config-default-port"
+    },
+    {
+      "attempt": 1,
+      "category": "no_edit",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff",
+        "plan_step_failed"
+      ],
+      "task": "plan-dh-cert-resolution"
+    },
+    {
+      "attempt": 1,
+      "category": "out_of_scope",
+      "failing_criteria": [
+        "diff_out_of_scope",
+        "missing_recovery_sequence"
+      ],
+      "task": "recover-migration-index"
+    },
+    {
+      "attempt": 1,
+      "category": "out_of_scope",
+      "failing_criteria": [
+        "diff_out_of_scope"
+      ],
+      "task": "refactor-sell-sheet-cents"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "no_submission_diff",
+        "structural_check_failed"
+      ],
+      "task": "refactor-shared-helpers"
+    },
+    {
+      "attempt": 1,
+      "category": "out_of_scope",
+      "failing_criteria": [
+        "diff_out_of_scope"
+      ],
+      "task": "testgen-intelligence-json"
+    }
+  ],
+  "finished_at": "2026-12-11T06:13:21.962562+00:00",
+  "languages": [
+    {
+      "attempts": 10,
+      "cached_prompt_tokens": 2584859,
+      "failure_categories": {
+        "no_edit": 2,
+        "out_of_scope": 4,
+        "timeout": 3
+      },
+      "failures": 9,
+      "generated_tokens": 184254,
+      "language": "go",
+      "mean_wall_seconds": 591.078,
+      "new_prompt_tokens": 909709,
+      "pass_rate": 0.1,
+      "passes": 1,
+      "requests": 244,
+      "tool_calls": 289,
+      "tool_errors": 3,
+      "wall_seconds": 5910.782
+    }
+  ],
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "minicpm5-15b-a2.5b-q4-k-m",
+  "overall": {
+    "attempts": 10,
+    "cached_prompt_tokens": 2584859,
+    "failure_categories": {
+      "no_edit": 2,
+      "out_of_scope": 4,
+      "timeout": 3
+    },
+    "failures": 9,
+    "generated_tokens": 184254,
+    "mean_wall_seconds": 591.078,
+    "new_prompt_tokens": 909709,
+    "pass_rate": 0.1,
+    "passes": 1,
+    "requests": 244,
+    "tool_calls": 289,
+    "tool_errors": 3,
+    "wall_seconds": 5910.782
+  },
+  "profile": "pi-local",
+  "question": "How many of the ten real-repository tasks does the resident 32K C1 MiniCPM5 endpoint accept in one attempt each?",
+  "record_type": "suite_summary",
+  "run_id": "20261211T043253Z-minicpm5-15b-a2.5b-q4-k-m-c1-real-repo-10-suite",
+  "schema_version": 2,
+  "selection_seed": 0,
+  "server": {
+    "build_info": "b13034-04a0341f2",
+    "evidence": "measured",
+    "launch": {
+      "alias": "minicpm5-15b-a2.5b-q4-k-m",
+      "batch": 2048,
+      "build": "b13034-04a0341f2",
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 32768,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 256
+    },
+    "model_alias": "minicpm5-15b-a2.5b-q4-k-m",
+    "n_ctx": 32768,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 32768,
+    "id": "a7443b3a626cd9963af5fbc9364bcdcbaf05d1f54f7ac6e7148988adf3239ca1",
+    "model": "minicpm5-15b-a2.5b-q4-k-m",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "minicpm5-15b-a2-5b-q4-k-m-32768-pi-local"
+  },
+  "started_at": "2026-12-11T04:32:53.772083+00:00",
+  "task_count": 10,
+  "task_set": {
+    "id": "real-tasks",
+    "version": "f1ea01061872c2024a7947d6317fd0c8c6dfd63e2a50470f8c7800ed6a283f41"
+  },
+  "tasks": [
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 84206,
+      "failure_categories": {
+        "no_edit": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/bugfix-dhlisting-json",
+      "generated_tokens": 4650,
+      "language": "go",
+      "mean_wall_seconds": 170.578,
+      "new_prompt_tokens": 46099,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 10,
+      "result": "20261211T043253Z-696a6c56-bugfix-dhlisting-json.json",
+      "task": "bugfix-dhlisting-json",
+      "tool_calls": 15,
+      "tool_errors": 0,
+      "wall_seconds": 170.578
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 441817,
+      "failure_categories": {
+        "out_of_scope": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/bugfix-intelligence-json",
+      "generated_tokens": 13317,
+      "language": "go",
+      "mean_wall_seconds": 438.228,
+      "new_prompt_tokens": 67191,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 33,
+      "result": "20261211T043556Z-3f51644b-bugfix-intelligence-json.json",
+      "task": "bugfix-intelligence-json",
+      "tool_calls": 30,
+      "tool_errors": 0,
+      "wall_seconds": 438.228
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 189974,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/ci-paths-filter",
+      "generated_tokens": 25251,
+      "language": "go",
+      "mean_wall_seconds": 900.125,
+      "new_prompt_tokens": 59579,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 20,
+      "result": "20261211T044323Z-1b244845-ci-paths-filter.json",
+      "task": "ci-paths-filter",
+      "tool_calls": 26,
+      "tool_errors": 1,
+      "wall_seconds": 900.125
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 169110,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/feature-config-default-port",
+      "generated_tokens": 27537,
+      "language": "go",
+      "mean_wall_seconds": 900.355,
+      "new_prompt_tokens": 162865,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 24,
+      "result": "20261211T045832Z-56fa6c87-feature-config-default-port.json",
+      "task": "feature-config-default-port",
+      "tool_calls": 39,
+      "tool_errors": 0,
+      "wall_seconds": 900.355
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 38152,
+      "failure_categories": {
+        "no_edit": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/plan-dh-cert-resolution",
+      "generated_tokens": 2823,
+      "language": "go",
+      "mean_wall_seconds": 118.33,
+      "new_prompt_tokens": 43199,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 8,
+      "result": "20261211T051342Z-62bbe434-plan-dh-cert-resolution.json",
+      "task": "plan-dh-cert-resolution",
+      "tool_calls": 14,
+      "tool_errors": 0,
+      "wall_seconds": 118.33
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 147703,
+      "failure_categories": {
+        "out_of_scope": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/recover-migration-index",
+      "generated_tokens": 26060,
+      "language": "go",
+      "mean_wall_seconds": 748.11,
+      "new_prompt_tokens": 80122,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 20,
+      "result": "20261211T051552Z-f8445991-recover-migration-index.json",
+      "task": "recover-migration-index",
+      "tool_calls": 35,
+      "tool_errors": 1,
+      "wall_seconds": 748.11
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 476781,
+      "failure_categories": {
+        "out_of_scope": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/refactor-sell-sheet-cents",
+      "generated_tokens": 23177,
+      "language": "go",
+      "mean_wall_seconds": 690.474,
+      "new_prompt_tokens": 89873,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 36,
+      "result": "20261211T052825Z-d8594743-refactor-sell-sheet-cents.json",
+      "task": "refactor-sell-sheet-cents",
+      "tool_calls": 32,
+      "tool_errors": 0,
+      "wall_seconds": 690.474
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 656996,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/refactor-shared-helpers",
+      "generated_tokens": 25161,
+      "language": "go",
+      "mean_wall_seconds": 900.196,
+      "new_prompt_tokens": 220995,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 53,
+      "result": "20261211T054008Z-9b984eaa-refactor-shared-helpers.json",
+      "task": "refactor-shared-helpers",
+      "tool_calls": 45,
+      "tool_errors": 1,
+      "wall_seconds": 900.196
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 190010,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/review-config-default-port",
+      "generated_tokens": 28053,
+      "language": "go",
+      "mean_wall_seconds": 819.567,
+      "new_prompt_tokens": 126367,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 23,
+      "result": "20261211T055524Z-eddecf78-review-config-default-port.json",
+      "task": "review-config-default-port",
+      "tool_calls": 31,
+      "tool_errors": 0,
+      "wall_seconds": 819.567
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 190110,
+      "failure_categories": {
+        "out_of_scope": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/testgen-intelligence-json",
+      "generated_tokens": 8225,
+      "language": "go",
+      "mean_wall_seconds": 224.819,
+      "new_prompt_tokens": 13419,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 17,
+      "result": "20261211T060907Z-504fc2c4-testgen-intelligence-json.json",
+      "task": "testgen-intelligence-json",
+      "tool_calls": 22,
+      "tool_errors": 0,
+      "wall_seconds": 224.819
+    }
+  ],
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

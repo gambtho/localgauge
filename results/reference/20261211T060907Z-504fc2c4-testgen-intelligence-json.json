@@ -1,0 +1,936 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261211T060907Z-504fc2c4-testgen-intelligence-json/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 224.819,
+      "failing_criteria": [
+        "diff_out_of_scope"
+      ],
+      "failure_category": "out_of_scope",
+      "failure_modes": [
+        "wrong_file_or_untracked_file",
+        "claimed_success_while_failing"
+      ],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 93.407,
+        "cached_prompt_tokens": 190110,
+        "failed_requests": 0,
+        "generated_tokens": 8225,
+        "initial_prompt_tokens": 1633,
+        "new_prompt_tokens": 13419,
+        "requests": 17,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 2673.741,
+                "predicted_n": 180,
+                "predicted_per_second": 66.94739692438422,
+                "predicted_per_token_ms": 14.937100558659218,
+                "prompt_ms": 1414.212,
+                "prompt_n": 1633,
+                "prompt_per_second": 1154.7066493566736,
+                "prompt_per_token_ms": 0.8660208205756277
+              },
+              "usage": {
+                "completion_tokens": 180,
+                "prompt_tokens": 1633,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1813
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T06:09:12.888043+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.137
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1742,
+                "predicted_ms": 1069.871,
+                "predicted_n": 70,
+                "predicted_per_second": 64.49375672394149,
+                "predicted_per_token_ms": 15.505376811594203,
+                "prompt_ms": 377.752,
+                "prompt_n": 351,
+                "prompt_per_second": 929.1810500010589,
+                "prompt_per_token_ms": 1.0762165242165243
+              },
+              "usage": {
+                "completion_tokens": 70,
+                "prompt_tokens": 2093,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1742
+                },
+                "total_tokens": 2163
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T06:09:17.127163+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.469
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2162,
+                "predicted_ms": 2840.815,
+                "predicted_n": 165,
+                "predicted_per_second": 57.72991201468593,
+                "predicted_per_token_ms": 17.32204268292683,
+                "prompt_ms": 4036.58,
+                "prompt_n": 3734,
+                "prompt_per_second": 925.040504585565,
+                "prompt_per_token_ms": 1.0810337439742903
+              },
+              "usage": {
+                "completion_tokens": 165,
+                "prompt_tokens": 5896,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2162
+                },
+                "total_tokens": 6061
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T06:09:18.639823+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.894
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5994,
+                "predicted_ms": 39197.202,
+                "predicted_n": 2128,
+                "predicted_per_second": 54.26407731858004,
+                "predicted_per_token_ms": 18.428397743300422,
+                "prompt_ms": 785.141,
+                "prompt_n": 591,
+                "prompt_per_second": 752.7310381192677,
+                "prompt_per_token_ms": 1.3284957698815567
+              },
+              "usage": {
+                "completion_tokens": 2128,
+                "prompt_tokens": 6585,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5994
+                },
+                "total_tokens": 8713
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T06:09:25.564636+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 39.997
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8635,
+                "predicted_ms": 49115.182,
+                "predicted_n": 2446,
+                "predicted_per_second": 49.78094146123697,
+                "predicted_per_token_ms": 20.08800899795501,
+                "prompt_ms": 542.849,
+                "prompt_n": 324,
+                "prompt_per_second": 596.8510580290283,
+                "prompt_per_token_ms": 1.67545987654321
+              },
+              "usage": {
+                "completion_tokens": 2446,
+                "prompt_tokens": 8959,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8635
+                },
+                "total_tokens": 11405
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T06:10:09.482475+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 49.698
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9086,
+                "predicted_ms": 1232.364,
+                "predicted_n": 61,
+                "predicted_per_second": 48.68691393127355,
+                "predicted_per_token_ms": 20.5394,
+                "prompt_ms": 3658.857,
+                "prompt_n": 2351,
+                "prompt_per_second": 642.5503921033262,
+                "prompt_per_token_ms": 1.5562981709910677
+              },
+              "usage": {
+                "completion_tokens": 61,
+                "prompt_tokens": 11437,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9086
+                },
+                "total_tokens": 11498
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T06:10:59.276871+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.937
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 11458,
+                "predicted_ms": 3513.119,
+                "predicted_n": 166,
+                "predicted_per_second": 46.96681211197229,
+                "predicted_per_token_ms": 21.291630303030303,
+                "prompt_ms": 1510.284,
+                "prompt_n": 875,
+                "prompt_per_second": 579.3612327217926,
+                "prompt_per_token_ms": 1.7260388571428573
+              },
+              "usage": {
+                "completion_tokens": 166,
+                "prompt_tokens": 12333,
+                "prompt_tokens_details": {
+                  "cached_tokens": 11458
+                },
+                "total_tokens": 12499
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T06:11:04.554331+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.073
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 12403,
+                "predicted_ms": 2339.479,
+                "predicted_n": 107,
+                "predicted_per_second": 45.30923338059457,
+                "predicted_per_token_ms": 22.070556603773582,
+                "prompt_ms": 1544.192,
+                "prompt_n": 785,
+                "prompt_per_second": 508.35647380636607,
+                "prompt_per_token_ms": 1.9671235668789808
+              },
+              "usage": {
+                "completion_tokens": 107,
+                "prompt_tokens": 13188,
+                "prompt_tokens_details": {
+                  "cached_tokens": 12403
+                },
+                "total_tokens": 13295
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T06:11:10.679007+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.937
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 13248,
+                "predicted_ms": 1002.423,
+                "predicted_n": 47,
+                "predicted_per_second": 45.88881140995368,
+                "predicted_per_token_ms": 21.791804347826087,
+                "prompt_ms": 260.182,
+                "prompt_n": 112,
+                "prompt_per_second": 430.4679032369649,
+                "prompt_per_token_ms": 2.3230535714285714
+              },
+              "usage": {
+                "completion_tokens": 47,
+                "prompt_tokens": 13360,
+                "prompt_tokens_details": {
+                  "cached_tokens": 13248
+                },
+                "total_tokens": 13407
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T06:11:14.699664+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.305
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 13406,
+                "predicted_ms": 11114.284,
+                "predicted_n": 503,
+                "predicted_per_second": 45.16710208232937,
+                "predicted_per_token_ms": 22.140007968127488,
+                "prompt_ms": 917.037,
+                "prompt_n": 512,
+                "prompt_per_second": 558.3198933085579,
+                "prompt_per_token_ms": 1.791087890625
+              },
+              "usage": {
+                "completion_tokens": 503,
+                "prompt_tokens": 13918,
+                "prompt_tokens_details": {
+                  "cached_tokens": 13406
+                },
+                "total_tokens": 14421
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T06:11:41.354683+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 12.087
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 14338,
+                "predicted_ms": 5489.222,
+                "predicted_n": 244,
+                "predicted_per_second": 44.26856847837453,
+                "predicted_per_token_ms": 22.589390946502057,
+                "prompt_ms": 1170.945,
+                "prompt_n": 603,
+                "prompt_per_second": 514.9686791437686,
+                "prompt_per_token_ms": 1.941865671641791
+              },
+              "usage": {
+                "completion_tokens": 244,
+                "prompt_tokens": 14941,
+                "prompt_tokens_details": {
+                  "cached_tokens": 14338
+                },
+                "total_tokens": 15185
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T06:11:53.632475+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.715
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 15096,
+                "predicted_ms": 6080.706,
+                "predicted_n": 264,
+                "predicted_per_second": 43.25155664490274,
+                "predicted_per_token_ms": 23.120555133079847,
+                "prompt_ms": 484.939,
+                "prompt_n": 240,
+                "prompt_per_second": 494.90760693613004,
+                "prompt_per_token_ms": 2.020579166666667
+              },
+              "usage": {
+                "completion_tokens": 264,
+                "prompt_tokens": 15336,
+                "prompt_tokens_details": {
+                  "cached_tokens": 15096
+                },
+                "total_tokens": 15600
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T06:12:00.459741+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.626
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 15569,
+                "predicted_ms": 11262.277,
+                "predicted_n": 480,
+                "predicted_per_second": 42.53136377306294,
+                "predicted_per_token_ms": 23.512060542797496,
+                "prompt_ms": 785.015,
+                "prompt_n": 384,
+                "prompt_per_second": 489.16262746571726,
+                "prompt_per_token_ms": 2.0443098958333334
+              },
+              "usage": {
+                "completion_tokens": 480,
+                "prompt_tokens": 15953,
+                "prompt_tokens_details": {
+                  "cached_tokens": 15569
+                },
+                "total_tokens": 16433
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T06:12:07.184168+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 12.106
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 16352,
+                "predicted_ms": 4989.96,
+                "predicted_n": 207,
+                "predicted_per_second": 41.282896055279004,
+                "predicted_per_token_ms": 24.223106796116504,
+                "prompt_ms": 298.697,
+                "prompt_n": 124,
+                "prompt_per_second": 415.13640913701846,
+                "prompt_per_token_ms": 2.4088467741935484
+              },
+              "usage": {
+                "completion_tokens": 207,
+                "prompt_tokens": 16476,
+                "prompt_tokens_details": {
+                  "cached_tokens": 16352
+                },
+                "total_tokens": 16683
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T06:12:19.321189+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.318
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 16589,
+                "predicted_ms": 4625.36,
+                "predicted_n": 191,
+                "predicted_per_second": 41.07788366743346,
+                "predicted_per_token_ms": 24.343999999999998,
+                "prompt_ms": 471.382,
+                "prompt_n": 221,
+                "prompt_per_second": 468.8341939233997,
+                "prompt_per_token_ms": 2.132950226244344
+              },
+              "usage": {
+                "completion_tokens": 191,
+                "prompt_tokens": 16810,
+                "prompt_tokens_details": {
+                  "cached_tokens": 16589
+                },
+                "total_tokens": 17001
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T06:12:24.802123+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.156
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 16935,
+                "predicted_ms": 2317.584,
+                "predicted_n": 96,
+                "predicted_per_second": 40.990963002851245,
+                "predicted_per_token_ms": 24.395621052631576,
+                "prompt_ms": 295.457,
+                "prompt_n": 111,
+                "prompt_per_second": 375.68918658214227,
+                "prompt_per_token_ms": 2.661774774774775
+              },
+              "usage": {
+                "completion_tokens": 96,
+                "prompt_tokens": 17046,
+                "prompt_tokens_details": {
+                  "cached_tokens": 16935
+                },
+                "total_tokens": 17142
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T06:12:30.167800+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.661
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 17097,
+                "predicted_ms": 21483.802,
+                "predicted_n": 870,
+                "predicted_per_second": 40.449078798994705,
+                "predicted_per_token_ms": 24.722441887226697,
+                "prompt_ms": 995.474,
+                "prompt_n": 468,
+                "prompt_per_second": 470.1277984156291,
+                "prompt_per_token_ms": 2.1270811965811967
+              },
+              "usage": {
+                "completion_tokens": 870,
+                "prompt_tokens": 17565,
+                "prompt_tokens_details": {
+                  "cached_tokens": 17097
+                },
+                "total_tokens": 18435
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T06:12:33.053500+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 22.545
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 203529,
+        "wall_seconds": 224.819
+      },
+      "needed_intervention": false,
+      "pass": false,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 22,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 18,
+        "read": 3,
+        "write": 1
+      },
+      "verification": {
+        "category": {
+          "commands_on_mutants": {
+            "mutant": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"suggestionDate\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:88: missing key \"type\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:88: missing key \"category\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:88: missing key \"rank\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:88: missing key \"isManual\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:88: missing key \"dhCardId\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:88: missing key \"cardName\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:88: missing key \"setName\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:88: missing key \"cardNumber\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:88: missing key \"imageUrl\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:88: missing key \"currentPriceCents\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:88: missing key \"confidenceScore\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:88: missing key \"reasoning\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:88: missing key \"structuredReasoning\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:88: missing key \"metrics\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:88: missing key \"sentimentScore\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:88: missing key \"sentimentTrend\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:88: missing key \"sentimentMentions\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:88: missing key \"fetchedAt\" in JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:96: structuredReasoning is not a JSON string: got <nil>\n    types_json_test.go:99: structuredReasoning content: got \"\", want \"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\"\n    types_json_test.go:103: metrics is not a JSON string: got <nil>\n    types_json_test.go:106: metrics content: got \"\", want \"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\"\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"suggestionDate\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"type\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"category\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"rank\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"isManual\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"dhCardId\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"cardName\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"setName\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"cardNumber\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"imageUrl\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"currentPriceCents\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"confidenceScore\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"reasoning\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"structuredReasoning\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"metrics\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"sentimentScore\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"sentimentTrend\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"sentimentMentions\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"fetchedAt\" in JSON: {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:164: structuredReasoning is not a JSON string: got <nil>\n    types_json_test.go:171: metrics is not a JSON string: got <nil>\n    types_json_test.go:180: fetchedAt is not a string: got <nil>\n    types_json_test.go:183: fetchedAt: got \"\", want \"0001-01-01T00:00:00Z\"\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"suggestionDate\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:218: key \"type\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:218: key \"category\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:218: key \"rank\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:218: key \"isManual\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:218: key \"dhCardId\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:218: key \"cardName\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:218: key \"setName\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:218: key \"cardNumber\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:218: key \"imageUrl\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:218: key \"currentPriceCents\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:218: key \"confidenceScore\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:218: key \"reasoning\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:218: key \"structuredReasoning\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:218: key \"metrics\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:218: key \"sentimentScore\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:218: key \"sentimentTrend\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:218: key \"sentimentMentions\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:218: key \"fetchedAt\" not found in raw JSON: {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Test Card\",\"SetName\":\"Test Set\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.com/card.png\",\"CurrentPriceCents\":5000,\"ConfidenceScore\":0.95,\"Reasoning\":\"reasoning text\",\"StructuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"Metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"SentimentScore\":0.8,\"SentimentTrend\":0.5,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-cardName": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"cardName\" in JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"mutated-cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"cardName\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"mutated-cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"cardName\" not found in raw JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"mutated-cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-cardNumber": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"cardNumber\" in JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"mutated-cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"cardNumber\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"mutated-cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"cardNumber\" not found in raw JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"mutated-cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-category": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"category\" in JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"mutated-category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"category\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"mutated-category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"category\" not found in raw JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"mutated-category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-confidenceScore": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"confidenceScore\" in JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"mutated-confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"confidenceScore\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"mutated-confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"confidenceScore\" not found in raw JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"mutated-confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-currentPriceCents": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"currentPriceCents\" in JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"mutated-currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"currentPriceCents\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"mutated-currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"currentPriceCents\" not found in raw JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"mutated-currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-dhCardId": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"dhCardId\" in JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"mutated-dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"dhCardId\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"mutated-dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"dhCardId\" not found in raw JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"mutated-dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-fetchedAt": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"fetchedAt\" in JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"mutated-fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"fetchedAt\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"mutated-fetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:180: fetchedAt is not a string: got <nil>\n    types_json_test.go:183: fetchedAt: got \"\", want \"0001-01-01T00:00:00Z\"\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"fetchedAt\" not found in raw JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"mutated-fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-imageUrl": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"imageUrl\" in JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"mutated-imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"imageUrl\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"mutated-imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"imageUrl\" not found in raw JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"mutated-imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-isManual": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"isManual\" in JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"mutated-isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"isManual\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"mutated-isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"isManual\" not found in raw JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"mutated-isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-metrics": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"metrics\" in JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"mutated-metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:103: metrics is not a JSON string: got <nil>\n    types_json_test.go:106: metrics content: got \"\", want \"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\"\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"metrics\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"mutated-metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:171: metrics is not a JSON string: got <nil>\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"metrics\" not found in raw JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"mutated-metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-rank": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"rank\" in JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"mutated-rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"rank\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"mutated-rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"rank\" not found in raw JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"mutated-rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-reasoning": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"reasoning\" in JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"mutated-reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"reasoning\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"mutated-reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"reasoning\" not found in raw JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"mutated-reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-sentimentMentions": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"sentimentMentions\" in JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"mutated-sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"sentimentMentions\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"mutated-sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"sentimentMentions\" not found in raw JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"mutated-sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-sentimentScore": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"sentimentScore\" in JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"mutated-sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"sentimentScore\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"mutated-sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"sentimentScore\" not found in raw JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"mutated-sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-sentimentTrend": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"sentimentTrend\" in JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"mutated-sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"sentimentTrend\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"mutated-sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"sentimentTrend\" not found in raw JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"mutated-sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-setName": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"setName\" in JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"mutated-setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"setName\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"mutated-setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"setName\" not found in raw JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"mutated-setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-structuredReasoning": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"structuredReasoning\" in JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"mutated-structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:96: structuredReasoning is not a JSON string: got <nil>\n    types_json_test.go:99: structuredReasoning content: got \"\", want \"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\"\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"structuredReasoning\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"mutated-structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:164: structuredReasoning is not a JSON string: got <nil>\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"structuredReasoning\" not found in raw JSON: {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"mutated-structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-suggestionDate": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"suggestionDate\" in JSON: {\"mutated-suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"suggestionDate\" in JSON: {\"mutated-suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"suggestionDate\" not found in raw JSON: {\"mutated-suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-type": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:88: missing key \"type\" in JSON: {\"suggestionDate\":\"2026-04-13\",\"mutated-type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"type\" in JSON: {\"suggestionDate\":\"\",\"mutated-type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestion_JSONKeyOrder (0.00s)\n    types_json_test.go:218: key \"type\" not found in raw JSON: {\"suggestionDate\":\"2026-04-13\",\"mutated-type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Test Card\",\"setName\":\"Test Set\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.com/card.png\",\"currentPriceCents\":5000,\"confidenceScore\":0.95,\"reasoning\":\"reasoning text\",\"structuredReasoning\":\"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\",\"metrics\":\"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\",\"sentimentScore\":0.8,\"sentimentTrend\":0.5,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-populated": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:115: round-trip mismatch:\n         got  {SuggestionDate:1999-01-01 Type:cards Category:hottest_cards Rank:1 IsManual:true DHCardID:dh-123 CardName:Test Card SetName:Test Set CardNumber:1 ImageURL:https://example.com/card.png CurrentPriceCents:5000 ConfidenceScore:0.95 Reasoning:reasoning text StructuredReasoning:{\"reason\":\"reasoning text\",\"score\":0.95} Metrics:{\"volume\":100,\"avgPrice\":5000} SentimentScore:0.8 SentimentTrend:0.5 SentimentMentions:42 FetchedAt:2026-04-13 12:00:00 +0000 UTC}\n         want {SuggestionDate:2026-04-13 Type:cards Category:hottest_cards Rank:1 IsManual:true DHCardID:dh-123 CardName:Test Card SetName:Test Set CardNumber:1 ImageURL:https://example.com/card.png CurrentPriceCents:5000 ConfidenceScore:0.95 Reasoning:reasoning text StructuredReasoning:{\"reason\":\"reasoning text\",\"score\":0.95} Metrics:{\"volume\":100,\"avgPrice\":5000} SentimentScore:0.8 SentimentTrend:0.5 SentimentMentions:42 FetchedAt:2026-04-13 12:00:00 +0000 UTC}\n    types_json_test.go:120: SuggestionDate: got \"1999-01-01\", want \"2026-04-13\"\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-strings": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONFullyPopulated (0.00s)\n    types_json_test.go:96: structuredReasoning is not a JSON string: got <nil>\n    types_json_test.go:99: structuredReasoning content: got \"\", want \"{\\\"reason\\\":\\\"reasoning text\\\",\\\"score\\\":0.95}\"\n    types_json_test.go:103: metrics is not a JSON string: got <nil>\n    types_json_test.go:106: metrics content: got \"\", want \"{\\\"volume\\\":100,\\\"avgPrice\\\":5000}\"\n    types_json_test.go:115: round-trip mismatch:\n         got  {SuggestionDate:2026-04-13 Type:cards Category:hottest_cards Rank:1 IsManual:true DHCardID:dh-123 CardName:Test Card SetName:Test Set CardNumber:1 ImageURL:https://example.com/card.png CurrentPriceCents:5000 ConfidenceScore:0.95 Reasoning:reasoning text StructuredReasoning: Metrics: SentimentScore:0.8 SentimentTrend:0.5 SentimentMentions:42 FetchedAt:2026-04-13 12:00:00 +0000 UTC}\n         want {SuggestionDate:2026-04-13 Type:cards Category:hottest_cards Rank:1 IsManual:true DHCardID:dh-123 CardName:Test Card SetName:Test Set CardNumber:1 ImageURL:https://example.com/card.png CurrentPriceCents:5000 ConfidenceScore:0.95 Reasoning:reasoning text StructuredReasoning:{\"reason\":\"reasoning text\",\"score\":0.95} Metrics:{\"volume\":100,\"avgPrice\":5000} SentimentScore:0.8 SentimentTrend:0.5 SentimentMentions:42 FetchedAt:2026-04-13 12:00:00 +0000 UTC}\n--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:164: structuredReasoning is not a JSON string: got <nil>\n    types_json_test.go:171: metrics is not a JSON string: got <nil>\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-zero": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestion_JSONZeroValue (0.00s)\n    types_json_test.go:156: missing key \"structuredReasoning\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"sentimentTrend\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"metrics\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"sentimentTrend\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"sentimentScore\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"sentimentTrend\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:156: missing key \"sentimentMentions\" in JSON: {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"sentimentTrend\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:164: structuredReasoning is not a JSON string: got <nil>\n    types_json_test.go:171: metrics is not a JSON string: got <nil>\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ]
+          },
+          "commands_on_reference_code": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 0,
+              "stderr": "",
+              "stdout": "ok  \texample.invalid/slabledger/internal/domain/intelligence\t0.004s\n",
+              "timed_out": false
+            }
+          ],
+          "failing_criteria": []
+        },
+        "changed_paths": [
+          "internal/adapters/clients/google/oauth.go",
+          "internal/adapters/storage/postgres/migrations.go",
+          "internal/domain/auth/service_impl.go",
+          "internal/domain/intelligence/types_json_test.go"
+        ],
+        "expected_start_failure": "test_generation_no_diff",
+        "failing_criteria": [
+          "diff_out_of_scope"
+        ],
+        "out_of_scope_paths": [
+          "internal/adapters/clients/google/oauth.go",
+          "internal/adapters/storage/postgres/migrations.go",
+          "internal/domain/auth/service_impl.go"
+        ],
+        "pass": false,
+        "protected_file_mismatches": [],
+        "unnecessary_changes": [
+          "internal/adapters/clients/google/oauth.go",
+          "internal/adapters/storage/postgres/migrations.go",
+          "internal/domain/auth/service_impl.go"
+        ],
+        "unnecessary_line_count": 157
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:44767/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-11T06:13:21.962562+00:00",
+  "fixture": "evals/tasks/real/testgen-intelligence-json",
+  "language": "go",
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "minicpm5-15b-a2.5b-q4-k-m",
+  "record_type": "task_run",
+  "run_id": "20261211T060907Z-504fc2c4-testgen-intelligence-json",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b13034-04a0341f2",
+    "evidence": "measured",
+    "launch": {
+      "alias": "minicpm5-15b-a2.5b-q4-k-m",
+      "batch": 2048,
+      "build": "b13034-04a0341f2",
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 32768,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 256
+    },
+    "model_alias": "minicpm5-15b-a2.5b-q4-k-m",
+    "n_ctx": 32768,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 32768,
+    "id": "a7443b3a626cd9963af5fbc9364bcdcbaf05d1f54f7ac6e7148988adf3239ca1",
+    "model": "minicpm5-15b-a2.5b-q4-k-m",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "minicpm5-15b-a2-5b-q4-k-m-32768-pi-local"
+  },
+  "started_at": "2026-12-11T06:09:07.881195+00:00",
+  "summary": {
+    "attempt_count": 1,
+    "fail_count": 1,
+    "intervention_count": 0,
+    "pass_count": 0
+  },
+  "task": "testgen-intelligence-json",
+  "task_set": {
+    "id": "real-tasks",
+    "version": "636ae44fccc40a1b497887a7a3e5ea12fd550bc07a6cd3012401b14531d55451"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
