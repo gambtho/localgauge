@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "id": "m6-nanbeige4.3-3b-q8-0-thinking-off",
+  "machine": {
+    "id": "apple-m6-mac-mini-24gb",
+    "class": "Apple M6 24 GiB unified memory",
+    "backend": "metal"
+  },
+  "runtime": {
+    "engine": "llama.cpp",
+    "build": "b13034",
+    "revision": "04a0341f21138bd25e19bc04ecfd4df38dd0866f",
+    "sha256": "495d4fc50cd3f0c7e55f87edd4e42cc456f593355f7364f8d3869224b3322f45",
+    "executable_sha256": "4f93ed7028b726f0df2db407d81621d939c7afff92625abd48ae1bba8f74bed6",
+    "source": "prebuilt"
+  },
+  "model": {
+    "repository": "Nanbeige/Nanbeige4.3-3B-GGUF",
+    "revision": "fe50591c889c2beeb957f0bc39a9bec23783846f",
+    "files": [
+      {
+        "path": "Nanbeige4.3-3B-Q8_0.gguf",
+        "sha256": "ce7e36fe9782fbe45d960d3dcca0fce46026b7cffdc7c209ddb8b10b75aad097",
+        "size_bytes": 4434786912
+      }
+    ]
+  },
+  "server": {
+    "port": 8080,
+    "model_alias": "nanbeige4.3-3b-q8-0",
+    "args": {
+      "parallel": 1,
+      "ctx_size": 32768,
+      "batch_size": 2048,
+      "ubatch_size": 256,
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
+      "gpu_layers": 999,
+      "cpu_moe": 0,
+      "flash_attention": true,
+      "mtp": 0,
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    }
+  },
+  "fit": [
+    {
+      "id": "1x32k",
+      "slots": 1,
+      "context_tokens": 32768
+    },
+    {
+      "id": "1x64k",
+      "slots": 1,
+      "context_tokens": 65536
+    },
+    {
+      "id": "2x32k",
+      "slots": 2,
+      "context_tokens": 32768
+    },
+    {
+      "id": "2x64k",
+      "slots": 2,
+      "context_tokens": 65536
+    }
+  ],
+  "speed": {
+    "prompt_token_targets": [
+      5000,
+      20000,
+      32000
+    ],
+    "repetitions": 3,
+    "max_tokens": 256,
+    "batch_streams": [
+      1,
+      2,
+      4
+    ],
+    "interference_prompt_tokens": 20000,
+    "interference_repetitions": 3
+  },
+  "coding": {
+    "fixtures": [
+      "evals/tasks/polyglot/go-alphametics",
+      "evals/tasks/polyglot/go-octal",
+      "evals/tasks/polyglot/go-paasio",
+      "evals/tasks/polyglot/go-poker",
+      "evals/tasks/polyglot/python-list-ops",
+      "evals/tasks/polyglot/python-pig-latin",
+      "evals/tasks/polyglot/python-two-bucket",
+      "evals/tasks/polyglot/python-zipper"
+    ],
+    "attempts": 3,
+    "concurrency": [
+      1,
+      2,
+      4
+    ],
+    "max_tokens": 8192,
+    "timeout_seconds": 900
+  },
+  "teardown": {
+    "required": [
+      "instance",
+      "volumes",
+      "keys"
+    ]
+  }
+}
