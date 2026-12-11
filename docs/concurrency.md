@@ -200,6 +200,23 @@ A separate two-slot probe used one short decode stream and one 20,029-token pref
 
 For Qwen4 at C2 with `--n-cpu-moe 0`, the short 192-token stream alone completed in 18.277 s at 11.090 decode t/s. Barrier-started with a 20,032-token peer, it completed in 256.015 s at 0.890 decode t/s, a 92.0% lower rate. The peer prefill took 238.703 s at 83.72 t/s. **Observed:** a long peer prefill materially extended the short request. **Inferred:** the synchronized peer caused the measured stall; this one-off probe does not isolate queueing from shared compute effects.
 
+## Residency rule for unified-memory endpoints
+
+Concurrency on a Mac endpoint only counts when the model stays resident: the server must not read its weights back from disk while it decodes. The rule below gates each residency row in the [remote workflow](remote-benchmarking.md). It runs one cold request, one warm request and three measured warm repeats, then three idle windows with the server loaded, each matched to one repeat's measured duration.
+
+**Per-process gate.** Each paging snapshot also reads the llama-server process's own counters with `proc_pid_rusage`: its page-ins (`ri_pageins`) and the bytes it read from disk (`ri_diskio_bytesread`). A row passes this gate only when, in every one of the three warm repeats:
+
+- the server's own page-ins grew by at most 16 pages (256 KiB at the M6's 16 KiB page size); and
+- the server's own disk reads grew by at most 1 MiB.
+
+Both limits allow for a stray read and are otherwise zero. The earlier private sampler saw exactly 0 page-ins and 0 bytes read in every sampled row. The initial load is still measured separately and is never gated.
+
+**Host-wide page-ins are context.** When the per-process counters are present for all three repeats, the host-wide `vm_stat` page-in count and its idle ceiling (largest idle window plus 25%) are recorded but do not decide the row. They include every other process on the host. On the idle M6 they averaged about 127 page-ins per second with no model loaded. If any repeat lacks the per-process counters, the host-wide ceiling becomes the gate again, as before, and the verdict says which source decided it.
+
+**Unchanged gates.** Host pageouts and swap growth must not exceed their idle maxima, because they show memory pressure before the server itself pages. Memory pressure must stay below critical. The server's physical footprint must stay within 1 GiB across the repeats. Warm decode max/min must stay within 5%. Each idle window must match its repeat's measured duration within 3%. A model stops at its first failed row.
+
+**Re-scoring.** Rows recorded before this rule have no per-process counters in their snapshots, so the rule falls back to the host-wide gate and their verdicts stand. Where a private per-process sampler ran alongside a row, its readings are reported next to the recorded verdict as a re-score, not as a new record.
+
 ## Evidence and limits
 
 - [Caveling fit and restoration](../results/reference/20261205T022000Z-caveling-64k-concurrency-fit.json)
