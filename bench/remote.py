@@ -255,7 +255,11 @@ def _validate_server(document: dict[str, Any]) -> None:
     _keys(args, "server.args", (
         "parallel", "ctx_size", "batch_size", "ubatch_size", "cache_type_k",
         "cache_type_v", "gpu_layers", "cpu_moe", "flash_attention", "mtp",
-    ), optional=("chat_template_kwargs",) if engine == "llama.cpp" else ())
+    ), optional=(
+        ("chat_template_kwargs",)
+        if engine == "llama.cpp" and document.get("machine", {}).get("backend") != "mlx"
+        else ()
+    ))
     if "chat_template_kwargs" in args:
         kwargs = args["chat_template_kwargs"]
         if not isinstance(kwargs, dict) or any(

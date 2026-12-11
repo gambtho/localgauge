@@ -156,6 +156,12 @@ class RemotePlanTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             with self.assertRaisesRegex(RemotePlanError, "chat_template_kwargs"):
                 load_remote_plan(self.write_plan(root, document), repo_root=self.repo)
+        llama_on_mlx = plan_document()
+        llama_on_mlx["machine"]["backend"] = "mlx"
+        llama_on_mlx["server"]["args"]["chat_template_kwargs"] = {"enable_thinking": False}
+        with tempfile.TemporaryDirectory() as root:
+            with self.assertRaisesRegex(RemotePlanError, "chat_template_kwargs"):
+                load_remote_plan(self.write_plan(root, llama_on_mlx), repo_root=self.repo)
 
     def test_rejects_llama_batch_for_mlx_before_measurement(self):
         from bench.remote_cli import validate_requested_steps
