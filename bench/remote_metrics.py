@@ -186,12 +186,16 @@ def residency_verdict(
     swap_deltas: list[int] = []
     pressures: list[str] = []
     footprints: list[int] = []
+    process_pageins: list[int] = []
+    process_disk_reads: list[int] = []
     for request in repeats:
         paging = request.get("paging") or {}
         metrics = request.get("metrics") or {}
         pagein_delta = paging.get("pageins_delta")
         pageout_delta = paging.get("pageouts_delta")
         swap_delta = paging.get("swap_used_bytes_delta")
+        process_pagein_delta = paging.get("process_pageins_delta")
+        process_disk_read_delta = paging.get("process_disk_read_bytes_delta")
         rate = metrics.get("generation_tokens_per_second") or metrics.get("estimated_generation_tokens_per_second")
         cached = metrics.get("cached_tokens")
         pressure = str(paging.get("pressure_level") or "")
@@ -225,6 +229,12 @@ def residency_verdict(
             reasons.append("process physical footprint boundaries are missing")
         else:
             footprints.extend((start_footprint, end_footprint))
+        if (isinstance(process_pagein_delta, int) and not isinstance(process_pagein_delta, bool)
+                and process_pagein_delta >= 0):
+            process_pageins.append(process_pagein_delta)
+        if (isinstance(process_disk_read_delta, int) and not isinstance(process_disk_read_delta, bool)
+                and process_disk_read_delta >= 0):
+            process_disk_reads.append(process_disk_read_delta)
 
     baseline_pageins: list[int] = []
     baseline_pageouts: list[int] = []
@@ -266,7 +276,13 @@ def residency_verdict(
     idle_pageouts_max = max(baseline_pageouts) if len(baseline_pageouts) == 3 else None
     idle_swap_max = max(0, *baseline_swap) if len(baseline_swap) == 3 else None
     pageins_ceiling = idle_pageins_max * 1.25 if idle_pageins_max is not None else None
-    if pageins_ceiling is not None and len(pageins) == 3 and max(pageins) > pageins_ceiling:
+    per_process = len(process_pageins) == 3 and len(process_disk_reads) == 3
+    if per_process:
+        if max(process_pageins) > 16:
+            reasons.append("server page-ins exceeded 16 pages in a warm repeat")
+        if max(process_disk_reads) > 1048576:
+            reasons.append("server disk reads exceeded 1 MiB in a warm repeat")
+    elif pageins_ceiling is not None and len(pageins) == 3 and max(pageins) > pageins_ceiling:
         reasons.append("warm page-ins exceeded the idle baseline ceiling plus 25%")
     if idle_pageouts_max is not None and len(pageouts) == 3 and max(pageouts) > idle_pageouts_max:
         reasons.append("warm pageouts exceeded the idle baseline")
@@ -293,6 +309,9 @@ def residency_verdict(
         "idle_swap_growth_max_bytes": idle_swap_max,
         "duration_difference_seconds": duration_pairs or None,
         "duration_difference_ratios": duration_relative_differences or None,
+        "pagein_gate": "process" if per_process else "host",
+        "warm_repeat_process_pageins": process_pageins or None,
+        "warm_repeat_process_disk_read_bytes": process_disk_reads or None,
         "warm_repeat_pageins": pageins or None,
         "warm_repeat_pageouts": pageouts or None,
         "warm_repeat_pageins_delta": sum(pageins) if len(pageins) == 3 else None,
