@@ -143,7 +143,7 @@ This pass looked for open-weight models from the last six months that fit the 24
 
 All three ship GGUF files whose architecture names are present in the pinned llama.cpp b13034 library, and all three chat templates handle tools. Models left out: Qwen3.8-Flash-Next and Apprentice-19B-A3B (too large), Gemma 4 26B-A4B and Qwen3.5-9B (older than six months), MiniCPM5-2B (weaker published scores than the 15B), and OmniCoder-2-9B (no SWE-bench-style score). Each model file is pinned by revision and SHA-256 in its plan: [MiniCPM5](https://github.com/gambtho/localgauge/blob/main/plans/remote-m6-minicpm5-15b-a2.5b-q4-k-m.json), [Qwen3.8](https://github.com/gambtho/localgauge/blob/main/plans/remote-m6-qwen3.8-27b-ud-iq3-xxs.json), [Nanbeige](https://github.com/gambtho/localgauge/blob/main/plans/remote-m6-nanbeige4.3-3b-q8-0.json).
 
-**Residency.** Each model ran the same loaded-idle protocol as above, twice. The second run also sampled each llama-server process's own page-ins and disk reads with `proc_pid_rusage` every 2 seconds. That sampler is supplementary and is not part of the pass rule.
+**Residency.** Each model ran the same loaded-idle protocol as above, twice. The second run also sampled each llama-server process's own page-ins and disk reads with `proc_pid_rusage` every 2 seconds. That sampler was supplementary and was not part of the pass rule at the time. The [per-process rule](#per-process-residency-rule-and-thinking-off-coding) below now gates on these counters.
 
 | Model | Run 1 | Run 2 | Server page-ins after load (run 2) | Footprint | Warm decode |
 |---|---|---|---:|---:|---:|
@@ -170,6 +170,55 @@ Neither model passed. MiniCPM5 covered more of each change but made more unsuppo
 - [Qwen3.8-27B residency run 1](../results/reference/20261211T034540Z-apple-m6-qwen3.8-27b-ud-iq3-xxs-residency.json) and [run 2](../results/reference/20261211T035752Z-apple-m6-qwen3.8-27b-ud-iq3-xxs-residency.json)
 - [Nanbeige4.3-3B residency run 1](../results/reference/20261211T034540Z-apple-m6-nanbeige4.3-3b-q8-0-residency.json) and [run 2](../results/reference/20261211T040134Z-apple-m6-nanbeige4.3-3b-q8-0-residency.json)
 - [MiniCPM5 C1 smoke](../results/reference/20261211T040630Z-minicpm5-15b-a2.5b-q4-k-m-c1-8-task-smoke-suite.json) and [MiniCPM5 real-repo-10](../results/reference/20261211T043253Z-minicpm5-15b-a2.5b-q4-k-m-c1-real-repo-10-suite.json)
+
+### Per-process residency rule and thinking-off coding
+
+The host-wide page-in ceiling failed models whose servers paged nothing. The residency rule now reads the llama-server process's own page-ins and disk reads at every paging snapshot. A row passes the page-in gate when the server's own page-ins stay at or below 16 pages and its disk reads at or below 1 MiB in each of the three warm repeats. Host-wide page-ins are still recorded, but only as context. The other gates are unchanged: host pageouts and swap growth must stay within their idle maxima, pressure below critical, footprint within 1 GiB and decode spread within 5%. The full rule is in [Concurrency](concurrency.md#residency-rule-for-unified-memory-endpoints).
+
+**Re-scoring the earlier rows.** Records written before this change have no per-process counters, so their recorded verdicts stand. For the second runs above, the private sampler covered every warm repeat. Read against the new thresholds, it changes two verdicts:
+
+| Earlier row | Recorded verdict (host-wide gate) | Server page-ins / bytes read per repeat | Under the per-process rule |
+|---|---|---|---|
+| MiniCPM5 run 2, 1×32K | pass | 0 / 0 | pass (unchanged) |
+| MiniCPM5 run 2, 1×64K | pass | 0 / 0 | pass (unchanged) |
+| MiniCPM5 run 2, 2×32K | fail | 0 / 0 | fail (unchanged: 6.4% decode spread) |
+| Qwen3.8-27B run 2, 1×32K | fail | 0 / 0 | **pass** |
+| Nanbeige4.3-3B run 2, 1×32K | fail | 0 / 0 | **pass** |
+
+Rows without sampler coverage keep their host-wide verdicts: every first run, and the corrected Qwen3-8B, Qwen3-14B and Inkling runs.
+
+**Residency under the new rule (measured).** Each model ran the full matrix again with the new collector, stopping at its first failed row. Each row again used three idle windows matched to its repeats. In every row, the server's own page-ins and disk reads were 0, both during warm repeats and during idle windows. During these runs the host was busy: `spotlightknowledged` used about 100% of one core throughout.
+
+| Model and row | Host warm page-ins / old ceiling | Old host-wide gate | Other gates | Decode | Footprint | New verdict |
+|---|---:|---|---|---:|---:|---|
+| MiniCPM5 1×32K | 44 / 46 / 916; 2,202.5 | pass | pass | 60.5–60.8 t/s | 9.7 GB | pass |
+| MiniCPM5 1×64K | 1,217 / 1,123 / 994; 451.25 | fail | pass | 59.9–60.3 t/s | 10.2 GB | **pass** |
+| MiniCPM5 2×32K | 323 / 761 / 44; 1,796.25 | pass | pass (1.4% spread) | 60.6–61.5 t/s | 10.2 GB | pass |
+| MiniCPM5 2×64K | 112 / 871 / 2,054; 755.0 | fail | pass (3.4% spread) | 59.3–61.3 t/s | 10.7 GB | **pass** |
+| Qwen3.8-27B 1×32K | 5,674 / 19,392 / 965; 9,671.25 | fail | pass | 11.1–11.4 t/s | 12.9 GB | **pass** |
+| Qwen3.8-27B 1×64K | 1,751 / 4,476 / 5,620; 5,593.75 | fail | pass | 10.9–11.3 t/s | 14.0 GB | **pass** |
+| Qwen3.8-27B 2×32K | 14,374 / 1,865 / 6,594; 8,908.75 | fail | fail: 6.6% decode spread | 10.5–11.2 t/s | 14.0 GB | fail |
+| Nanbeige4.3-3B 1×32K | 4,678 / 706 / 2,475; 5,975.0 | pass | pass | 15.5–15.9 t/s | 7.7 GB | pass |
+| Nanbeige4.3-3B 1×64K | 193 / 5,671 / 16,546; 8,642.5 | fail | fail: 5 host pageouts over an idle maximum of 0 | 15.5–16.1 t/s | 10.7 GB | fail |
+
+All rows reached their full requested context. **Measured:** MiniCPM5 is resident at every tested shape up to 2×64K. Qwen3.8-27B is resident at 1×64K, and Nanbeige4.3-3B at 1×32K. Under the old host-wide gate, four of the rows that now pass would have failed on host page-ins alone, and MiniCPM5 would have stopped at 1×64K. **Inferred:** Nanbeige's 1×64K failure (5 host pageouts) may also be host noise, because the server itself paged nothing. The rule still counts it, because pageouts are the early sign of memory pressure.
+
+**Coding with thinking off.** All three chat templates switch thinking with `enable_thinking`. The new plans pass `--chat-template-kwargs {"enable_thinking":false}` to llama-server, and the records keep that flag in their setup, so thinking-off results never pool with the earlier thinking-on ones. Everything else matches the earlier C1 smoke: 1×32K, the same eight tasks once each, 8,192 output tokens and a 900-second timeout.
+
+| Model, thinking | C1 smoke (8 tasks) | Smoke suite time | `real-repo-10` | Real-repo suite time |
+|---|---:|---:|---:|---:|
+| MiniCPM5, on (earlier) | 4/8 · 21.5–78.5% | 1,468 s | 1/10 · 1.8–40.4% | 5,911 s |
+| MiniCPM5, off | 4/8 · 21.5–78.5% | 3,182 s | 2/10 · 5.7–51.0% | 6,494 s |
+| Qwen3-14B, on (earlier, for reference) | 2/8 · 7.1–59.1% | 4,321 s | not run | — |
+
+Turning thinking off did not raise MiniCPM5's smoke score. The four tasks that ran out of tokens with thinking on had mixed results: python-pig-latin now passed, python-two-bucket still ran out of tokens, python-zipper timed out and go-poker ended on a tool error. go-alphametics, which passed with thinking on, timed out. Go-octal, go-paasio and python-list-ops passed both times. The agent made more requests per task without thinking, so the suite took more than twice as long. On `real-repo-10`, MiniCPM5 accepted feature-config-default-port and plan-dh-cert-resolution. It had three timeouts, two out-of-tokens failures, two out-of-scope edits and one structural-check failure. Intervals are 95% Wilson.
+
+The Qwen3.8-27B smoke did not run in this pass's time budget.
+
+**Assessment.** **Measured:** with thinking off, MiniCPM5 accepted 2/10 real-repository tasks. That is below the 4/10 bar for a gateway route. Its 4/8 smoke against Qwen3-14B's 2/8 is not a clear lead, because the two intervals overlap widely. **Inferred:** MiniCPM5 at 1×64K is still the best coding model found for the 24 GiB M6, since it is the only one that is resident up to 2×64K and decodes at about 60 t/s. It does not earn a gateway route for coding. Qwen3.8-27B is now resident at 1×64K but decodes at about 11 t/s and has no coding result yet.
+
+- [MiniCPM5 residency run 3](../results/reference/20261211T151813Z-apple-m6-minicpm5-15b-a2.5b-q4-k-m-residency.json), [Qwen3.8-27B run 3](../results/reference/20261211T151813Z-apple-m6-qwen3.8-27b-ud-iq3-xxs-residency.json) and [Nanbeige4.3-3B run 3](../results/reference/20261211T151813Z-apple-m6-nanbeige4.3-3b-q8-0-residency.json)
+- [MiniCPM5 thinking-off C1 smoke](../results/reference/20261211T153957Z-minicpm5-15b-a2.5b-q4-k-m-thinking-off-c1-8-task-smoke-suite.json) and [MiniCPM5 thinking-off real-repo-10](../results/reference/20261211T165033Z-minicpm5-15b-a2.5b-q4-k-m-thinking-off-c1-real-repo-10-suite.json)
 
 A dedicated-GPU fit requires at least 300 MiB measured VRAM margin. A multi-slot fit also requires one-stream warm decode at least 85% of the C1 reference with the same per-slot context. Coding rows require that the candidate pass rate fall inside the 95% Wilson interval for C1 at the same context: concurrent rows preserve raw tasks/hour but are quality-qualified only when their pass rate remains in that interval. The fit command creates a separate 1×32K denominator before testing 4×32K.
 
