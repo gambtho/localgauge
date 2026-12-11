@@ -92,6 +92,9 @@ class BootstrapPinTests(unittest.TestCase):
             "plans/remote-m6-qwen3-8b-q4-k-m.json": "Qwen3-8B-Q4_K_M.gguf",
             "plans/remote-m6-qwen3-14b-q4-k-m.json": "Qwen3-14B-Q4_K_M.gguf",
             "plans/remote-m6-inkling-2-mini-q3-k-xl.json": "Inkling-2-Mini-UD-Q3_K_XL.gguf",
+            "plans/remote-m6-qwen3.8-27b-ud-iq3-xxs.json": "Qwen3.8-27B-UD-IQ3_XXS.gguf",
+            "plans/remote-m6-minicpm5-15b-a2.5b-q4-k-m.json": "MiniCPM5-15B-A2.5B-Q4_K_M.gguf",
+            "plans/remote-m6-nanbeige4.3-3b-q8-0.json": "Nanbeige4.3-3B-Q8_0.gguf",
         }
         root = Path(__file__).resolve().parents[1]
         for relative, filename in expected.items():
