@@ -2,6 +2,7 @@ import unittest
 from unittest import mock
 
 from scripts.remote.paging_probe import (
+    mac_process_rusage,
     nvidia_smi_path,
     parse_mac_snapshot,
     parse_ps_snapshot,
@@ -61,6 +62,26 @@ class RemotePagingTests(unittest.TestCase):
         self.assertEqual(delta["compressor_pages_delta"], 2)
         self.assertEqual(delta["process_footprint_bytes_delta"], 1024 ** 3)
         self.assertEqual(delta["end_iostat_mb_per_second"], 4.0)
+
+    def test_mac_snapshot_records_server_process_pageins_and_disk_reads(self):
+        common = dict(vm_stat="Pageins: 1.\n", swap="", pressure="", footprint="", iostat="", ps="")
+
+        with_counters = parse_mac_snapshot(**common, rusage={"pageins": 7, "disk_read_bytes": 4096})
+        without = parse_mac_snapshot(**common)
+
+        self.assertEqual(with_counters["process_pageins"], 7)
+        self.assertEqual(with_counters["process_disk_read_bytes"], 4096)
+        self.assertIsNone(without["process_pageins"])
+        self.assertIsNone(without["process_disk_read_bytes"])
+        self.assertNotIn("process_pageins", without["unknown_reasons"])
+        delta = phase_delta(
+            {"process_pageins": 7, "process_disk_read_bytes": 4096},
+            {"process_pageins": 9, "process_disk_read_bytes": 8192},
+            duration_seconds=4, platform="mac",
+        )
+        self.assertEqual(delta["process_pageins_delta"], 2)
+        self.assertEqual(delta["process_disk_read_bytes_delta"], 4096)
+        self.assertIsNone(mac_process_rusage(0))
 
     def test_finds_wsl_nvidia_smi_outside_path(self):
         with mock.patch("scripts.remote.paging_probe.shutil.which", return_value=None), mock.patch("scripts.remote.paging_probe.Path.exists", return_value=True):
