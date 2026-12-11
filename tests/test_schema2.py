@@ -172,6 +172,18 @@ class Schema2ServerLaunchTests(unittest.TestCase):
         self.assertEqual(launch["mtp"], None)
         self.assertEqual(launch["reasoning_budget"], 4096)
 
+    def test_chat_template_kwargs_change_the_setup_only_when_set(self):
+        base = "llama-server --ctx-size 32768 --parallel 1 --jinja"
+        plain = parse_server_launch({}, base)
+        thinking_off = parse_server_launch({}, base + " --chat-template-kwargs '{\"enable_thinking\":false}'")
+
+        self.assertNotIn("chat_template_kwargs", plain)
+        self.assertEqual(thinking_off["chat_template_kwargs"], '{"enable_thinking":false}')
+        common = dict(model="m", quant=None, context=32768, profile="pi-local", sampling={})
+        self.assertNotEqual(build_setup(**common, launch=plain)["id"], build_setup(**common, launch=thinking_off)["id"])
+        spaced = parse_server_launch({}, base + " --chat-template-kwargs '{ \"enable_thinking\": false }'")
+        self.assertEqual(spaced["chat_template_kwargs"], thinking_off["chat_template_kwargs"])
+
     def test_zero_cpu_moe_is_a_value_not_a_missing_flag(self):
         launch = parse_server_launch({}, "llama serve --ctx-size 65536 --n-cpu-moe 0")
         self.assertEqual(launch["cpu_moe"], 0)
@@ -539,8 +551,8 @@ class Schema2AdapterTests(unittest.TestCase):
             with self.subTest(run_id=record["run_id"], check="canonical setup id"):
                 self.assertEqual(setup["id"], expected["id"])
                 self.assertNotIn("route", setup)
-        self.assertEqual(report["clean"], 339)
-        self.assertEqual(report["partial"], 63)
+        self.assertEqual(report["clean"], 368)
+        self.assertEqual(report["partial"], 66)
         self.assertEqual(report["failed"], 0)
 
     def test_adapter_reads_every_committed_reference_json_without_writes(self):

@@ -244,6 +244,157 @@ class RemoteMetricsTests(unittest.TestCase):
         self.assertEqual(verdict["idle_swap_growth_max_bytes"], 1)
         self.assertAlmostEqual(verdict["decode_max_to_min_ratio"], 1.05)
 
+    def test_residency_gate_uses_process_pagein_gate_when_process_fields_present(self):
+        idle = idle_windows(duration=10, pageins=1000)
+        paging = {
+            "duration_seconds": 10,
+            "pageins_delta": 9000,
+            "pageouts_delta": 0,
+            "swap_used_bytes_delta": 0,
+            "pressure_level": "normal",
+            "start": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
+            "end": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
+        }
+        requests = [
+            {"phase": "warm", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000}},
+            *[
+                {
+                    "phase": f"warm_repeat_{index}",
+                    "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000},
+                    "paging": {
+                        **paging,
+                        "process_pageins_delta": 0,
+                        "process_disk_read_bytes_delta": 0,
+                    },
+                }
+                for index in range(1, 4)
+            ],
+        ]
+
+        verdict = residency_verdict(requests, idle_baseline=idle)
+
+        self.assertTrue(verdict["passed"])
+        self.assertEqual(verdict["pagein_gate"], "process")
+        self.assertEqual(verdict["warm_repeat_process_pageins"], [0, 0, 0])
+        self.assertEqual(verdict["warm_repeat_process_disk_read_bytes"], [0, 0, 0])
+
+    def test_residency_gate_process_pageins_over_sixteen_fails(self):
+        idle = idle_windows(duration=10, pageins=1000)
+        paging = {
+            "duration_seconds": 10,
+            "pageins_delta": 100,
+            "pageouts_delta": 0,
+            "swap_used_bytes_delta": 0,
+            "pressure_level": "normal",
+            "start": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
+            "end": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
+        }
+        requests = [
+            {"phase": "warm", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000}},
+            *[
+                {
+                    "phase": f"warm_repeat_{index}",
+                    "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000},
+                    "paging": {
+                        **paging,
+                        "process_pageins_delta": 17 if index == 2 else 0,
+                        "process_disk_read_bytes_delta": 0,
+                    },
+                }
+                for index in range(1, 4)
+            ],
+        ]
+
+        verdict = residency_verdict(requests, idle_baseline=idle)
+
+        self.assertFalse(verdict["passed"])
+        self.assertIn("server page-ins exceeded 16 pages in a warm repeat", verdict["reasons"])
+
+    def test_residency_gate_process_disk_reads_over_one_mib_fails(self):
+        idle = idle_windows(duration=10, pageins=1000)
+        paging = {
+            "duration_seconds": 10,
+            "pageins_delta": 100,
+            "pageouts_delta": 0,
+            "swap_used_bytes_delta": 0,
+            "pressure_level": "normal",
+            "start": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
+            "end": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
+        }
+        requests = [
+            {"phase": "warm", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000}},
+            *[
+                {
+                    "phase": f"warm_repeat_{index}",
+                    "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000},
+                    "paging": {
+                        **paging,
+                        "process_pageins_delta": 0,
+                        "process_disk_read_bytes_delta": 2097152 if index == 3 else 0,
+                    },
+                }
+                for index in range(1, 4)
+            ],
+        ]
+
+        verdict = residency_verdict(requests, idle_baseline=idle)
+
+        self.assertFalse(verdict["passed"])
+        self.assertIn("server disk reads exceeded 1 MiB in a warm repeat", verdict["reasons"])
+
+    def test_residency_gate_can_keep_the_host_gate_when_process_reads_are_not_weights(self):
+        idle = idle_windows(duration=10, pageins=1000)
+        paging = {
+            "duration_seconds": 10, "pageins_delta": 9000, "pageouts_delta": 0, "swap_used_bytes_delta": 0,
+            "pressure_level": "normal", "process_pageins_delta": 0, "process_disk_read_bytes_delta": 0,
+            "start": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
+            "end": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
+        }
+        requests = [
+            {"phase": "warm", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000}},
+            *[
+                {"phase": f"warm_repeat_{index}", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000},
+                 "paging": dict(paging)}
+                for index in range(1, 4)
+            ],
+        ]
+
+        verdict = residency_verdict(requests, idle_baseline=idle, per_process_gate=False)
+
+        self.assertFalse(verdict["passed"])
+        self.assertEqual(verdict["pagein_gate"], "host")
+        self.assertIn("idle baseline ceiling", " ".join(verdict["reasons"]))
+
+    def test_residency_gate_without_process_fields_uses_host_gate(self):
+        idle = idle_windows(duration=10, pageins=1000)
+        paging = {
+            "duration_seconds": 10,
+            "pageins_delta": 100,
+            "pageouts_delta": 0,
+            "swap_used_bytes_delta": 0,
+            "pressure_level": "normal",
+            "start": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
+            "end": {"process_physical_footprint_bytes": 8 * 1024 ** 3},
+        }
+        requests = [
+            {"phase": "warm", "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000}},
+            *[
+                {
+                    "phase": f"warm_repeat_{index}",
+                    "metrics": {"generation_tokens_per_second": 20, "cached_tokens": 5000},
+                    "paging": dict(paging),
+                }
+                for index in range(1, 4)
+            ],
+        ]
+
+        verdict = residency_verdict(requests, idle_baseline=idle)
+
+        self.assertTrue(verdict["passed"])
+        self.assertEqual(verdict["pagein_gate"], "host")
+        self.assertIsNone(verdict["warm_repeat_process_pageins"])
+        self.assertIsNone(verdict["warm_repeat_process_disk_read_bytes"])
+
     def test_residency_gate_rejects_mismatched_measured_idle_duration(self):
         idle = idle_windows(duration=10, pageins=1000)
         idle[0]["paging"]["duration_seconds"] = 10.6

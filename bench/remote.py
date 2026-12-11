@@ -255,7 +255,21 @@ def _validate_server(document: dict[str, Any]) -> None:
     _keys(args, "server.args", (
         "parallel", "ctx_size", "batch_size", "ubatch_size", "cache_type_k",
         "cache_type_v", "gpu_layers", "cpu_moe", "flash_attention", "mtp",
+    ), optional=(
+        ("chat_template_kwargs",)
+        if engine == "llama.cpp" and document.get("machine", {}).get("backend") != "mlx"
+        else ()
     ))
+    if "chat_template_kwargs" in args:
+        kwargs = args["chat_template_kwargs"]
+        if not isinstance(kwargs, dict) or any(
+            not isinstance(key, str)
+            or not isinstance(item, (str, int, float, bool))
+            for key, item in kwargs.items()
+        ):
+            raise RemotePlanError("server.args.chat_template_kwargs must be a flat object")
+        if "enable_thinking" in kwargs and not isinstance(kwargs["enable_thinking"], bool):
+            raise RemotePlanError("server.args.chat_template_kwargs.enable_thinking must be true or false")
     for key in ("parallel", "ctx_size", "batch_size", "ubatch_size", "gpu_layers"):
         _integer(args[key], f"server.args.{key}")
     _integer(args["cpu_moe"], "server.args.cpu_moe", minimum=0)

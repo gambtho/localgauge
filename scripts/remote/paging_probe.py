@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
 import json
 import platform
 import re
@@ -80,6 +81,7 @@ def parse_mac_snapshot(
     ps: str,
     ioreg: str = "",
     captured_at: str | None = None,
+    rusage: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     page_match = re.search(r"page size of (\d+) bytes", vm_stat)
     pressure_match = re.search(r"kern\.memorystatus_vm_pressure_level:\s*(\d+)", pressure)
@@ -109,6 +111,8 @@ def parse_mac_snapshot(
         "process_physical_footprint_peak_bytes": _bytes(peak_match.group(1)) if peak_match else None,
         "process_rss_bytes": rss_kib * 1024 if rss_kib is not None else None,
         "iostat_mb_per_second": _iostat_mb_per_second(iostat),
+        "process_pageins": rusage.get("pageins") if isinstance(rusage, dict) else None,
+        "process_disk_read_bytes": rusage.get("disk_read_bytes") if isinstance(rusage, dict) else None,
     }
     missing = [key for key in (
         "pageins", "pageouts", "compressor_pages", "wired_pages", "pressure_value",
@@ -117,6 +121,30 @@ def parse_mac_snapshot(
     ) if snapshot.get(key) is None]
     snapshot["unknown_reasons"] = {key: "host command did not report this value" for key in missing}
     return snapshot
+
+
+class _RusageInfoV2(ctypes.Structure):
+    _fields_ = [("uuid", ctypes.c_uint8 * 16)] + [(name, ctypes.c_uint64) for name in (
+        "user_time", "system_time", "pkg_idle_wkups", "interrupt_wkups", "pageins",
+        "wired_size", "resident_size", "phys_footprint", "proc_start_abstime",
+        "proc_exit_abstime", "child_user_time", "child_system_time",
+        "child_pkg_idle_wkups", "child_interrupt_wkups", "child_pageins",
+        "child_elapsed_abstime", "diskio_bytesread", "diskio_byteswritten",
+    )]
+
+
+def mac_process_rusage(pid: int) -> dict[str, int] | None:
+    """Read one process's own page-ins and disk reads with proc_pid_rusage (RUSAGE_INFO_V2)."""
+    if pid <= 0:
+        return None
+    try:
+        library = ctypes.CDLL("/usr/lib/libproc.dylib")
+    except OSError:
+        return None
+    info = _RusageInfoV2()
+    if library.proc_pid_rusage(int(pid), 2, ctypes.byref(info)) != 0:
+        return None
+    return {"pageins": int(info.pageins), "disk_read_bytes": int(info.diskio_bytesread)}
 
 
 def parse_rocm_vram_free(text: str) -> int | None:
@@ -174,6 +202,7 @@ def phase_delta(start: dict[str, Any], end: dict[str, Any], *, duration_seconds:
         "pageins", "pageouts", "compressor_pages", "wired_pages", "swap_used_bytes",
         "major_faults", "read_bytes", "process_physical_footprint_bytes",
         "metal_allocated_system_memory_bytes", "metal_in_use_system_memory_bytes",
+        "process_pageins", "process_disk_read_bytes",
     )
     for field in fields:
         before, after = start.get(field), end.get(field)
@@ -207,6 +236,7 @@ def snapshot(pid: int, *, operating_system: str | None = None) -> dict[str, Any]
             ps=_run(["ps", "-o", "rss=", "-p", str(pid)]) if pid else "",
             ioreg=_run(["ioreg", "-r", "-c", "IOAccelerator", "-d", "1"], timeout=45),
             captured_at=captured_at,
+            rusage=mac_process_rusage(pid) if pid else None,
         )
     if not pid:
         return {"platform": "linux", "captured_at": datetime.now(timezone.utc).isoformat(), "major_faults": None, "process_rss_bytes": None, "read_bytes": None, "write_bytes": None}

@@ -43,6 +43,29 @@ class RemoteServeTests(unittest.TestCase):
         self.assertEqual(argv[argv.index("--api-key") + 1], "secret-key")
         self.assertNotIn("100.64", " ".join(argv))
 
+    def test_chat_template_kwargs_are_serialized_into_argv(self):
+        plan = self.plan()
+        plan["server"]["args"]["chat_template_kwargs"] = {"enable_thinking": False}
+        argv = build_llama_server_argv(
+            plan,
+            binary=Path("/private/runtime/llama-server"),
+            model_root=Path("/private/models"),
+            api_key="secret-key",
+        )
+
+        self.assertIn("--chat-template-kwargs", argv)
+        self.assertEqual(argv[argv.index("--chat-template-kwargs") + 1], '{"enable_thinking":false}')
+
+    def test_plan_without_chat_template_kwargs_omits_the_flag(self):
+        argv = build_llama_server_argv(
+            self.plan(),
+            binary=Path("/private/runtime/llama-server"),
+            model_root=Path("/private/models"),
+            api_key="secret-key",
+        )
+
+        self.assertNotIn("--chat-template-kwargs", argv)
+
     def test_portable_command_redacts_paths_and_key_without_changing_flags(self):
         argv = build_llama_server_argv(
             self.plan(),

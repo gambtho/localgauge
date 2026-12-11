@@ -1,0 +1,466 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": "unknown",
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261211T184159Z-fa2481a3-go-alphametics/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 900.26,
+      "failing_criteria": [
+        "test_failed"
+      ],
+      "failure_category": "timeout",
+      "failure_modes": [],
+      "intervention_reasons": [
+        "timeout"
+      ],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 92.885,
+        "cached_prompt_tokens": 77111,
+        "failed_requests": 1,
+        "generated_tokens": 11029,
+        "initial_prompt_tokens": 1976,
+        "new_prompt_tokens": 5907,
+        "requests": 12,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 7195.342,
+                "predicted_n": 133,
+                "predicted_per_second": 18.345201659629243,
+                "predicted_per_token_ms": 54.51016666666666,
+                "prompt_ms": 2372.361,
+                "prompt_n": 1976,
+                "prompt_per_second": 832.9255117581178,
+                "prompt_per_token_ms": 1.2005875506072874
+              },
+              "usage": {
+                "completion_tokens": 133,
+                "prompt_tokens": 1976,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 2109
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:42:00.690943+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.588
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2108,
+                "predicted_ms": 7129.174,
+                "predicted_n": 129,
+                "predicted_per_second": 17.95439415562027,
+                "predicted_per_token_ms": 55.696671875,
+                "prompt_ms": 697.73,
+                "prompt_n": 472,
+                "prompt_per_second": 676.4794404712425,
+                "prompt_per_token_ms": 1.4782415254237289
+              },
+              "usage": {
+                "completion_tokens": 129,
+                "prompt_tokens": 2580,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2108
+                },
+                "total_tokens": 2709
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:42:10.335272+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 7.837
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2708,
+                "predicted_ms": 3869.811,
+                "predicted_n": 68,
+                "predicted_per_second": 17.313507042075184,
+                "predicted_per_token_ms": 57.75837313432836,
+                "prompt_ms": 1538.004,
+                "prompt_n": 929,
+                "prompt_per_second": 604.0296384144646,
+                "prompt_per_token_ms": 1.6555479009687835
+              },
+              "usage": {
+                "completion_tokens": 68,
+                "prompt_tokens": 3637,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2708
+                },
+                "total_tokens": 3705
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:42:18.264863+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.432
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3704,
+                "predicted_ms": 7600.603,
+                "predicted_n": 123,
+                "predicted_per_second": 16.051358030408903,
+                "predicted_per_token_ms": 62.300024590163936,
+                "prompt_ms": 3204.989,
+                "prompt_n": 1776,
+                "prompt_per_second": 554.1360672376723,
+                "prompt_per_token_ms": 1.8046109234234236
+              },
+              "usage": {
+                "completion_tokens": 123,
+                "prompt_tokens": 5480,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3704
+                },
+                "total_tokens": 5603
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:42:23.787845+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 10.831
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5602,
+                "predicted_ms": 12100.122,
+                "predicted_n": 190,
+                "predicted_per_second": 15.619677223089157,
+                "predicted_per_token_ms": 64.02180952380952,
+                "prompt_ms": 996.133,
+                "prompt_n": 474,
+                "prompt_per_second": 475.8400735644738,
+                "prompt_per_token_ms": 2.10154641350211
+              },
+              "usage": {
+                "completion_tokens": 190,
+                "prompt_tokens": 6076,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5602
+                },
+                "total_tokens": 6266
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:42:43.793970+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 13.13
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 6265,
+                "predicted_ms": 225323.334,
+                "predicted_n": 3290,
+                "predicted_per_second": 14.596801590020853,
+                "predicted_per_token_ms": 68.50815871085436,
+                "prompt_ms": 202.591,
+                "prompt_n": 38,
+                "prompt_per_second": 187.57003025800753,
+                "prompt_per_token_ms": 5.331342105263158
+              },
+              "usage": {
+                "completion_tokens": 3290,
+                "prompt_tokens": 6303,
+                "prompt_tokens_details": {
+                  "cached_tokens": 6265
+                },
+                "total_tokens": 9593
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:42:57.033703+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 225.552
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9592,
+                "predicted_ms": 20537.442,
+                "predicted_n": 284,
+                "predicted_per_second": 13.779710248238317,
+                "predicted_per_token_ms": 72.5704664310954,
+                "prompt_ms": 237.336,
+                "prompt_n": 39,
+                "prompt_per_second": 164.32399635959146,
+                "prompt_per_token_ms": 6.085538461538462
+              },
+              "usage": {
+                "completion_tokens": 284,
+                "prompt_tokens": 9631,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9592
+                },
+                "total_tokens": 9915
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:46:42.619991+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 20.792
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9914,
+                "predicted_ms": 9904.571,
+                "predicted_n": 135,
+                "predicted_per_second": 13.529106914373171,
+                "predicted_per_token_ms": 73.91470895522389,
+                "prompt_ms": 250.915,
+                "prompt_n": 62,
+                "prompt_per_second": 247.09562999422118,
+                "prompt_per_token_ms": 4.047016129032258
+              },
+              "usage": {
+                "completion_tokens": 135,
+                "prompt_tokens": 9976,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9914
+                },
+                "total_tokens": 10111
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:47:03.517269+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 10.195
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 10110,
+                "predicted_ms": 252515.539,
+                "predicted_n": 3315,
+                "predicted_per_second": 13.123944819886908,
+                "predicted_per_token_ms": 76.19660199155099,
+                "prompt_ms": 311.07,
+                "prompt_n": 72,
+                "prompt_per_second": 231.45915710290288,
+                "prompt_per_token_ms": 4.320416666666667
+              },
+              "usage": {
+                "completion_tokens": 3315,
+                "prompt_tokens": 10182,
+                "prompt_tokens_details": {
+                  "cached_tokens": 10110
+                },
+                "total_tokens": 13497
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:47:13.877105+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 252.866
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 13496,
+                "predicted_ms": 6201.839,
+                "predicted_n": 78,
+                "predicted_per_second": 12.415672190135862,
+                "predicted_per_token_ms": 80.54336363636364,
+                "prompt_ms": 295.693,
+                "prompt_n": 39,
+                "prompt_per_second": 131.89355175807341,
+                "prompt_per_token_ms": 7.581871794871795
+              },
+              "usage": {
+                "completion_tokens": 78,
+                "prompt_tokens": 13535,
+                "prompt_tokens_details": {
+                  "cached_tokens": 13496
+                },
+                "total_tokens": 13613
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:51:26.810420+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.524
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 13612,
+                "predicted_ms": 270372.123,
+                "predicted_n": 3284,
+                "predicted_per_second": 12.142524027893215,
+                "predicted_per_token_ms": 82.35520042643924,
+                "prompt_ms": 391.652,
+                "prompt_n": 30,
+                "prompt_per_second": 76.5986130544463,
+                "prompt_per_token_ms": 13.055066666666667
+              },
+              "usage": {
+                "completion_tokens": 3284,
+                "prompt_tokens": 13642,
+                "prompt_tokens_details": {
+                  "cached_tokens": 13612
+                },
+                "total_tokens": 16926
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:51:33.434982+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 270.807
+          },
+          {
+            "error": "IncompleteRead(0 bytes read)",
+            "response_status": 502,
+            "started_at": "2026-12-11T18:56:04.299907+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 55.33
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 83018,
+        "wall_seconds": 900.26
+      },
+      "needed_intervention": true,
+      "pass": false,
+      "pi_returncode": null,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.005,
+      "timed_out": true,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 14,
+      "tool_errors": 2,
+      "tools_by_name": {
+        "bash": 11,
+        "write": 3
+      },
+      "verification": {
+        "changed_paths": [
+          "alphametics.go"
+        ],
+        "failing_criteria": [
+          "test_failed"
+        ],
+        "git_diff": "diff --git a/alphametics.go b/alphametics.go\nindex fa04bde..fef986f 100644\n--- a/alphametics.go\n+++ b/alphametics.go\n@@ -1,5 +1,352 @@\n package alphametics\n \n+import (\n+\t\"fmt\"\n+\t\"sort\"\n+\t\"strings\"\n+)\n+\n+// Solve solves an alphametics puzzle.\n+//\n+// A puzzle is a string of words separated by '+' operators, with exactly one\n+// '==' operator that equates the sum of the left-hand side words to the right-hand\n+// side word(s). Letters denote distinct digits; the leading digit of any\n+// multi-digit word must not be zero.\n+//\n+// Solve returns a map from every letter appearing in the puzzle to its digit,\n+// along with nil when at least one solution exists. It returns an error when the\n+// puzzle has no solution (or is malformed).\n func Solve(puzzle string) (map[string]int, error) {\n-\tpanic(\"Please implement the Solve function\")\n+\t// ---------------------------------------------------------------- parse\n+\t// Split the puzzle into the left-hand side expression and the right-hand side.\n+\teqPos := strings.Index(puzzle, \"==\")\n+\tif eqPos < 0 {\n+\t\treturn nil, fmt.Errorf(\"alphametics puzzle is malformed: missing '==' operator\")\n+\t}\n+\tleftExpr := strings.TrimSpace(puzzle[:eqPos])\n+\trightExpr := strings.TrimSpace(puzzle[eqPos+2:])\n+\n+\t// Split each side on '+' to obtain the words of that side.\n+\tvar leftParts []string\n+\tfor _, part := range strings.Split(leftExpr, \"+\") {\n+\t\tpart = strings.TrimSpace(part)\n+\t\tif part == \"\" {\n+\t\t\treturn nil, fmt.Errorf(\"alphametics puzzle is malformed: empty word\")\n+\t\t}\n+\t\tleftParts = append(leftParts, part)\n+\t}\n+\tvar rightParts []string\n+\tfor _, part := range strings.Split(rightExpr, \"+\") {\n+\t\tpart = strings.TrimSpace(part)\n+\t\tif part == \"\" {\n+\t\t\treturn nil, fmt.Errorf(\"alphametics puzzle is malformed: empty word\")\n+\t\t}\n+\t\trightParts = append(rightParts, part)\n+\t}\n+\n+\t// ------------------------------------------------------------- model\n+\t// Build column constraints. Columns are numbered from the right (least\n+\t// significant digit first). For each column c:\n+\t//   * leftLetters   - letters contributing a digit to column c on the LHS\n+\t//   * rightLetter   - the letter on the RHS whose digit must equal\n+\t//                    (sum of left digits + incoming carry) mod 10, or \"\"\n+\t//                    when the RHS has no digit in this column\n+\t//   * rightDigitCount - how many RHS words occupy this column\n+\tmaxLen := 0\n+\tfor _, w := range leftParts {\n+\t\tif len(w) > maxLen {\n+\t\t\tmaxLen = len(w)\n+\t\t}\n+\t}\n+\tfor _, w := range rightParts {\n+\t\tif len(w) > maxLen {\n+\t\t\tmaxLen = len(w)\n+\t\t}\n+\t}\n+\n+\tcols := make([]columnConstraint, maxLen)\n+\tfor c := 0; c < maxLen; c++ {\n+\t\tvar left []string\n+\t\tvar rightLetter string\n+\t\trightDigitCount := 0\n+\t\tfor _, w := range leftParts {\n+\t\t\tif c < len(w) {\n+\t\t\t\tleft = append(left, w[len(w)-1-c])\n+\t\t\t}\n+\t\t}\n+\t\tfor _, w := range rightParts {\n+\t\t\tif c < len(w) {\n+\t\t\t\trightLetter = w[len(w)-1-c]\n+\t\t\t\trightDigitCount++\n+\t\t\t}\n+\t\t}\n+\t\tcols[c] = columnConstraint{\n+\t\t\tleftLetters: left,\n+\t\t\trightLetter: rightLetter,\n+\t\t\trightDigitCount: rightDigitCount,\n+\t\t}\n+\t}\n+\n+\t// ------------------------------------------------------------- letters\n+\t// Gather every distinct letter and remember which letters are leading\n+\t// (i.e. may not be assigned zero).\n+\tletters := make(map[string]bool)\n+\tleading := make(map[string]bool)\n+\tfor _, w := range leftParts {\n+\t\tfor i, ch := range w {\n+\t\t\tletters[ch] = true\n+\t\t\tif i == 0 {\n+\t\t\t\tleading[ch] = true\n+\t\t\t}\n+\t\t}\n+\t}\n+\tfor _, w := range rightParts {\n+\t\tfor i, ch := range w {\n+\t\t\tletters[ch] = true\n+\t\t\tif i == 0 {\n+\t\t\t\tleading[ch] = true\n+\t\t\t}\n+\t\t}\n+\t}\n+\n+\tletterList := make([]string, 0, len(letters))\n+\tfor l := range letters {\n+\t\tletterList = append(letterList, l)\n+\t}\n+\tsort.Strings(letterList) // deterministic search order\n+\n+\t// ------------------------------------------------------------- search\n+\t// Backtracking search over letter -> digit assignments.\n+\t//\n+\t// A column is *determined* once all of its left letters and the incoming\n+\t// carry are known. When a determined column is inconsistent we prune; when it\n+\t// is consistent it fixes the outgoing carry, which may make further columns\n+\t// determined. This turns the search into constraint propagation that only\n+\t// explores genuinely ambiguous choices.\n+\tvar st struct {\n+\t\tassignment map[string]int\n+\t\tused       []bool // used[d] == true means digit d already used\n+\t\tfound      bool\n+\t}\n+\tst.assignment = make(map[string]int, len(letters))\n+\tst.used = make([]bool, 10)\n+\n+\tvar search func(idx int) bool\n+\tsearch = func(idx int) bool {\n+\t\tif st.found {\n+\t\t\treturn true\n+\t\t}\n+\t\tif idx == len(letterList) {\n+\t\t\t// All letters assigned: verify every column end-to-end.\n+\t\t\tok := true\n+\t\t\tcarry := 0\n+\t\t\tfor c := 0; c < maxLen; c++ {\n+\t\t\t\tvar sum int\n+\t\t\t\tfor _, l := range cols[c].leftLetters {\n+\t\t\t\t\tif v, ok := st.assignment[l]; ok {\n+\t\t\t\t\t\tsum += v\n+\t\t\t\t\t} else {\n+\t\t\t\t\t\tok = false\n+\t\t\t\t\t\tbreak\n+\t\t\t\t\t}\n+\t\t\t\t}\n+\t\t\t\tif !ok {\n+\t\t\t\t\treturn false\n+\t\t\t\t}\n+\t\t\t\tif sum+carry != st.assignment[cols[c].rightLetter] {\n+\t\t\t\t\tok = false\n+\t\t\t\t\tbreak\n+\t\t\t\t}\n+\t\t\t\tcarry = (sum + carry) / 10\n+\t\t\t}\n+\t\t\tif !ok || carry != 0 {\n+\t\t\t\treturn false\n+\t\t\t}\n+\t\t\tst.found = true\n+\t\t\treturn true\n+\t\t}\n+\n+\t\t// Pick the next letter to assign. Prefer letters that appear in the most\n+\t\t// constrained columns (most involved) to prune early; ties broken\n+\t\t// alphabetically for determinism.\n+\t\tbestIdx := idx\n+\t\tbestScore := -1\n+\t\tfor i := idx; i < len(letterList); i++ {\n+\t\t\tscore := constraintScore(letterList[i], cols)\n+\t\t\tif score > bestScore {\n+\t\t\t\tbestScore = score\n+\t\t\t\tbestIdx = i\n+\t\t\t}\n+\t\t}\n+\n+\t\tletter := letterList[bestIdx]\n+\t\tvar candidates []int\n+\t\tfor d := 0; d <= 9; d++ {\n+\t\t\tif st.used[d] {\n+\t\t\t\tcontinue\n+\t\t\t}\n+\t\t\tif leading[letter] && d == 0 {\n+\t\t\t\tcontinue\n+\t\t\t}\n+\t\t\tcandidates = append(candidates, d)\n+\t\t}\n+\n+\t\tfor _, d := range candidates {\n+\t\t\tst.assignment[letter] = d\n+\t\t\tst.used[d] = true\n+\n+\t\t\t// Propagate: repeatedly evaluate determined columns until stable or\n+\t\t\t// contradiction.\n+\t\t\tif propagate(cols, maxLen) {\n+\t\t\t\tst.found = true\n+\t\t\t\treturn true\n+\t\t\t}\n+\n+\t\t\tif search(bestIdx + 1) {\n+\t\t\t\treturn true\n+\t\t\t}\n+\n+\t\t\t// Backtrack.\n+\t\t\tdelete(st.assignment, letter)\n+\t\t\tst.used[d] = false\n+\t\t}\n+\t\treturn false\n+\t}\n+\n+\tif !search(0) {\n+\t\treturn nil, fmt.Errorf(\"no solution found for alphametics puzzle: %q\", puzzle)\n+\t}\n+\n+\t// Return the substitution map.\n+\tresult := make(map[string]int, len(letters))\n+\tfor l, d := range st.assignment {\n+\t\tresult[l] = d\n+\t}\n+\treturn result, nil\n+}\n+\n+// columnConstraint describes one arithmetic column of the puzzle.\n+type columnConstraint struct {\n+\tleftLetters []string // letters contributing to this column on the LHS\n+\trightLetter string  // letter on the RHS whose digit must match, \"\" if absent\n+\trightDigitCount int // number of RHS words occupying this column\n+}\n+\n+// constraintScore returns how involved a letter is across the column constraints.\n+// Higher values indicate a more constrained letter and are assigned first.\n+func constraintScore(letter string, cols []columnConstraint) int {\n+\tscore := 0\n+\tfor _, c := range cols {\n+\t\tif containsLetter(c.leftLetters, letter) {\n+\t\t\tscore++\n+\t\t}\n+\t}\n+\treturn score\n+}\n+\n+func containsLetter(letters []string, target string) bool {\n+\tfor _, l := range letters {\n+\t\tif l == target {\n+\t\t\treturn true\n+\t\t}\n+\t}\n+\treturn false\n+}\n+\n+// propagate evaluates the columns that are already fully determined and\n+// propagates carries. It returns true when a solution has been found, false\n+// otherwise. Carries are threaded through the end-to-end verification loop.\n+func propagate(cols []columnConstraint, maxLen int) bool {\n+\t// Determine which columns are fully determined: every left letter and the\n+\t// incoming carry must be known.\n+\tvar queue []int\n+\tfor c := 0; c < maxLen; c++ {\n+\t\tif isColumnDetermined(st.assignment, cols[c]) {\n+\t\t\tqueue = append(queue, c)\n+\t\t}\n+\t}\n+\n+\tfor len(queue) > 0 {\n+\t\tc := queue[0]\n+\t\tqueue = queue[1:]\n+\n+\t\tif !checkColumn(cols[c]) {\n+\t\t\treturn false\n+\t\t}\n+\n+\t\t// Consistently determined column: compute the outgoing carry.\n+\t\tcarry := (sumOf(cols[c].leftLetters) + incomingCarry(cols[c])) / 10\n+\t\t// A new carry may make further columns determined; re-check.\n+\t\tfor i := 0; i < maxLen; i++ {\n+\t\t\tif isColumnDetermined(st.assignment, cols[i]) && i != c {\n+\t\t\t\tqueue = append(queue, i)\n+\t\t\t}\n+\t\t}\n+\t}\n+\n+\t// Final end-to-end verification of all columns with the propagated state.\n+\tcarry := 0\n+\tfor c := 0; c < maxLen; c++ {\n+\t\tvar sum int\n+\t\tfor _, l := range cols[c].leftLetters {\n+\t\t\tif v, ok := st.assignment[l]; ok {\n+\t\t\t\tsum += v\n+\t\t\t} else {\n+\t\t\t\treturn false\n+\t\t\t}\n+\t\t}\n+\t\tif sum+carry != st.assignment[cols[c].rightLetter] {\n+\t\t\treturn false\n+\t\t}\n+\t\tcarry = (sum + carry) / 10\n+\t}\n+\treturn carry == 0\n+}\n+\n+// isColumnDetermined reports whether a column's equation can be evaluated.\n+func isColumnDetermined(assign map[string]int, c columnConstraint) bool {\n+\t// All left letters must be assigned.\n+\tfor _, l := range c.leftLetters {\n+\t\tif _, ok := assign[l]; !ok {\n+\t\t\treturn false\n+\t\t}\n+\t}\n+\t// The RHS letter must be assigned (or absent).\n+\tif c.rightLetter != \"\" {\n+\t\tif _, ok := assign[c.rightLetter]; !ok {\n+\t\t\treturn false\n+\t\t}\n+\t}\n+\treturn true\n+}\n+\n+// checkColumn evaluates column c and verifies it against the RHS digit.\n+func checkColumn(c columnConstraint) bool {\n+\tvar sum int\n+\tfor _, l := range c.leftLetters {\n+\t\tif v, ok := st.assignment[l]; ok {\n+\t\t\tsum += v\n+\t\t} else {\n+\t\t\treturn false\n+\t\t}\n+\t}\n+\treturn sum%10 == st.assignment[c.rightLetter]\n+}\n+\n+// incomingCarry returns the carry into column c. Carries are tracked implicitly\n+// through the end-to-end verification loop; this helper returns the carry that\n+// column c produces so the propagation loop can feed it into the next column.\n+func incomingCarry(c columnConstraint) int {\n+\treturn 0 // placeholder; carries are threaded through the verification loop\n+}\n+\n+// sumOf sums the digits of the given letters.\n+func sumOf(letters []string) int {\n+\tvar s int\n+\tfor _, l := range letters {\n+\t\tif v, ok := st.assignment[l]; ok {\n+\t\t\ts += v\n+\t\t}\n+\t}\n+\treturn s\n }\n",
+        "git_diff_error": null,
+        "git_diff_stat": "alphametics.go | 349 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 348 insertions(+), 1 deletion(-)",
+        "out_of_scope_paths": [],
+        "pass": false,
+        "test": {
+          "command": [
+            "go",
+            "test",
+            "-count=1",
+            "-p",
+            "1",
+            "./..."
+          ],
+          "returncode": 1,
+          "stderr": "failed to start telemetry sidecar: os.Executable: readlink /proc/self/exe: no such file or directory\n# alphametics [alphametics.test]\n./alphametics.go:74:25: cannot use w[len(w) - 1 - c] (value of type byte) as string value in argument to append\n./alphametics.go:79:19: cannot use w[len(w) - 1 - c] (value of type byte) as string value in assignment\n./alphametics.go:97:12: cannot use ch (variable of type rune) as string value in map index\n./alphametics.go:99:13: cannot use ch (variable of type rune) as string value in map index\n./alphametics.go:105:12: cannot use ch (variable of type rune) as string value in map index\n./alphametics.go:107:13: cannot use ch (variable of type rune) as string value in map index\n./alphametics.go:264:25: undefined: st\n./alphametics.go:281:26: undefined: st\n./alphametics.go:292:16: undefined: st\n./alphametics.go:298:19: undefined: st\n./alphametics.go:298:19: too many errors\n",
+          "stdout": "FAIL\talphametics [build failed]\nFAIL\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:48301/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-11T18:57:09.034191+00:00",
+  "fixture": "evals/tasks/polyglot/go-alphametics",
+  "language": "go",
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "nanbeige4.3-3b-q8-0",
+  "record_type": "task_run",
+  "run_id": "20261211T184159Z-fa2481a3-go-alphametics",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b13034-04a0341f2",
+    "evidence": "measured",
+    "launch": {
+      "alias": "nanbeige4.3-3b-q8-0",
+      "batch": 2048,
+      "build": "b13034-04a0341f2",
+      "chat_template_kwargs": "{\"enable_thinking\":false}",
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 32768,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 256
+    },
+    "model_alias": "nanbeige4.3-3b-q8-0",
+    "n_ctx": 32768,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 32768,
+    "id": "70bf14d6357cd199d50090edea56b04b8c7b8d20c89f3cdf903ce4ea3279c110",
+    "model": "nanbeige4.3-3b-q8-0",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "nanbeige4-3-3b-q8-0-32768-pi-local"
+  },
+  "started_at": "2026-12-11T18:41:59.571958+00:00",
+  "summary": {
+    "attempt_count": 1,
+    "fail_count": 1,
+    "intervention_count": 1,
+    "pass_count": 0
+  },
+  "task": "go-alphametics",
+  "task_set": {
+    "id": "polyglot-10",
+    "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

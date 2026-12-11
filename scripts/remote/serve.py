@@ -78,6 +78,12 @@ def build_llama_server_argv(
         "--no-mmproj",
         "--load-mode", "none",
     ]
+    chat_template_kwargs = args.get("chat_template_kwargs")
+    if isinstance(chat_template_kwargs, dict) and chat_template_kwargs:
+        command += [
+            "--chat-template-kwargs",
+            json.dumps(chat_template_kwargs, sort_keys=True, separators=(",", ":")),
+        ]
     mtp = int(args.get("mtp", 0))
     if mtp < 0:
         raise ValueError("MTP depth cannot be negative")

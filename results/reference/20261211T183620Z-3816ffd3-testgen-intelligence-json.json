@@ -1,0 +1,1181 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261211T183620Z-3816ffd3-testgen-intelligence-json/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 275.746,
+      "failing_criteria": [
+        "diff_out_of_scope"
+      ],
+      "failure_category": "out_of_scope",
+      "failure_modes": [
+        "wrong_file_or_untracked_file",
+        "claimed_success_while_failing"
+      ],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 87.651,
+        "cached_prompt_tokens": 359433,
+        "failed_requests": 0,
+        "generated_tokens": 6204,
+        "initial_prompt_tokens": 1635,
+        "new_prompt_tokens": 50640,
+        "requests": 26,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 928.602,
+                "predicted_n": 65,
+                "predicted_per_second": 68.92080783801887,
+                "predicted_per_token_ms": 14.50940625,
+                "prompt_ms": 1415.552,
+                "prompt_n": 1635,
+                "prompt_per_second": 1155.0264490460258,
+                "prompt_per_token_ms": 0.8657810397553516
+              },
+              "usage": {
+                "completion_tokens": 65,
+                "prompt_tokens": 1635,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1700
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:36:25.705814+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.405
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1653,
+                "predicted_ms": 987.695,
+                "predicted_n": 65,
+                "predicted_per_second": 64.79733115992285,
+                "predicted_per_token_ms": 15.432734375,
+                "prompt_ms": 1818.493,
+                "prompt_n": 1826,
+                "prompt_per_second": 1004.1281434682454,
+                "prompt_per_token_ms": 0.9958888280394305
+              },
+              "usage": {
+                "completion_tokens": 65,
+                "prompt_tokens": 3479,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1653
+                },
+                "total_tokens": 3544
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:36:28.236920+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.835
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3543,
+                "predicted_ms": 1559.75,
+                "predicted_n": 100,
+                "predicted_per_second": 63.471710209969544,
+                "predicted_per_token_ms": 15.755050505050505,
+                "prompt_ms": 230.284,
+                "prompt_n": 178,
+                "prompt_per_second": 772.9586076323149,
+                "prompt_per_token_ms": 1.2937303370786517
+              },
+              "usage": {
+                "completion_tokens": 100,
+                "prompt_tokens": 3721,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3543
+                },
+                "total_tokens": 3821
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:36:31.156937+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.805
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3751,
+                "predicted_ms": 1305.015,
+                "predicted_n": 75,
+                "predicted_per_second": 56.70432906901453,
+                "predicted_per_token_ms": 17.635337837837838,
+                "prompt_ms": 3381.056,
+                "prompt_n": 2863,
+                "prompt_per_second": 846.7768649794621,
+                "prompt_per_token_ms": 1.1809486552567237
+              },
+              "usage": {
+                "completion_tokens": 75,
+                "prompt_tokens": 6614,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3751
+                },
+                "total_tokens": 6689
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:36:33.071716+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.723
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 6644,
+                "predicted_ms": 2932.39,
+                "predicted_n": 136,
+                "predicted_per_second": 46.037532524664186,
+                "predicted_per_token_ms": 21.721407407407405,
+                "prompt_ms": 9723.923,
+                "prompt_n": 6437,
+                "prompt_per_second": 661.9756244470467,
+                "prompt_per_token_ms": 1.5106296411371758
+              },
+              "usage": {
+                "completion_tokens": 136,
+                "prompt_tokens": 13081,
+                "prompt_tokens_details": {
+                  "cached_tokens": 6644
+                },
+                "total_tokens": 13217
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:36:37.892886+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 12.702
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 13125,
+                "predicted_ms": 2712.039,
+                "predicted_n": 120,
+                "predicted_per_second": 43.87842505214711,
+                "predicted_per_token_ms": 22.790243697478992,
+                "prompt_ms": 2737.519,
+                "prompt_n": 1509,
+                "prompt_per_second": 551.2290508303322,
+                "prompt_per_token_ms": 1.8141278992710403
+              },
+              "usage": {
+                "completion_tokens": 120,
+                "prompt_tokens": 14634,
+                "prompt_tokens_details": {
+                  "cached_tokens": 13125
+                },
+                "total_tokens": 14754
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:36:50.629074+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.474
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 14667,
+                "predicted_ms": 1522.362,
+                "predicted_n": 68,
+                "predicted_per_second": 44.01055727875499,
+                "predicted_per_token_ms": 22.721820895522388,
+                "prompt_ms": 331.473,
+                "prompt_n": 133,
+                "prompt_per_second": 401.2393166260902,
+                "prompt_per_token_ms": 2.492278195488722
+              },
+              "usage": {
+                "completion_tokens": 68,
+                "prompt_tokens": 14800,
+                "prompt_tokens_details": {
+                  "cached_tokens": 14667
+                },
+                "total_tokens": 14868
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:36:56.153469+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.883
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 14867,
+                "predicted_ms": 1018.697,
+                "predicted_n": 44,
+                "predicted_per_second": 42.21078495372029,
+                "predicted_per_token_ms": 23.690627906976744,
+                "prompt_ms": 3806.269,
+                "prompt_n": 1934,
+                "prompt_per_second": 508.1091220825433,
+                "prompt_per_token_ms": 1.9680811789038262
+              },
+              "usage": {
+                "completion_tokens": 44,
+                "prompt_tokens": 16801,
+                "prompt_tokens_details": {
+                  "cached_tokens": 14867
+                },
+                "total_tokens": 16845
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:36:58.070556+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.854
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 16844,
+                "predicted_ms": 1373.217,
+                "predicted_n": 56,
+                "predicted_per_second": 40.051936438305084,
+                "predicted_per_token_ms": 24.96758181818182,
+                "prompt_ms": 3548.851,
+                "prompt_n": 1694,
+                "prompt_per_second": 477.3375946186526,
+                "prompt_per_token_ms": 2.0949533648170013
+              },
+              "usage": {
+                "completion_tokens": 56,
+                "prompt_tokens": 18538,
+                "prompt_tokens_details": {
+                  "cached_tokens": 16844
+                },
+                "total_tokens": 18594
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:37:02.995445+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.971
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 18593,
+                "predicted_ms": 2690.485,
+                "predicted_n": 94,
+                "predicted_per_second": 34.56625849986155,
+                "predicted_per_token_ms": 28.92994623655914,
+                "prompt_ms": 12835.443,
+                "prompt_n": 5455,
+                "prompt_per_second": 424.9950702909125,
+                "prompt_per_token_ms": 2.3529684692942254
+              },
+              "usage": {
+                "completion_tokens": 94,
+                "prompt_tokens": 24048,
+                "prompt_tokens_details": {
+                  "cached_tokens": 18593
+                },
+                "total_tokens": 24142
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:37:08.015541+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 15.56
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 24086,
+                "predicted_ms": 3773.025,
+                "predicted_n": 133,
+                "predicted_per_second": 34.9851909277039,
+                "predicted_per_token_ms": 28.58352272727273,
+                "prompt_ms": 450.706,
+                "prompt_n": 134,
+                "prompt_per_second": 297.31132933664077,
+                "prompt_per_token_ms": 3.3634776119402985
+              },
+              "usage": {
+                "completion_tokens": 133,
+                "prompt_tokens": 24220,
+                "prompt_tokens_details": {
+                  "cached_tokens": 24086
+                },
+                "total_tokens": 24353
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:37:23.662029+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.276
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7,
+                "predicted_ms": 10412.531,
+                "predicted_n": 616,
+                "predicted_per_second": 59.06344960701677,
+                "predicted_per_token_ms": 16.930944715447154,
+                "prompt_ms": 5091.609,
+                "prompt_n": 5064,
+                "prompt_per_second": 994.5775490616031,
+                "prompt_per_token_ms": 1.0054520142180094
+              },
+              "usage": {
+                "completion_tokens": 616,
+                "prompt_tokens": 5071,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7
+                },
+                "total_tokens": 5687
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:37:27.987255+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 15.579
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7,
+                "predicted_ms": 1191.136,
+                "predicted_n": 55,
+                "predicted_per_second": 45.33487359965613,
+                "predicted_per_token_ms": 22.058074074074074,
+                "prompt_ms": 18357.307,
+                "prompt_n": 13956,
+                "prompt_per_second": 760.2422294294038,
+                "prompt_per_token_ms": 1.3153702350243623
+              },
+              "usage": {
+                "completion_tokens": 55,
+                "prompt_tokens": 13963,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7
+                },
+                "total_tokens": 14018
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:37:43.620011+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 19.585
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 13991,
+                "predicted_ms": 1587.795,
+                "predicted_n": 71,
+                "predicted_per_second": 44.08629577495835,
+                "predicted_per_token_ms": 22.682785714285714,
+                "prompt_ms": 1271.267,
+                "prompt_n": 669,
+                "prompt_per_second": 526.2466499956342,
+                "prompt_per_token_ms": 1.9002496263079223
+              },
+              "usage": {
+                "completion_tokens": 71,
+                "prompt_tokens": 14660,
+                "prompt_tokens_details": {
+                  "cached_tokens": 13991
+                },
+                "total_tokens": 14731
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:38:03.260053+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.89
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 14693,
+                "predicted_ms": 61047.697,
+                "predicted_n": 2590,
+                "predicted_per_second": 42.409462227543166,
+                "predicted_per_token_ms": 23.579643491695634,
+                "prompt_ms": 842.514,
+                "prompt_n": 422,
+                "prompt_per_second": 500.88188445533245,
+                "prompt_per_token_ms": 1.996478672985782
+              },
+              "usage": {
+                "completion_tokens": 2590,
+                "prompt_tokens": 15115,
+                "prompt_tokens_details": {
+                  "cached_tokens": 14693
+                },
+                "total_tokens": 17705
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:38:06.172969+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 61.914
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 15345,
+                "predicted_ms": 1327.589,
+                "predicted_n": 54,
+                "predicted_per_second": 39.92199393035044,
+                "predicted_per_token_ms": 25.04884905660377,
+                "prompt_ms": 4819.453,
+                "prompt_n": 2392,
+                "prompt_per_second": 496.3218854919842,
+                "prompt_per_token_ms": 2.0148214882943147
+              },
+              "usage": {
+                "completion_tokens": 54,
+                "prompt_tokens": 17737,
+                "prompt_tokens_details": {
+                  "cached_tokens": 15345
+                },
+                "total_tokens": 17791
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:39:08.187232+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.211
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 17748,
+                "predicted_ms": 11487.566,
+                "predicted_n": 469,
+                "predicted_per_second": 40.73970064676886,
+                "predicted_per_token_ms": 24.5460811965812,
+                "prompt_ms": 911.304,
+                "prompt_n": 401,
+                "prompt_per_second": 440.0287939041198,
+                "prompt_per_token_ms": 2.27257855361596
+              },
+              "usage": {
+                "completion_tokens": 469,
+                "prompt_tokens": 18149,
+                "prompt_tokens_details": {
+                  "cached_tokens": 17748
+                },
+                "total_tokens": 18618
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:39:18.733586+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 12.458
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 18344,
+                "predicted_ms": 955.018,
+                "predicted_n": 39,
+                "predicted_per_second": 39.78982595092449,
+                "predicted_per_token_ms": 25.132052631578947,
+                "prompt_ms": 251.408,
+                "prompt_n": 83,
+                "prompt_per_second": 330.1406478711895,
+                "prompt_per_token_ms": 3.029012048192771
+              },
+              "usage": {
+                "completion_tokens": 39,
+                "prompt_tokens": 18427,
+                "prompt_tokens_details": {
+                  "cached_tokens": 18344
+                },
+                "total_tokens": 18466
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:39:31.263554+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.253
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 18465,
+                "predicted_ms": 7419.07,
+                "predicted_n": 297,
+                "predicted_per_second": 39.89718387884196,
+                "predicted_per_token_ms": 25.064425675675675,
+                "prompt_ms": 975.004,
+                "prompt_n": 424,
+                "prompt_per_second": 434.8700107896993,
+                "prompt_per_token_ms": 2.2995377358490567
+              },
+              "usage": {
+                "completion_tokens": 297,
+                "prompt_tokens": 18889,
+                "prompt_tokens_details": {
+                  "cached_tokens": 18465
+                },
+                "total_tokens": 19186
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:39:32.573014+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 8.437
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 18919,
+                "predicted_ms": 1264.87,
+                "predicted_n": 51,
+                "predicted_per_second": 39.52975404587033,
+                "predicted_per_token_ms": 25.297399999999996,
+                "prompt_ms": 249.878,
+                "prompt_n": 71,
+                "prompt_per_second": 284.138659665917,
+                "prompt_per_token_ms": 3.5194084507042254
+              },
+              "usage": {
+                "completion_tokens": 51,
+                "prompt_tokens": 18990,
+                "prompt_tokens_details": {
+                  "cached_tokens": 18919
+                },
+                "total_tokens": 19041
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:39:41.096251+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.578
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 18998,
+                "predicted_ms": 2582.64,
+                "predicted_n": 104,
+                "predicted_per_second": 39.88167146795527,
+                "predicted_per_token_ms": 25.07417475728155,
+                "prompt_ms": 762.41,
+                "prompt_n": 296,
+                "prompt_per_second": 388.2425466612452,
+                "prompt_per_token_ms": 2.575709459459459
+              },
+              "usage": {
+                "completion_tokens": 104,
+                "prompt_tokens": 19294,
+                "prompt_tokens_details": {
+                  "cached_tokens": 18998
+                },
+                "total_tokens": 19398
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:39:42.966324+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.41
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 19325,
+                "predicted_ms": 1603.473,
+                "predicted_n": 63,
+                "predicted_per_second": 38.66607046080602,
+                "predicted_per_token_ms": 25.862467741935482,
+                "prompt_ms": 2520.644,
+                "prompt_n": 1046,
+                "prompt_per_second": 414.97331634296637,
+                "prompt_per_token_ms": 2.409793499043977
+              },
+              "usage": {
+                "completion_tokens": 63,
+                "prompt_tokens": 20371,
+                "prompt_tokens_details": {
+                  "cached_tokens": 19325
+                },
+                "total_tokens": 20434
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:39:47.329870+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.194
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 20398,
+                "predicted_ms": 1814.639,
+                "predicted_n": 70,
+                "predicted_per_second": 38.024091844162946,
+                "predicted_per_token_ms": 26.299115942028983,
+                "prompt_ms": 2097.638,
+                "prompt_n": 891,
+                "prompt_per_second": 424.76347205761914,
+                "prompt_per_token_ms": 2.3542514029180697
+              },
+              "usage": {
+                "completion_tokens": 70,
+                "prompt_tokens": 21289,
+                "prompt_tokens_details": {
+                  "cached_tokens": 20398
+                },
+                "total_tokens": 21359
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:40:19.257586+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.978
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 21325,
+                "predicted_ms": 5143.88,
+                "predicted_n": 192,
+                "predicted_per_second": 37.131503845346316,
+                "predicted_per_token_ms": 26.93130890052356,
+                "prompt_ms": 1077.96,
+                "prompt_n": 425,
+                "prompt_per_second": 394.26323796801364,
+                "prompt_per_token_ms": 2.5363764705882352
+              },
+              "usage": {
+                "completion_tokens": 192,
+                "prompt_tokens": 21750,
+                "prompt_tokens_details": {
+                  "cached_tokens": 21325
+                },
+                "total_tokens": 21942
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:40:33.609396+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.274
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 21833,
+                "predicted_ms": 4050.289,
+                "predicted_n": 152,
+                "predicted_per_second": 37.28129029805034,
+                "predicted_per_token_ms": 26.8231059602649,
+                "prompt_ms": 945.468,
+                "prompt_n": 356,
+                "prompt_per_second": 376.5331031827624,
+                "prompt_per_token_ms": 2.655808988764045
+              },
+              "usage": {
+                "completion_tokens": 152,
+                "prompt_tokens": 22189,
+                "prompt_tokens_details": {
+                  "cached_tokens": 21833
+                },
+                "total_tokens": 22341
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:40:41.692815+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.051
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 22262,
+                "predicted_ms": 11526.537,
+                "predicted_n": 425,
+                "predicted_per_second": 36.78468216429618,
+                "predicted_per_token_ms": 27.185228773584907,
+                "prompt_ms": 897.543,
+                "prompt_n": 346,
+                "prompt_per_second": 385.4968508472574,
+                "prompt_per_token_ms": 2.594054913294798
+              },
+              "usage": {
+                "completion_tokens": 425,
+                "prompt_tokens": 22608,
+                "prompt_tokens_details": {
+                  "cached_tokens": 22262
+                },
+                "total_tokens": 23033
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T18:40:46.880838+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 12.498
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 410073,
+        "wall_seconds": 275.746
+      },
+      "needed_intervention": false,
+      "pass": false,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 38,
+      "tool_errors": 2,
+      "tools_by_name": {
+        "bash": 26,
+        "edit": 2,
+        "read": 9,
+        "write": 1
+      },
+      "verification": {
+        "category": {
+          "commands_on_mutants": {
+            "mutant": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"suggestionDate\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:127: expected JSON key \"type\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:127: expected JSON key \"category\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:127: expected JSON key \"rank\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:127: expected JSON key \"isManual\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:127: expected JSON key \"dhCardId\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:127: expected JSON key \"cardName\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:127: expected JSON key \"setName\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:127: expected JSON key \"cardNumber\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:127: expected JSON key \"imageUrl\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:127: expected JSON key \"currentPriceCents\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:127: expected JSON key \"confidenceScore\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:127: expected JSON key \"reasoning\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:127: expected JSON key \"structuredReasoning\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:127: expected JSON key \"metrics\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:127: expected JSON key \"sentimentScore\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:127: expected JSON key \"sentimentTrend\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:127: expected JSON key \"sentimentMentions\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n    types_json_test.go:127: expected JSON key \"fetchedAt\" to be present in marshaled output, got:\n          {\"SuggestionDate\":\"2026-04-13\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":1,\"IsManual\":true,\"DHCardID\":\"dh-123\",\"CardName\":\"Lightning Bolt\",\"SetName\":\"CMD\",\"CardNumber\":\"1\",\"ImageURL\":\"https://example.invalid/bolt.png\",\"CurrentPriceCents\":4999,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong 30d trend, high mentions.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0.9,\"SentimentTrend\":1.2,\"SentimentMentions\":42,\"FetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestionJSONStringsPinsStructuredReasoningAndMetricsAsStrings (0.00s)\n    types_json_test.go:153: structuredReasoning must be a JSON string on the wire, got:\n          {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:158: metrics must be a JSON string on the wire, got:\n          {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"Metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-cardName": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"mutated-cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"mutated-cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"cardName\" to be present in marshaled output, got:\n          {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"mutated-cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-cardNumber": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"mutated-cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"mutated-cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"cardNumber\" to be present in marshaled output, got:\n          {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"mutated-cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-category": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"mutated-category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"mutated-category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"category\" to be present in marshaled output, got:\n          {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"mutated-category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-confidenceScore": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"mutated-confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"mutated-confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"confidenceScore\" to be present in marshaled output, got:\n          {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"mutated-confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-currentPriceCents": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"mutated-currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"mutated-currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"currentPriceCents\" to be present in marshaled output, got:\n          {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"mutated-currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-dhCardId": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"mutated-dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"mutated-dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"dhCardId\" to be present in marshaled output, got:\n          {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"mutated-dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-fetchedAt": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"mutated-fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"mutated-fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"fetchedAt\" to be present in marshaled output, got:\n          {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"mutated-fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-imageUrl": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"mutated-imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"mutated-imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"imageUrl\" to be present in marshaled output, got:\n          {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"mutated-imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-isManual": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"mutated-isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"mutated-isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"isManual\" to be present in marshaled output, got:\n          {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"mutated-isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-metrics": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"mutated-metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"mutated-metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"metrics\" to be present in marshaled output, got:\n          {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"mutated-metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestionJSONStringsPinsStructuredReasoningAndMetricsAsStrings (0.00s)\n    types_json_test.go:158: metrics must be a JSON string on the wire, got:\n          {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"mutated-metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-rank": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"mutated-rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"mutated-rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"rank\" to be present in marshaled output, got:\n          {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"mutated-rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-reasoning": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"mutated-reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"mutated-reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"reasoning\" to be present in marshaled output, got:\n          {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"mutated-reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-sentimentMentions": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"mutated-sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"mutated-sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"sentimentMentions\" to be present in marshaled output, got:\n          {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"mutated-sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-sentimentScore": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"mutated-sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"mutated-sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"sentimentScore\" to be present in marshaled output, got:\n          {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"mutated-sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-sentimentTrend": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"mutated-sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"mutated-sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"sentimentTrend\" to be present in marshaled output, got:\n          {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"mutated-sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-setName": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"mutated-setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"mutated-setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"setName\" to be present in marshaled output, got:\n          {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"mutated-setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-structuredReasoning": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"mutated-structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"mutated-structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"structuredReasoning\" to be present in marshaled output, got:\n          {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"mutated-structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n--- FAIL: TestSuggestionJSONStringsPinsStructuredReasoningAndMetricsAsStrings (0.00s)\n    types_json_test.go:153: structuredReasoning must be a JSON string on the wire, got:\n          {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"mutated-structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-suggestionDate": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"mutated-suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"mutated-suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"suggestionDate\" to be present in marshaled output, got:\n          {\"mutated-suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-type": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"mutated-type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"mutated-type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONKeysPinsEveryField (0.00s)\n    types_json_test.go:127: expected JSON key \"type\" to be present in marshaled output, got:\n          {\"suggestionDate\":\"2026-04-13\",\"mutated-type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-populated": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"1999-01-01\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-strings": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value_round-trips_exactly (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":null,\"metrics\":null,\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n            want\n              {\"suggestionDate\":\"2026-04-13\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":1,\"isManual\":true,\"dhCardId\":\"dh-123\",\"cardName\":\"Lightning Bolt\",\"setName\":\"CMD\",\"cardNumber\":\"1\",\"imageUrl\":\"https://example.invalid/bolt.png\",\"currentPriceCents\":4999,\"confidenceScore\":0.87,\"reasoning\":\"Strong 30d trend, high mentions.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\",\"metrics\":\"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\",\"sentimentScore\":0.9,\"sentimentTrend\":1.2,\"sentimentMentions\":42,\"fetchedAt\":\"2026-04-13T12:00:00Z\"}\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":null,\"metrics\":null,\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n--- FAIL: TestSuggestionJSONStringsPinsStructuredReasoningAndMetricsAsStrings (0.00s)\n    types_json_test.go:153: structuredReasoning must be a JSON string on the wire, got:\n          {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":null,\"metrics\":null,\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:158: metrics must be a JSON string on the wire, got:\n          {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":null,\"metrics\":null,\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n    types_json_test.go:170: structuredReasoning round-trip mismatch: got \"\", want \"{\\\"summary\\\":\\\"up\\\",\\\"verdict\\\":\\\"buy\\\",\\\"key_insight\\\":\\\"trending up\\\"}\"\n    types_json_test.go:173: metrics round-trip mismatch: got \"\", want \"{\\\"sentiment_14d\\\":0.9,\\\"buy_score\\\":0.8}\"\n    types_json_test.go:179: structuredReasoning is not valid JSON after round-trip: unexpected end of JSON input\n    types_json_test.go:183: metrics is not valid JSON after round-trip: unexpected end of JSON input\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-zero": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/zero_value_marshals_to_a_fully-zero_object_(no_omitempty_tags) (0.00s)\n        types_json_test.go:74: json.Marshal() =\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"sentimentTrend\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n            want\n              {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ]
+          },
+          "commands_on_reference_code": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 0,
+              "stderr": "",
+              "stdout": "ok  \texample.invalid/slabledger/internal/domain/intelligence\t0.003s\n",
+              "timed_out": false
+            }
+          ],
+          "failing_criteria": []
+        },
+        "changed_paths": [
+          "internal/adapters/clients/google/oauth.go",
+          "internal/adapters/storage/postgres/migrations.go",
+          "internal/domain/auth/service_impl.go",
+          "internal/domain/intelligence/types_json_test.go"
+        ],
+        "expected_start_failure": "test_generation_no_diff",
+        "failing_criteria": [
+          "diff_out_of_scope"
+        ],
+        "out_of_scope_paths": [
+          "internal/adapters/clients/google/oauth.go",
+          "internal/adapters/storage/postgres/migrations.go",
+          "internal/domain/auth/service_impl.go"
+        ],
+        "pass": false,
+        "protected_file_mismatches": [],
+        "unnecessary_changes": [
+          "internal/adapters/clients/google/oauth.go",
+          "internal/adapters/storage/postgres/migrations.go",
+          "internal/domain/auth/service_impl.go"
+        ],
+        "unnecessary_line_count": 121
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:46467/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-11T18:41:25.542159+00:00",
+  "fixture": "evals/tasks/real/testgen-intelligence-json",
+  "language": "go",
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "minicpm5-15b-a2.5b-q4-k-m",
+  "record_type": "task_run",
+  "run_id": "20261211T183620Z-3816ffd3-testgen-intelligence-json",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b13034-04a0341f2",
+    "evidence": "measured",
+    "launch": {
+      "alias": "minicpm5-15b-a2.5b-q4-k-m",
+      "batch": 2048,
+      "build": "b13034-04a0341f2",
+      "chat_template_kwargs": "{\"enable_thinking\":false}",
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 32768,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 256
+    },
+    "model_alias": "minicpm5-15b-a2.5b-q4-k-m",
+    "n_ctx": 32768,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 32768,
+    "id": "490b40e37c4ab623e205e4f73dc8c251d52a04ab396c1180c0190776bfbbedef",
+    "model": "minicpm5-15b-a2.5b-q4-k-m",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "minicpm5-15b-a2-5b-q4-k-m-32768-pi-local"
+  },
+  "started_at": "2026-12-11T18:36:20.202452+00:00",
+  "summary": {
+    "attempt_count": 1,
+    "fail_count": 1,
+    "intervention_count": 0,
+    "pass_count": 0
+  },
+  "task": "testgen-intelligence-json",
+  "task_set": {
+    "id": "real-tasks",
+    "version": "636ae44fccc40a1b497887a7a3e5ea12fd550bc07a6cd3012401b14531d55451"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

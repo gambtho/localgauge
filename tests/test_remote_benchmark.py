@@ -132,6 +132,37 @@ class RemotePlanTests(unittest.TestCase):
                 with self.assertRaisesRegex(RemotePlanError, field):
                     load_remote_plan(self.write_plan(root, document), repo_root=self.repo)
 
+    def test_accepts_flat_chat_template_kwargs(self):
+        with tempfile.TemporaryDirectory() as root:
+            document = plan_document()
+            document["server"]["args"]["chat_template_kwargs"] = {"enable_thinking": False}
+            plan = load_remote_plan(self.write_plan(root, document), repo_root=self.repo)
+
+        self.assertEqual(plan.document["server"]["args"]["chat_template_kwargs"], {"enable_thinking": False})
+
+    def test_rejects_nested_chat_template_kwargs(self):
+        with tempfile.TemporaryDirectory() as root:
+            document = plan_document()
+            document["server"]["args"]["chat_template_kwargs"] = {"nested": {"deep": 1}}
+            with self.assertRaisesRegex(RemotePlanError, "chat_template_kwargs"):
+                load_remote_plan(self.write_plan(root, document), repo_root=self.repo)
+            document["server"]["args"]["chat_template_kwargs"] = {"enable_thinking": "false"}
+            with self.assertRaisesRegex(RemotePlanError, "enable_thinking"):
+                load_remote_plan(self.write_plan(root, document), repo_root=self.repo)
+
+    def test_rejects_chat_template_kwargs_for_launchers_that_ignore_them(self):
+        document = json.loads((Path(self.repo) / "plans" / "remote-mlx-fallback.json").read_text())
+        document["server"]["args"]["chat_template_kwargs"] = {"enable_thinking": False}
+        with tempfile.TemporaryDirectory() as root:
+            with self.assertRaisesRegex(RemotePlanError, "chat_template_kwargs"):
+                load_remote_plan(self.write_plan(root, document), repo_root=self.repo)
+        llama_on_mlx = plan_document()
+        llama_on_mlx["machine"]["backend"] = "mlx"
+        llama_on_mlx["server"]["args"]["chat_template_kwargs"] = {"enable_thinking": False}
+        with tempfile.TemporaryDirectory() as root:
+            with self.assertRaisesRegex(RemotePlanError, "chat_template_kwargs"):
+                load_remote_plan(self.write_plan(root, llama_on_mlx), repo_root=self.repo)
+
     def test_rejects_llama_batch_for_mlx_before_measurement(self):
         from bench.remote_cli import validate_requested_steps
 

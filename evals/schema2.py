@@ -197,7 +197,7 @@ def parse_server_launch(
             return value
         return next((observed.get(key) for key in keys if observed.get(key) is not None), None)
 
-    return {
+    launch: dict[str, Any] = {
         "build": observed.get("build_info") or observed.get("build"),
         "alias": observed.get("model_alias") or observed.get("alias"),
         "n_ctx": n_ctx,
@@ -213,6 +213,16 @@ def parse_server_launch(
         "mtp": value_or_props(_option_int(options, "--mtp"), "mtp"),
         "reasoning_budget": value_or_props(_option_int(options, "--reasoning-budget"), "reasoning_budget"),
     }
+    # Template switches such as enable_thinking change the setup. Record them only when
+    # set, so setups launched without the flag keep their existing identity.
+    template_kwargs = _option_text(options, "--chat-template-kwargs")
+    if template_kwargs:
+        try:
+            template_kwargs = json.dumps(json.loads(template_kwargs), sort_keys=True, separators=(",", ":"))
+        except json.JSONDecodeError:
+            pass
+        launch["chat_template_kwargs"] = template_kwargs
+    return launch
 
 
 def failure_category(

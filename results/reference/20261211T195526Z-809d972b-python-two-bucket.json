@@ -1,0 +1,602 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": "unknown",
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261211T195526Z-809d972b-python-two-bucket/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 900.098,
+      "failing_criteria": [
+        "test_failed",
+        "no_implementation_diff"
+      ],
+      "failure_category": "timeout",
+      "failure_modes": [
+        "loop"
+      ],
+      "intervention_reasons": [
+        "tool_loop",
+        "timeout"
+      ],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 94.81,
+        "cached_prompt_tokens": 157913,
+        "failed_requests": 1,
+        "generated_tokens": 10651,
+        "initial_prompt_tokens": 2329,
+        "new_prompt_tokens": 8645,
+        "requests": 17,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 7442.807,
+                "predicted_n": 130,
+                "predicted_per_second": 17.33217051040018,
+                "predicted_per_token_ms": 57.69617829457364,
+                "prompt_ms": 2934.688,
+                "prompt_n": 2329,
+                "prompt_per_second": 793.6107688449334,
+                "prompt_per_token_ms": 1.2600635465865178
+              },
+              "usage": {
+                "completion_tokens": 130,
+                "prompt_tokens": 2329,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 2459
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T19:55:27.434445+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 10.659
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2458,
+                "predicted_ms": 5613.316,
+                "predicted_n": 97,
+                "predicted_per_second": 17.10219057683551,
+                "predicted_per_token_ms": 58.47204166666666,
+                "prompt_ms": 596.584,
+                "prompt_n": 380,
+                "prompt_per_second": 636.9597575530019,
+                "prompt_per_token_ms": 1.569957894736842
+              },
+              "usage": {
+                "completion_tokens": 97,
+                "prompt_tokens": 2838,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2458
+                },
+                "total_tokens": 2935
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T19:55:38.181020+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.224
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2934,
+                "predicted_ms": 6307.323,
+                "predicted_n": 101,
+                "predicted_per_second": 15.854586803307837,
+                "predicted_per_token_ms": 63.07323,
+                "prompt_ms": 3334.42,
+                "prompt_n": 1931,
+                "prompt_per_second": 579.111209745623,
+                "prompt_per_token_ms": 1.7267840497151736
+              },
+              "usage": {
+                "completion_tokens": 101,
+                "prompt_tokens": 4865,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2934
+                },
+                "total_tokens": 4966
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T19:55:44.505669+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.676
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4965,
+                "predicted_ms": 16592.922,
+                "predicted_n": 256,
+                "predicted_per_second": 15.367998475494552,
+                "predicted_per_token_ms": 65.07028235294118,
+                "prompt_ms": 1369.753,
+                "prompt_n": 660,
+                "prompt_per_second": 481.83869646571316,
+                "prompt_per_token_ms": 2.0753833333333334
+              },
+              "usage": {
+                "completion_tokens": 256,
+                "prompt_tokens": 5625,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4965
+                },
+                "total_tokens": 5881
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T19:55:54.408835+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 17.993
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5880,
+                "predicted_ms": 108541.194,
+                "predicted_n": 1630,
+                "predicted_per_second": 15.008126776272611,
+                "predicted_per_token_ms": 66.63056721915285,
+                "prompt_ms": 489.109,
+                "prompt_n": 217,
+                "prompt_per_second": 443.663886781883,
+                "prompt_per_token_ms": 2.253958525345622
+              },
+              "usage": {
+                "completion_tokens": 1630,
+                "prompt_tokens": 6097,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5880
+                },
+                "total_tokens": 7727
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T19:56:12.461023+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 109.047
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7726,
+                "predicted_ms": 53184.055,
+                "predicted_n": 767,
+                "predicted_per_second": 14.40281302356505,
+                "predicted_per_token_ms": 69.43088120104439,
+                "prompt_ms": 273.8,
+                "prompt_n": 88,
+                "prompt_per_second": 321.4024835646457,
+                "prompt_per_token_ms": 3.1113636363636363
+              },
+              "usage": {
+                "completion_tokens": 767,
+                "prompt_tokens": 7814,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7726
+                },
+                "total_tokens": 8581
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T19:58:01.584822+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 53.478
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8580,
+                "predicted_ms": 55007.701,
+                "predicted_n": 767,
+                "predicted_per_second": 13.925322928874994,
+                "predicted_per_token_ms": 71.81162010443865,
+                "prompt_ms": 868.102,
+                "prompt_n": 304,
+                "prompt_per_second": 350.1892634736471,
+                "prompt_per_token_ms": 2.855598684210526
+              },
+              "usage": {
+                "completion_tokens": 767,
+                "prompt_tokens": 8884,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8580
+                },
+                "total_tokens": 9651
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T19:58:55.097880+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 55.892
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9650,
+                "predicted_ms": 56320.304,
+                "predicted_n": 767,
+                "predicted_per_second": 13.600778859432294,
+                "predicted_per_token_ms": 73.52520104438642,
+                "prompt_ms": 928.826,
+                "prompt_n": 304,
+                "prompt_per_second": 327.29488623272823,
+                "prompt_per_token_ms": 3.0553486842105264
+              },
+              "usage": {
+                "completion_tokens": 767,
+                "prompt_tokens": 9954,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9650
+                },
+                "total_tokens": 10721
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T19:59:51.114012+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 57.289
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 10720,
+                "predicted_ms": 57682.489,
+                "predicted_n": 767,
+                "predicted_per_second": 13.279593396186492,
+                "predicted_per_token_ms": 75.30351044386423,
+                "prompt_ms": 982.575,
+                "prompt_n": 304,
+                "prompt_per_second": 309.39114062539755,
+                "prompt_per_token_ms": 3.2321546052631582
+              },
+              "usage": {
+                "completion_tokens": 767,
+                "prompt_tokens": 11024,
+                "prompt_tokens_details": {
+                  "cached_tokens": 10720
+                },
+                "total_tokens": 11791
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T20:00:48.434299+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 58.682
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 11790,
+                "predicted_ms": 59290.934,
+                "predicted_n": 767,
+                "predicted_per_second": 12.91934446504081,
+                "predicted_per_token_ms": 77.40330809399478,
+                "prompt_ms": 1053.516,
+                "prompt_n": 304,
+                "prompt_per_second": 288.5575539431769,
+                "prompt_per_token_ms": 3.465513157894737
+              },
+              "usage": {
+                "completion_tokens": 767,
+                "prompt_tokens": 12094,
+                "prompt_tokens_details": {
+                  "cached_tokens": 11790
+                },
+                "total_tokens": 12861
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T20:01:47.156797+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 60.361
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 12860,
+                "predicted_ms": 60723.48,
+                "predicted_n": 767,
+                "predicted_per_second": 12.614560298586312,
+                "predicted_per_token_ms": 79.2734725848564,
+                "prompt_ms": 1116.694,
+                "prompt_n": 304,
+                "prompt_per_second": 272.23214237741047,
+                "prompt_per_token_ms": 3.6733355263157894
+              },
+              "usage": {
+                "completion_tokens": 767,
+                "prompt_tokens": 13164,
+                "prompt_tokens_details": {
+                  "cached_tokens": 12860
+                },
+                "total_tokens": 13931
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T20:02:47.582379+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 61.863
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 13930,
+                "predicted_ms": 61609.348,
+                "predicted_n": 767,
+                "predicted_per_second": 12.433178159911707,
+                "predicted_per_token_ms": 80.42995822454309,
+                "prompt_ms": 1169.482,
+                "prompt_n": 304,
+                "prompt_per_second": 259.9441462117416,
+                "prompt_per_token_ms": 3.8469802631578944
+              },
+              "usage": {
+                "completion_tokens": 767,
+                "prompt_tokens": 14234,
+                "prompt_tokens_details": {
+                  "cached_tokens": 13930
+                },
+                "total_tokens": 15001
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T20:03:49.508664+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 62.803
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 15000,
+                "predicted_ms": 63429.861,
+                "predicted_n": 767,
+                "predicted_per_second": 12.076331051710802,
+                "predicted_per_token_ms": 82.80660704960835,
+                "prompt_ms": 1246.352,
+                "prompt_n": 304,
+                "prompt_per_second": 243.9118322913591,
+                "prompt_per_token_ms": 4.099842105263158
+              },
+              "usage": {
+                "completion_tokens": 767,
+                "prompt_tokens": 15304,
+                "prompt_tokens_details": {
+                  "cached_tokens": 15000
+                },
+                "total_tokens": 16071
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T20:04:52.435488+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 64.72
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 16070,
+                "predicted_ms": 65678.874,
+                "predicted_n": 767,
+                "predicted_per_second": 11.662806521317647,
+                "predicted_per_token_ms": 85.74265535248041,
+                "prompt_ms": 1305.559,
+                "prompt_n": 304,
+                "prompt_per_second": 232.85044950094175,
+                "prompt_per_token_ms": 4.294601973684211
+              },
+              "usage": {
+                "completion_tokens": 767,
+                "prompt_tokens": 16374,
+                "prompt_tokens_details": {
+                  "cached_tokens": 16070
+                },
+                "total_tokens": 17141
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T20:05:57.268411+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 67.026
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 17140,
+                "predicted_ms": 67286.785,
+                "predicted_n": 767,
+                "predicted_per_second": 11.384107592597863,
+                "predicted_per_token_ms": 87.84175587467364,
+                "prompt_ms": 1378.313,
+                "prompt_n": 304,
+                "prompt_per_second": 220.55948104675787,
+                "prompt_per_token_ms": 4.533924342105263
+              },
+              "usage": {
+                "completion_tokens": 767,
+                "prompt_tokens": 17444,
+                "prompt_tokens_details": {
+                  "cached_tokens": 17140
+                },
+                "total_tokens": 18211
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T20:07:04.406014+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 68.71
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 18210,
+                "predicted_ms": 68169.436,
+                "predicted_n": 767,
+                "predicted_per_second": 11.236707312643748,
+                "predicted_per_token_ms": 88.99404177545692,
+                "prompt_ms": 1470.627,
+                "prompt_n": 304,
+                "prompt_per_second": 206.71455100443552,
+                "prompt_per_token_ms": 4.8375888157894735
+              },
+              "usage": {
+                "completion_tokens": 767,
+                "prompt_tokens": 18514,
+                "prompt_tokens_details": {
+                  "cached_tokens": 18210
+                },
+                "total_tokens": 19281
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-11T20:08:13.143653+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 69.662
+          },
+          {
+            "error": "IncompleteRead(0 bytes read)",
+            "response_status": 502,
+            "started_at": "2026-12-11T20:09:22.884972+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 63.492
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 166558,
+        "wall_seconds": 900.098
+      },
+      "needed_intervention": true,
+      "pass": false,
+      "pi_returncode": null,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.51,
+      "timed_out": true,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 20,
+      "tool_errors": 1,
+      "tools_by_name": {
+        "bash": 17,
+        "read": 3
+      },
+      "verification": {
+        "changed_paths": [],
+        "failing_criteria": [
+          "test_failed",
+          "no_implementation_diff"
+        ],
+        "git_diff": "",
+        "git_diff_error": null,
+        "git_diff_stat": "",
+        "out_of_scope_paths": [],
+        "pass": false,
+        "test": {
+          "command": [
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 1,
+          "stderr": "",
+          "stdout": "FFFFFFFFF                                                                [100%]\n=================================== FAILURES ===================================\n________ TwoBucketTest.test_goal_larger_than_both_buckets_is_impossible ________\n\nself = <two_bucket_test.TwoBucketTest testMethod=test_goal_larger_than_both_buckets_is_impossible>\n\n    def test_goal_larger_than_both_buckets_is_impossible(self):\n>       with self.assertRaisesWithMessage(ValueError):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: ValueError not raised\n\ntwo_bucket_test.py:51: AssertionError\n_ TwoBucketTest.test_measure_one_step_using_bucket_one_of_size_1_and_bucket_two_of_size_3_start_with_bucket_two _\n\nself = <two_bucket_test.TwoBucketTest testMethod=test_measure_one_step_using_bucket_one_of_size_1_and_bucket_two_of_size_3_start_with_bucket_two>\n\n    def test_measure_one_step_using_bucket_one_of_size_1_and_bucket_two_of_size_3_start_with_bucket_two(\n        self,\n    ):\n>       self.assertEqual(measure(1, 3, 3, \"two\"), (1, \"two\", 0))\nE       AssertionError: None != (1, 'two', 0)\n\ntwo_bucket_test.py:36: AssertionError\n_ TwoBucketTest.test_measure_using_bucket_one_of_size_2_and_bucket_two_of_size_3_start_with_bucket_one_and_end_with_bucket_two _\n\nself = <two_bucket_test.TwoBucketTest testMethod=test_measure_using_bucket_one_of_size_2_and_bucket_two_of_size_3_start_with_bucket_one_and_end_with_bucket_two>\n\n    def test_measure_using_bucket_one_of_size_2_and_bucket_two_of_size_3_start_with_bucket_one_and_end_with_bucket_two(\n        self,\n    ):\n>       self.assertEqual(measure(2, 3, 3, \"one\"), (2, \"two\", 2))\nE       AssertionError: None != (2, 'two', 2)\n\ntwo_bucket_test.py:41: AssertionError\n_ TwoBucketTest.test_measure_using_bucket_one_of_size_3_and_bucket_two_of_size_5_start_with_bucket_one _\n\nself = <two_bucket_test.TwoBucketTest testMethod=test_measure_using_bucket_one_of_size_3_and_bucket_two_of_size_5_start_with_bucket_one>\n\n    def test_measure_using_bucket_one_of_size_3_and_bucket_two_of_size_5_start_with_bucket_one(\n        self,\n    ):\n>       self.assertEqual(measure(3, 5, 1, \"one\"), (4, \"one\", 5))\nE       AssertionError: None != (4, 'one', 5)\n\ntwo_bucket_test.py:16: AssertionError\n_ TwoBucketTest.test_measure_using_bucket_one_of_size_3_and_bucket_two_of_size_5_start_with_bucket_two _\n\nself = <two_bucket_test.TwoBucketTest testMethod=test_measure_using_bucket_one_of_size_3_and_bucket_two_of_size_5_start_with_bucket_two>\n\n    def test_measure_using_bucket_one_of_size_3_and_bucket_two_of_size_5_start_with_bucket_two(\n        self,\n    ):\n>       self.assertEqual(measure(3, 5, 1, \"two\"), (8, \"two\", 3))\nE       AssertionError: None != (8, 'two', 3)\n\ntwo_bucket_test.py:21: AssertionError\n_ TwoBucketTest.test_measure_using_bucket_one_of_size_7_and_bucket_two_of_size_11_start_with_bucket_one _\n\nself = <two_bucket_test.TwoBucketTest testMethod=test_measure_using_bucket_one_of_size_7_and_bucket_two_of_size_11_start_with_bucket_one>\n\n    def test_measure_using_bucket_one_of_size_7_and_bucket_two_of_size_11_start_with_bucket_one(\n        self,\n    ):\n>       self.assertEqual(measure(7, 11, 2, \"one\"), (14, \"one\", 11))\nE       AssertionError: None != (14, 'one', 11)\n\ntwo_bucket_test.py:26: AssertionError\n_ TwoBucketTest.test_measure_using_bucket_one_of_size_7_and_bucket_two_of_size_11_start_with_bucket_two _\n\nself = <two_bucket_test.TwoBucketTest testMethod=test_measure_using_bucket_one_of_size_7_and_bucket_two_of_size_11_start_with_bucket_two>\n\n    def test_measure_using_bucket_one_of_size_7_and_bucket_two_of_size_11_start_with_bucket_two(\n        self,\n    ):\n>       self.assertEqual(measure(7, 11, 2, \"two\"), (18, \"two\", 7))\nE       AssertionError: None != (18, 'two', 7)\n\ntwo_bucket_test.py:31: AssertionError\n______________ TwoBucketTest.test_not_possible_to_reach_the_goal _______________\n\nself = <two_bucket_test.TwoBucketTest testMethod=test_not_possible_to_reach_the_goal>\n\n    def test_not_possible_to_reach_the_goal(self):\n>       with self.assertRaisesWithMessage(ValueError):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: ValueError not raised\n\ntwo_bucket_test.py:44: AssertionError\n_ TwoBucketTest.test_with_the_same_buckets_but_a_different_goal_then_it_is_possible _\n\nself = <two_bucket_test.TwoBucketTest testMethod=test_with_the_same_buckets_but_a_different_goal_then_it_is_possible>\n\n    def test_with_the_same_buckets_but_a_different_goal_then_it_is_possible(self):\n>       self.assertEqual(measure(6, 15, 9, \"one\"), (10, \"two\", 0))\nE       AssertionError: None != (10, 'two', 0)\n\ntwo_bucket_test.py:48: AssertionError\n=========================== short test summary info ============================\nFAILED two_bucket_test.py::TwoBucketTest::test_goal_larger_than_both_buckets_is_impossible\nFAILED two_bucket_test.py::TwoBucketTest::test_measure_one_step_using_bucket_one_of_size_1_and_bucket_two_of_size_3_start_with_bucket_two\nFAILED two_bucket_test.py::TwoBucketTest::test_measure_using_bucket_one_of_size_2_and_bucket_two_of_size_3_start_with_bucket_one_and_end_with_bucket_two\nFAILED two_bucket_test.py::TwoBucketTest::test_measure_using_bucket_one_of_size_3_and_bucket_two_of_size_5_start_with_bucket_one\nFAILED two_bucket_test.py::TwoBucketTest::test_measure_using_bucket_one_of_size_3_and_bucket_two_of_size_5_start_with_bucket_two\nFAILED two_bucket_test.py::TwoBucketTest::test_measure_using_bucket_one_of_size_7_and_bucket_two_of_size_11_start_with_bucket_one\nFAILED two_bucket_test.py::TwoBucketTest::test_measure_using_bucket_one_of_size_7_and_bucket_two_of_size_11_start_with_bucket_two\nFAILED two_bucket_test.py::TwoBucketTest::test_not_possible_to_reach_the_goal\nFAILED two_bucket_test.py::TwoBucketTest::test_with_the_same_buckets_but_a_different_goal_then_it_is_possible\n9 failed in 0.02s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:48301/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-11T20:10:27.400479+00:00",
+  "fixture": "evals/tasks/polyglot/python-two-bucket",
+  "language": "python",
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "nanbeige4.3-3b-q8-0",
+  "record_type": "task_run",
+  "run_id": "20261211T195526Z-809d972b-python-two-bucket",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b13034-04a0341f2",
+    "evidence": "measured",
+    "launch": {
+      "alias": "nanbeige4.3-3b-q8-0",
+      "batch": 2048,
+      "build": "b13034-04a0341f2",
+      "chat_template_kwargs": "{\"enable_thinking\":false}",
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 32768,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 256
+    },
+    "model_alias": "nanbeige4.3-3b-q8-0",
+    "n_ctx": 32768,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 32768,
+    "id": "70bf14d6357cd199d50090edea56b04b8c7b8d20c89f3cdf903ce4ea3279c110",
+    "model": "nanbeige4.3-3b-q8-0",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "nanbeige4-3-3b-q8-0-32768-pi-local"
+  },
+  "started_at": "2026-12-11T19:55:26.322605+00:00",
+  "summary": {
+    "attempt_count": 1,
+    "fail_count": 1,
+    "intervention_count": 1,
+    "pass_count": 0
+  },
+  "task": "python-two-bucket",
+  "task_set": {
+    "id": "polyglot-10",
+    "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
