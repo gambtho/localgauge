@@ -146,6 +146,9 @@ class RemotePlanTests(unittest.TestCase):
             document["server"]["args"]["chat_template_kwargs"] = {"nested": {"deep": 1}}
             with self.assertRaisesRegex(RemotePlanError, "chat_template_kwargs"):
                 load_remote_plan(self.write_plan(root, document), repo_root=self.repo)
+            document["server"]["args"]["chat_template_kwargs"] = {"enable_thinking": "false"}
+            with self.assertRaisesRegex(RemotePlanError, "enable_thinking"):
+                load_remote_plan(self.write_plan(root, document), repo_root=self.repo)
 
     def test_rejects_chat_template_kwargs_for_launchers_that_ignore_them(self):
         document = json.loads((Path(self.repo) / "plans" / "remote-mlx-fallback.json").read_text())
