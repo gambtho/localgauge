@@ -271,6 +271,36 @@ The configuration is therefore **not qualified** as a controlled hybrid. The tru
 
 **Wired limit (read-only checks).** `iogpu.wired_limit_mb` is 0, so macOS uses its default Metal working set of 18,186 MiB, about 74% of 24 GiB. No row failed for want of wired memory: peak GPU memory in use was 15.2 GiB. Raising the limit to 21,504 MiB would leave about 2.5 GiB for macOS, the desktop and everything else, which risks pressure and swap for no measured gain. A `sysctl` change does not survive a reboot unless something sets it at boot, and nothing on the M6 does. The rollback is `sudo sysctl iogpu.wired_limit_mb=0`. The limit was left unchanged.
 
+**Coding (measured, informational).** The soaked server also ran the coding checks. It did not qualify, so these rows describe what it can do and are not a recommendation for a route. Every run used one attempt per task, 8,192 output tokens per response and a 900-second limit per task. The 4060 rows used the shared Qwen4 GSQ-RCO IQ3_XXS server through the gateway, at 64K context with one slot.
+
+| Endpoint | Sampling | C1 smoke | Smoke tasks/hour | real-repo-10 | real-repo-10 tasks/hour |
+|---|---|---:|---:|---:|---:|
+| M6, Qwen4 UD-IQ2_M + MTP, 1×32K, lazy Engram | server defaults | 7/8 | 45.96 | 7/10 | 12.48 |
+| M6, Qwen4 UD-IQ2_M + MTP, 1×32K, lazy Engram | presence 1.5, low effort | 7/8 | 31.62 | not run | — |
+| 4060, Qwen4 GSQ-RCO IQ3_XXS, 1×64K | server defaults | 7/8 | 54.82 | — | — |
+| 4060, Qwen4 GSQ-RCO IQ3_XXS, 1×64K | presence 1.5, low effort | 7/8 (7/7 scored) | 19.97 with the timeout counted | — | — |
+| M6, MiniCPM5 Q4_K_M, thinking off (earlier, resident) | server defaults | 4/8 | 4.53 | 2/10 | 1.11 |
+
+Tasks/hour means accepted tasks per hour of suite wall time.
+
+On the M6, Qwen4 accepted seven of ten real-repository tasks in 34 minutes. On the same machine and suites, MiniCPM5 accepted two in 108 minutes. The three Qwen4 misses:
+
+- `ci-paths-filter`: ran out of tokens before making a change;
+- `recover-migration-index` and `refactor-shared-helpers`: both edited files outside the task's scope.
+
+The one smoke miss was `python-two-bucket`, which used up its tokens before writing code. During the real-repository run, the trunk drive read 326 MiB over 36 minutes and the Engram drive about 10 MB/s. Swap did not grow, and memory pressure reached warning in one of 433 samples. The compressor grew by 1.65 GiB, which would also fail the qualification's compressor gate.
+
+**Sampling (measured).** The variant sent `presence_penalty: 1.5` and `chat_template_kwargs: {"reasoning_effort": "low"}` with every chat request. A loopback proxy merged them into each request, because the harness forwards per-request sampling only for oMLX. On the 4060, nothing changed on the shared server. The records carry the fields under `settings.request_sampling`, so the variant has its own setup identity.
+
+- **Pass rates were unchanged:** both machines accepted 7 of 8 tasks with either setting.
+- **Speed did not improve.** The M6 variant took 797 seconds against 548 with defaults. Its one failure was `go-alphametics`, which ran out of tokens after 22,813 generated tokens; the default run passed that task with 8,042.
+- **Out-of-tokens failures** were one with defaults and one with the variant on the M6, and one with defaults and none with the variant on the 4060.
+- **The 4060 variant timed out** on `python-two-bucket` in two separate runs, each time after 4 requests and 887 generated tokens. The harness logged no tool loop and no response came near the token cap, so the agent's own command never finished. **Inferred:** the variant's solution or test command hung; the transcripts were not kept, so the cause cannot be shown. The harness marks those attempts aborted because it cannot read `/slots` through the gateway, so they are counted as failures here but left out of the suite record.
+- **Repetition loops:** across all five runs the harness found no tool-call loops. Model text was not kept, so repeated text cannot be counted directly. Four M6 responses and one 4060 response ran to within 130 tokens of the 8,192-token cap. **Inferred:** these are runaway reasoning, not useful work.
+- **Noise:** one-attempt smoke runs are noisy. A second default run on the 4060 accepted all 8 tasks at 81 tasks/hour. The sampling change produced no measurable gain in this sample.
+
+- [Qwen4 UD-IQ2_M hybrid C1 smoke](../results/reference/20261212T033725Z-qwen4-35b-a3b-ud-iq2-m-mtp-hybrid-c1-8-task-smoke-suite.json), [real-repo-10](../results/reference/20261212T034726Z-qwen4-35b-a3b-ud-iq2-m-mtp-hybrid-c1-real-repo-10-suite.json) and [sampling variant](../results/reference/20261212T042346Z-qwen4-35b-a3b-ud-iq2-m-mtp-hybrid-presence-1.5-low-effort-c1-8-task-smoke-suite.json)
+- [4060 default smoke](../results/reference/20261212T022650Z-qwen4-4060-default-sampling-c1-8-task-smoke-suite.json) and [4060 sampling variant](../results/reference/20261212T025811Z-qwen4-4060-presence-1.5-low-effort-c1-8-task-smoke-suite.json)
 - [UD-IQ2_S screens](../results/reference/20261212T015123Z-apple-m6-qwen4-35b-a3b-ud-iq2-s-controlled-hybrid-screen.json), [UD-IQ2_M screens](../results/reference/20261212T015421Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-controlled-hybrid-screen.json) and [Bartowski IQ2_XS screens](../results/reference/20261212T020027Z-apple-m6-qwen4-35b-a3b-bartowski-iq2-xs-controlled-hybrid-screen.json)
 - [UD-IQ2_M soak](../results/reference/20261212T022451Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-controlled-hybrid-soak.json) and [Engram placement run](../results/reference/20261212T025929Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-controlled-hybrid-placement.json)
 

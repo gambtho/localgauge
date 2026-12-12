@@ -1,0 +1,314 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261212T043344Z-4dc3282a-python-list-ops/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 22.962,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 77.842,
+        "cached_prompt_tokens": 11400,
+        "failed_requests": 0,
+        "generated_tokens": 830,
+        "initial_prompt_tokens": 1723,
+        "new_prompt_tokens": 3245,
+        "requests": 5,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "draft_n": 28,
+                "draft_n_accepted": 26,
+                "predicted_ms": 869.711,
+                "predicted_n": 54,
+                "predicted_per_second": 60.939783445305395,
+                "predicted_per_token_ms": 16.409641509433964,
+                "prompt_ms": 2860.235,
+                "prompt_n": 1723,
+                "prompt_per_second": 602.3980547052952,
+                "prompt_per_token_ms": 1.6600319210679049
+              },
+              "usage": {
+                "completion_tokens": 54,
+                "prompt_tokens": 1723,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1777
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-12T04:33:45.208576+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.744
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1777,
+                "draft_n": 15,
+                "draft_n_accepted": 14,
+                "predicted_ms": 478.259,
+                "predicted_n": 29,
+                "predicted_per_second": 58.54568340585332,
+                "predicted_per_token_ms": 17.08067857142857,
+                "prompt_ms": 718.55,
+                "prompt_n": 331,
+                "prompt_per_second": 460.64991997773296,
+                "prompt_per_token_ms": 2.1708459214501508
+              },
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 2108,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1777
+                },
+                "total_tokens": 2137
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-12T04:33:49.040267+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.206
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2137,
+                "draft_n": 162,
+                "draft_n_accepted": 159,
+                "predicted_ms": 5212.808,
+                "predicted_n": 321,
+                "predicted_per_second": 61.38725999499694,
+                "predicted_per_token_ms": 16.290025,
+                "prompt_ms": 2247.172,
+                "prompt_n": 1142,
+                "prompt_per_second": 508.19429932377227,
+                "prompt_per_token_ms": 1.967751313485114
+              },
+              "usage": {
+                "completion_tokens": 321,
+                "prompt_tokens": 3279,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2137
+                },
+                "total_tokens": 3600
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-12T04:33:50.352287+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 7.477
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3600,
+                "draft_n": 144,
+                "draft_n_accepted": 123,
+                "predicted_ms": 4847.482,
+                "predicted_n": 267,
+                "predicted_per_second": 54.87384996994316,
+                "predicted_per_token_ms": 18.223616541353383,
+                "prompt_ms": 138.995,
+                "prompt_n": 19,
+                "prompt_per_second": 136.69556458865426,
+                "prompt_per_token_ms": 7.315526315789474
+              },
+              "usage": {
+                "completion_tokens": 267,
+                "prompt_tokens": 3619,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3600
+                },
+                "total_tokens": 3886
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-12T04:33:57.872364+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.996
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3886,
+                "draft_n": 88,
+                "draft_n_accepted": 70,
+                "predicted_ms": 2966.291,
+                "predicted_n": 159,
+                "predicted_per_second": 53.265171893114996,
+                "predicted_per_token_ms": 18.773993670886078,
+                "prompt_ms": 233.921,
+                "prompt_n": 30,
+                "prompt_per_second": 128.24842575057392,
+                "prompt_per_token_ms": 7.797366666666666
+              },
+              "usage": {
+                "completion_tokens": 159,
+                "prompt_tokens": 3916,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3886
+                },
+                "total_tokens": 4075
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-12T04:34:03.084383+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.215
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 14645,
+        "wall_seconds": 22.962
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "ran_tests": true,
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 4,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 2,
+        "read": 1,
+        "write": 1
+      },
+      "verification": {
+        "changed_paths": [
+          "list_ops.py"
+        ],
+        "failing_criteria": [],
+        "git_diff": "diff --git a/list_ops.py b/list_ops.py\nindex 6497809..b05d183 100644\n--- a/list_ops.py\n+++ b/list_ops.py\n@@ -1,30 +1,58 @@\n def append(list1, list2):\n-    pass\n+    result = []\n+    for item in list1:\n+        result.append(item)\n+    for item in list2:\n+        result.append(item)\n+    return result\n \n \n def concat(lists):\n-    pass\n+    result = []\n+    for lst in lists:\n+        for item in lst:\n+            result.append(item)\n+    return result\n \n \n def filter(function, list):\n-    pass\n+    result = []\n+    for item in list:\n+        if function(item):\n+            result.append(item)\n+    return result\n \n \n def length(list):\n-    pass\n+    count = 0\n+    for _ in list:\n+        count += 1\n+    return count\n \n \n def map(function, list):\n-    pass\n+    result = []\n+    for item in list:\n+        result.append(function(item))\n+    return result\n \n \n def foldl(function, list, initial):\n-    pass\n+    acc = initial\n+    for item in list:\n+        acc = function(acc, item)\n+    return acc\n \n \n def foldr(function, list, initial):\n-    pass\n+    if not list:\n+        return initial\n+    head, *tail = list\n+    return function(foldr(function, tail, initial), head)\n \n \n def reverse(list):\n-    pass\n+    result = []\n+    for item in list:\n+        result.insert(0, item)\n+    return result\n",
+        "git_diff_error": null,
+        "git_diff_stat": "list_ops.py | 44 ++++++++++++++++++++++++++++++++++++--------\n 1 file changed, 36 insertions(+), 8 deletions(-)",
+        "out_of_scope_paths": [],
+        "pass": true,
+        "test": {
+          "command": [
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "........................                                                 [100%]\n24 passed in 0.01s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:4198/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-12T04:34:07.382184+00:00",
+  "fixture": "evals/tasks/polyglot/python-list-ops",
+  "language": "python",
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "qwen4-35b-a3b-ud-iq2m-hybrid",
+  "record_type": "task_run",
+  "run_id": "20261212T043344Z-4dc3282a-python-list-ops",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b13034-04a0341f2",
+    "evidence": "measured",
+    "launch": {
+      "alias": "qwen4-35b-a3b-ud-iq2m-hybrid",
+      "batch": 2048,
+      "build": "b13034-04a0341f2",
+      "cpu_moe": null,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q4_0",
+      "kv_type_v": "q4_0",
+      "lazy_mode": "on",
+      "mtp": null,
+      "n_ctx": 32768,
+      "ple": "Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf",
+      "reasoning_budget": null,
+      "slots": 1,
+      "spec_draft_n_max": 1,
+      "spec_type": "draft-mtp",
+      "ubatch": 256
+    },
+    "model_alias": "qwen4-35b-a3b-ud-iq2m-hybrid",
+    "n_ctx": 32768,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "request_sampling": {
+      "chat_template_kwargs": {
+        "reasoning_effort": "low"
+      },
+      "presence_penalty": 1.5
+    },
+    "request_sampling_source": "merged into every chat request by a loopback proxy in front of the endpoint; the harness forwards PI_LOCAL_SAMPLING_PARAMS only for oMLX",
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 32768,
+    "id": "a20cd4af1db54d407f33754a274adaa67441165a4fecdf4094ce094f9450ec68",
+    "model": "qwen4-35b-a3b-ud-iq2m-hybrid",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "chat_template_kwargs": {
+        "reasoning_effort": "low"
+      },
+      "max_tokens": 8192,
+      "presence_penalty": 1.5,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-ud-iq2m-hybrid-32768-pi-local"
+  },
+  "started_at": "2026-12-12T04:33:44.093170+00:00",
+  "summary": {
+    "attempt_count": 1,
+    "fail_count": 0,
+    "intervention_count": 0,
+    "pass_count": 1
+  },
+  "task": "python-list-ops",
+  "task_set": {
+    "id": "polyglot-10",
+    "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
