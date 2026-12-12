@@ -225,7 +225,7 @@ The thresholds below were fixed before any controlled-hybrid run.
 
 **Soak.** One server, one slot (`-np 1`), at least 30 minutes of back-to-back requests after a warm-up. The requests repeat one fixed cycle of real coding prompts of varied depth, so each quarter of the soak sees the same mix. Each cycle includes one long prompt of at least 12K tokens, so prefill runs between decodes. Prompt caching is off, so every prompt is processed in full. The initial load and the first full cycle are the warm-up: they are recorded but not gated.
 
-A configuration passes only when all of these hold over the soak:
+A configuration passes only when all of these hold over the soak. `bench/hybrid_qualification.py` applies them to a recorded soak:
 
 | Gate | Threshold |
 |---|---|
@@ -243,7 +243,7 @@ The speed thresholds come from earlier M6 coding runs. Below about 20 t/s the fi
 
 **Separating Engram reads from paging and swap.** No step needs `sudo`. The Engram file and the trunk file sit on **different devices**: the Engram on the internal drive and the trunk on the external drive, or the reverse. A sampler reads, every 2 seconds:
 
-- per-device cumulative reads from `iostat -I -d`;
+- per-device cumulative read bytes from the block-storage driver's `Bytes (Read)` statistic in `ioreg` (reads only; `iostat` mixes reads and writes);
 - the server process's own page-ins and disk reads from `proc_pid_rusage`;
 - host page-ins, pageouts, compressed pages and wired pages from `vm_stat`;
 - swap from `sysctl vm.swapusage`, pressure from `sysctl kern.memorystatus_vm_pressure_level`;
