@@ -1,7 +1,10 @@
+import io
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from evals import summary_job as job
 
@@ -127,6 +130,29 @@ class StreamTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             job.read_chat_stream(["data: {not json\n"])
 
+    def test_stream_cut_before_a_finish_reason_raises(self):
+        with self.assertRaises(ValueError):
+            job.read_chat_stream(['data: {"choices": [{"delta": {"content": "partial"}}]}\n'])
+
+    def test_error_event_without_choices_raises(self):
+        with self.assertRaises(ValueError):
+            job.read_chat_stream(['data: {"error": {"message": "overloaded"}}\n', "data: [DONE]\n"])
+
+    def test_bearer_token_comes_from_the_environment_or_defaults_to_none(self):
+        stream = b'data: {"choices": [{"delta": {"content": "ok"}, "finish_reason": "stop"}]}\n'
+        sent = []
+
+        def fake_urlopen(request, timeout):
+            sent.append(request.get_header("Authorization"))
+            return io.BytesIO(stream)
+
+        with mock.patch.object(job.urllib.request, "urlopen", fake_urlopen):
+            with mock.patch.dict(os.environ, {job.API_KEY_ENV: "secret-value"}):
+                self.assertEqual(job.stream_chat("http://x/v1", "m", "p", max_tokens=8)["text"], "ok")
+            with mock.patch.dict(os.environ, {}, clear=True):
+                job.stream_chat("http://x/v1", "m", "p", max_tokens=8)
+        self.assertEqual(sent, ["Bearer secret-value", "Bearer none"])
+
 
 class PipelineTests(unittest.TestCase):
     def test_generate_score_and_report_without_a_network(self):
@@ -157,10 +183,25 @@ class PipelineTests(unittest.TestCase):
             job.score(prompts, root / "out", ["good", "bad"], root / "scores", "http://x", "judge", chat=fake_judge)
             self.assertEqual(len(seen), 4)
             self.assertFalse(any("good\n" in prompt or "bad\n" in prompt for prompt in seen))
-            summary = job.report(root / "scores", ["good", "bad"], calibration="good")
+            summary = job.report(root / "scores", ["good", "bad"], calibration="good", expected=2)
             self.assertEqual(summary["good"]["acceptable"], 2)
             self.assertEqual(summary["bad"]["critical_errors"], 2)
-            self.assertFalse(summary["good"]["passes_bar"])  # 2 of 15 is below the 12 minimum
+            self.assertIs(summary["good"]["passes_bar"], False)  # 2 is below the 12 minimum
+            self.assertIsNone(job.report(root / "scores", ["good", "bad"], calibration="good")["good"]["passes_bar"])
+            with self.assertRaises(ValueError):
+                job.report(root / "scores", ["bad"], calibration="good", expected=2)
+            self.assertEqual(list((root / "scores").glob("*.partial")), [])
+
+            attempts = []
+
+            def recovered_model(base_url, model, prompt, *, max_tokens, thinking_off=False):
+                attempts.append(prompt)
+                return {"text": "fixed", "finish_reason": "stop", "wall_seconds": 0.1}
+
+            job.generate(prompts, root / "out" / "bad", "http://x", "broken", chat=recovered_model)
+            job.generate(prompts, root / "out" / "good", "http://x", "good", chat=recovered_model)
+            self.assertEqual(len(attempts), 2)  # only the two failed outputs are retried
+            self.assertTrue(json.loads((root / "out" / "bad" / "L1.json").read_text())["ok"])
 
     def test_score_retries_once_then_leaves_the_output_unscored(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -181,6 +222,9 @@ class PipelineTests(unittest.TestCase):
             record = json.loads((root / "s2" / "a--L1.json").read_text())
             self.assertNotIn("scores", record)
             self.assertEqual(job.report(root / "s2", ["a"], calibration="a")["a"]["scored"], 0)
+            job.score(root / "prompts", root / "out", ["a"], root / "s2", "http://x", "judge",
+                      chat=lambda *args, **kwargs: {"text": json.dumps(scores())})
+            self.assertIn("scores", json.loads((root / "s2" / "a--L1.json").read_text()))
 
 
 if __name__ == "__main__":

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import re
 import subprocess
@@ -30,6 +31,8 @@ TRUNCATE_TAIL = 30_000
 DROPPED_DIFF_PREFIXES = ("a/results/", "a/docs/charts/", "a/docs/screenshots/")
 CRITERIA = ("accuracy", "coverage", "agent_use", "brevity")
 SHUFFLE_SEED = 20261211
+EXPECTED_INPUTS = 15
+API_KEY_ENV = "LOCALGAUGE_SUMMARY_API_KEY"
 
 LOG_PROMPT = """Summarise this failed CI log for a coding agent that has to fix the failure.
 Say what failed (each failing job, step or test), the likely cause, and the file or test to look at first.
@@ -171,6 +174,8 @@ def read_chat_stream(lines) -> dict:
             chunk = json.loads(payload)
         except json.JSONDecodeError as error:
             raise ValueError(f"invalid stream payload: {error}") from error
+        if chunk.get("error") is not None:
+            raise ValueError(f"stream error event: {chunk['error']}")
         choices = chunk.get("choices") or []
         if choices:
             content = (choices[0].get("delta") or {}).get("content")
@@ -181,13 +186,21 @@ def read_chat_stream(lines) -> dict:
         for key in ("usage", "timings"):
             if chunk.get(key) is not None:
                 result[key] = chunk[key]
+    if result["finish_reason"] is None:
+        raise ValueError("stream ended before a finish reason")
     result["text"] = "".join(parts)
     return result
 
 
 def stream_chat(base_url: str, model: str, prompt: str, *, max_tokens: int, timeout: float = 3600,
-                thinking_off: bool = False, api_key: str = "none") -> dict:
-    """Send one streaming chat request and return the collected reply with its wall time."""
+                thinking_off: bool = False, api_key: str | None = None) -> dict:
+    """Send one streaming chat request and return the collected reply with its wall time.
+
+    The bearer token comes from ``api_key`` or the LOCALGAUGE_SUMMARY_API_KEY environment variable.
+    Local llama-server endpoints and the desktop gateway need none.
+    """
+    if api_key is None:
+        api_key = os.environ.get(API_KEY_ENV, "none")
     body: dict = {
         "model": model,
         "temperature": 0,
@@ -210,6 +223,21 @@ def stream_chat(base_url: str, model: str, prompt: str, *, max_tokens: int, time
     return reply
 
 
+def _write_json(target: Path, record: dict) -> None:
+    """Write a record in one rename, so an interrupted run never leaves a half-written file."""
+    partial = target.with_name(target.name + ".partial")
+    partial.write_text(json.dumps(record, indent=1))
+    partial.replace(target)
+
+
+def _done(target: Path, key: str) -> bool:
+    """A record counts as done only when it parses and holds a success marker; failures are retried."""
+    try:
+        return bool(json.loads(target.read_text()).get(key))
+    except (OSError, ValueError):
+        return False
+
+
 def _gh(arguments: list[str], repo: str) -> str:
     return subprocess.run(["gh", *arguments, "-R", repo], check=True, capture_output=True, text=True).stdout
 
@@ -228,7 +256,7 @@ def prepare(manifest: dict, out_dir: Path) -> list[str]:
             title = _gh(["pr", "view", str(item["pr"]), "--json", "title", "-q", ".title"], repo).strip()
             prompt = build_prompt("diff", raw, title)
         record = {"id": item["id"], "kind": item["kind"], "raw_chars": len(raw), "prompt": prompt}
-        (out_dir / f"{item['id']}.json").write_text(json.dumps(record, indent=1))
+        _write_json(out_dir / f"{item['id']}.json", record)
         written.append(item["id"])
     return written
 
@@ -239,11 +267,14 @@ def load_prompts(prompts_dir: Path) -> list[dict]:
 
 def generate(prompts_dir: Path, out_dir: Path, base_url: str, model: str, *, max_tokens: int = 1024,
              thinking_off: bool = False, chat=stream_chat) -> None:
-    """Generate one summary per prompt; an existing output file is kept, so runs resume."""
+    """Generate one summary per prompt. A finished output is kept, so a rerun resumes; a failed one is retried.
+
+    Use a fresh output folder for each model and prompt set: records are matched by input id only.
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
     for item in load_prompts(prompts_dir):
         target = out_dir / f"{item['id']}.json"
-        if target.exists():
+        if _done(target, "ok"):
             continue
         try:
             record = chat(base_url, model, item["prompt"], max_tokens=max_tokens, thinking_off=thinking_off)
@@ -251,7 +282,7 @@ def generate(prompts_dir: Path, out_dir: Path, base_url: str, model: str, *, max
         except Exception as error:  # a failed request is saved and scored as an empty summary
             record = {"ok": False, "text": "", "error": f"{type(error).__name__}: {error}"}
         record["id"] = item["id"]
-        target.write_text(json.dumps(record, indent=1))
+        _write_json(target, record)
         print(item["id"], record.get("finish_reason"), record.get("wall_seconds"), flush=True)
 
 
@@ -264,7 +295,7 @@ def score(prompts_dir: Path, outputs_root: Path, labels: list[str], out_dir: Pat
     random.Random(seed).shuffle(jobs)
     for label, item_id in jobs:
         target = out_dir / f"{label}--{item_id}.json"
-        if target.exists():
+        if _done(target, "scores"):
             continue
         output = json.loads((outputs_root / label / f"{item_id}.json").read_text())
         prompt = build_score_prompt(prompts[item_id]["prompt"], output.get("text") or "")
@@ -278,12 +309,18 @@ def score(prompts_dir: Path, outputs_root: Path, labels: list[str], out_dir: Pat
                 break
             except Exception as error:
                 record["error"] = f"{type(error).__name__}: {error}"
-        target.write_text(json.dumps(record, indent=1))
+        _write_json(target, record)
         print(label, item_id, record.get("scores") or record.get("error"), flush=True)
 
 
-def report(scores_dir: Path, labels: list[str], calibration: str) -> dict:
-    """Count acceptable outputs, critical errors and mean scores per label, and apply the bar."""
+def report(scores_dir: Path, labels: list[str], calibration: str, expected: int = EXPECTED_INPUTS) -> dict:
+    """Count acceptable outputs, critical errors and mean scores per label, and apply the bar.
+
+    ``passes_bar`` is None (incomplete) unless both the label and the calibration have all
+    ``expected`` outputs scored.
+    """
+    if calibration not in labels:
+        raise ValueError(f"calibration label {calibration!r} must be one of the reported labels")
     summary: dict = {}
     for label in labels:
         rows = [json.loads(path.read_text()) for path in sorted(scores_dir.glob(f"{label}--*.json"))]
@@ -296,9 +333,10 @@ def report(scores_dir: Path, labels: list[str], calibration: str) -> dict:
             "mean_total": round(sum(total(item) for item in scored) / len(scored), 2) if scored else None,
             "mean": {key: round(sum(item[key] for item in scored) / len(scored), 2) for key in CRITERIA} if scored else {},
         }
-    reference = summary.get(calibration, {}).get("acceptable", 0)
-    for label, row in summary.items():
-        row["passes_bar"] = passes_bar(row["acceptable"], reference)
+    reference = summary[calibration]
+    for row in summary.values():
+        complete = row["scored"] == expected and reference["scored"] == expected
+        row["passes_bar"] = passes_bar(row["acceptable"], reference["acceptable"]) if complete else None
     return summary
 
 
@@ -326,6 +364,7 @@ def main(arguments: list[str] | None = None) -> int:
     p_report.add_argument("--scores", type=Path, required=True)
     p_report.add_argument("--labels", nargs="+", required=True)
     p_report.add_argument("--calibration", required=True)
+    p_report.add_argument("--expected", type=int, default=EXPECTED_INPUTS, help="inputs each label must have scored")
     options = parser.parse_args(arguments)
     if options.command == "prepare":
         prepare(json.loads(options.manifest.read_text()), options.out)
@@ -335,7 +374,7 @@ def main(arguments: list[str] | None = None) -> int:
     elif options.command == "score":
         score(options.prompts, options.outputs, options.labels, options.out, options.base_url, options.judge)
     else:
-        print(json.dumps(report(options.scores, options.labels, options.calibration), indent=1))
+        print(json.dumps(report(options.scores, options.labels, options.calibration, options.expected), indent=1))
     return 0
 
 

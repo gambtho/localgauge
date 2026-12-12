@@ -265,7 +265,7 @@ The hand-check agreed with the scorer on acceptable versus not and on critical e
 
 **Assessment.** **Measured:** MiniCPM5 on the M6 passes the bar that was fixed in advance, with 12/15 acceptable summaries, no critical errors, and a median of 14 seconds per input. Qwen3-14B fails. Haiku also meets 12/15, so the rubric is not too strict to pass. **Inferred:** the pass is narrow. MiniCPM5 sits exactly on the 12/15 minimum, and the intervals of MiniCPM5, Qwen4 and Haiku overlap widely, so the job does not rank those three. It does support a summary route on the M6 for logs and short-to-medium diffs, as a first pass that an agent checks against the input. It does not support one for very long diffs. A route would call `minicpm5-15b-a2.5b-q4-k-m` on the M6's llama-server at 1×32K with thinking off, through the gateway with streaming.
 
-The driver is [`evals/summary_job.py`](https://github.com/gambtho/localgauge/blob/main/evals/summary_job.py). Its `prepare`, `generate`, `score` and `report` steps rerun the job against any OpenAI-style endpoint. Generated summaries and scores are not published.
+The driver is [`evals/summary_job.py`](https://github.com/gambtho/localgauge/blob/main/evals/summary_job.py). Its `prepare`, `generate`, `score` and `report` steps rerun the job against any OpenAI-style endpoint. An endpoint that needs a bearer token reads it from `LOCALGAUGE_SUMMARY_API_KEY`. Generated summaries and scores are not published.
 
 ## Run and collect
 
