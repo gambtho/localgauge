@@ -247,40 +247,22 @@ def _gh_api(path: str, *options: str) -> str:
     return subprocess.run(["gh", "api", path, *options], check=True, capture_output=True, text=True).stdout
 
 
-def _file_set(text: str) -> set[tuple[str, str, str]]:
-    """Turn tab-separated ``filename<TAB>status<TAB>sha`` lines into a set of tuples."""
-    return {tuple(line.split("\t")) for line in text.splitlines() if line}
-
-
 def _pr_diff(repo: str, pr: str) -> tuple[str, str]:
-    """Fetch a PR diff, falling back to the squash-merge commit diff when GitHub refuses it.
+    """Fetch a PR diff, falling back to the compare diff when GitHub refuses it.
 
     GitHub refuses diffs over 20,000 lines: ``gh pr diff`` then exits non-zero with "too_large"
-    in stderr. Only in that case, fetch the merge commit oid and its diff via the API. The merge
-    commit diff equals the PR diff only for a squash merge, so the commit is checked first: it must
-    have exactly one parent, its stats must equal the PR's additions and deletions, and its set of
-    (filename, status, sha) entries must equal the PR's and be non-empty. Any other gh error is
-    re-raised.
+    in stderr. Only in that case, read the PR's base and head shas and fetch the three-dot compare
+    diff via the API. The three-dot compare is the PR diff itself (merge base to head), so no
+    equivalence check is needed. Any other gh error is re-raised.
     """
     try:
         return _gh(["pr", "diff", str(pr)], repo), "pr"
     except subprocess.CalledProcessError as error:
         if "too_large" not in (error.stderr or ""):
             raise
-    oid = _gh(["pr", "view", str(pr), "--json", "mergeCommit", "-q", ".mergeCommit.oid"], repo).strip()
-    commit = json.loads(_gh_api(f"repos/{repo}/commits/{oid}"))
-    pr_stats = json.loads(_gh(["pr", "view", str(pr), "--json", "additions,deletions"], repo))
-    commit_stats = commit.get("stats") or {}
-    pr_files = _file_set(_gh_api(f"repos/{repo}/pulls/{pr}/files", "--paginate", "--jq",
-                                 ".[]|[.filename,.status,.sha]|@tsv"))
-    commit_files = _file_set(_gh_api(f"repos/{repo}/commits/{oid}", "--paginate", "--jq",
-                                     ".files[]|[.filename,.status,.sha]|@tsv"))
-    if (len(commit.get("parents") or []) != 1
-            or commit_stats.get("additions") != pr_stats.get("additions")
-            or commit_stats.get("deletions") != pr_stats.get("deletions")
-            or not pr_files or pr_files != commit_files):
-        raise ValueError(f"merge commit {oid} does not match PR {pr}")
-    return _gh_api(f"repos/{repo}/commits/{oid}", "-H", "Accept: application/vnd.github.diff"), "merge_commit"
+    pull = json.loads(_gh_api(f"repos/{repo}/pulls/{pr}"))
+    base, head = pull["base"]["sha"], pull["head"]["sha"]
+    return _gh_api(f"repos/{repo}/compare/{base}...{head}", "-H", "Accept: application/vnd.github.diff"), "compare"
 
 
 def prepare(manifest: dict, out_dir: Path) -> list[str]:
