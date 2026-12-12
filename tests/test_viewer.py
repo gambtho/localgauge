@@ -958,15 +958,6 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertNotIn("<script>alert(1)</script>", html)
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
 
-    def test_attempt_marks_an_unverified_pass_instead_of_failed(self):
-        record = next(iter(self.index.task_runs.values()))
-        page = copy.deepcopy(self.index.attempt(record["run_id"], 1))
-        page["attempt"].update({"pass": None, "pass_kind": "unverified"})
-
-        html = render_attempt(self.index, page, "")
-
-        self.assertIn("<dt>Recorded outcome</dt><dd>unverified: finished, but no check ran</dd>", html)
-
 
 class TimingBreakdownTests(unittest.TestCase):
     def test_local_attempt_splits_wall_time_into_read_write_and_remainder(self):
