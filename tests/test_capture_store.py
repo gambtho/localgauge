@@ -363,7 +363,7 @@ class CaptureStoreTests(unittest.TestCase):
         rows = count_runs(self.store)
         self.assertEqual([row["week"] for row in rows], ["2026-W50", "2026-W51"])
         self.assertEqual(rows[0]["runs"], 2)
-        self.assertEqual(rows[0]["verdict"], {"passed": 1, "failed": 1, "error": 0})
+        self.assertEqual(rows[0]["verdict"], {"passed": 1, "unverified": 0, "failed": 1, "error": 0})
         self.assertEqual(rows[0]["outcome"]["pending"], 2)
         self.assertEqual(rows[1]["verdict"]["error"], 1)
         self.assertEqual([row["week"] for row in count_runs(self.store, "2026-W51")], ["2026-W51"])
@@ -407,7 +407,7 @@ class CaptureStoreTests(unittest.TestCase):
             self.assertEqual(capture_store.main(["--store", str(self.store_path), "count"]), 0)
         text = output.getvalue()
         self.assertIn("private  candidate  runs 1", text)
-        self.assertIn("2026-W50  runs 1  | passed 1 failed 0 error 0  | kept 0 reworked 0 rejected 0 pending 1", text)
+        self.assertIn("2026-W50  runs 1  | passed 1 unverified 0 failed 0 error 0  | kept 0 reworked 0 rejected 0 pending 1", text)
 
     def test_cli_reports_missing_store(self):
         errors = io.StringIO()

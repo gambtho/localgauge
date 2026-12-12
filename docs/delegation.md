@@ -18,7 +18,8 @@ The command prints one JSON object:
 
 | Field | Meaning |
 |---|---|
-| `status` | `passed`, `failed`, or `error` when the command could not run the task |
+| `status` | `passed`, `unverified`, `failed`, or `error` when the command could not run the task |
+| `pass_kind` | `verified` when the independent rerun ran and passed, `unverified` when the attempt finished in scope but no check ran, and null otherwise |
 | `repo`, `ref` | Repository and resolved Git commit. Hosted delegation records use `git:<commit>` for `repo`, not a filesystem path. |
 | `files_changed` | Paths changed by the worker |
 | `diff` | Patch, binary-safe |
@@ -30,6 +31,10 @@ The command prints one JSON object:
 | `wall_time_seconds` | Total wall time; `worker_wall_time_seconds` covers the worker alone |
 
 Apply a diff only when `independent_tests.passed` and `scope.within_allowed_paths` are both true. Real-task manifests still own hidden patches, mutant checks, structured reviews and recovery-event checks. A generic test command does not replace that stronger acceptance.
+
+A task can turn the rerun off with an explicitly empty solver-command list. Such an attempt has no check, so an in-scope attempt that did not time out is recorded as `status: unverified` with `pass_kind: unverified`, and its attempt `pass` is null rather than true. The command exits 1 for it, as for a failure. Records written before `pass_kind` existed have no such field: readers treat a `passed` record as `verified` unless `independent_tests.skipped` is true. `evals.schema2.delegation_pass_kind` applies that rule, and loading an old record through the schema adapter fills it in.
+
+The record's `task_set.version` hashes the task, allowed paths and test command. When the solver commands differ from the default, which is advertising only the test command, the hash also includes them, and an explicitly empty list counts as different. A task that omits solver commands, or lists only its test command, keeps the version it had before this rule.
 
 <details class="note" markdown>
 <summary>What an orchestrator can do with the result</summary>
@@ -78,7 +83,7 @@ List and count what was captured:
 ./localgauge capture count --week 2026-W50
 ```
 
-`count` reports runs by ISO week (UTC start time), by verdict (`passed`, `failed`, `error`), by outcome and by local or hosted endpoint.
+`count` reports runs by ISO week (UTC start time), by verdict (`passed`, `unverified`, `failed`, `error`), by outcome and by local or hosted endpoint.
 
 ## Reconcile runs with what landed
 
@@ -107,6 +112,6 @@ The landed change also builds the task. Test files go to `hidden.patch` and othe
 
 `capture override` writes `overrides/<run-id>-<time>.json` with the outcome, reason and time. The latest override for a run wins over reconcile. Overrides never edit the run record.
 
-`count` applies overrides and adds, per week, the local share of runs, how many outcomes came from overrides, and N3: the number of distinct tasks with a live local run that passed and was kept. A week is final when none of its runs is `pending`.
+`count` applies overrides and adds, per week, the local share of runs, how many outcomes came from overrides, and N3: the number of distinct tasks with a live local run that passed (`status: passed`, not `unverified`) and was kept. A week is final when none of its runs is `pending`.
 
 A hosted profile never gets a private task. With `--capture`, `delegate` refuses a hosted profile for a private repository before the run starts.

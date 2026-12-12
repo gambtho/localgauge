@@ -122,7 +122,7 @@ Task-set ids and versions are selected as follows:
 | `real-tasks` | Real-task manifests and suites | SHA-256 of an individual record's exact `task.json`; suites use their `benchmark_commit` when one is recorded |
 | `speed-probe` | Speed probes | SHA-256 of the UTF-8 question bytes |
 | `fit-probe` | Fit/configuration probes | SHA-256 of sorted compact JSON for `configuration` |
-| `delegation` | Delegation results | SHA-256 of sorted compact JSON for task, allowed paths and test command |
+| `delegation` | Delegation results | SHA-256 of sorted compact JSON for task, allowed paths and test command, plus `solver_commands` when the effective solver commands differ from the test command alone (an empty list included) |
 
 Default `pi-frontier` runs of Polyglot fixtures retain their historical `polyglot-10` label and version. An explicit task set overrides that default classification. `task_set` is separate from `setup.id`: the same setup can run different sets or versions. To compare results within a benchmark, match both `task_set.id` and `task_set.version`.
 

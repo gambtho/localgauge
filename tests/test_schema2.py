@@ -8,6 +8,7 @@ from evals.schema2 import (
     adapt_result,
     attempt_id,
     build_setup,
+    delegation_pass_kind,
     failure_category,
     parse_server_launch,
     run_id_from_path,
@@ -212,6 +213,54 @@ class Schema2ServerLaunchTests(unittest.TestCase):
     def test_missing_launch_values_are_null(self):
         launch = parse_server_launch({}, None)
         self.assertTrue(all(value is None for value in launch.values()))
+
+
+LEGACY_DELEGATION = Path(__file__).with_name("fixtures") / "delegation-legacy.json"
+
+
+class DelegationPassKindTests(unittest.TestCase):
+    def legacy(self) -> dict[str, Any]:
+        return json.loads(LEGACY_DELEGATION.read_text())
+
+    def test_record_written_before_pass_kind_loads_as_verified(self):
+        source = self.legacy()
+        self.assertNotIn("pass_kind", source)
+
+        record = adapt_result(source, "delegate-legacy.json")
+
+        self.assertEqual(record["pass_kind"], "verified")
+        self.assertEqual(record["status"], "passed")
+        self.assertIs(record["attempts"][0]["pass"], True)
+        self.assertEqual(record["task_set"], source["task_set"])
+        self.assertEqual(record["setup"]["id"], source["setup"]["id"])
+
+    def test_legacy_pass_with_a_skipped_rerun_loads_as_unverified(self):
+        source = self.legacy()
+        source["independent_tests"] = {"passed": None, "skipped": True}
+
+        self.assertEqual(adapt_result(source, "delegate-legacy.json")["pass_kind"], "unverified")
+
+    def test_pass_kind_defaults(self):
+        cases = [
+            ({"status": "passed", "independent_tests": {"passed": True}}, "verified"),
+            ({"status": "unverified", "independent_tests": {"passed": None, "skipped": True}}, "unverified"),
+            ({"status": "failed", "independent_tests": {"passed": False}}, None),
+            ({"status": "error", "independent_tests": {"passed": False}}, None),
+            ({"status": "passed", "pass_kind": "unverified"}, "unverified"),
+            ({"status": "failed", "pass_kind": None}, None),
+        ]
+        for record, expected in cases:
+            with self.subTest(record=record):
+                self.assertEqual(delegation_pass_kind(record), expected)
+
+    def test_unverified_status_without_record_type_is_a_delegation_result(self):
+        record = adapt_result({
+            "status": "unverified", "independent_tests": {"passed": None, "skipped": True},
+            "model": "example/model", "profile": "pi-local",
+        }, "delegate-x.json")
+
+        self.assertEqual(record["record_type"], "delegation_result")
+        self.assertEqual(record["pass_kind"], "unverified")
 
 
 class Schema2AdapterTests(unittest.TestCase):

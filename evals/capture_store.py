@@ -785,7 +785,7 @@ def count_runs(store: Store, week: str | None = None) -> list[dict[str, Any]]:
         rows.append({
             "week": label,
             "runs": counter["runs"],
-            "verdict": {name: counter[f"verdict:{name}"] for name in ("passed", "failed", "error")},
+            "verdict": {name: counter[f"verdict:{name}"] for name in ("passed", "unverified", "failed", "error")},
             "outcome": {name: counter[f"outcome:{name}"] for name in OUTCOMES},
             "endpoint": endpoints,
             "local_share": round(endpoints["local"] / counter["runs"], 3) if counter["runs"] else None,

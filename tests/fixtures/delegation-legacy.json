@@ -1,0 +1,103 @@
+{
+  "agent_settled": true,
+  "attempts": [
+    {
+      "attempt": 1,
+      "attempt_id": "delegate-legacy/1",
+      "elapsed_wall_seconds": 0.5,
+      "failure_category": null,
+      "metrics": {
+        "tokens": {}
+      },
+      "pass": true,
+      "timed_out": false,
+      "token_source": "llama.cpp",
+      "token_unknown_reason": "token counters were not reported reliably"
+    }
+  ],
+  "diff": "",
+  "diff_encoding": "utf-8",
+  "evidence": "measured",
+  "files_changed": [
+    "calc.py"
+  ],
+  "independent_tests": {
+    "command": [
+      "python3",
+      "-m",
+      "unittest"
+    ],
+    "passed": true,
+    "returncode": 0,
+    "stderr": "OK",
+    "stdout": "",
+    "timed_out": false
+  },
+  "intervention_reasons": [],
+  "machine_id": "example-machine",
+  "model": "ggml-org/Qwen4-35B-A3B-GGUF:IQ3_XXS",
+  "profile": "pi-local",
+  "record_type": "delegation_result",
+  "ref": "0000000000000000000000000000000000000000",
+  "repo": "/repo",
+  "run_id": "delegate-legacy",
+  "schema_version": 2,
+  "scope": {
+    "allowed_paths": [
+      "calc.py"
+    ],
+    "out_of_scope_paths": [],
+    "within_allowed_paths": true
+  },
+  "server": {
+    "evidence": "measured",
+    "launch": {
+      "alias": null,
+      "batch": null,
+      "build": null,
+      "cpu_moe": null,
+      "draft": null,
+      "flash_attention": null,
+      "gpu_layers": null,
+      "kv_type_k": null,
+      "kv_type_v": null,
+      "mtp": null,
+      "n_ctx": null,
+      "reasoning_budget": null,
+      "slots": null,
+      "ubatch": null
+    },
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "max_tokens": 8192,
+    "temperature": 0,
+    "timeout_seconds": 60
+  },
+  "setup": {
+    "context": null,
+    "id": "446e7891901419daab066b5fc1c016315ea9666cb38fc7653376ad56d2430981",
+    "model": "ggml-org/Qwen4-35B-A3B-GGUF:IQ3_XXS",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "max_tokens": 8192,
+      "temperature": 0
+    },
+    "slug": "qwen4-35b-a3b-iq3-xxs-pi-local"
+  },
+  "status": "passed",
+  "task_set": {
+    "id": "delegation",
+    "version": "ec8ea023b5ae8e60cb471104ec8058fd615737e92d27c33fd5244af34acfeffe"
+  },
+  "token_source": "llama.cpp",
+  "tokens": {},
+  "tool_errors": 0,
+  "unknown_reasons": {},
+  "wall_time_seconds": 1.0,
+  "worker_test_runs": [],
+  "worker_timed_out": false,
+  "worker_tool_executions": [],
+  "worker_wall_time_seconds": 0.5
+}

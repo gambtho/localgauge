@@ -11,6 +11,7 @@ from unittest import mock
 from evals.delegate import (
     DelegationRequest,
     _copy_submission_overlay,
+    _delegation_result,
     _git_environment,
     _public_clone_arguments,
     _safe_diff,
@@ -56,6 +57,36 @@ class DelegateTests(unittest.TestCase):
 
     def tearDown(self):
         self.temporary.cleanup()
+
+    def test_delegation_result_task_set_version_includes_solver_commands(self):
+        document = {"status": "error", "independent_tests": {"passed": False}}
+        default_version = _delegation_result(self.request, document, "delegate-test")["task_set"]["version"]
+        explicit_version = _delegation_result(
+            replace(self.request, solver_commands=(self.request.test_command,)), document, "delegate-test",
+        )["task_set"]["version"]
+        empty_version = _delegation_result(
+            replace(self.request, solver_commands=()), document, "delegate-test",
+        )["task_set"]["version"]
+        other_version = _delegation_result(
+            replace(self.request, solver_commands=(("other",),)), document, "delegate-test",
+        )["task_set"]["version"]
+        self.assertEqual(default_version, explicit_version)
+        self.assertNotEqual(default_version, empty_version)
+        self.assertNotEqual(empty_version, other_version)
+        self.assertNotEqual(default_version, other_version)
+
+    def test_default_solver_policy_keeps_the_version_of_existing_records(self):
+        # Written by the delegate before the solver policy joined the version.
+        legacy = json.loads((Path(__file__).with_name("fixtures") / "delegation-legacy.json").read_text())
+        request = replace(
+            self.request, task="Make answer() return 2.", allowed_paths=("calc.py",),
+            test_command=("python3", "-m", "unittest"),
+        )
+        document = {"status": "error", "independent_tests": {"passed": False}}
+        for solver_commands in (None, (request.test_command,)):
+            with self.subTest(solver_commands=solver_commands):
+                result = _delegation_result(replace(request, solver_commands=solver_commands), document, "delegate-test")
+                self.assertEqual(result["task_set"], legacy["task_set"])
 
     @staticmethod
     def worker_with(action):
@@ -222,6 +253,8 @@ class DelegateTests(unittest.TestCase):
             result = delegate(self.request, worker_runner=self.worker_with(worker_action))
 
         self.assertEqual(result["status"], "passed")
+        self.assertEqual(result["pass_kind"], "verified")
+        self.assertIs(result["attempts"][0]["pass"], True)
         self.assertTrue(result["independent_tests"]["passed"])
         self.assertTrue(result["scope"]["within_allowed_paths"])
         self.assertEqual(result["files_changed"], ["calc.py"])
@@ -236,6 +269,10 @@ class DelegateTests(unittest.TestCase):
             result = delegate(request, worker_runner=self.worker_with(lambda _: None))
         rerun.assert_not_called()
         self.assertEqual(result["independent_tests"], {"passed": None, "skipped": True})
+        self.assertEqual(result["status"], "unverified")
+        self.assertEqual(result["pass_kind"], "unverified")
+        self.assertIsNone(result["attempts"][0]["pass"])
+        self.assertEqual(result["attempts"][0]["pass_kind"], "unverified")
 
     @unittest.skipIf(
         SANDBOX_INTEGRATION_MISSING,

@@ -319,7 +319,7 @@ def _record_type(source: Mapping[str, Any]) -> str:
         return "speed_probe"
     if "fit_probe" in source or "effective_context" in source or "configuration" in source:
         return "fit_probe"
-    if source.get("status") in {"passed", "failed", "error"} and "independent_tests" in source:
+    if source.get("status") in {"passed", "unverified", "failed", "error"} and "independent_tests" in source:
         return "delegation_result"
     raise ValueError("unrecognised legacy result shape")
 
@@ -544,6 +544,25 @@ def _adapt_attempts(source: Mapping[str, Any], run_id: str, token_source: str | 
     return adapted
 
 
+def delegation_pass_kind(record: Mapping[str, Any]) -> str | None:
+    """Return `verified`, `unverified` or None (not a pass) for a delegation record.
+
+    Records written before `pass_kind` existed have no such field. For them a `passed`
+    record counts as verified unless its independent rerun says it was skipped.
+    """
+    if "pass_kind" in record:
+        value = record["pass_kind"]
+        return str(value) if value in {"verified", "unverified"} else None
+    status = record.get("status")
+    if status == "unverified":
+        return "unverified"
+    if status != "passed":
+        return None
+    independent = record.get("independent_tests")
+    skipped = isinstance(independent, Mapping) and independent.get("skipped") is True
+    return "unverified" if skipped else "verified"
+
+
 def adapt_result(
     source: Mapping[str, Any],
     source_path: str | Path,
@@ -565,6 +584,8 @@ def adapt_result(
     if document.get("schema_version") == 2 and "machine_id" in document and machine_id == "personal-4060ti":
         machine_id = document["machine_id"]
     record_type = _record_type(document)
+    if record_type == "delegation_result" and "pass_kind" not in document:
+        document["pass_kind"] = delegation_pass_kind(document)
     run_id = str(run_id or document.get("run_id") or run_id_from_path(source_path))
     model = _model_from_source(document, record_type)
     server_value = document.get("server")

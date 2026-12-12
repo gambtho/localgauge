@@ -479,6 +479,17 @@ class OverrideAndCountTests(SourceFixture):
         self.assertEqual(row["n3"], 1)
         self.assertEqual((row["endpoint"], row["local_share"]), ({"local": 3, "hosted": 0}, 1.0))
 
+    def test_unverified_kept_run_is_its_own_verdict_and_not_counted(self):
+        diff = self.worker_diff(self.start, {"calc.py": self.FIX})
+        self.capture("delegate-1", diff, ["calc.py"], status="unverified")
+        (self.repo / "calc.py").write_text(self.FIX)
+        _commit(self.repo, "land", STARTED + timedelta(hours=1))
+        self.reconcile()
+        [row] = capture_store.count_runs(self.store)
+        self.assertEqual(row["outcome"]["kept"], 1)
+        self.assertEqual(row["verdict"], {"passed": 0, "unverified": 1, "failed": 0, "error": 0})
+        self.assertEqual(row["n3"], 0)
+
     def test_hosted_runs_do_not_count(self):
         diff = self.worker_diff(self.start, {"calc.py": self.FIX})
         self.capture("delegate-1", diff, ["calc.py"])
