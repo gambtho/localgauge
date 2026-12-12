@@ -349,6 +349,32 @@ The hand-check agreed with the scorer on acceptable versus not and on critical e
 
 The driver is [`evals/summary_job.py`](https://github.com/gambtho/localgauge/blob/main/evals/summary_job.py). Its `prepare`, `generate`, `score` and `report` steps rerun the job against any OpenAI-style endpoint. An endpoint that needs a bearer token reads it from `LOCALGAUGE_SUMMARY_API_KEY`. Generated summaries and scores are not published.
 
+#### Second run on fresh inputs
+
+MiniCPM5 passed the first run with no margin, so the job ran again on 15 new inputs. The prompts, rubric, critical-error rule, truncation rule, scorer and bar did not change. The input list, [`evals/summary_job_inputs_rerun.json`](https://github.com/gambtho/localgauge/blob/main/evals/summary_job_inputs_rerun.json), was committed before any summary was generated:
+
+- 8 failed logs: 6 documentation or Pages failures, one Dependabot parse error and one CI test error. The repository had only 11 failed runs that the first run did not use. Two of them have no log any more, and one repeats another's Dependabot error word for word. Two of the 8 repeat a failure cause from the first run (the Dependabot parse error and the same failing test), from different runs. Six of the logs are short (3,000–5,000 characters), so this half is easier than the first run's.
+- 7 merged-PR diffs: #70, #71, #72, #73, #59, #58 and #44. GitHub refuses diffs of #71 and #73 because they are over 20,000 lines. For those, `prepare` now uses the squash-merge commit's diff, which matched `gh pr diff` byte for byte on #72 and #59.
+
+Seven inputs were over 8K tokens. The largest prompt was 15.8K tokens on MiniCPM5. Three inputs were cut by the 40,000-character rule. MiniCPM5 ran on the M6 with the first run's exact server command. Haiku 5.5 was the calibration again. Sonnet 5.5 scored all 30 summaries blind, in a shuffled order.
+
+| Model | Where | Acceptable | Critical errors | Mean total / 20 | Mean accuracy | Median time per input | Slowest input | Bar |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| MiniCPM5-15B-A2.5B Q4_K_M | M6, 1×32K | 14/15 · 70–99% | 0 | 17.1 | 4.2 | 12.6 s | 25.7 s | **pass** |
+| Claude Haiku 5.5 (calibration) | hosted | 12/15 · 55–93% | 1 | 15.5 | 4.0 | 4.2 s | 6.2 s | meets 12/15 |
+
+MiniCPM5 passed all 8 logs and 6 of 7 diffs. Its one miss was #44: accuracy 3, for a wrong reviewer note about a variable in a test. The inputs over 8K tokens took a median of 19 seconds each. Prompts ran at 740–1,170 tokens per second and decoding at 43–72 t/s.
+
+All three of Haiku's misses came from its 1,024-token output cap. Seven of its 15 replies hit the cap: it spends tokens on reasoning that the reply doesn't show. Its #72 summary came back empty, which the rubric scores as a critical error. Its #73 summary stopped after 54 words. This weakens the calibration, but not the result: even a perfect 15/15 from Haiku would set the margin at 13, and MiniCPM5 has 14.
+
+Of the 7 titles, only #73's is at odds with its diff. The title says "Qualify Qwen4", but the diff records that the soak did not qualify. No summary repeated the title's claim. MiniCPM5 reported the failed gate, and Haiku's cut summary didn't reach the result.
+
+The hand-check used 5 summaries drawn at random and scored before reading the scorer's scores. The scorer and I agreed on critical errors for all 5. Every criterion was within 1 point, and 12 of 20 scores matched exactly. The acceptable call differed on 2 MiniCPM5 diffs, each by one accuracy point. I rated #44 acceptable, where the wrong note was hedged ("appears"). I rated #70 not acceptable, where the summary says the PR states that vendor scores were not reproduced, and the diff never says that. The scorer did the opposite on both. The two cancel, so MiniCPM5's count is 14 either way.
+
+**Both runs pooled (30 inputs, information only):** MiniCPM5 26/30 acceptable (70–95%) with no critical errors: 15/16 on logs and 11/14 on diffs. Haiku 25/30 (66–93%) with 1 critical error. Each run alone was judged against the bar. The pooled figures are not a third test.
+
+**Assessment.** **Measured:** MiniCPM5 on the M6 passes the unchanged bar on fresh inputs, 14/15 with no critical errors, at a median of 12.6 seconds per input. It has now passed twice, at 12/15 and 14/15. **Inferred:** the second pass is wider partly because its logs were easier: short documentation failures that both models got right. The diffs, where both runs found MiniCPM5's misses, are the better guide: 11/14 pooled. This supports the narrow route that the first run described: logs and short-to-medium diffs, as a first pass that an agent checks against the input. It does not support a route for very long diffs. It still does not rank MiniCPM5 against Haiku.
+
 ## Run and collect
 
 Run the managed server, tunnel and selected phases. The fit matrix uses five fresh generations: C1×32K (the missing same-context baseline), 1×64K, 2×64K, 4×32K and 4×64K. Run it by itself because each row gets different server context and slot settings:

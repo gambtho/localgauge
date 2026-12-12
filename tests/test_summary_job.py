@@ -23,6 +23,16 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(len({item["id"] for item in manifest["inputs"]}), 15)
         self.assertTrue(all(("run" in item) == (item["kind"] == "log") for item in manifest["inputs"]))
 
+    def test_rerun_inputs_are_fresh(self):
+        folder = Path(__file__).resolve().parents[1] / "evals"
+        first = json.loads((folder / "summary_job_inputs.json").read_text())["inputs"]
+        rerun = json.loads((folder / "summary_job_inputs_rerun.json").read_text())["inputs"]
+        kinds = [item["kind"] for item in rerun]
+        self.assertEqual((kinds.count("log"), kinds.count("diff")), (8, 7))
+        self.assertEqual(len({item["id"] for item in first + rerun}), 30)
+        source = lambda item: (item["kind"], item.get("run", item.get("pr")))
+        self.assertFalse({source(item) for item in first} & {source(item) for item in rerun})
+
 
 class TruncateTests(unittest.TestCase):
     def test_text_at_the_limit_is_unchanged(self):
