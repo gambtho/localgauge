@@ -194,6 +194,9 @@ class PrepareTests(unittest.TestCase):
         self.assertIn("a/x.py", record["prompt"])
         self.assertFalse(any(command[1] == "api" for command in calls))
 
+    COMMIT = json.dumps({"parents": [{"sha": "def456"}], "stats": {"additions": 1, "deletions": 0}})
+    PR_STATS = json.dumps({"additions": 1, "deletions": 0})
+
     def test_too_large_falls_back_to_the_merge_commit_diff(self):
         calls = []
 
@@ -204,18 +207,44 @@ class PrepareTests(unittest.TestCase):
             if command[:3] == ["gh", "pr", "view"]:
                 if "mergeCommit" in command:
                     return mock.Mock(stdout="abc123\n")
+                if "additions,deletions" in command:
+                    return mock.Mock(stdout=self.PR_STATS)
                 return mock.Mock(stdout="Fix x\n")
             if command[:2] == ["gh", "api"]:
-                return mock.Mock(stdout=self.DIFF)
+                if "Accept: application/vnd.github.diff" in command:
+                    return mock.Mock(stdout=self.DIFF)
+                return mock.Mock(stdout=self.COMMIT)
             raise AssertionError(f"unexpected command: {command}")
 
         record = self._run(fake_run)
         self.assertEqual(record["diff_source"], "merge_commit")
         self.assertIn("a/x.py", record["prompt"])
         api_calls = [command for command in calls if command[:2] == ["gh", "api"]]
-        self.assertEqual(api_calls, [["gh", "api", "repos/owner/repo/commits/abc123",
+        self.assertEqual(api_calls, [["gh", "api", "repos/owner/repo/commits/abc123"],
+                                     ["gh", "api", "repos/owner/repo/commits/abc123",
                                       "-H", "Accept: application/vnd.github.diff"]])
-        self.assertNotIn("-R", api_calls[0])
+        self.assertFalse(any("-R" in command for command in api_calls))
+
+    def test_too_large_with_a_merge_commit_that_does_not_match_the_pr_raises(self):
+        def fake_run(command, **kwargs):
+            if command[:3] == ["gh", "pr", "diff"]:
+                raise job.subprocess.CalledProcessError(1, command, output="", stderr="too_large")
+            if command[:3] == ["gh", "pr", "view"]:
+                if "mergeCommit" in command:
+                    return mock.Mock(stdout="abc123\n")
+                if "additions,deletions" in command:
+                    return mock.Mock(stdout=json.dumps({"additions": 5, "deletions": 2}))
+                raise AssertionError(f"unexpected command: {command}")
+            if command[:2] == ["gh", "api"]:
+                return mock.Mock(stdout=self.COMMIT)
+            raise AssertionError(f"unexpected command: {command}")
+
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "out"
+            with mock.patch.object(job.subprocess, "run", fake_run):
+                with self.assertRaises(ValueError):
+                    job.prepare(self.MANIFEST, out)
+            self.assertEqual(list(out.glob("*.json")), [])
 
     def test_other_gh_errors_are_reraised(self):
         def fake_run(command, **kwargs):

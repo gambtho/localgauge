@@ -242,11 +242,18 @@ def _gh(arguments: list[str], repo: str) -> str:
     return subprocess.run(["gh", *arguments, "-R", repo], check=True, capture_output=True, text=True).stdout
 
 
+def _gh_api(path: str, *options: str) -> str:
+    """Call ``gh api``, which takes the repository in the path and has no -R option."""
+    return subprocess.run(["gh", "api", path, *options], check=True, capture_output=True, text=True).stdout
+
+
 def _pr_diff(repo: str, pr: str) -> tuple[str, str]:
     """Fetch a PR diff, falling back to the squash-merge commit diff when GitHub refuses it.
 
     GitHub refuses diffs over 20,000 lines: ``gh pr diff`` then exits non-zero with "too_large"
-    in stderr. Only in that case, fetch the merge commit oid and its diff via the API. Any other
+    in stderr. Only in that case, fetch the merge commit oid and its diff via the API. The merge
+    commit diff equals the PR diff only for a squash merge, so the commit is checked first: it must
+    have exactly one parent and its stats must equal the PR's additions and deletions. Any other
     gh error is re-raised.
     """
     try:
@@ -255,11 +262,14 @@ def _pr_diff(repo: str, pr: str) -> tuple[str, str]:
         if "too_large" not in (error.stderr or ""):
             raise
     oid = _gh(["pr", "view", str(pr), "--json", "mergeCommit", "-q", ".mergeCommit.oid"], repo).strip()
-    raw = subprocess.run(
-        ["gh", "api", f"repos/{repo}/commits/{oid}", "-H", "Accept: application/vnd.github.diff"],
-        check=True, capture_output=True, text=True,
-    ).stdout
-    return raw, "merge_commit"
+    commit = json.loads(_gh_api(f"repos/{repo}/commits/{oid}"))
+    pr_stats = json.loads(_gh(["pr", "view", str(pr), "--json", "additions,deletions"], repo))
+    commit_stats = commit.get("stats") or {}
+    if (len(commit.get("parents") or []) != 1
+            or commit_stats.get("additions") != pr_stats.get("additions")
+            or commit_stats.get("deletions") != pr_stats.get("deletions")):
+        raise ValueError(f"merge commit {oid} does not match PR {pr}")
+    return _gh_api(f"repos/{repo}/commits/{oid}", "-H", "Accept: application/vnd.github.diff"), "merge_commit"
 
 
 def prepare(manifest: dict, out_dir: Path) -> list[str]:
