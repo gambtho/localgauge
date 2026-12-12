@@ -74,6 +74,29 @@ class HybridQualificationTests(unittest.TestCase):
         verdict = qualify(make_run(minutes=10), trunk_disk="disk6", engram_disk="disk0")
         self.assertFalse(verdict["gates"]["soak_duration"]["passed"])
 
+    def test_gated_request_without_measurements_fails_speed_gates(self):
+        run = make_run()
+        gated = [item for item in run["requests"] if item["phase"] == "gated"]
+        del gated[3]["timings"]
+        del gated[5]["ttft_s"]
+        verdict = qualify(run, trunk_disk="disk6", engram_disk="disk0")
+        for name in ("decode_drift", "decode_speed", "ttft"):
+            self.assertFalse(verdict["gates"][name]["passed"], name)
+        self.assertFalse(verdict["passed"])
+
+    def test_truncated_telemetry_fails(self):
+        run = make_run()
+        run["samples"] = run["samples"][:2]
+        verdict = qualify(run, trunk_disk="disk6", engram_disk="disk0")
+        self.assertFalse(verdict["gates"]["telemetry"]["passed"])
+        self.assertEqual(verdict["label"], "not qualified")
+
+    def test_gap_in_telemetry_fails(self):
+        run = make_run()
+        run["samples"] = run["samples"][:200] + run["samples"][230:]
+        verdict = qualify(run, trunk_disk="disk6", engram_disk="disk0")
+        self.assertFalse(verdict["gates"]["telemetry"]["passed"])
+
     def test_nearest_rank_percentile(self):
         self.assertEqual(percentile([5, 1, 3, 2, 4], 0.5), 3)
         self.assertEqual(percentile(list(range(1, 21)), 0.05), 1)

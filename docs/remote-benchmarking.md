@@ -259,7 +259,7 @@ Every row loaded at the default wired limit, and memory pressure stayed normal i
 | Decode speed | p50 57.1, p5 54.3 t/s | pass |
 | Time to first token | p50 5.0 s, p95 24.7 s | pass |
 | Uncontrolled reads | 83.6 MiB from the trunk drive: 28.1 MiB in the first half, 55.5 MiB in the second | **fail**: growth of 27.4 MiB is over the 16 MiB limit |
-| Engram reads | 7.2 MB/s from the internal drive | pass |
+| Engram reads | 7.2 MB/s from the internal drive, an upper bound: the server's own reads from both drives averaged 2.7 MB/s | pass |
 | Swap | 0 MiB change | pass |
 | Memory pressure | normal in 100% of samples | pass |
 | Compressor | shrank by 208 MiB | pass |
@@ -267,7 +267,7 @@ Every row loaded at the default wired limit, and memory pressure stayed normal i
 
 The configuration is therefore **not qualified** as a controlled hybrid. The trunk-drive reads came in small bursts throughout the soak, about half of them during the 13.4K-token prefills. They match what the rule exists to catch: trunk pages evicted and read back. **Inferred:** the Engram reads churn the file cache, and macOS evicts some clean, memory-mapped trunk pages to make room. The server's own counters cannot confirm it, because they count trunk and Engram page-ins together (4.9 GB over the soak). In the placement run below, the external drive's reads matched the server's own reads exactly, so the server is the only process that reads that drive. Speed did not suffer: decode stayed flat at about 57 t/s.
 
-**Engram placement (measured).** A 10-minute run with the Engram file on the external drive, next to the trunk, decoded at 56.9 t/s with a 24.7-second long-prompt TTFT, the same as the internal placement (57.1 t/s, 24.7 s). The external drive then read 5.85 MB/s, all of it from the server. Placement does not change speed; it only decides whether the reads can be told apart.
+**Engram placement (measured).** A 10-minute run with the Engram file on the external drive, next to the trunk, decoded at 56.9 t/s with a 24.7-second long-prompt TTFT, the same as the internal placement (57.1 t/s, 24.7 s). The external drive then read 5.85 MB/s, all of it from the server. The internal drive still read 8.4 MB/s with no model file on it, so the internal counter carries background reads from other processes. Placement does not change speed; it only decides whether the reads can be told apart.
 
 **Wired limit (read-only checks).** `iogpu.wired_limit_mb` is 0, so macOS uses its default Metal working set of 18,186 MiB, about 74% of 24 GiB. No row failed for want of wired memory: peak GPU memory in use was 15.2 GiB. Raising the limit to 21,504 MiB would leave about 2.5 GiB for macOS, the desktop and everything else, which risks pressure and swap for no measured gain. A `sysctl` change does not survive a reboot unless something sets it at boot, and nothing on the M6 does. The rollback is `sudo sysctl iogpu.wired_limit_mb=0`. The limit was left unchanged.
 

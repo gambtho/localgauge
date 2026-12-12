@@ -24,6 +24,8 @@ COMPRESSOR_GROWTH_MAX_BYTES = 1 * GiB
 PRESSURE_NORMAL_SHARE_MIN = 0.95
 PRESSURE_NORMAL = 1
 PRESSURE_CRITICAL = 4
+SAMPLE_EDGE_MAX_SECONDS = 10.0
+SAMPLE_GAP_MAX_SECONDS = 30.0
 
 
 def percentile(values: list[float], q: float) -> float:
@@ -63,6 +65,27 @@ def _counter_halves(samples: list[dict[str, Any]], disk: str) -> tuple[int, int,
     return end - start, mid - start, end - mid
 
 
+def _coverage(samples: list[dict[str, Any]], gated_start: Any, requests: list[dict[str, Any]]) -> dict[str, Any]:
+    """Resource gates only count when samples span the whole gated window."""
+    if not requests or not isinstance(gated_start, (int, float)):
+        return _missing("no gated window")
+    if len(samples) < 2:
+        return _missing("fewer than two gated samples")
+    end = max(float(item.get("end", 0.0)) for item in requests)
+    times = [float(item["t"]) for item in samples]
+    value = {
+        "first_sample_after_start_seconds": round(times[0] - float(gated_start), 3),
+        "last_sample_before_end_seconds": round(end - times[-1], 3),
+        "largest_gap_seconds": round(max(b - a for a, b in zip(times, times[1:])), 3),
+    }
+    passed = (
+        value["first_sample_after_start_seconds"] <= SAMPLE_EDGE_MAX_SECONDS
+        and value["last_sample_before_end_seconds"] <= SAMPLE_EDGE_MAX_SECONDS
+        and value["largest_gap_seconds"] <= SAMPLE_GAP_MAX_SECONDS
+    )
+    return _gate(passed, value, None if passed else "samples do not cover the gated window")
+
+
 def qualify(
     run: dict[str, Any],
     *,
@@ -92,6 +115,8 @@ def qualify(
         and isinstance(item["timings"].get("predicted_per_second"), (int, float))
     ]
     ttft = [float(item["ttft_s"]) for item in requests if isinstance(item.get("ttft_s"), (int, float))]
+    missing_decode = len(requests) - len(decode)
+    missing_ttft = len(requests) - len(ttft)
 
     if not requests or not isinstance(gated_start, (int, float)):
         gates["soak_duration"] = _missing("no gated requests")
@@ -99,7 +124,9 @@ def qualify(
         duration = max(float(item.get("end", 0.0)) for item in requests) - float(gated_start)
         gates["soak_duration"] = _gate(duration >= min_soak_seconds, round(duration, 3))
 
-    if len(decode) < 8:
+    if missing_decode:
+        gates["decode_drift"] = _missing(f"{missing_decode} gated requests lack a decode rate")
+    elif len(decode) < 8:
         gates["decode_drift"] = _missing("fewer than 8 gated decode rates")
     else:
         quarter = len(decode) // 4
@@ -110,17 +137,23 @@ def qualify(
             {"first_quarter_median": first, "last_quarter_median": last},
         )
 
-    if not decode:
+    if missing_decode:
+        gates["decode_speed"] = _missing(f"{missing_decode} gated requests lack a decode rate")
+    elif not decode:
         gates["decode_speed"] = _missing("no gated decode rates")
     else:
         p50, p5 = percentile(decode, 0.50), percentile(decode, 0.05)
         gates["decode_speed"] = _gate(p50 >= DECODE_P50_MIN and p5 >= DECODE_P5_MIN, {"p50": p50, "p5": p5})
 
-    if not ttft:
+    if missing_ttft:
+        gates["ttft"] = _missing(f"{missing_ttft} gated requests lack a time to first token")
+    elif not ttft:
         gates["ttft"] = _missing("no gated time-to-first-token values")
     else:
         p50, p95 = percentile(ttft, 0.50), percentile(ttft, 0.95)
         gates["ttft"] = _gate(p50 <= TTFT_P50_MAX and p95 <= TTFT_P95_MAX, {"p50": p50, "p95": p95})
+
+    gates["telemetry"] = _coverage(samples, gated_start, requests)
 
     same_disk = trunk_disk == engram_disk
     trunk = _counter_halves(samples, trunk_disk) if len(samples) >= 2 else None

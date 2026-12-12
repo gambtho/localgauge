@@ -12,9 +12,11 @@
    "gated_window": {
     "compressor_pages_delta": 7594,
     "duration_seconds": 635.808,
-    "engram_device_read_bytes": 5329457152,
+    "engram_device_read_bytes": null,
+    "engram_reads_unavailable": "the Engram file shares the trunk device",
     "host_pageins_delta": 553574,
     "host_pageouts_delta": 260,
+    "internal_device_read_bytes": 5329457152,
     "metal_in_use_system_memory_bytes_max": 16358817792,
     "pressure_levels": [
      1
@@ -901,7 +903,7 @@
       }
      },
      "soak_duration": {
-      "passed": true,
+      "passed": false,
       "value": 637.168
      },
      "stability": {
@@ -913,6 +915,14 @@
       "value": {
        "delta_mib": 0.0,
        "max_mib": 1082.56
+      }
+     },
+     "telemetry": {
+      "passed": true,
+      "value": {
+       "first_sample_after_start_seconds": 1.035,
+       "largest_gap_seconds": 2.01,
+       "last_sample_before_end_seconds": 0.325
       }
      },
      "ttft": {

@@ -239,6 +239,8 @@ A configuration passes only when all of these hold over the soak. `bench/hybrid_
 | Compressor | Compressed pages grow by at most 1 GiB from soak start to end. |
 | Stability | Same server process from start to end, every request returns HTTP 200, no out-of-memory or Metal error in the server log, and `/health` is OK at the end. |
 
+A soak with incomplete data does not pass. Every measured request must report a decode rate and a time to first token. The resource samples must start within 10 seconds of the end of warm-up, end within 10 seconds of the last request, and have no gap longer than 30 seconds.
+
 The speed thresholds come from earlier M6 coding runs. Below about 20 t/s the fixed coding tasks start to hit their 900-second timeout: Qwen3.8-27B at about 11 t/s and Nanbeige4.3-3B at about 16 t/s timed out on most failed tasks.
 
 **Separating Engram reads from paging and swap.** No step needs `sudo`. The Engram file and the trunk file sit on **different devices**: the Engram on the internal drive and the trunk on the external drive, or the reverse. A sampler reads, every 2 seconds:
