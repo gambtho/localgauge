@@ -226,6 +226,47 @@ A dedicated-GPU fit requires at least 300 MiB measured VRAM margin. A multi-slot
 
 For a 128 GiB Mac, each fit row must say whether the measured footprint would fit inside a 64 GiB budget. Do not infer that answer from model file size alone.
 
+### Supporting job: summarising developer text
+
+This pass asked whether the M6 can do one supporting job for coding agents: summarise a long failed CI log or a merged pull-request diff well enough that an agent can act on the summary. The inputs, prompts, rubric and pass bar were fixed before any summary was generated.
+
+**Inputs.** There were 15 public inputs from this repository, listed in [`evals/summary_job_inputs.json`](https://github.com/gambtho/localgauge/blob/main/evals/summary_job_inputs.json):
+
+- 8 failed CI logs, as `gh run view --log-failed` prints them;
+- 7 merged-PR diffs (#23, #7, #31, #21, #12, #69 and #49), with the PR title and without result-data, chart and screenshot hunks.
+
+Eight inputs were over 8K tokens. One truncation rule applied to every input and every model: an input over 40,000 characters keeps its first 10,000 and last 30,000 characters, with a marker line between them. That cut six inputs. The largest prompt was 18.6K tokens on the local models and 22.3K as Haiku counted it, inside the 24K limit.
+
+**Task.** For a log, the model had to say what failed, the likely cause and the file or test to look at first. For a diff, it had to say what changed and what a reviewer should check. Both prompts asked for at most 200 words and only claims the input supports. Every model got the same prompt at temperature 0, with 1,024 output tokens and thinking off.
+
+**Scoring.** A hosted Claude Sonnet 5.5 model scored each summary on its own, one per call, in a shuffled order and without the model name. It scored four criteria from 1 to 5: accuracy, coverage, usefulness to an agent and brevity. It also flagged critical errors:
+
+- for a log: a wrong root cause, an invented file or test, or a missed failure;
+- for a diff: an invented file or test, or a wrong account of the main change.
+
+A summary was acceptable at a total of at least 15 of 20, accuracy of at least 4 and no critical error. **Bar:** an M6 model passes with at least 12/15 acceptable summaries, no more than 2 below the hosted calibration model, Claude Haiku 5.5. I also scored 5 randomly drawn summaries myself before reading the scorer's scores for them.
+
+| Model | Where | Acceptable | Critical errors | Mean total / 20 | Mean accuracy | Median time per input | Slowest input | Bar |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| MiniCPM5-15B-A2.5B Q4_K_M | M6, 1×32K | 12/15 · 55–93% | 0 | 16.3 | 3.9 | 14.4 s | 24.9 s | **pass** |
+| Qwen3-14B Q4_K_M | M6, 1×32K | 5/15 · 15–58% | 3 | 14.3 | 3.5 | 39.7 s | 74.5 s | fail |
+| Qwen4-35B-A3B IQ3_XXS | 16 GB desktop GPU, 1×64K | 11/15 · 48–89% | 1 | 15.9 | 3.7 | 17.7 s | 29.1 s | fail, one short |
+| Claude Haiku 5.5 (calibration) | hosted | 13/15 · 62–96% | 0 | 16.3 | 4.1 | 3.9 s | 5.2 s | meets 12/15 |
+
+Times are wall time per request, including prompt processing. On the M6, MiniCPM5 processed prompts at 750–1,130 tokens per second and decoded at 43–71 t/s. The inputs over 8K tokens took a median of 23 seconds each. Qwen3-14B processed prompts at 300–450 t/s and decoded at 11–15 t/s. Three of Haiku's summaries hit the 1,024-token cap after about 200 visible words and were scored as they were.
+
+Every model failed on two diffs, #69 (cut) and #21. On #69, the summaries left out main changes. On #21, the title says the budget defaults were raised, but the diff keeps them and adds an opt-in budget. MiniCPM5, Qwen3-14B and Qwen4 all repeated the title's claim. The scorer flagged it as critical only in the Qwen4 summary, which presented it as one of three main changes. It was a minor error in the other two. All three summaries already failed on accuracy, so this inconsistency changes no count. Qwen3-14B's three critical errors were all on logs:
+
+- it blamed Dependabot's own parser script for an error in the repository's requirements file;
+- it named noise as part of the cause: tracebacks from tests that still passed;
+- it blamed HTTP status handling where the log shows stray server output reaching a mocked `print`.
+
+The hand-check agreed with the scorer on acceptable versus not and on critical errors for all 5 summaries. Each criterion was within 1 point, and 11 of 20 scores matched exactly. Where we differed, the scorer was 1 point stricter.
+
+**Assessment.** **Measured:** MiniCPM5 on the M6 passes the bar that was fixed in advance, with 12/15 acceptable summaries, no critical errors, and a median of 14 seconds per input. Qwen3-14B fails. Haiku also meets 12/15, so the rubric is not too strict to pass. **Inferred:** the pass is narrow. MiniCPM5 sits exactly on the 12/15 minimum, and the intervals of MiniCPM5, Qwen4 and Haiku overlap widely, so the job does not rank those three. It does support a summary route on the M6 for logs and short-to-medium diffs, as a first pass that an agent checks against the input. It does not support one for very long diffs. A route would call `minicpm5-15b-a2.5b-q4-k-m` on the M6's llama-server at 1×32K with thinking off, through the gateway with streaming.
+
+The driver is [`evals/summary_job.py`](https://github.com/gambtho/localgauge/blob/main/evals/summary_job.py). Its `prepare`, `generate`, `score` and `report` steps rerun the job against any OpenAI-style endpoint. Generated summaries and scores are not published.
+
 ## Run and collect
 
 Run the managed server, tunnel and selected phases. The fit matrix uses five fresh generations: C1×32K (the missing same-context baseline), 1×64K, 2×64K, 4×32K and 4×64K. Run it by itself because each row gets different server context and slot settings:
