@@ -391,6 +391,12 @@ def _attempt_link(index: ViewerIndex, task: Mapping[str, Any], number: int) -> s
     return f'<a class="pf {"pass" if passed else "fail"}" href="/runs/{path_segment(match["run_id"])}/attempts/{number}" aria-label="Attempt {number}: {"passed" if passed else "failed"}">{"P" if passed else "F"}</a>'
 
 
+def _recorded_outcome(attempt: Mapping[str, Any]) -> str:
+    if attempt.get("pass_kind") == "unverified":
+        return "unverified: finished, but no check ran"
+    return "passed" if attempt.get("pass") else "failed"
+
+
 def _duration(seconds: object) -> str:
     if not isinstance(seconds, (int, float)) or isinstance(seconds, bool):
         return "no estimate"
@@ -581,7 +587,7 @@ def render_attempt(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
         test_blocks.append('<p class="hint">No independent test output was reported for this attempt.</p>')
     criteria = verification.get("failing_criteria") or []
     verdict_items = [
-        ("Recorded outcome", "passed" if attempt.get("pass") else "failed"),
+        ("Recorded outcome", _recorded_outcome(attempt)),
         ("Failure category", _plain_failure(attempt.get("failure_category")) if attempt.get("failure_category") else "none"),
         ("Failing criteria", ", ".join(criteria) or "none"),
         ("Protected test hashes", "mismatch" if verification.get("test_hash_mismatches") else "unchanged"),

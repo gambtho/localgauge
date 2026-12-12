@@ -695,14 +695,15 @@ def _delegation_result(
         task_set_facts["solver_commands"] = [list(command) for command in effective_commands]
     encoded = json.dumps(task_set_facts, sort_keys=True, separators=(",", ":")).encode()
     attempts: list[dict[str, Any]] = list(document.get("attempts") or ())
-    if not attempts and document.get("status") in {"passed", "failed"}:
+    if not attempts and document.get("status") in {"passed", "unverified", "failed"}:
         tokens = document.get("tokens") or {}
         metrics = {"tokens": tokens}
         if "usage_by_request" in tokens:
             metrics.update({field: tokens[field] for field in (*TOKEN_FIELDS, "usage_partial")})
         attempts.append({
             "attempt": 1,
-            "pass": document["status"] == "passed",
+            "pass": {"passed": True, "unverified": None, "failed": False}[document["status"]],
+            "pass_kind": document.get("pass_kind"),
             "elapsed_wall_seconds": document.get("worker_wall_time_seconds"),
             "timed_out": document.get("worker_timed_out", False),
             "metrics": metrics,
@@ -832,10 +833,17 @@ def delegate(
             }
         scope_ok = not out_of_scope
         checks_ok = independent.get("skipped") or independent["passed"]
-        passed = bool(checks_ok) and scope_ok and not bool(worker.get("timed_out"))
+        finished = bool(checks_ok) and scope_ok and not bool(worker.get("timed_out"))
+        if finished and not independent.get("skipped"):
+            status, pass_kind = "passed", "verified"
+        elif finished:
+            status, pass_kind = "unverified", "unverified"
+        else:
+            status, pass_kind = "failed", None
         return _delegation_result(request, {
             "schema_version": 2,
-            "status": "passed" if passed else "failed",
+            "status": status,
+            "pass_kind": pass_kind,
             # Hosted records describe the selected checkout, not its host location.
             "repo": f"git:{prepared.ref}" if hosted_executor is not None else str(request.repo),
             "ref": prepared.ref,
