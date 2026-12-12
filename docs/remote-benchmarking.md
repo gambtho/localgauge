@@ -222,6 +222,58 @@ Nanbeige4.3-3B, newly resident at 1×32K, also accepted 4/8 with thinking off: g
 - [Nanbeige4.3-3B thinking-off C1 smoke](../results/reference/20261211T184159Z-nanbeige4.3-3b-q8-0-thinking-off-c1-8-task-smoke-suite.json)
 - [MiniCPM5 thinking-off C1 smoke](../results/reference/20261211T153957Z-minicpm5-15b-a2.5b-q4-k-m-thinking-off-c1-8-task-smoke-suite.json) and [MiniCPM5 thinking-off real-repo-10](../results/reference/20261211T165033Z-minicpm5-15b-a2.5b-q4-k-m-thinking-off-c1-real-repo-10-suite.json)
 
+### Qwen4-35B-A3B as a controlled hybrid on the 24 GiB Mac
+
+The earlier Qwen4 UD-IQ2_S rows failed residency at 2×64K with q8_0 KV, with the Engram table loaded as ordinary weights. This pass tried the other way to run it: keep the trunk in memory and let llama.cpp read the 11.52 GB Engram table lazily from SSD (`--ple` with `--lazy-mode on`). Such a server is judged by the [controlled-hybrid qualification](concurrency.md#controlled-hybrid-qualification-for-unified-memory-endpoints), not the residency rule, and it is never called resident.
+
+**Setup.** llama.cpp b13034 Metal at the default wired limit (`iogpu.wired_limit_mb` 0, Metal working set 18,186 MiB). Every row used `--lazy-mode on`, q4_0 K and V cache, flash attention, all layers on the GPU, `--ubatch-size 256`, one slot, `--cache-ram 0` and `--fit off`. MTP rows added `--spec-type draft-mtp --spec-draft-n-max 1`, using the MTP layer built into each file. Three files were tested, each pinned by revision and SHA-256 in its record:
+
+- Unsloth UD-IQ2_S trunk (14.02 GB), the copy already on the M6, which carries the MTP layer from before Unsloth's December 7 update;
+- Unsloth UD-IQ2_M trunk (15.09 GB);
+- Bartowski IQ2_XS (23.59 GB), one file with the Engram table inside at Q4_0.
+
+Both Unsloth trunks use the same IQ4_NL Engram file, byte for byte. It sat on the internal drive and the trunks on the external drive, so the two kinds of read land on different device counters.
+
+**Screens (measured).** Each screen ran one warm-up cycle and then one measured cycle of six chat requests (684 to 13,367 prompt tokens, 256 output tokens, prompt cache off). Reads are for the measured cycle, about 75 seconds.
+
+| File, context | MTP | Decode t/s (median) | Long-prompt TTFT | GPU memory in use | Trunk-drive reads | Engram-drive reads | Swap |
+|---|---|---:|---:|---:|---:|---:|---|
+| UD-IQ2_S, 16K | off | 45.9 | 23.5 s | 13.0 GiB | 0.0 MiB | 220 MiB | no growth |
+| UD-IQ2_S, 16K | depth 1 | 58.9 | 25.5 s | 13.6 GiB | 0.2 MiB | 230 MiB | no growth |
+| UD-IQ2_S, 32K | depth 1 | 59.2 | 26.2 s | 13.9 GiB | 13.8 MiB | 959 MiB | no growth |
+| UD-IQ2_M, 16K | off | 44.6 | 23.9 s | 14.0 GiB | 0.0 MiB | 357 MiB | no growth |
+| UD-IQ2_M, 16K | depth 1 | 56.5 | 24.9 s | 15.0 GiB | 0.0 MiB | 246 MiB | no growth |
+| UD-IQ2_M, 32K | off | 44.4 | 23.7 s | 14.2 GiB | 20.8 MiB | 1,491 MiB | no growth |
+| UD-IQ2_M, 32K | depth 1 | 57.0 | 25.4 s | 15.2 GiB | 0.5 MiB | 427 MiB | no growth |
+| Bartowski IQ2_XS, 16K | off | 46.4 | 23.1 s | 11.0 GiB | 123 MiB (all reads) | — | no growth |
+| Bartowski IQ2_XS, 16K | depth 1 | 52.9 | 25.0 s | 11.6 GiB | 138 MiB (all reads) | — | no growth |
+| Bartowski IQ2_XS, 32K | depth 1 | 53.0 | 25.5 s | 11.9 GiB | 149 MiB (all reads) | — | no growth |
+
+Every row loaded at the default wired limit, and memory pressure stayed normal in every sample. MTP depth 1 accepted 77–80% of drafts and raised decode by about 27% on the Unsloth files and 14% on Bartowski. Prefill ran at about 510–580 t/s. The Engram-drive column also counts other processes on the internal drive. The server's own counters showed its page-ins equal to its disk reads, so the lazy Engram reads are mmap page-ins. Bartowski's file keeps the table inside the trunk, so all its reads land on one device. As published, it cannot pass the qualification, because those reads count as uncontrolled.
+
+**Soak (measured).** UD-IQ2_M with MTP at 1×32K went forward. It ran 18 cycles (108 measured requests) over 1,910 seconds after a warm-up cycle.
+
+| Gate | Result | Verdict |
+|---|---|---|
+| Decode drift | first quarter 57.4 t/s, last quarter 56.6 t/s | pass |
+| Decode speed | p50 57.1, p5 54.3 t/s | pass |
+| Time to first token | p50 5.0 s, p95 24.7 s | pass |
+| Uncontrolled reads | 83.6 MiB from the trunk drive: 28.1 MiB in the first half, 55.5 MiB in the second | **fail**: growth of 27.4 MiB is over the 16 MiB limit |
+| Engram reads | 7.2 MB/s from the internal drive | pass |
+| Swap | 0 MiB change | pass |
+| Memory pressure | normal in 100% of samples | pass |
+| Compressor | shrank by 208 MiB | pass |
+| Stability | same process, 108 × HTTP 200, no Metal errors | pass |
+
+The configuration is therefore **not qualified** as a controlled hybrid. The trunk-drive reads came in small bursts throughout the soak, about half of them during the 13.4K-token prefills. They match what the rule exists to catch: trunk pages evicted and read back. **Inferred:** the Engram reads churn the file cache, and macOS evicts some clean, memory-mapped trunk pages to make room. The server's own counters cannot confirm it, because they count trunk and Engram page-ins together (4.9 GB over the soak). In the placement run below, the external drive's reads matched the server's own reads exactly, so the server is the only process that reads that drive. Speed did not suffer: decode stayed flat at about 57 t/s.
+
+**Engram placement (measured).** A 10-minute run with the Engram file on the external drive, next to the trunk, decoded at 56.9 t/s with a 24.7-second long-prompt TTFT, the same as the internal placement (57.1 t/s, 24.7 s). The external drive then read 5.85 MB/s, all of it from the server. Placement does not change speed; it only decides whether the reads can be told apart.
+
+**Wired limit (read-only checks).** `iogpu.wired_limit_mb` is 0, so macOS uses its default Metal working set of 18,186 MiB, about 74% of 24 GiB. No row failed for want of wired memory: peak GPU memory in use was 15.2 GiB. Raising the limit to 21,504 MiB would leave about 2.5 GiB for macOS, the desktop and everything else, which risks pressure and swap for no measured gain. A `sysctl` change does not survive a reboot unless something sets it at boot, and nothing on the M6 does. The rollback is `sudo sysctl iogpu.wired_limit_mb=0`. The limit was left unchanged.
+
+- [UD-IQ2_S screens](../results/reference/20261212T015123Z-apple-m6-qwen4-35b-a3b-ud-iq2-s-controlled-hybrid-screen.json), [UD-IQ2_M screens](../results/reference/20261212T015421Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-controlled-hybrid-screen.json) and [Bartowski IQ2_XS screens](../results/reference/20261212T020027Z-apple-m6-qwen4-35b-a3b-bartowski-iq2-xs-controlled-hybrid-screen.json)
+- [UD-IQ2_M soak](../results/reference/20261212T022451Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-controlled-hybrid-soak.json) and [Engram placement run](../results/reference/20261212T025929Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-controlled-hybrid-placement.json)
+
 A dedicated-GPU fit requires at least 300 MiB measured VRAM margin. A multi-slot fit also requires one-stream warm decode at least 85% of the C1 reference with the same per-slot context. Coding rows require that the candidate pass rate fall inside the 95% Wilson interval for C1 at the same context: concurrent rows preserve raw tasks/hour but are quality-qualified only when their pass rate remains in that interval. The fit command creates a separate 1×32K denominator before testing 4×32K.
 
 For a 128 GiB Mac, each fit row must say whether the measured footprint would fit inside a 64 GiB budget. Do not infer that answer from model file size alone.
