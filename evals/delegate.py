@@ -690,6 +690,9 @@ def _delegation_result(
         "allowed_paths": list(request.allowed_paths),
         "test_command": list(request.test_command),
     }
+    effective_commands = (request.test_command,) if request.solver_commands is None else request.solver_commands
+    if effective_commands != (request.test_command,):
+        task_set_facts["solver_commands"] = [list(command) for command in effective_commands]
     encoded = json.dumps(task_set_facts, sort_keys=True, separators=(",", ":")).encode()
     attempts: list[dict[str, Any]] = list(document.get("attempts") or ())
     if not attempts and document.get("status") in {"passed", "failed"}:

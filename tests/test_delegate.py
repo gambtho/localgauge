@@ -11,6 +11,7 @@ from unittest import mock
 from evals.delegate import (
     DelegationRequest,
     _copy_submission_overlay,
+    _delegation_result,
     _git_environment,
     _public_clone_arguments,
     _safe_diff,
@@ -56,6 +57,23 @@ class DelegateTests(unittest.TestCase):
 
     def tearDown(self):
         self.temporary.cleanup()
+
+    def test_delegation_result_task_set_version_includes_solver_commands(self):
+        document = {"status": "error", "independent_tests": {"passed": False}}
+        default_version = _delegation_result(self.request, document, "delegate-test")["task_set"]["version"]
+        explicit_version = _delegation_result(
+            replace(self.request, solver_commands=(self.request.test_command,)), document, "delegate-test",
+        )["task_set"]["version"]
+        empty_version = _delegation_result(
+            replace(self.request, solver_commands=()), document, "delegate-test",
+        )["task_set"]["version"]
+        other_version = _delegation_result(
+            replace(self.request, solver_commands=(("other",),)), document, "delegate-test",
+        )["task_set"]["version"]
+        self.assertEqual(default_version, explicit_version)
+        self.assertNotEqual(default_version, empty_version)
+        self.assertNotEqual(empty_version, other_version)
+        self.assertNotEqual(default_version, other_version)
 
     @staticmethod
     def worker_with(action):
