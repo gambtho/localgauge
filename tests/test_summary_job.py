@@ -154,6 +154,69 @@ class StreamTests(unittest.TestCase):
         self.assertEqual(sent, ["Bearer secret-value", "Bearer none"])
 
 
+class PrepareTests(unittest.TestCase):
+    """prepare() fetches inputs with gh; subprocess.run is mocked so no network is used."""
+
+    MANIFEST = {"repo": "owner/repo", "inputs": [{"id": "P1", "kind": "diff", "pr": 7}]}
+    DIFF = "diff --git a/x.py b/x.py\n+1\n"
+
+    def _run(self, fake_run):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "out"
+            with mock.patch.object(job.subprocess, "run", fake_run):
+                job.prepare(self.MANIFEST, out)
+            return json.loads((out / "P1.json").read_text())
+
+    def test_normal_pr_diff_is_used(self):
+        calls = []
+
+        def fake_run(command, **kwargs):
+            calls.append(command)
+            if command[:3] == ["gh", "pr", "diff"]:
+                return mock.Mock(stdout=self.DIFF)
+            if command[:3] == ["gh", "pr", "view"]:
+                return mock.Mock(stdout="Fix x\n")
+            raise AssertionError(f"unexpected command: {command}")
+
+        record = self._run(fake_run)
+        self.assertEqual(record["diff_source"], "pr")
+        self.assertIn("Fix x", record["prompt"])
+        self.assertIn("a/x.py", record["prompt"])
+        self.assertFalse(any(command[1] == "api" for command in calls))
+
+    def test_too_large_falls_back_to_the_merge_commit_diff(self):
+        calls = []
+
+        def fake_run(command, **kwargs):
+            calls.append(command)
+            if command[:3] == ["gh", "pr", "diff"]:
+                raise job.subprocess.CalledProcessError(1, command, output="", stderr="too_large")
+            if command[:3] == ["gh", "pr", "view"]:
+                if "mergeCommit" in command:
+                    return mock.Mock(stdout="abc123\n")
+                return mock.Mock(stdout="Fix x\n")
+            if command[:2] == ["gh", "api"]:
+                return mock.Mock(stdout=self.DIFF)
+            raise AssertionError(f"unexpected command: {command}")
+
+        record = self._run(fake_run)
+        self.assertEqual(record["diff_source"], "merge_commit")
+        self.assertIn("a/x.py", record["prompt"])
+        api_calls = [command for command in calls if command[:2] == ["gh", "api"]]
+        self.assertEqual(api_calls, [["gh", "api", "repos/owner/repo/commits/abc123",
+                                      "-H", "Accept: application/vnd.github.diff"]])
+        self.assertNotIn("-R", api_calls[0])
+
+    def test_other_gh_errors_are_reraised(self):
+        def fake_run(command, **kwargs):
+            if command[:3] == ["gh", "pr", "diff"]:
+                raise job.subprocess.CalledProcessError(1, command, output="", stderr="HTTP 404: Not Found")
+            raise AssertionError(f"unexpected command: {command}")
+
+        with self.assertRaises(job.subprocess.CalledProcessError):
+            self._run(fake_run)
+
+
 class PipelineTests(unittest.TestCase):
     def test_generate_score_and_report_without_a_network(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -242,6 +242,26 @@ def _gh(arguments: list[str], repo: str) -> str:
     return subprocess.run(["gh", *arguments, "-R", repo], check=True, capture_output=True, text=True).stdout
 
 
+def _pr_diff(repo: str, pr: str) -> tuple[str, str]:
+    """Fetch a PR diff, falling back to the squash-merge commit diff when GitHub refuses it.
+
+    GitHub refuses diffs over 20,000 lines: ``gh pr diff`` then exits non-zero with "too_large"
+    in stderr. Only in that case, fetch the merge commit oid and its diff via the API. Any other
+    gh error is re-raised.
+    """
+    try:
+        return _gh(["pr", "diff", str(pr)], repo), "pr"
+    except subprocess.CalledProcessError as error:
+        if "too_large" not in (error.stderr or ""):
+            raise
+    oid = _gh(["pr", "view", str(pr), "--json", "mergeCommit", "-q", ".mergeCommit.oid"], repo).strip()
+    raw = subprocess.run(
+        ["gh", "api", f"repos/{repo}/commits/{oid}", "-H", "Accept: application/vnd.github.diff"],
+        check=True, capture_output=True, text=True,
+    ).stdout
+    return raw, "merge_commit"
+
+
 def prepare(manifest: dict, out_dir: Path) -> list[str]:
     """Fetch each input with gh and write <id>.json holding its kind and fixed task prompt."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -251,11 +271,13 @@ def prepare(manifest: dict, out_dir: Path) -> list[str]:
         if item["kind"] == "log":
             raw = _gh(["run", "view", str(item["run"]), "--log-failed"], repo)
             prompt = build_prompt("log", raw)
+            record = {"id": item["id"], "kind": item["kind"], "raw_chars": len(raw), "prompt": prompt}
         else:
-            raw = _gh(["pr", "diff", str(item["pr"])], repo)
+            raw, diff_source = _pr_diff(repo, str(item["pr"]))
             title = _gh(["pr", "view", str(item["pr"]), "--json", "title", "-q", ".title"], repo).strip()
             prompt = build_prompt("diff", raw, title)
-        record = {"id": item["id"], "kind": item["kind"], "raw_chars": len(raw), "prompt": prompt}
+            record = {"id": item["id"], "kind": item["kind"], "raw_chars": len(raw), "prompt": prompt,
+                      "diff_source": diff_source}
         _write_json(out_dir / f"{item['id']}.json", record)
         written.append(item["id"])
     return written
