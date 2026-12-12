@@ -23,6 +23,16 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(len({item["id"] for item in manifest["inputs"]}), 15)
         self.assertTrue(all(("run" in item) == (item["kind"] == "log") for item in manifest["inputs"]))
 
+    def test_rerun_inputs_are_fresh(self):
+        folder = Path(__file__).resolve().parents[1] / "evals"
+        first = json.loads((folder / "summary_job_inputs.json").read_text())["inputs"]
+        rerun = json.loads((folder / "summary_job_inputs_rerun.json").read_text())["inputs"]
+        kinds = [item["kind"] for item in rerun]
+        self.assertEqual((kinds.count("log"), kinds.count("diff")), (8, 7))
+        self.assertEqual(len({item["id"] for item in first + rerun}), 30)
+        source = lambda item: (item["kind"], item.get("run", item.get("pr")))
+        self.assertFalse({source(item) for item in first} & {source(item) for item in rerun})
+
 
 class TruncateTests(unittest.TestCase):
     def test_text_at_the_limit_is_unchanged(self):
@@ -152,6 +162,72 @@ class StreamTests(unittest.TestCase):
             with mock.patch.dict(os.environ, {}, clear=True):
                 job.stream_chat("http://x/v1", "m", "p", max_tokens=8)
         self.assertEqual(sent, ["Bearer secret-value", "Bearer none"])
+
+
+class PrepareTests(unittest.TestCase):
+    """prepare() fetches inputs with gh; subprocess.run is mocked so no network is used."""
+
+    MANIFEST = {"repo": "owner/repo", "inputs": [{"id": "P1", "kind": "diff", "pr": 7}]}
+    DIFF = "diff --git a/x.py b/x.py\n+1\n"
+
+    def _run(self, fake_run):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "out"
+            with mock.patch.object(job.subprocess, "run", fake_run):
+                job.prepare(self.MANIFEST, out)
+            return json.loads((out / "P1.json").read_text())
+
+    def test_normal_pr_diff_is_used(self):
+        calls = []
+
+        def fake_run(command, **kwargs):
+            calls.append(command)
+            if command[:3] == ["gh", "pr", "diff"]:
+                return mock.Mock(stdout=self.DIFF)
+            if command[:3] == ["gh", "pr", "view"]:
+                return mock.Mock(stdout="Fix x\n")
+            raise AssertionError(f"unexpected command: {command}")
+
+        record = self._run(fake_run)
+        self.assertEqual(record["diff_source"], "pr")
+        self.assertIn("Fix x", record["prompt"])
+        self.assertIn("a/x.py", record["prompt"])
+        self.assertFalse(any(command[1] == "api" for command in calls))
+
+    PULL = json.dumps({"base": {"sha": "abc123"}, "head": {"sha": "def456"}})
+
+    def test_too_large_falls_back_to_the_compare_diff(self):
+        calls = []
+
+        def fake_run(command, **kwargs):
+            calls.append(command)
+            if command[:3] == ["gh", "pr", "diff"]:
+                raise job.subprocess.CalledProcessError(1, command, output="", stderr="too_large")
+            if command[:3] == ["gh", "pr", "view"]:
+                return mock.Mock(stdout="Fix x\n")
+            if command[:2] == ["gh", "api"]:
+                if "Accept: application/vnd.github.diff" in command:
+                    return mock.Mock(stdout=self.DIFF)
+                return mock.Mock(stdout=self.PULL)
+            raise AssertionError(f"unexpected command: {command}")
+
+        record = self._run(fake_run)
+        self.assertEqual(record["diff_source"], "compare")
+        self.assertIn("a/x.py", record["prompt"])
+        api_calls = [command for command in calls if command[:2] == ["gh", "api"]]
+        self.assertEqual(api_calls, [["gh", "api", "repos/owner/repo/pulls/7"],
+                                     ["gh", "api", "repos/owner/repo/compare/abc123...def456",
+                                      "-H", "Accept: application/vnd.github.diff"]])
+        self.assertFalse(any("-R" in command for command in api_calls))
+
+    def test_other_gh_errors_are_reraised(self):
+        def fake_run(command, **kwargs):
+            if command[:3] == ["gh", "pr", "diff"]:
+                raise job.subprocess.CalledProcessError(1, command, output="", stderr="HTTP 404: Not Found")
+            raise AssertionError(f"unexpected command: {command}")
+
+        with self.assertRaises(job.subprocess.CalledProcessError):
+            self._run(fake_run)
 
 
 class PipelineTests(unittest.TestCase):
