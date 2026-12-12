@@ -65,6 +65,10 @@ def _counter_halves(samples: list[dict[str, Any]], disk: str) -> tuple[int, int,
     return end - start, mid - start, end - mid
 
 
+def _decode(request: dict[str, Any]) -> float:
+    return float(request["timings"]["predicted_per_second"])
+
+
 def _coverage(samples: list[dict[str, Any]], gated_start: Any, requests: list[dict[str, Any]]) -> dict[str, Any]:
     """Resource gates only count when samples span the whole gated window."""
     if not requests or not isinstance(gated_start, (int, float)):
@@ -126,16 +130,23 @@ def qualify(
 
     if missing_decode:
         gates["decode_drift"] = _missing(f"{missing_decode} gated requests lack a decode rate")
-    elif len(decode) < 8:
+    elif len(decode) < 8 or not isinstance(gated_start, (int, float)):
         gates["decode_drift"] = _missing("fewer than 8 gated decode rates")
     else:
-        quarter = len(decode) // 4
-        first = statistics.median(decode[:quarter])
-        last = statistics.median(decode[-quarter:])
-        gates["decode_drift"] = _gate(
-            last >= (1.0 - DRIFT_MAX_SLOWDOWN) * first,
-            {"first_quarter_median": first, "last_quarter_median": last},
-        )
+        begin = float(gated_start)
+        span = max(float(item.get("end", 0.0)) for item in requests) - begin
+        early = [_decode(item) for item in requests if float(item.get("start", 0.0)) < begin + span / 4]
+        late = [_decode(item) for item in requests if float(item.get("start", 0.0)) >= begin + 3 * span / 4]
+        if len(early) < 2 or len(late) < 2:
+            gates["decode_drift"] = _missing("first or last quarter of the soak has fewer than 2 decode rates")
+        else:
+            first = statistics.median(early)
+            last = statistics.median(late)
+            gates["decode_drift"] = _gate(
+                last >= (1.0 - DRIFT_MAX_SLOWDOWN) * first,
+                {"first_quarter_median": first, "last_quarter_median": last,
+                 "first_quarter_requests": len(early), "last_quarter_requests": len(late)},
+            )
 
     if missing_decode:
         gates["decode_speed"] = _missing(f"{missing_decode} gated requests lack a decode rate")

@@ -202,7 +202,7 @@ class Schema2ServerLaunchTests(unittest.TestCase):
         self.assertEqual(hybrid["n_ctx"], 32768)
         common = dict(model="m", quant=None, context=32768, profile="pi-local", sampling={})
         self.assertNotEqual(build_setup(**common, launch=plain)["id"], build_setup(**common, launch=hybrid)["id"])
-        no_mtp = parse_server_launch({}, base + " --ple /a/engram.gguf --lazy-mode on")
+        no_mtp = parse_server_launch({}, base + " --ple /a/engram-00002-of-00002.gguf --lazy-mode on")
         self.assertNotEqual(build_setup(**common, launch=no_mtp)["id"], build_setup(**common, launch=hybrid)["id"])
 
     def test_zero_cpu_moe_is_a_value_not_a_missing_flag(self):

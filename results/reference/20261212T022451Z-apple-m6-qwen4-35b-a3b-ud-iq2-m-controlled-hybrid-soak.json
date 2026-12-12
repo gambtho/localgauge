@@ -2234,7 +2234,7 @@
      "status": 200
     }
    ],
-   "server_command": "llama-server -m Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf --ple Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf -lzm on -c 32768 -np 1 -ctk q4_0 -ctv q4_0 -fa on -ngl 999 -ub 256 -cram 0 --fit off --jinja --host 127.0.0.1 --port 8091 --alias qwen4-hybrid --spec-type draft-mtp --spec-draft-n-max 1",
+   "server_command": "llama-server --model Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf --ple Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf --lazy-mode on --ctx-size 32768 --parallel 1 --cache-type-k q4_0 --cache-type-v q4_0 --flash-attn on --gpu-layers 999 --ubatch-size 256 --cache-ram 0 --fit off --jinja --host 127.0.0.1 --port 8091 --alias qwen4-hybrid --spec-type draft-mtp --spec-draft-n-max 1",
    "verdict": {
     "gates": {
      "compressor": {
@@ -2247,7 +2247,9 @@
       "passed": true,
       "value": {
        "first_quarter_median": 57.432432432432435,
-       "last_quarter_median": 56.55802462508372
+       "first_quarter_requests": 27,
+       "last_quarter_median": 56.55802462508372,
+       "last_quarter_requests": 27
       }
      },
      "decode_speed": {

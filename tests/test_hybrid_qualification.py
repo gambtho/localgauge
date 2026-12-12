@@ -46,6 +46,22 @@ class HybridQualificationTests(unittest.TestCase):
         self.assertFalse(verdict["gates"]["decode_drift"]["passed"])
         self.assertFalse(verdict["passed"])
 
+    def test_drift_quarters_follow_soak_time_not_request_count(self):
+        run = make_run()
+        gated = [item for item in run["requests"] if item["phase"] == "gated"]
+        start = run["gated_start"]
+        # 18 quick requests over 22 minutes, then 2 slow ones over the last 9 minutes.
+        for index, item in enumerate(gated):
+            if index < 18:
+                item["start"], item["end"] = start + index * 22 * 60 / 18, start + (index + 1) * 22 * 60 / 18
+                item["timings"]["predicted_per_second"] = 40.0
+            else:
+                offset = 22 * 60 + (index - 18) * 4.5 * 60
+                item["start"], item["end"] = start + offset, start + offset + 4.5 * 60
+                item["timings"]["predicted_per_second"] = 20.0
+        verdict = qualify(run, trunk_disk="disk6", engram_disk="disk0")
+        self.assertFalse(verdict["gates"]["decode_drift"]["passed"])
+
     def test_faster_last_quarter_passes_drift(self):
         verdict = qualify(make_run(decode=[30.0] * 15 + [45.0] * 5), trunk_disk="disk6", engram_disk="disk0")
         self.assertTrue(verdict["gates"]["decode_drift"]["passed"])
