@@ -184,6 +184,27 @@ class Schema2ServerLaunchTests(unittest.TestCase):
         spaced = parse_server_launch({}, base + " --chat-template-kwargs '{ \"enable_thinking\": false }'")
         self.assertEqual(spaced["chat_template_kwargs"], thinking_off["chat_template_kwargs"])
 
+    def test_hybrid_switches_change_the_setup_only_when_set(self):
+        base = "llama-server --model /models/trunk-00001-of-00002.gguf --ctx-size 32768 --parallel 1"
+        plain = parse_server_launch({}, base)
+        hybrid = parse_server_launch(
+            {},
+            base + " --ple /private/drive/engram-00002-of-00002.gguf --lazy-mode on"
+            " --spec-type draft-mtp --spec-draft-n-max 1",
+        )
+
+        for key in ("ple", "lazy_mode", "spec_type", "spec_draft_n_max"):
+            self.assertNotIn(key, plain)
+        self.assertEqual(hybrid["ple"], "engram-00002-of-00002.gguf")
+        self.assertEqual(hybrid["lazy_mode"], "on")
+        self.assertEqual(hybrid["spec_type"], "draft-mtp")
+        self.assertEqual(hybrid["spec_draft_n_max"], 1)
+        self.assertEqual(hybrid["n_ctx"], 32768)
+        common = dict(model="m", quant=None, context=32768, profile="pi-local", sampling={})
+        self.assertNotEqual(build_setup(**common, launch=plain)["id"], build_setup(**common, launch=hybrid)["id"])
+        no_mtp = parse_server_launch({}, base + " --ple /a/engram-00002-of-00002.gguf --lazy-mode on")
+        self.assertNotEqual(build_setup(**common, launch=no_mtp)["id"], build_setup(**common, launch=hybrid)["id"])
+
     def test_zero_cpu_moe_is_a_value_not_a_missing_flag(self):
         launch = parse_server_launch({}, "llama serve --ctx-size 65536 --n-cpu-moe 0")
         self.assertEqual(launch["cpu_moe"], 0)
@@ -551,8 +572,8 @@ class Schema2AdapterTests(unittest.TestCase):
             with self.subTest(run_id=record["run_id"], check="canonical setup id"):
                 self.assertEqual(setup["id"], expected["id"])
                 self.assertNotIn("route", setup)
-        self.assertEqual(report["clean"], 368)
-        self.assertEqual(report["partial"], 66)
+        self.assertEqual(report["clean"], 414)
+        self.assertEqual(report["partial"], 71)
         self.assertEqual(report["failed"], 0)
 
     def test_adapter_reads_every_committed_reference_json_without_writes(self):

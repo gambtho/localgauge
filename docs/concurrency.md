@@ -217,6 +217,48 @@ Both limits allow for a stray read and are otherwise zero. The earlier private s
 
 **Re-scoring.** Rows recorded before this rule have no per-process counters in their snapshots, so the rule falls back to the host-wide gate and their verdicts stand. Where a private per-process sampler ran alongside a row, its readings are reported next to the recorded verdict as a re-score, not as a new record.
 
+## Controlled-hybrid qualification for unified-memory endpoints
+
+Some models are built to read part of their weights from disk on purpose. Qwen4-35B-A3B keeps a large per-layer n-gram table, the Engram (`per_layer_token_embd.weight`, 11.52 GB at IQ4_NL), in its own file. llama.cpp's `--ple` loads that file and `--lazy-mode on` reads rows of it from disk when a token needs them. Such a server fails the residency rule above by design, so it gets a separate rule. This rule sits beside the residency rule and does not replace it. A configuration that passes is a **controlled hybrid**, never resident. Its results are never pooled with resident rows.
+
+The thresholds below were fixed before any controlled-hybrid run.
+
+**Soak.** One server, one slot (`-np 1`), at least 30 minutes of back-to-back requests after a warm-up. The requests repeat one fixed cycle of real coding prompts of varied depth, so each quarter of the soak sees the same mix. Each cycle includes one long prompt of at least 12K tokens, so prefill runs between decodes. Prompt caching is off, so every prompt is processed in full. The initial load and the first full cycle are the warm-up: they are recorded but not gated.
+
+A configuration passes only when all of these hold over the soak. `bench/hybrid_qualification.py` applies them to a recorded soak:
+
+| Gate | Threshold |
+|---|---|
+| Decode drift (one-sided) | Median per-request decode in the last quarter of the soak is no more than 15% slower than in the first quarter. Faster later decode passes. |
+| Decode speed | Per-request decode p50 ≥ 20 t/s and p5 ≥ 10 t/s. |
+| Time to first token | p50 ≤ 10 s and p95 ≤ 60 s across all soak requests, including the long prompts. |
+| Uncontrolled reads | Bytes read from the device that holds the trunk (everything except the Engram) total at most 128 MiB after warm-up, and the second half of the soak reads at most 16 MiB more than the first half. |
+| Intentional Engram reads | Recorded as MB/s from the Engram's device; average at most 100 MB/s over the soak. |
+| Swap | `vm.swapusage` used grows by exactly 0 between soak start and end, and never exceeds the start value at any sample. |
+| Memory pressure | Never critical, and normal in at least 95% of samples. |
+| Compressor | Compressed pages grow by at most 1 GiB from soak start to end. |
+| Stability | Same server process from start to end, every request returns HTTP 200, no out-of-memory or Metal error in the server log, and `/health` is OK at the end. |
+
+A soak with incomplete data does not pass. Every measured request must report a decode rate and a time to first token. The resource samples must start within 10 seconds of the end of warm-up, end within 10 seconds of the last request, and have no gap longer than 30 seconds.
+
+The speed thresholds come from earlier M6 coding runs. Below about 20 t/s the fixed coding tasks start to hit their 900-second timeout: Qwen3.8-27B at about 11 t/s and Nanbeige4.3-3B at about 16 t/s timed out on most failed tasks.
+
+**Separating Engram reads from paging and swap.** No step needs `sudo`. The Engram file and the trunk file sit on **different devices**: the Engram on the internal drive and the trunk on the external drive, or the reverse. A sampler reads, every 2 seconds:
+
+- per-device cumulative read bytes from the block-storage driver's `Bytes (Read)` statistic in `ioreg` (reads only; `iostat` mixes reads and writes);
+- the server process's own page-ins and disk reads from `proc_pid_rusage`;
+- host page-ins, pageouts, compressed pages and wired pages from `vm_stat`;
+- swap from `sysctl vm.swapusage`, pressure from `sysctl kern.memorystatus_vm_pressure_level`;
+- wired GPU memory from the Metal driver's `In use system memory` statistic in `ioreg`.
+
+Reads from the Engram's device count as intentional. Reads from the trunk's device after warm-up count as uncontrolled paging. Swap reads and writes show up only in `vm.swapusage` and host page-ins, never in the trunk device's counter, because swap lives on the internal drive.
+
+The method cannot separate everything:
+
+- other processes that read the same device are counted against the server; the external drive holds only model files and logs, so it is the quieter place for the trunk;
+- swap-ins land on the internal drive, so when the Engram is internal, swap traffic and Engram reads share one device counter, and only the swap gate tells them apart;
+- a model shipped as one file, with the Engram inside, cannot be split by device; its reads count as uncontrolled unless the per-process counters are first shown to tell them apart on a split model.
+
 ## Evidence and limits
 
 - [Caveling fit and restoration](../results/reference/20261205T022000Z-caveling-64k-concurrency-fit.json)

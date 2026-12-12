@@ -222,6 +222,27 @@ def parse_server_launch(
         except json.JSONDecodeError:
             pass
         launch["chat_template_kwargs"] = template_kwargs
+    # Controlled-hybrid switches: a lazily read Engram/PLE shard and MTP speculative
+    # decoding change what the server reads from disk and how fast it decodes.
+    # Like the template switch, they join the identity only when set. Shard paths
+    # are reduced to file names so no local path enters the record.
+    shards = [
+        Path(shard).name
+        for name in ("--ple", "--shard")
+        for joined in (options.get(name) or [])
+        for shard in joined.split(",") if shard
+    ]
+    if shards:
+        launch["ple"] = ",".join(shards)
+    lazy_mode = _option_text(options, "--lazy-mode")
+    if lazy_mode:
+        launch["lazy_mode"] = lazy_mode
+    spec_type = _option_text(options, "--spec-type")
+    if spec_type:
+        launch["spec_type"] = spec_type
+        draft_max = _option_int(options, "--spec-draft-n-max")
+        if draft_max is not None:
+            launch["spec_draft_n_max"] = draft_max
     return launch
 
 
