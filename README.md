@@ -65,7 +65,7 @@ Open `http://127.0.0.1:8000`. The viewer gives every page a `.json` twin for age
 
 ## Quick start
 
-On Linux with Node, Bubblewrap, Go, Python, pytest and llama.cpp ([tested versions](docs/getting-started.md#prerequisites)). pytest must be installed into the same Python as `python3`; a virtual environment does not work. If you use a version manager, put the real install's `bin` directory on `PATH` for `python3`, `node` and `go`, not its shims.
+On Linux with Node, Bubblewrap, Go, Python, pytest and llama.cpp b12969 or newer ([tested versions](docs/getting-started.md#prerequisites)). pytest must be installed into the same Python as `python3`; a virtual environment does not work. If you use a version manager, put the real install's `bin` directory on `PATH` for `python3`, `node` and `go`, not its shims.
 
 1. Install Pi into a folder of its own, point Localgauge at it, and clone the repository:
 
@@ -79,25 +79,31 @@ On Linux with Node, Bubblewrap, Go, Python, pytest and llama.cpp ([tested versio
 
     Task runs read Pi from `PI_EVAL_PI_RELEASE`, or from Pi's own installer folder when it is unset. A plain `npm install -g` does not create that folder. Keep both `export` lines in the shell you run tasks from.
 
-2. Start a local server. The first start downloads about 18 GB. It stays in the foreground:
+2. Start a local server with Qwen4-35B-A3B IQ3_XXS. It needs llama.cpp b12969 or newer, a 16 GB GPU and about 57 GB of free disk. The first command downloads the model's 41 GB n-gram table and saves its path in `PLE`. The second starts only if that worked; it downloads the 15.5 GB model file and stays in the foreground. If a download stops, run the commands again; it resumes:
 
     ```bash
-    llama serve -hf caveman-so/caveling-2-mini-GGUF:Q4_K_M --ctx-size 65536 \
-      --gpu-layers 999 --n-cpu-moe 5 --cache-type-k q8_0 --cache-type-v q8_0 \
-      --ubatch-size 64 --host 127.0.0.1 --port 8080 --jinja
+    PLE=$(llama download -hf ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF \
+      -hff ngram/Qwen4-35B-A3B-ngram-BF16.gguf --no-mmproj) &&
+    llama serve -hf ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS --ple "$PLE" \
+      --ctx-size 65536 --gpu-layers 999 --n-cpu-moe 0 \
+      --cache-type-k q8_0 --cache-type-v q8_0 --load-mode mmap --lazy-mode on \
+      -ot per_layer_token_embd=CPU --batch-size 2048 --ubatch-size 64 \
+      --no-mmproj --flash-attn on --parallel 1 --jinja --host 127.0.0.1 --port 8080
     ```
+
+    A smaller GPU, a smaller download or an older llama.cpp: see [server options](docs/getting-started.md#1-start-an-openai-compatible-server), which also has the Caveling-2-Mini command.
 
 3. Once `curl -s http://127.0.0.1:8080/health` prints `{"status":"ok"}`, run one independently verified task from the repository root in a second terminal, with the two `export` lines from step 1:
 
     ```bash
     python3 -m evals.run_task --base-url http://127.0.0.1:8080/v1 \
-      --model 'caveman-so/caveling-2-mini-GGUF:Q4_K_M' \
+      --model 'ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS' \
       --fixture evals/tasks/go-bugfix-01 --attempts 1
     ```
 
     `--model` must match the name your server reports. If you started a different model, read the name with `curl -s http://127.0.0.1:8080/v1/models` and pass its `id`. For another endpoint, use its API root in both commands. The command prints the paths of a JSON result and a Markdown summary; the summary's `Pass rate` line shows the verified result.
 
-This is a new Caveling run, not a reproduction of the committed result above. Next: [the full guide](https://localgauge.dev/getting-started/), [how it measures](https://localgauge.dev/methodology/), [delegating one task](https://localgauge.dev/delegation/).
+This is a new Qwen4 run, not a reproduction of the committed results above. Next: [the full guide](https://localgauge.dev/getting-started/), [how it measures](https://localgauge.dev/methodology/), [delegating one task](https://localgauge.dev/delegation/).
 
 ## How it measures
 
