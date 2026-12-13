@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "name": "pip-wheel-install-import-guard",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/pypa/pip.git",
+    "license": "MIT",
+    "start_commit": "bde926f7c46bf9946f05775c320b9843c855c26b",
+    "reference_commit": "8e3414c2255324ad806fe83931009ea1b8dc4db9"
+  },
+  "runtime": {
+    "language": "python",
+    "commands": [
+      [
+        "python3",
+        "-B",
+        "localgauge_verify.py"
+      ]
+    ],
+    "solver_commands": [
+      [
+        "python3",
+        "-B",
+        "localgauge_smoke.py"
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "src/pip/__init__.py",
+      "src/pip/__main__.py",
+      "src/pip/_internal/cli/base_command.py",
+      "src/pip/_internal/cli/main.py",
+      "src/pip/_internal/cli/main_parser.py",
+      "src/pip/_internal/commands/install.py",
+      "src/pip/_internal/exceptions/__init__.py",
+      "src/pip/_internal/exceptions/_base.py",
+      "src/pip/_internal/operations/install/wheel.py",
+      "src/pip/_internal/req/__init__.py",
+      "src/pip/_internal/req/req_install.py",
+      "src/pip/_internal/req/req_uninstall.py",
+      "src/pip/_vendor/__init__.py"
+    ],
+    "protected": [
+      "localgauge_smoke.py",
+      "tests/functional/test_install.py",
+      "tests/functional/test_install_wheel.py",
+      "tests/lib/check_install_progress.py",
+      "tests/lib/check_installation_imports.py",
+      "tests/lib/install_with_blocked_import.py",
+      "tests/lib/install_with_cold_codecs.py",
+      "tests/lib/install_with_interrupted_upgrade.py",
+      "tests/lib/install_with_registered_import.py",
+      "tests/lib/install_with_traceback.py",
+      "tests/unit/test_cmdoptions.py",
+      "tests/unit/test_command_install.py",
+      "tests/unit/test_req_uninstall.py",
+      "tests/unit/test_wheel.py"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "acceptance": {
+    "kind": "behavioral",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "src/pip/__init__.py": 4,
+      "src/pip/__main__.py": 2,
+      "src/pip/_internal/cli/base_command.py": 1,
+      "src/pip/_internal/cli/main.py": 11,
+      "src/pip/_internal/cli/main_parser.py": 18,
+      "src/pip/_internal/commands/install.py": 289,
+      "src/pip/_internal/exceptions/__init__.py": 2,
+      "src/pip/_internal/exceptions/_base.py": 7,
+      "src/pip/_internal/operations/install/wheel.py": 203,
+      "src/pip/_internal/req/__init__.py": 4,
+      "src/pip/_internal/req/req_install.py": 3,
+      "src/pip/_internal/req/req_uninstall.py": 165,
+      "src/pip/_vendor/__init__.py": 1
+    }
+  }
+}
