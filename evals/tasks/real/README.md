@@ -98,7 +98,7 @@ The [real-candidates-3](../real-candidates-3.json) set is uncalibrated. Each tas
 
 ### Real candidates 4
 
-The [real-candidates-4](../real-candidates-4.json) set is uncalibrated. Like real-candidates-3, each task checks a case that an initial upstream change missed. These tasks also aim at harder shapes: solutions of a few hundred lines, start states that never finish on some inputs (their checks run each case under a timeout), and changes across several files where every allowed file is named in `TASK.md`. Some setup patches add support files that the start commit lacks, such as module files or a small stand-in for a third-party package. Upstream license texts are included with each task.
+The [real-candidates-4](../real-candidates-4.json) set is uncalibrated. Like real-candidates-3, each task checks a case that an initial upstream change missed, and the reference patches isolate the relevant production changes and may include local corrections for cases covered by the task. These tasks also aim at harder shapes: solutions of a few hundred lines, start states that never finish on some inputs (their checks run each case under a timeout), and changes across several files where every allowed file is named in `TASK.md`. Some setup patches add support files that the start commit lacks, such as module files or a small stand-in for a third-party package. Upstream license texts are included with each task.
 
 | Slug | Source | License | Start commit | Initial change | Reference commit |
 |---|---|---|---|---|---|

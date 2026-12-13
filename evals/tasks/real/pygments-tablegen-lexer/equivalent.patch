@@ -1,5 +1,5 @@
 diff --git a/pygments/lexers/tablegen.py b/pygments/lexers/tablegen.py
-index 12da1f5..13d110b 100644
+index cb5c117..13d110b 100644
 --- a/pygments/lexers/tablegen.py
 +++ b/pygments/lexers/tablegen.py
 @@ -118,7 +118,7 @@ class TableGenLexer(RegexLexer):
@@ -20,9 +20,8 @@ index 12da1f5..13d110b 100644
          # Assume that the code inside a code block is C++. This isn't always
          # true in TableGen, but is the far most common scenario.
          'codeblock': [
--            (r'\}\]', Text, '#pop'),
--            (r'([^}]+|\}[^]])*', using(CppLexer), "#pop"),
-+            (r'\}\]', Punctuation, '#pop'),
+             (r'\}\]', Punctuation, '#pop'),
+-            (r'(?:[^}]|\}(?!\]))+', using(CppLexer), "#pop"),
 +            # A closing brace that doesn't end the block belongs to the C++.
 +            (r'(?:[^}]|\}(?!\]))+', using(CppLexer)),
          ],

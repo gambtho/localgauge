@@ -24,7 +24,7 @@ index 7daf2a5..d3b8836 100644
      'TalLexer': ('pygments.lexers.tal', 'Tal', ('tal', 'uxntal'), ('*.tal',), ('text/x-uxntal',)),
 diff --git a/pygments/lexers/tablegen.py b/pygments/lexers/tablegen.py
 new file mode 100644
-index 0000000..12da1f5
+index 0000000..cb5c117
 --- /dev/null
 +++ b/pygments/lexers/tablegen.py
 @@ -0,0 +1,177 @@
@@ -201,7 +201,7 @@ index 0000000..12da1f5
 +        # Assume that the code inside a code block is C++. This isn't always
 +        # true in TableGen, but is the far most common scenario.
 +        'codeblock': [
-+            (r'\}\]', Text, '#pop'),
-+            (r'([^}]+|\}[^]])*', using(CppLexer), "#pop"),
++            (r'\}\]', Punctuation, '#pop'),
++            (r'(?:[^}]|\}(?!\]))+', using(CppLexer), "#pop"),
 +        ],
 +    }

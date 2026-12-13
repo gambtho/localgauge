@@ -1,14 +1,12 @@
 diff --git a/pygments/lexers/tablegen.py b/pygments/lexers/tablegen.py
-index 12da1f5..2344f39 100644
+index cb5c117..2344f39 100644
 --- a/pygments/lexers/tablegen.py
 +++ b/pygments/lexers/tablegen.py
-@@ -171,7 +171,7 @@ class TableGenLexer(RegexLexer):
-         # Assume that the code inside a code block is C++. This isn't always
+@@ -172,6 +172,6 @@ class TableGenLexer(RegexLexer):
          # true in TableGen, but is the far most common scenario.
          'codeblock': [
--            (r'\}\]', Text, '#pop'),
--            (r'([^}]+|\}[^]])*', using(CppLexer), "#pop"),
-+            (r'\}\]', Punctuation, '#pop'),
+             (r'\}\]', Punctuation, '#pop'),
+-            (r'(?:[^}]|\}(?!\]))+', using(CppLexer), "#pop"),
 +            (r'[^}]+', using(CppLexer)),
          ],
      }
