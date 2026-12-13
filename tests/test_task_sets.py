@@ -25,6 +25,7 @@ class TaskSetTests(unittest.TestCase):
         candidate_sets = (
             ("real-candidates-2", 5), ("real-candidates-3", 6), ("real-candidates-4", 8),
             ("hard-candidates-1", 18), ("hard-candidates-2", 6), ("long-pilot-1", 3),
+            ("terse-1", 11),
         )
         for set_id, count in candidate_sets:
             with self.subTest(set_id=set_id):
@@ -43,6 +44,22 @@ class TaskSetTests(unittest.TestCase):
         self.assertEqual(covered, (manifests - excluded) | fixtures)
         self.assertEqual(len(calibration.fixtures), 21)
         self.assertEqual(calibration.select("refactor-shared-helpers").name, "task.json")
+
+    def test_terse_variants_preserve_their_source_fixtures(self):
+        terse = load_task_set(ROOT / "evals/tasks/terse-1.json", ROOT)
+        for fixture in terse.fixtures:
+            with self.subTest(task=fixture.parent.name):
+                self.assertTrue(fixture.parent.name.endswith("-terse"))
+                slug = fixture.parent.name.removesuffix("-terse")
+                source = fixture.parent.with_name(slug)
+                manifest = json.loads(fixture.read_bytes())
+                self.assertEqual(manifest.pop("name"), f"{slug}-terse")
+                self.assertEqual({**manifest, "name": slug}, json.loads((source / "task.json").read_bytes()))
+                self.assertEqual({p.name for p in fixture.parent.iterdir()}, {p.name for p in source.iterdir()})
+                for path in fixture.parent.iterdir():
+                    if path.name not in {"task.json", "TASK.md"}:
+                        self.assertEqual(path.read_bytes(), (source / path.name).read_bytes())
+                self.assertNotEqual((fixture.parent / "TASK.md").read_bytes(), (source / "TASK.md").read_bytes())
 
     def test_hash_includes_whitespace_and_task_order(self):
         document = {"schema_version": 1, "id": "fixture-set", "selection_reason": "Fixture",

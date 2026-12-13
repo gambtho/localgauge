@@ -175,3 +175,21 @@ The `long-pilot-1` set contains uncalibrated long tasks from recent multi-packag
 | `protobom-cyclonedx-license-roundtrip` | [protobom/protobom](https://github.com/protobom/protobom) | Apache-2.0 | [PR 496](https://github.com/protobom/protobom/pull/496) | `eee1cd9d123e469f29f1a92bff93bb76c6cfef0f` | `17f0b446bf961f7f0792c7008fa00373c3f97980` |
 
 The Protobom fixture supplies the identifier and deprecation fields from [SPDX License List 3.29.0](https://github.com/spdx/license-list-data/tree/v3.29.0) as offline input data. It does not include license texts.
+
+### Short-ticket variants
+
+The [terse-1](../terse-1.json) set pairs each `-terse` task with the source task of the same name without the suffix. It uses the same pinned commits, fixtures, tests, and licenses. The ticket excerpts are trimmed from these upstream issues or pull request descriptions:
+
+| Source task | Ticket text |
+|---|---|
+| `anyio-async-portal-call` | [AnyIO issue 1342](https://github.com/agronholm/anyio/issues/1342) |
+| `anyio-send-socket-descriptors` | [AnyIO PR 1510](https://github.com/agronholm/anyio/pull/1510) |
+| `anyio-token-schedule` | [AnyIO PR 1493](https://github.com/agronholm/anyio/pull/1493) |
+| `babel-zoneinfo-default` | [Babel PR 1472](https://github.com/python-babel/babel/pull/1472) |
+| `bubbletea-cap-redundant-flushes` | [Bubble Tea issue 1857](https://github.com/charmbracelet/bubbletea/issues/1857) |
+| `bubbletea-subprocess-view` | [Bubble Tea issue 431](https://github.com/charmbracelet/bubbletea/issues/431) |
+| `lazygit-commit-message-overlay` | [Lazygit PR 6332](https://github.com/jesseduffield/lazygit/pull/6332) |
+| `lipgloss-32bit-style-flags` | [Lip Gloss issue 731](https://github.com/charmbracelet/lipgloss/issues/731) |
+| `pip-local-lock-groups` | [pip PR 14390](https://github.com/pypa/pip/pull/14390) |
+| `protobom-cyclonedx-license-roundtrip` | [Protobom PR 496](https://github.com/protobom/protobom/pull/496) |
+| `werkzeug-http-exception-responses` | [Werkzeug issue 3281](https://github.com/pallets/werkzeug/issues/3281) |

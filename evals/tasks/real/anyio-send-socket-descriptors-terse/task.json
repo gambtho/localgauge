@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "name": "anyio-send-socket-descriptors-terse",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/agronholm/anyio.git",
+    "license": "MIT",
+    "start_commit": "98060bb2ad6ac29e99e09aa8aef365c5910f508c",
+    "reference_commit": "be2782554efcf1f87e0a1e2e937606a9052d988f"
+  },
+  "runtime": {
+    "language": "python",
+    "commands": [
+      [
+        "python3",
+        "-B",
+        "localgauge_verify.py"
+      ]
+    ],
+    "solver_commands": [
+      [
+        "python3",
+        "-B",
+        "localgauge_smoke.py"
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "src/anyio/_backends/_asyncio.py",
+      "src/anyio/_backends/_trio.py",
+      "src/anyio/abc/_sockets.py"
+    ],
+    "protected": [
+      "localgauge_smoke.py",
+      "localgauge_support/LICENSE.typing_extensions",
+      "localgauge_support/typing_extensions.part1",
+      "localgauge_support/typing_extensions.part2",
+      "localgauge_support/typing_extensions.py"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "acceptance": {
+    "kind": "behavioral",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "src/anyio/_backends/_asyncio.py": 6,
+      "src/anyio/_backends/_trio.py": 6,
+      "src/anyio/abc/_sockets.py": 4
+    }
+  }
+}
