@@ -193,12 +193,12 @@ class BenchRunController:
             ) from error
         endpoint = dict(self.probe())
         if not endpoint.get("reachable"):
-            raise BenchRefusal(str(endpoint.get("reason") or "endpoint unreachable"))
+            raise BenchRefusal(str(endpoint.get("reason") or "the server didn't answer"))
         if endpoint.get("slots") != 1:
-            raise BenchRefusal(str(endpoint.get("reason") or "resident endpoint must expose exactly 1 slot"))
+            raise BenchRefusal(str(endpoint.get("reason") or "the server must take exactly 1 request at a time"))
         model = endpoint.get("model") or endpoint.get("alias")
         if not isinstance(model, str) or not model:
-            raise BenchRefusal("resident endpoint did not report a model")
+            raise BenchRefusal("the server didn't say which model is loaded")
         run_id = uuid.uuid4().hex
         output_dir = self.output_root / run_id
         argv = [

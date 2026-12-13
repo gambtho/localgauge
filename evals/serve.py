@@ -98,7 +98,7 @@ def resident_probe(
             "setup_id": index.resident_setup_id,
             "setup_label": None,
             "status": "not checked",
-            "reason": "resident check is disabled",
+            "reason": "the server check is turned off (--no-resident-check)",
             "checked_at": checked_at,
             "checked_seconds": 0,
         }
@@ -115,7 +115,7 @@ def resident_probe(
             "setup_id": index.resident_setup_id,
             "setup_label": None,
             "status": "endpoint unreachable",
-            "reason": f"endpoint unreachable: {type(error).__name__}",
+            "reason": f"the server didn't answer ({type(error).__name__})",
             "checked_at": checked_at,
             "checked_seconds": 0,
         }
@@ -137,7 +137,7 @@ def resident_probe(
         record = next((item for item in index.records if (item.get("setup") or {}).get("id") == setup_id), None)
         if record:
             label = setup_label(record.get("setup") or {})
-    reason = None if slots == 1 else "resident endpoint must expose exactly 1 slot"
+    reason = None if slots == 1 else "the server must take exactly 1 request at a time"
     return {
         "reachable": True,
         "base_url": resident_url,
@@ -333,9 +333,9 @@ class ViewerRequestHandler(BaseHTTPRequestHandler):
             endpoint = dict(controller.probe())
             control_reason = None if self.viewer_server.control_allowed else "the viewer is bound to a non-loopback host"
             if endpoint.get("reachable") is False and control_reason is None:
-                control_reason = str(endpoint.get("reason") or "the resident endpoint is unreachable")
+                control_reason = str(endpoint.get("reason") or "the server didn't answer")
             elif endpoint.get("slots") != 1 and control_reason is None:
-                control_reason = str(endpoint.get("reason") or "the resident endpoint must expose exactly one slot")
+                control_reason = str(endpoint.get("reason") or "the server must take exactly 1 request at a time")
             data = self.index.bench(
                 endpoint,
                 controller.status(),
