@@ -22,6 +22,7 @@ from evals.sandbox import (
     build_offline_bwrap_command,
 )
 from evals.task import prepare_attempt
+from tests.toolfixtures import ToolTree
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 VERIFIER_PATHS = (
@@ -113,42 +114,34 @@ class SandboxCommandTests(unittest.TestCase):
                 SandboxPaths.from_repo(Path(__file__).resolve().parents[1])
 
     def test_mismatched_python_and_pytest_roots_explain_the_fix(self):
-        def tools(name: str):
-            return {
-                "bwrap": "/usr/bin/bwrap",
-                "node": "/usr/bin/node",
-                "go": "/usr/bin/go",
-                "python3": "/opt/base/bin/python3",
-                "pytest": "/opt/other/bin/pytest",
-            }.get(name)
-
-        with mock.patch("evals.sandbox.shutil.which", side_effect=tools), \
-             mock.patch("evals.sandbox.importlib.util.find_spec", side_effect=fake_pytest_spec):
-            with self.assertRaises(RuntimeError) as raised:
-                SandboxPaths.from_repo(Path(__file__).resolve().parents[1])
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            tree = ToolTree(Path(temporary_dir))
+            (tree.bin / "pytest").unlink()
+            other = tree.root / "other" / "bin"
+            other.mkdir(parents=True)
+            (other / "pytest").write_text("")
+            tree.tools["pytest"] = str(other / "pytest")
+            with mock.patch("evals.sandbox.shutil.which", side_effect=tree.which), \
+                 mock.patch("evals.sandbox.probe_python", side_effect=tree.probe), \
+                 mock.patch("evals.sandbox.Path.home", return_value=tree.home), \
+                 mock.patch.dict(os.environ, tree.environ, clear=True):
+                with self.assertRaises(RuntimeError) as raised:
+                    SandboxPaths.from_repo(REPO_ROOT)
 
         message = str(raised.exception)
         self.assertIn("python3 and pytest must come from the same install root", message)
-        self.assertIn("/opt/base/bin/python3", message)
-        self.assertIn("/opt/other/bin/pytest", message)
+        self.assertIn(str(tree.bin / "python3.14"), message)
+        self.assertIn(str(other / "pytest"), message)
         self.assertIn("python3 -m pip install pytest", message)
         self.assertIn("first on PATH", message)
         self.assertIn("virtual environment", message)
 
     def test_missing_pi_release_metadata_explains_the_fix(self):
-        def tools(name: str):
-            return {
-                "bwrap": "/usr/bin/bwrap",
-                "node": "/usr/bin/node",
-                "go": "/usr/bin/go",
-                "python3": "/usr/bin/python3",
-                "pytest": "/usr/bin/pytest",
-            }.get(name)
-
         with tempfile.TemporaryDirectory() as temporary_dir:
-            home = Path(temporary_dir)
-            with mock.patch("evals.sandbox.shutil.which", side_effect=tools), \
-                 mock.patch("evals.sandbox.importlib.util.find_spec", side_effect=fake_pytest_spec), \
+            tree = ToolTree(Path(temporary_dir))
+            home = tree.home
+            with mock.patch("evals.sandbox.shutil.which", side_effect=tree.which), \
+                 mock.patch("evals.sandbox.probe_python", side_effect=tree.probe), \
                  mock.patch("evals.sandbox.Path.home", return_value=home), \
                  mock.patch.dict(os.environ, {}, clear=True):
                 with self.assertRaises(RuntimeError) as raised:
