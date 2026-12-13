@@ -937,6 +937,7 @@ if (registered[0].id !== model) process.exit(1);
                 self.assertEqual(len(self.received), 1)
                 args = run_task.parser().parse_args([
                     "--fixture", str(fixture), "--scratch-dir", str(self.root), "--output-dir", str(self.root / change),
+                    "--base-url", "http://127.0.0.1:8080/v1",
                     "--model", EXTERNAL_MODEL, "--attempts", "1", "--context-window", "4096", "--max-tokens", "256",
                 ])
                 args._skip_slot_check = True

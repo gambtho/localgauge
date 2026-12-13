@@ -1,0 +1,239 @@
+"""Resolve endpoint settings for the eval commands.
+
+Each value comes from the first source that has it: the command-line flag, an
+environment variable (where one exists), the user's settings file, what the
+server reports, then the built-in default. The settings file is optional and
+is only read here, never written. The file names the environment variable that
+holds an API key; the key itself is read only to authenticate model detection
+and is never stored or printed.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+from urllib.error import HTTPError, URLError
+
+from bench.http import get_json, validate_api_key, validate_endpoint_transport
+from bench.run import DEFAULT_MODEL
+
+CONFIG_ENV = "LOCALGAUGE_CONFIG"
+BUILTIN_BASE_URL = "http://127.0.0.1:8080/v1"
+BUILTIN_MODEL = DEFAULT_MODEL
+DETECT_TIMEOUT_SECONDS = 5
+
+FIELDS = ("base_url", "model", "context_window", "api_key_env", "machine_id")
+_ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+class SettingsError(ValueError):
+    """The settings file or the server's model list can't be used as it is."""
+
+
+def config_path(environ: Mapping[str, str] | None = None) -> Path:
+    """Return the settings file path: LOCALGAUGE_CONFIG, else the XDG location."""
+    environ = os.environ if environ is None else environ
+    if override := environ.get(CONFIG_ENV):
+        return Path(override)
+    xdg = environ.get("XDG_CONFIG_HOME")
+    if xdg and Path(xdg).is_absolute():
+        return Path(xdg) / "localgauge" / "config.json"
+    home = environ.get("HOME")
+    return (Path(home) if home else Path.home()) / ".config" / "localgauge" / "config.json"
+
+
+def load_config(path: Path) -> dict[str, Any]:
+    """Read and check the settings file. A missing file reads as empty."""
+    path = Path(path)
+    try:
+        text = path.read_text()
+    except FileNotFoundError:
+        return {}
+    except OSError as error:
+        raise SettingsError(f"can't read settings file {path}: {error.strerror or error}") from error
+    try:
+        document = json.loads(text)
+    except ValueError as error:
+        raise SettingsError(f"settings file {path} is not valid JSON: {error}") from error
+
+    def bad(message: str) -> SettingsError:
+        return SettingsError(f"settings file {path}: {message}")
+
+    if not isinstance(document, dict):
+        raise bad("the top level must be a JSON object")
+    version = document.get("schema_version", 1)
+    if isinstance(version, bool) or version != 1:
+        raise bad("schema_version must be 1")
+    endpoint = document.get("endpoint")
+    if endpoint is None:
+        endpoint = {}
+    if not isinstance(endpoint, dict):
+        raise bad("endpoint must be a JSON object")
+    for key in ("base_url", "model"):
+        value = endpoint.get(key)
+        if value is not None and (not isinstance(value, str) or not value):
+            raise bad(f"endpoint.{key} must be a non-empty string or null")
+    window = endpoint.get("context_window")
+    if window is not None and (isinstance(window, bool) or not isinstance(window, int) or window < 1):
+        raise bad("endpoint.context_window must be a positive integer or null")
+    name = endpoint.get("api_key_env")
+    if name is not None and (not isinstance(name, str) or not _ENV_NAME.fullmatch(name)):
+        raise bad("endpoint.api_key_env must be the name of an environment variable, or null")
+    machine_id = document.get("machine_id")
+    if machine_id is not None and (not isinstance(machine_id, str) or not machine_id):
+        raise bad("machine_id must be a non-empty string or null")
+    return document
+
+
+def pick(
+    flag: Any,
+    *,
+    env: Any = None,
+    config: Any = None,
+    detected: Any = None,
+    default: Any = None,
+) -> tuple[Any, str]:
+    """Return (value, source) for the first layer that has a value.
+
+    ``detected`` may be a zero-argument callable; it runs only when no higher
+    layer has a value, so detection costs nothing when a flag or file answers.
+    """
+    for source, value in (("flag", flag), ("env", env), ("config", config)):
+        if value is not None:
+            return value, source
+    value = detected() if callable(detected) else detected
+    if value is not None:
+        return value, "detected"
+    return default, "default"
+
+
+def _model_ids(document: Any) -> list[str]:
+    data = document.get("data") if isinstance(document, dict) else None
+    if not isinstance(data, list):
+        return []
+    return [item["id"] for item in data if isinstance(item, dict) and isinstance(item.get("id"), str) and item["id"]]
+
+
+def detect_model(
+    base_url: str,
+    *,
+    api_key: str | None = None,
+    config_file: Path | None = None,
+    fetch: Callable[..., Any] | None = None,
+) -> str | None:
+    """Return the one model id the server lists.
+
+    Returns None when the server doesn't answer; the run then fails at its
+    usual health check. Raises SettingsError when the server answers with no
+    usable id or with several, because picking one would be a guess.
+    """
+    validate_endpoint_transport(base_url, api_key)
+    fetch = fetch or get_json
+    url = base_url.rstrip("/") + "/models"
+    try:
+        document = fetch(url, timeout=DETECT_TIMEOUT_SECONDS, api_key=api_key)
+    except (HTTPError, URLError, OSError, TimeoutError, ValueError):
+        return None
+    ids = _model_ids(document)
+    if len(ids) == 1:
+        return ids[0]
+    fix = "pass --model ID"
+    if config_file is not None:
+        fix += f", or set endpoint.model in {config_file}"
+    if not ids:
+        raise SettingsError(f"the server at {base_url} answered {url} without a model id; {fix}")
+    raise SettingsError(f"the server at {base_url} lists {len(ids)} models ({', '.join(ids)}); {fix}")
+
+
+@dataclass(frozen=True)
+class Settings:
+    base_url: str
+    model: str
+    context_window: int | None
+    api_key_env: str | None
+    machine_id: str | None
+    sources: dict[str, str] = field(default_factory=dict)
+    config_path: str | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            **{name: getattr(self, name) for name in FIELDS},
+            "sources": dict(self.sources),
+            "config_path": self.config_path,
+        }
+
+
+def resolve(
+    *,
+    base_url: str | None = None,
+    model: str | None = None,
+    context_window: int | None = None,
+    api_key_env: str | None = None,
+    machine_id: str | None = None,
+    environ: Mapping[str, str] | None = None,
+    get_json: Callable[..., Any] | None = None,
+    detect: bool = True,
+) -> Settings:
+    """Resolve every setting from flags, the settings file and the server.
+
+    None of these fields has an environment variable of its own; the only one
+    read here is LOCALGAUGE_CONFIG, which picks the settings file.
+    """
+    environ = os.environ if environ is None else environ
+    path = config_path(environ)
+    config = load_config(path)
+    endpoint = config.get("endpoint") or {}
+    sources: dict[str, str] = {}
+
+    def choose(name: str, flag: Any, configured: Any, **layers: Any) -> Any:
+        value, sources[name] = pick(flag, config=configured, **layers)
+        return value
+
+    resolved_url = choose("base_url", base_url, endpoint.get("base_url"), default=BUILTIN_BASE_URL)
+    resolved_window = choose("context_window", context_window, endpoint.get("context_window"))
+    resolved_key_env = choose("api_key_env", api_key_env, endpoint.get("api_key_env"))
+    resolved_machine = choose("machine_id", machine_id, config.get("machine_id"))
+
+    def detected() -> str | None:
+        if not detect:
+            return None
+        api_key = None
+        if resolved_key_env:
+            api_key = validate_api_key(environ.get(resolved_key_env))
+            if not api_key:
+                raise SettingsError(f"API-key environment variable {resolved_key_env} is not set")
+        return detect_model(resolved_url, api_key=api_key, config_file=path, fetch=get_json)
+
+    resolved_model = choose("model", model, endpoint.get("model"), detected=detected, default=BUILTIN_MODEL)
+    return Settings(
+        base_url=resolved_url,
+        model=resolved_model,
+        context_window=resolved_window,
+        api_key_env=resolved_key_env,
+        machine_id=resolved_machine,
+        sources=sources,
+        config_path=str(path),
+    )
+
+
+def apply(
+    args: Any,
+    *,
+    environ: Mapping[str, str] | None = None,
+    get_json: Callable[..., Any] | None = None,
+) -> Settings:
+    """Fill the endpoint attributes a command left unset, and return the result."""
+    resolved = resolve(
+        **{name: getattr(args, name, None) for name in FIELDS},
+        environ=environ,
+        get_json=get_json,
+    )
+    for name in FIELDS:
+        if getattr(args, name, None) is None:
+            setattr(args, name, getattr(resolved, name))
+    return resolved

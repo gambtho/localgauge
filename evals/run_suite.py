@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from bench.http import validate_api_key, validate_endpoint_transport
+from evals import settings as endpoint_settings
 from evals.run_task import RunControl, ensure_slot_available, make_result_portable
 from evals.run_task import evaluate as evaluate_task
 from evals.run_task import parser as task_parser
@@ -474,6 +475,8 @@ def run(
     evaluator: Callable[[argparse.Namespace], int] = evaluate_task,
 ) -> int:
     """Run selected fixtures and return a process-style exit code."""
+    if getattr(args, "base_url", None) is None or getattr(args, "model", None) is None:
+        endpoint_settings.apply(args)
     fixtures = [*args.fixtures] if args.fixtures else discover_fixtures()
     fixtures = [_resolve_fixture(fixture) for fixture in fixtures]
     if not fixtures:
@@ -698,8 +701,14 @@ def parser() -> argparse.ArgumentParser:
     defaults = task_parser().parse_args([])
     result = argparse.ArgumentParser(description=__doc__)
     result.add_argument("fixtures", nargs="*", type=Path, help="Polyglot fixture directories; defaults to the full suite")
-    result.add_argument("--base-url", default=defaults.base_url)
-    result.add_argument("--model", default=defaults.model)
+    result.add_argument(
+        "--base-url",
+        help="Server base URL (default: the settings file, else http://127.0.0.1:8080/v1)",
+    )
+    result.add_argument(
+        "--model",
+        help="Model id (default: the settings file, else the one model the server lists)",
+    )
     result.add_argument("--attempts", type=int, default=defaults.attempts)
     result.add_argument("--max-tokens", type=int, default=defaults.max_tokens)
     result.add_argument("--timeout-seconds", type=int, default=defaults.timeout_seconds)
@@ -731,6 +740,7 @@ def main() -> int:
     if args.concurrency < 1:
         parser().error("--concurrency must be positive")
     try:
+        endpoint_settings.apply(args)
         return run(args)
     except (OSError, RuntimeError, ValueError, TypeError, json.JSONDecodeError) as error:
         print(f"suite stopped: {type(error).__name__}: {error}")

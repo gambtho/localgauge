@@ -25,7 +25,6 @@ from bench.http import get_json, validate_api_key, validate_endpoint_transport
 from bench.metrics import extract_metrics
 from bench.portable import normalize_home_paths
 from bench.profile import extract_max_tokens
-from bench.run import DEFAULT_MODEL
 from bench.serving import ServingAdapter, serving_adapter
 from evals.capture_proxy import RecordingProxy
 from evals.real_tasks import (
@@ -36,6 +35,7 @@ from evals.real_tasks import (
     prepare_real_attempt,
     stage_solver_go_modules,
 )
+from evals import settings
 from evals.sandbox import GO_MOD_CACHE, SandboxPaths, build_bwrap_command
 from evals.schema2 import adapt_result
 from evals.schema2 import failure_category as schema2_failure_category
@@ -773,6 +773,8 @@ def _write_bench_progress(
 
 
 def evaluate(args: argparse.Namespace) -> int:
+    if getattr(args, "base_url", None) is None or getattr(args, "model", None) is None:
+        settings.apply(args)
     repo_root = Path(__file__).resolve().parents[1]
     fixture = Path(args.fixture)
     if not fixture.is_absolute():
@@ -903,8 +905,14 @@ def evaluate(args: argparse.Namespace) -> int:
 
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
-    result.add_argument("--base-url", default="http://127.0.0.1:8080/v1")
-    result.add_argument("--model", default=DEFAULT_MODEL)
+    result.add_argument(
+        "--base-url",
+        help="Server base URL (default: the settings file, else http://127.0.0.1:8080/v1)",
+    )
+    result.add_argument(
+        "--model",
+        help="Model id (default: the settings file, else the one model the server lists)",
+    )
     result.add_argument("--fixture", default=DEFAULT_FIXTURE)
     result.add_argument("--attempts", type=int, default=3)
     template_path = Path(__file__).resolve().parents[1] / "profiles" / "pi-local" / "templates" / "models.json.template"
@@ -946,6 +954,7 @@ def main() -> int:
     if args.context_window is not None and args.context_window < 1:
         parser().error("--context-window must be positive")
     try:
+        settings.apply(args)
         return evaluate(args)
     except (
         HTTPError,

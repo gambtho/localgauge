@@ -376,6 +376,46 @@ class SuiteRunnerTests(unittest.TestCase):
                 0,
             )
 
+    def test_resume_matches_results_when_settings_come_from_config_and_detection(self):
+        from evals import settings
+
+        with tempfile.TemporaryDirectory() as temporary:
+            config = Path(temporary) / "config.json"
+            config.write_text(json.dumps({
+                "endpoint": {"base_url": "http://127.0.0.1:9999/v1", "context_window": 32768},
+                "machine_id": "cfg-machine",
+            }))
+            environ = {"LOCALGAUGE_CONFIG": str(config)}
+            served = lambda url, **_kwargs: {"data": [{"id": "owner/model:Q4"}]}
+            output_dir = Path(temporary) / "run"
+
+            def resolved_args(*extra: str) -> argparse.Namespace:
+                args = parser().parse_args([
+                    "evals/tasks/polyglot/go-alphametics",
+                    "evals/tasks/polyglot/python-zipper",
+                    "--attempts", "2",
+                    "--output-dir", str(output_dir),
+                    *extra,
+                ])
+                settings.apply(args, environ=environ, get_json=served)
+                return args
+
+            first = resolved_args()
+            self.assertEqual((first.model, first.context_window, first.machine_id), ("owner/model:Q4", 32768, "cfg-machine"))
+            self.assertEqual(run(first, evaluator=self._fake_task_result), 0)
+
+            self.assertEqual(
+                run(resolved_args("--resume"), evaluator=lambda args: self.fail("completed task reran")),
+                0,
+            )
+            self.assertEqual(
+                run(
+                    resolved_args("--resume", "--model", "owner/model:Q4", "--context-window", "32768"),
+                    evaluator=lambda args: self.fail("completed task reran"),
+                ),
+                0,
+            )
+
     def _portable_task_result(self, model_on_disk: str | None = None):
         """Write results the way run_task does: with home paths redacted."""
 
@@ -487,7 +527,8 @@ class SuiteRunnerTests(unittest.TestCase):
 
     def test_main_reports_evaluator_runtime_error_as_suite_failure(self):
         stdout = io.StringIO()
-        with mock.patch("sys.argv", ["evals.run_suite", "evals/tasks/polyglot/go-alphametics"]), \
+        with mock.patch("sys.argv", ["evals.run_suite", "evals/tasks/polyglot/go-alphametics", "--model", "owner/model:Q4"]), \
+             mock.patch.dict("os.environ", {"LOCALGAUGE_CONFIG": "/nonexistent/localgauge/config.json"}), \
              mock.patch("evals.run_suite.run", side_effect=RuntimeError("missing prerequisite")), \
              redirect_stdout(stdout):
             exit_code = main()
