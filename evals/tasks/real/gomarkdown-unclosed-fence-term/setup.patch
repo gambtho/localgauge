@@ -1,0 +1,33 @@
+diff --git a/localgauge_visible_test.go b/localgauge_visible_test.go
+new file mode 100644
+index 0000000..7fc72a4
+--- /dev/null
++++ b/localgauge_visible_test.go
+@@ -0,0 +1,27 @@
++package markdown
++
++import (
++	"testing"
++	"time"
++
++	"example.invalid/markdown/html"
++	"example.invalid/markdown/parser"
++)
++
++func TestLocalgaugeVisibleUnclosedFenceTerm(t *testing.T) {
++	input := "```\n: la"
++	done := make(chan string, 1)
++	go func() {
++		p := parser.NewWithExtensions(parser.CommonExtensions)
++		done <- string(ToHTML([]byte(input), p, html.NewRenderer(html.RendererOptions{})))
++	}()
++	select {
++	case got := <-done:
++		want := "<dl>\n<dt>```</dt>\n<dd>la</dd>\n</dl>\n"
++		if got != want {
++			t.Fatalf("rendered %q\nwant %q", got, want)
++		}
++	case <-time.After(2 * time.Second):
++		t.Fatalf("parsing %q did not finish", input)
++	}
++}

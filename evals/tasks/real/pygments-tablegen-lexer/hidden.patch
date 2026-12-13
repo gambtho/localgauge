@@ -1,0 +1,147 @@
+diff --git a/localgauge_hidden_test.py b/localgauge_hidden_test.py
+new file mode 100644
+index 0000000..f5a6333
+--- /dev/null
++++ b/localgauge_hidden_test.py
+@@ -0,0 +1,141 @@
++import re
++import signal
++import unittest
++
++from pygments.lexers import get_lexer_by_name, get_lexer_for_filename
++from pygments.token import Comment, Error, Keyword, Name, Number, Operator, Punctuation, String
++
++
++def lex(text):
++    def timeout(*args):
++        raise AssertionError("lexing did not finish")
++
++    signal.signal(signal.SIGALRM, timeout)
++    signal.alarm(2)
++    try:
++        return list(get_lexer_by_name("td").get_tokens(text))
++    finally:
++        signal.alarm(0)
++
++
++def punctuation_runs(tokens):
++    runs, current = [], ""
++    for ttype, value in tokens:
++        if ttype in Punctuation:
++            current += value
++        elif current:
++            runs.append(current)
++            current = ""
++    if current:
++        runs.append(current)
++    return runs
++
++
++SAMPLE = """\
++// Instruction definitions
++#ifdef EXTRA
++include "Target.td"
++#endif
++/* outer /* nested */ still comment */
++class Inst<bits<8> op, string asm> {
++  bits<8> Opcode = op;
++  int Size = 42;
++  bit Valid = true;
++  list<int> Mask = [0b1010, 0x1F];
++  string Name = !strconcat(asm, "\\n");
++  dag Ops = (ins $src);
++  code Body = [{ return 1; }];
++}
++multiclass M { def 1X : Inst<!add(1, 2), "x">; }
++defm Y : M;
++let Size = 4 in foreach i = 0-3 in def Z#i : Inst<0, !if(true, "a", "b")>;
++"""
++
++
++class HiddenTableGen(unittest.TestCase):
++    def test_registration(self):
++        lexer = get_lexer_by_name("tablegen")
++        self.assertEqual(type(lexer).__name__, "TableGenLexer")
++        self.assertEqual(type(lexer).__module__, "pygments.lexers.tablegen")
++        self.assertEqual(lexer.name, "TableGen")
++        self.assertIs(type(get_lexer_by_name("td")), type(lexer))
++        self.assertIs(type(get_lexer_for_filename("X86InstrInfo.td")), type(lexer))
++
++    def test_every_input_finishes_and_round_trips(self):
++        for text in ["", "[{", "[{ int x;", "def X { code C = [{ int x; }\n", "[{ }", "[{ } }",
++                     "[{}", "[{ a }]\n[{ b", '"unterminated', "/* open /* nested */", "!", "$",
++                     "code A = [{ x }];\ncode B = [{ y }\n", "[{ /* c++ comment", "[{ \"str"]:
++            with self.subTest(text=text):
++                tokens = lex(text)
++                joined = "".join(value for _, value in tokens)
++                self.assertEqual(joined.rstrip("\n"), text.rstrip("\n"))
++
++    def test_token_categories(self):
++        tokens = lex(SAMPLE)
++        self.assertEqual("".join(value for _, value in tokens), SAMPLE)
++        self.assertFalse([t for t in tokens if t[0] in Error], "valid TableGen produced error tokens")
++
++        def kinds(value):
++            return [ttype for ttype, v in tokens if v == value]
++
++        def check(value, expected):
++            found = kinds(value)
++            self.assertTrue(found, value)
++            for ttype in found:
++                self.assertIn(ttype, expected, value)
++
++        for word in ["class", "def", "defm", "multiclass", "let", "in", "foreach", "include", "code"]:
++            check(word, Keyword)
++        for word in ["bits", "string", "int", "bit", "list", "dag"]:
++            check(word, Keyword.Type)
++        check("true", Keyword.Constant)
++        for op in ["!strconcat", "!add", "!if"]:
++            check(op, Operator)
++        check("0b1010", Number.Bin)
++        check("0x1F", Number.Hex)
++        check("42", Number.Integer)
++        check("1X", Name)
++        check("$src", Name.Variable)
++        check("Opcode", Name)
++        check("// Instruction definitions", Comment.Single)
++        check("#ifdef", Comment.Preproc)
++        check("#endif", Comment.Preproc)
++        nested = "/* outer /* nested */ still comment */"
++        start = SAMPLE.index(nested)
++        pos = 0
++        covered = ""
++        for ttype, value in tokens:
++            if start <= pos < start + len(nested):
++                self.assertIn(ttype, Comment.Multiline, value)
++                covered += value
++            pos += len(value)
++        self.assertEqual(covered, nested)
++        self.assertIn((String.Escape, "\\n"), tokens)
++        self.assertTrue(all(t in String for t in kinds('"Target.td"') + kinds("Target.td")))
++
++    def test_code_blocks_use_cpp(self):
++        tokens = lex("code Body = [{ return 1; }];\n")
++        self.assertIn((Punctuation, "[{"), tokens)
++        self.assertTrue(any(v == "return" and t in Keyword for t, v in tokens))
++        self.assertIn("}]", punctuation_runs(tokens)[-1])
++        self.assertFalse([v for t, v in tokens if "}" in v and t not in Punctuation])
++        nested = "code B = [{ if (x) { return f(\"}\"); } }];\n"
++        tokens = lex(nested)
++        self.assertEqual("".join(v for _, v in tokens), nested)
++        self.assertFalse([t for t in tokens if t[0] in Error])
++        self.assertTrue(any(v == "if" and t in Keyword for t, v in tokens))
++        self.assertIn((Punctuation, "[{"), tokens)
++        self.assertIn("}]", punctuation_runs(tokens)[-1])
++
++
++class HiddenChanges(unittest.TestCase):
++    def test_changelog_lists_the_lexer(self):
++        with open("CHANGES", encoding="utf-8") as handle:
++            text = handle.read()
++        section = text.split("Version 2.19.0", 1)[1].split("\nVersion ", 1)[0]
++        new_lexers = section.split("- New lexers:", 1)[1].split("\n- ", 1)[0]
++        self.assertRegex(new_lexers, re.compile(r"^\s*\* TableGen\b", re.M))
++
++
++if __name__ == "__main__":
++    unittest.main()

@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "name": "gin-toml-format",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/gin-gonic/gin.git",
+    "license": "MIT",
+    "start_commit": "4ccfa7c275c449990818e46759d5974a953cc1c1",
+    "reference_commit": "e737e3e267beb4dc3bab16cc8be59e3902d98a94"
+  },
+  "runtime": {
+    "language": "go",
+    "commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeHidden",
+        "."
+      ],
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-tags",
+        "nomsgpack",
+        "-run",
+        "^TestLocalgaugeHidden",
+        "."
+      ]
+    ],
+    "solver_commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeVisible",
+        "."
+      ],
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-tags",
+        "nomsgpack",
+        "-run",
+        "^TestLocalgaugeVisible",
+        "."
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "binding/binding.go",
+      "binding/binding_nomsgpack.go",
+      "binding/toml.go",
+      "context.go",
+      "render/render.go",
+      "render/toml.go"
+    ],
+    "protected": [
+      "localgauge_visible_test.go"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch",
+    "equivalent": "equivalent.patch",
+    "wrong-upstream-first": "wrong-upstream-first.patch",
+    "wrong-partial": "wrong-partial.patch",
+    "wrong-scratch-file": "wrong-scratch-file.patch"
+  },
+  "acceptance": {
+    "kind": "workspace",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "binding/binding.go": 4,
+      "binding/binding_nomsgpack.go": 4,
+      "binding/toml.go": 35,
+      "context.go": 26,
+      "render/render.go": 1,
+      "render/toml.go": 36
+    }
+  },
+  "validation_variants": {
+    "equivalent": [],
+    "wrong-upstream-first": [
+      "behavioral_test_failed"
+    ],
+    "wrong-partial": [
+      "behavioral_test_failed"
+    ],
+    "wrong-scratch-file": [
+      "diff_out_of_scope"
+    ]
+  }
+}

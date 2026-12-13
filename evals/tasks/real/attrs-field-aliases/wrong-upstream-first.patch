@@ -1,0 +1,137 @@
+diff --git a/src/attr/__init__.pyi b/src/attr/__init__.pyi
+index 3307fbf..7aff65c 100644
+--- a/src/attr/__init__.pyi
++++ b/src/attr/__init__.pyi
+@@ -135,7 +135,6 @@ class Attribute(Generic[_T]):
+     kw_only: bool
+     on_setattr: _OnSetAttrType
+     alias: Optional[str]
+-    alias_is_default: bool
+ 
+     def evolve(self, **changes: Any) -> "Attribute[Any]": ...
+ 
+diff --git a/src/attr/_make.py b/src/attr/_make.py
+index b241b65..4e6846a 100644
+--- a/src/attr/_make.py
++++ b/src/attr/_make.py
+@@ -566,16 +566,16 @@ def _transform_attrs(
+         if had_default is False and a.default is not NOTHING:
+             had_default = True
+ 
+-    # Resolve default field aliases before executing field_transformer, so
+-    # that the transformer receives fully populated Attribute objects.
+-    attrs = [_with_default_alias(a) for a in attrs]
+-
+     if field_transformer is not None:
+         attrs = field_transformer(cls, attrs)
+ 
+-    # Resolve default field aliases for any attributes that the
+-    # field_transformer may have added without setting an alias.
+-    attrs = [_with_default_alias(a) for a in attrs]
++    # Resolve default field alias after executing field_transformer.
++    # This allows field_transformer to differentiate between explicit vs
++    # default aliases and supply their own defaults.
++    attrs = [
++        a.evolve(alias=_default_init_alias_for(a.name)) if not a.alias else a
++        for a in attrs
++    ]
+ 
+     # Create AttrsClass *after* applying the field_transformer since it may
+     # add or remove attributes!
+@@ -2374,17 +2374,6 @@ def _attrs_to_init_script(
+     )
+ 
+ 
+-def _with_default_alias(a):
+-    """
+-    Return *a* with its default alias filled in if it has none.
+-    """
+-    if a.alias:
+-        return a
+-    return a.evolve(
+-        alias=_default_init_alias_for(a.name), alias_is_default=True
+-    )
+-
+-
+ def _default_init_alias_for(name: str) -> str:
+     """
+     The default __init__ parameter name for a field.
+@@ -2407,8 +2396,6 @@ class Attribute:
+     - ``name`` (`str`): The name of the attribute.
+     - ``alias`` (`str`): The __init__ parameter name of the attribute, after
+       any explicit overrides and default private-attribute-name handling.
+-    - ``alias_is_default`` (`bool`): Whether the ``alias`` was generated
+-      automatically (``True``) or provided explicitly (``False``).
+     - ``inherited`` (`bool`): Whether or not that attribute has been inherited
+       from a base class.
+     - ``eq_key`` and ``order_key`` (`typing.Callable` or `None`): The callables
+@@ -2456,7 +2443,6 @@ class Attribute:
+         "inherited",
+         "on_setattr",
+         "alias",
+-        "alias_is_default",
+     )
+ 
+     def __init__(
+@@ -2479,7 +2465,6 @@ class Attribute:
+         order_key=None,
+         on_setattr=None,
+         alias=None,
+-        alias_is_default=None,
+     ):
+         eq, eq_key, order, order_key = _determine_attrib_eq_order(
+             cmp, eq_key or eq, order_key or order, True
+@@ -2514,10 +2499,6 @@ class Attribute:
+         bound_setattr("inherited", inherited)
+         bound_setattr("on_setattr", on_setattr)
+         bound_setattr("alias", alias)
+-        bound_setattr(
+-            "alias_is_default",
+-            alias is None if alias_is_default is None else alias_is_default,
+-        )
+ 
+     def __setattr__(self, name, value):
+         raise FrozenInstanceError()
+@@ -2541,7 +2522,6 @@ class Attribute:
+                 "default",
+                 "type",
+                 "inherited",
+-                "alias_is_default",
+             )  # exclude methods and deprecated alias
+         }
+         return cls(
+@@ -2551,7 +2531,6 @@ class Attribute:
+             type=type,
+             cmp=None,
+             inherited=False,
+-            alias_is_default=ca.alias is None,
+             **inst_dict,
+         )
+ 
+@@ -2571,17 +2550,6 @@ class Attribute:
+ 
+         new._setattrs(changes.items())
+ 
+-        if "alias" in changes and "alias_is_default" not in changes:
+-            # An explicit alias is no longer the default one.
+-            _obj_setattr(new, "alias_is_default", False)
+-        elif (
+-            "name" in changes
+-            and "alias" not in changes
+-            and self.alias_is_default
+-        ):
+-            # The name changed and the alias was generated: regenerate it.
+-            _obj_setattr(new, "alias", _default_init_alias_for(new.name))
+-
+         return new
+ 
+     # Don't use _add_pickle since fields(Attribute) doesn't work
+@@ -2619,7 +2587,7 @@ _a = [
+         name=name,
+         default=NOTHING,
+         validator=None,
+-        repr=(name != "alias_is_default"),
++        repr=True,
+         cmp=None,
+         eq=True,
+         order=False,

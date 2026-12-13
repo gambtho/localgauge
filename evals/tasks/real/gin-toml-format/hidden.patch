@@ -1,0 +1,175 @@
+diff --git a/localgauge_hidden_test.go b/localgauge_hidden_test.go
+new file mode 100644
+index 0000000..33352ea
+--- /dev/null
++++ b/localgauge_hidden_test.go
+@@ -0,0 +1,169 @@
++package gin
++
++import (
++	"bytes"
++	"net/http"
++	"net/http/httptest"
++	"testing"
++
++	"example.invalid/gin/binding"
++	"example.invalid/gin/render"
++	"github.com/pelletier/go-toml/v2"
++)
++
++type lgTOMLItem struct {
++	Name  string `toml:"name" binding:"required"`
++	Count int    `toml:"count"`
++}
++
++type lgCountingValidator struct {
++	calls int
++	last  any
++}
++
++func (v *lgCountingValidator) ValidateStruct(obj any) error {
++	v.calls++
++	v.last = obj
++	return nil
++}
++
++func (v *lgCountingValidator) Engine() any { return nil }
++
++func lgTOMLContext(body, contentType string) (*Context, *httptest.ResponseRecorder) {
++	w := httptest.NewRecorder()
++	c, _ := CreateTestContext(w)
++	c.Request, _ = http.NewRequest(http.MethodPost, "/", bytes.NewBufferString(body))
++	if contentType != "" {
++		c.Request.Header.Set("Content-Type", contentType)
++	}
++	return c, w
++}
++
++func TestLocalgaugeHiddenTOMLBindingSelection(t *testing.T) {
++	if binding.MIMETOML != "application/toml" || MIMETOML != binding.MIMETOML {
++		t.Fatalf("MIME constants %q / %q", binding.MIMETOML, MIMETOML)
++	}
++	for _, method := range []string{http.MethodPost, http.MethodPut, http.MethodPatch} {
++		if got := binding.Default(method, binding.MIMETOML); got != binding.TOML {
++			t.Fatalf("%s selected %v", method, got)
++		}
++	}
++	if binding.TOML.Name() != "toml" {
++		t.Fatalf("name %q", binding.TOML.Name())
++	}
++	var body binding.BindingBody = binding.TOML
++	var item lgTOMLItem
++	if err := body.BindBody([]byte("name = 'a'\ncount = 2\n"), &item); err != nil || item != (lgTOMLItem{"a", 2}) {
++		t.Fatalf("BindBody %+v %v", item, err)
++	}
++	c, _ := lgTOMLContext("name = 'auto'\n", MIMETOML)
++	item = lgTOMLItem{}
++	if err := c.ShouldBind(&item); err != nil || item.Name != "auto" {
++		t.Fatalf("ShouldBind %+v %v", item, err)
++	}
++}
++
++func TestLocalgaugeHiddenTOMLValidation(t *testing.T) {
++	var item lgTOMLItem
++	if err := binding.TOML.BindBody([]byte("count = 3\n"), &item); err == nil {
++		t.Fatal("BindBody accepted a value that fails validation")
++	}
++	req, _ := http.NewRequest(http.MethodPost, "/", bytes.NewBufferString("count = 3\n"))
++	item = lgTOMLItem{}
++	if err := binding.TOML.Bind(req, &item); err == nil {
++		t.Fatal("Bind accepted a value that fails validation")
++	}
++	c, _ := lgTOMLContext("count = 3\n", "")
++	if err := c.ShouldBindTOML(&lgTOMLItem{}); err == nil {
++		t.Fatal("ShouldBindTOML accepted a value that fails validation")
++	}
++	c, _ = lgTOMLContext("count = 3\n", "")
++	if err := c.ShouldBindBodyWithTOML(&lgTOMLItem{}); err == nil {
++		t.Fatal("ShouldBindBodyWithTOML accepted a value that fails validation")
++	}
++	c, w := lgTOMLContext("count = 3\n", "")
++	if err := c.BindTOML(&lgTOMLItem{}); err == nil || w.Code != http.StatusBadRequest {
++		t.Fatalf("BindTOML error %v, status %d", err, w.Code)
++	}
++	c, _ = lgTOMLContext("name = \n", "")
++	if err := c.ShouldBindTOML(&lgTOMLItem{}); err == nil {
++		t.Fatal("malformed TOML accepted")
++	}
++
++	saved := binding.Validator
++	defer func() { binding.Validator = saved }()
++	counting := &lgCountingValidator{}
++	binding.Validator = counting
++	item = lgTOMLItem{}
++	if err := binding.TOML.BindBody([]byte("count = 1\n"), &item); err != nil {
++		t.Fatalf("custom validator result ignored: %v", err)
++	}
++	if counting.calls != 1 || counting.last != &item {
++		t.Fatalf("validator called %d times with %v", counting.calls, counting.last)
++	}
++}
++
++func TestLocalgaugeHiddenTOMLBodyReuse(t *testing.T) {
++	c, _ := lgTOMLContext("name = 'x'\ncount = 4\n", "")
++	var first, second lgTOMLItem
++	if err := c.ShouldBindBodyWithTOML(&first); err != nil {
++		t.Fatal(err)
++	}
++	if err := c.ShouldBindBodyWith(&second, binding.TOML); err != nil {
++		t.Fatal(err)
++	}
++	if first != (lgTOMLItem{"x", 4}) || second != first {
++		t.Fatalf("reused body %+v %+v", first, second)
++	}
++}
++
++func TestLocalgaugeHiddenTOMLRender(t *testing.T) {
++	c, w := lgTOMLContext("", "")
++	c.TOML(http.StatusAccepted, H{"title": "gin", "n": 3})
++	if w.Code != http.StatusAccepted || w.Header().Get("Content-Type") != "application/toml; charset=utf-8" {
++		t.Fatalf("response %d %q", w.Code, w.Header().Get("Content-Type"))
++	}
++	var got map[string]any
++	if err := toml.Unmarshal(w.Body.Bytes(), &got); err != nil || got["title"] != "gin" || got["n"] != int64(3) {
++		t.Fatalf("body %q decoded %v %v", w.Body.String(), got, err)
++	}
++
++	var r render.Render = render.TOML{Data: map[string]string{"k": "v"}}
++	rec := httptest.NewRecorder()
++	r.WriteContentType(rec)
++	if rec.Header().Get("Content-Type") != "application/toml; charset=utf-8" || rec.Body.Len() != 0 {
++		t.Fatalf("WriteContentType wrote %q %q", rec.Header().Get("Content-Type"), rec.Body.String())
++	}
++	rec = httptest.NewRecorder()
++	if err := r.Render(rec); err != nil || rec.Header().Get("Content-Type") != "application/toml; charset=utf-8" {
++		t.Fatalf("Render %v %q", err, rec.Header().Get("Content-Type"))
++	}
++	got = nil
++	if err := toml.Unmarshal(rec.Body.Bytes(), &got); err != nil || got["k"] != "v" {
++		t.Fatalf("render body %q", rec.Body.String())
++	}
++	if err := (render.TOML{Data: make(chan int)}).Render(httptest.NewRecorder()); err == nil {
++		t.Fatal("unencodable data rendered without error")
++	}
++}
++
++func TestLocalgaugeHiddenTOMLNegotiate(t *testing.T) {
++	for _, tc := range []struct {
++		config Negotiate
++		want   string
++	}{
++		{Negotiate{Offered: []string{MIMEJSON, MIMETOML}, Data: H{"v": "data"}, TOMLData: H{"v": "toml"}}, "toml"},
++		{Negotiate{Offered: []string{MIMETOML}, Data: H{"v": "data"}}, "data"},
++	} {
++		c, w := lgTOMLContext("", "")
++		c.Request.Header.Set("Accept", MIMETOML)
++		c.Negotiate(http.StatusOK, tc.config)
++		var got map[string]any
++		if err := toml.Unmarshal(w.Body.Bytes(), &got); err != nil || got["v"] != tc.want {
++			t.Fatalf("negotiated %q (%q)", w.Body.String(), w.Header().Get("Content-Type"))
++		}
++		if w.Header().Get("Content-Type") != "application/toml; charset=utf-8" {
++			t.Fatalf("negotiated content type %q", w.Header().Get("Content-Type"))
++		}
++	}
++}

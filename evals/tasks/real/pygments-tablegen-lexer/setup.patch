@@ -1,0 +1,37 @@
+diff --git a/localgauge_visible_test.py b/localgauge_visible_test.py
+new file mode 100644
+index 0000000..d95ff79
+--- /dev/null
++++ b/localgauge_visible_test.py
+@@ -0,0 +1,31 @@
++import signal
++import unittest
++
++from pygments.lexers import get_lexer_by_name
++from pygments.token import Keyword, Punctuation
++
++
++class VisibleTableGen(unittest.TestCase):
++    def tokens(self, text):
++        def timeout(*args):
++            raise AssertionError("lexing did not finish")
++
++        signal.signal(signal.SIGALRM, timeout)
++        signal.alarm(2)
++        try:
++            return list(get_lexer_by_name("tablegen").get_tokens(text))
++        finally:
++            signal.alarm(0)
++
++    def test_definition_and_code_blocks(self):
++        text = "def Foo : Bar<1> {\n  code Body = [{ return 1; }];\n}\n"
++        tokens = self.tokens(text)
++        self.assertEqual("".join(value for _, value in tokens), text)
++        self.assertIn((Keyword, "def"), tokens)
++        self.assertIn((Punctuation, "[{"), tokens)
++        unterminated = "def X { code C = [{ int x; }\n"
++        self.assertEqual("".join(value for _, value in self.tokens(unterminated)), unterminated)
++
++
++if __name__ == "__main__":
++    unittest.main()

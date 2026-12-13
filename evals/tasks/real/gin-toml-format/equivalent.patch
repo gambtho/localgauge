@@ -1,0 +1,45 @@
+diff --git a/binding/toml.go b/binding/toml.go
+index 2681231..c3c4818 100644
+--- a/binding/toml.go
++++ b/binding/toml.go
+@@ -27,8 +27,11 @@ func (tomlBinding) BindBody(body []byte, obj any) error {
+ }
+ 
+ func decodeToml(r io.Reader, obj any) error {
+-	decoder := toml.NewDecoder(r)
+-	if err := decoder.Decode(obj); err != nil {
++	data, err := io.ReadAll(r)
++	if err != nil {
++		return err
++	}
++	if err := toml.Unmarshal(data, obj); err != nil {
+ 		return err
+ 	}
+ 	return validate(obj)
+diff --git a/render/toml.go b/render/toml.go
+index 40f044c..0c98fc9 100644
+--- a/render/toml.go
++++ b/render/toml.go
+@@ -5,6 +5,7 @@
+ package render
+ 
+ import (
++	"bytes"
+ 	"net/http"
+ 
+ 	"github.com/pelletier/go-toml/v2"
+@@ -21,11 +22,10 @@ var TOMLContentType = []string{"application/toml; charset=utf-8"}
+ func (r TOML) Render(w http.ResponseWriter) error {
+ 	r.WriteContentType(w)
+ 
+-	bytes, err := toml.Marshal(r.Data)
+-	if err != nil {
++	var buf bytes.Buffer
++	if err := toml.NewEncoder(&buf).Encode(r.Data); err != nil {
+ 		return err
+ 	}
+-
+-	_, err = w.Write(bytes)
++	_, err := buf.WriteTo(w)
+ 	return err
+ }

@@ -1,0 +1,49 @@
+diff --git a/localgauge_hidden_test.py b/localgauge_hidden_test.py
+new file mode 100644
+index 0000000..7cb9579
+--- /dev/null
++++ b/localgauge_hidden_test.py
+@@ -0,0 +1,43 @@
++import signal
++import unittest
++
++import markdown
++
++
++class HiddenUnclosedComments(unittest.TestCase):
++    def convert(self, text):
++        def timeout(*args):
++            raise AssertionError(f"markdown conversion of {text!r} did not finish")
++
++        signal.signal(signal.SIGALRM, timeout)
++        signal.alarm(1)
++        try:
++            return markdown.markdown(text)
++        finally:
++            signal.alarm(0)
++
++    def test_unfinished_markup_stays_literal(self):
++        for text, html in [
++            ("`</` and `</`", "<p><code>&lt;/</code> and <code>&lt;/</code></p>"),
++            ("x </ y </ z", "<p>x &lt;/ y &lt;/ z</p>"),
++            ("<!-- x\n\n<!-- y", "<p>&lt;!-- x</p>\n<p>&lt;!-- y</p>"),
++            ("<!--x> <!--y>", "<p>&lt;!--x&gt; &lt;!--y&gt;</p>"),
++            ("a <!--x> b", "<p>a &lt;!--x&gt; b</p>"),
++            ("a <!-- b", "<p>a &lt;!-- b</p>"),
++            ("Test `<!--[if mso]>` and `<!--[if !mso]>`",
++             "<p>Test <code>&lt;!--[if mso]&gt;</code> and <code>&lt;!--[if !mso]&gt;</code></p>"),
++            ("`<!-- a -- >` and `<!-- b -- >`",
++             "<p><code>&lt;!-- a -- &gt;</code> and <code>&lt;!-- b -- &gt;</code></p>"),
++        ]:
++            with self.subTest(text=text):
++                self.assertEqual(self.convert(text), html)
++
++    def test_complete_comments_are_kept(self):
++        self.assertEqual(self.convert("<!-- ok -->"), "<!-- ok -->")
++        self.assertEqual(self.convert("<!-- ok -->\n\n<!-- and <!--"),
++                         "<!-- ok -->\n\n<p>&lt;!-- and &lt;!--</p>")
++        self.assertEqual(self.convert("a <!-- ok --> b"), "<p>a <!-- ok --> b</p>")
++
++
++if __name__ == "__main__":
++    unittest.main()

@@ -22,7 +22,7 @@ class TaskSetTests(unittest.TestCase):
             "id": "hosted-calibration", "version": hashlib.sha256(path.read_bytes()).hexdigest(),
         })
         covered = set(calibration.fixtures)
-        for set_id, count in (("real-candidates-2", 5), ("real-candidates-3", 6)):
+        for set_id, count in (("real-candidates-2", 5), ("real-candidates-3", 6), ("real-candidates-4", 8)):
             with self.subTest(set_id=set_id):
                 candidates = load_task_set(tasks / f"{set_id}.json", ROOT)
                 self.assertEqual(candidates.id, set_id)

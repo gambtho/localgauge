@@ -1,0 +1,151 @@
+diff --git a/localgauge_hidden_test.py b/localgauge_hidden_test.py
+new file mode 100644
+index 0000000..f9854ae
+--- /dev/null
++++ b/localgauge_hidden_test.py
+@@ -0,0 +1,145 @@
++import unittest
++from datetime import date, datetime, timedelta
++
++from dateutil import tz
++from dateutil.parser import isoparse
++from dateutil.parser.isoparser import isoparse as module_isoparse
++
++
++class HiddenIsoparseDates(unittest.TestCase):
++    def check(self, text, expected):
++        with self.subTest(text=text):
++            self.assertEqual(isoparse(text), expected)
++
++    def test_module_function_is_exported(self):
++        self.assertEqual(module_isoparse("2017-01-02"), datetime(2017, 1, 2))
++
++    def test_calendar_dates(self):
++        self.check("2017", datetime(2017, 1, 1))
++        self.check("1996", datetime(1996, 1, 1))
++        self.check("2017-04", datetime(2017, 4, 1))
++        self.check("2016-02-29", datetime(2016, 2, 29))
++        self.check("20160229", datetime(2016, 2, 29))
++        self.check("2018-03-15", datetime(2018, 3, 15))
++        self.check("20181231", datetime(2018, 12, 31))
++
++    def test_week_dates(self):
++        cases = {
++            "2009-W01-1": datetime(2008, 12, 29),
++            "2009W011": datetime(2008, 12, 29),
++            "2009-W01": datetime(2008, 12, 29),
++            "2009W01": datetime(2008, 12, 29),
++            "2009-W53-7": datetime(2010, 1, 3),
++            "2004-W53-6": datetime(2005, 1, 1),
++            "2004W537": datetime(2005, 1, 2),
++            "2017-W10-3": datetime(2017, 3, 8),
++            "2017W10": datetime(2017, 3, 6),
++            "2015-W01-4": datetime(2015, 1, 1),
++        }
++        for text, expected in cases.items():
++            self.check(text, expected)
++
++    def test_week_dates_match_isocalendar(self):
++        day = date(1999, 12, 20)
++        while day < date(2001, 1, 10):
++            year, week, weekday = day.isocalendar()
++            expected = datetime(day.year, day.month, day.day)
++            self.check("%04d-W%02d-%d" % (year, week, weekday), expected)
++            self.check("%04dW%02d%d" % (year, week, weekday), expected)
++            day += timedelta(days=1)
++
++    def test_ordinal_dates(self):
++        cases = {
++            "2017-001": datetime(2017, 1, 1),
++            "2017001": datetime(2017, 1, 1),
++            "2017-032": datetime(2017, 2, 1),
++            "2017123": datetime(2017, 5, 3),
++            "2017-365": datetime(2017, 12, 31),
++            "2016-060": datetime(2016, 2, 29),
++            "2016060": datetime(2016, 2, 29),
++            "2008-366": datetime(2008, 12, 31),
++            "2000366": datetime(2000, 12, 31),
++        }
++        for text, expected in cases.items():
++            self.check(text, expected)
++
++    def test_every_ordinal_of_a_leap_year(self):
++        for ordinal in range(1, 367):
++            expected = datetime(2012, 1, 1) + timedelta(days=ordinal - 1)
++            self.check("2012-%03d" % ordinal, expected)
++            self.check("2012%03d" % ordinal, expected)
++
++
++class HiddenIsoparseTimes(unittest.TestCase):
++    def check(self, text, expected):
++        with self.subTest(text=text):
++            self.assertEqual(isoparse(text), expected)
++
++    def test_time_forms(self):
++        self.check("2017-01-02T03", datetime(2017, 1, 2, 3))
++        self.check("2017-01-02T03:04", datetime(2017, 1, 2, 3, 4))
++        self.check("20170102T0304", datetime(2017, 1, 2, 3, 4))
++        self.check("2017-01-02T03:04:05", datetime(2017, 1, 2, 3, 4, 5))
++        self.check("20170102T030405", datetime(2017, 1, 2, 3, 4, 5))
++        self.check("2017-01-02T23:59:59.123", datetime(2017, 1, 2, 23, 59, 59, 123000))
++        self.check("2017-01-02T23:59:59.123456", datetime(2017, 1, 2, 23, 59, 59, 123456))
++        self.check("20170102T235959.5", datetime(2017, 1, 2, 23, 59, 59, 500000))
++        self.check("2017-01-02T00:00:00.000042", datetime(2017, 1, 2, 0, 0, 0, 42))
++
++    def test_times_after_week_and_ordinal_dates(self):
++        self.check("2009-W01-1T10:30", datetime(2008, 12, 29, 10, 30))
++        self.check("2009W011T1030", datetime(2008, 12, 29, 10, 30))
++        self.check("2016-060T08:15:30", datetime(2016, 2, 29, 8, 15, 30))
++        self.check("2016060T081530Z", datetime(2016, 2, 29, 8, 15, 30, tzinfo=tz.tzutc()))
++        self.check("2008-366T23:59:59.25+02:00",
++                   datetime(2008, 12, 31, 23, 59, 59, 250000,
++                            tzinfo=tz.tzoffset(None, 7200)))
++
++    def test_offsets(self):
++        cases = {
++            "Z": 0,
++            "+00:00": 0,
++            "-0000": 0,
++            "+00": 0,
++            "+05": 5 * 3600,
++            "-05": -5 * 3600,
++            "+05:30": 5 * 3600 + 30 * 60,
++            "+0530": 5 * 3600 + 30 * 60,
++            "-12:15": -(12 * 3600 + 15 * 60),
++            "-1215": -(12 * 3600 + 15 * 60),
++            "+23:00": 23 * 3600,
++        }
++        for suffix, seconds in cases.items():
++            for prefix in ("2017-01-02T03:04:05", "2017-W01-1T03:04", "2017-002T03"):
++                text = prefix + suffix
++                with self.subTest(text=text):
++                    parsed = isoparse(text)
++                    self.assertEqual(parsed.utcoffset(), timedelta(seconds=seconds))
++                    if seconds == 0:
++                        self.assertIsInstance(parsed.tzinfo, tz.tzutc)
++                    else:
++                        self.assertIsInstance(parsed.tzinfo, tz.tzoffset)
++                        self.assertNotIsInstance(parsed.tzinfo, tz.tzutc)
++
++    def test_naive_without_offset(self):
++        self.assertIsNone(isoparse("2017-W01-1T03:04:05").tzinfo)
++        self.assertIsNone(isoparse("2017-002").tzinfo)
++
++
++class HiddenIsoparseErrors(unittest.TestCase):
++    def test_invalid_strings(self):
++        for text in (
++            "2017-W00-1", "2017-W54-1", "2017W00", "2017W54",
++            "2017-W01-0", "2017-W01-8", "2017W010", "2017W018",
++            "2017W01-1",
++            "2017-000", "2017000", "2017-366", "2017366", "2016-367", "2016367",
++            "2017-13-01", "2017-02-30", "20170230",
++            "2017-01-02 03:04", "2017-W01-1 03:04", "2017-032x",
++        ):
++            with self.subTest(text=text):
++                with self.assertRaises(ValueError):
++                    isoparse(text)
++
++
++if __name__ == "__main__":
++    unittest.main()

@@ -1,0 +1,27 @@
+diff --git a/localgauge_visible_test.py b/localgauge_visible_test.py
+new file mode 100644
+index 0000000..b1c64d6
+--- /dev/null
++++ b/localgauge_visible_test.py
+@@ -0,0 +1,21 @@
++import signal
++import unittest
++
++import markdown
++
++
++class VisibleUnclosedComments(unittest.TestCase):
++    def test_two_unclosed_comment_openers(self):
++        def timeout(*args):
++            raise AssertionError("markdown conversion did not finish")
++
++        signal.signal(signal.SIGALRM, timeout)
++        signal.alarm(2)
++        try:
++            self.assertEqual(markdown.markdown("<!-- and <!--"), "<p>&lt;!-- and &lt;!--</p>")
++        finally:
++            signal.alarm(0)
++
++
++if __name__ == "__main__":
++    unittest.main()

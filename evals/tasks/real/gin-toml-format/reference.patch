@@ -1,0 +1,232 @@
+diff --git a/binding/binding.go b/binding/binding.go
+index 69ce387..702d0e8 100644
+--- a/binding/binding.go
++++ b/binding/binding.go
+@@ -22,6 +22,7 @@ const (
+ 	MIMEMSGPACK2          = "application/msgpack"
+ 	MIMEYAML              = "application/x-yaml"
+ 	MIMEYAML2             = "application/yaml"
++	MIMETOML              = "application/toml"
+ )
+ 
+ // Binding describes the interface which needs to be implemented for binding the
+@@ -84,6 +85,7 @@ var (
+ 	Uri           BindingUri  = uriBinding{}
+ 	Header        Binding     = headerBinding{}
+ 	Plain         BindingBody = plainBinding{}
++	TOML          BindingBody = tomlBinding{}
+ )
+ 
+ // Default returns the appropriate Binding instance based on the HTTP method
+@@ -104,6 +106,8 @@ func Default(method, contentType string) Binding {
+ 		return MsgPack
+ 	case MIMEYAML, MIMEYAML2:
+ 		return YAML
++	case MIMETOML:
++		return TOML
+ 	case MIMEMultipartPOSTForm:
+ 		return FormMultipart
+ 	default: // case MIMEPOSTForm:
+diff --git a/binding/binding_nomsgpack.go b/binding/binding_nomsgpack.go
+index 724f48d..c8e6131 100644
+--- a/binding/binding_nomsgpack.go
++++ b/binding/binding_nomsgpack.go
+@@ -20,6 +20,7 @@ const (
+ 	MIMEPROTOBUF          = "application/x-protobuf"
+ 	MIMEYAML              = "application/x-yaml"
+ 	MIMEYAML2             = "application/yaml"
++	MIMETOML              = "application/toml"
+ )
+ 
+ // Binding describes the interface which needs to be implemented for binding the
+@@ -79,6 +80,7 @@ var (
+ 	YAML          = yamlBinding{}
+ 	Uri           = uriBinding{}
+ 	Header        = headerBinding{}
++	TOML          = tomlBinding{}
+ 	Plain         = plainBinding{}
+ )
+ 
+@@ -100,6 +102,8 @@ func Default(method, contentType string) Binding {
+ 		return YAML
+ 	case MIMEMultipartPOSTForm:
+ 		return FormMultipart
++	case MIMETOML:
++		return TOML
+ 	default: // case MIMEPOSTForm:
+ 		return Form
+ 	}
+diff --git a/binding/toml.go b/binding/toml.go
+new file mode 100644
+index 0000000..2681231
+--- /dev/null
++++ b/binding/toml.go
+@@ -0,0 +1,35 @@
++// Copyright 2022 Gin Core Team. All rights reserved.
++// Use of this source code is governed by a MIT style
++// license that can be found in the LICENSE file.
++
++package binding
++
++import (
++	"bytes"
++	"io"
++	"net/http"
++
++	"github.com/pelletier/go-toml/v2"
++)
++
++type tomlBinding struct{}
++
++func (tomlBinding) Name() string {
++	return "toml"
++}
++
++func (tomlBinding) Bind(req *http.Request, obj any) error {
++	return decodeToml(req.Body, obj)
++}
++
++func (tomlBinding) BindBody(body []byte, obj any) error {
++	return decodeToml(bytes.NewReader(body), obj)
++}
++
++func decodeToml(r io.Reader, obj any) error {
++	decoder := toml.NewDecoder(r)
++	if err := decoder.Decode(obj); err != nil {
++		return err
++	}
++	return validate(obj)
++}
+diff --git a/context.go b/context.go
+index 3a456c2..6577863 100644
+--- a/context.go
++++ b/context.go
+@@ -36,6 +36,7 @@ const (
+ 	MIMEMultipartPOSTForm = binding.MIMEMultipartPOSTForm
+ 	MIMEYAML              = binding.MIMEYAML
+ 	MIMEYAML2             = binding.MIMEYAML2
++	MIMETOML              = binding.MIMETOML
+ )
+ 
+ // BodyBytesKey indicates a default body bytes key.
+@@ -739,6 +740,11 @@ func (c *Context) BindYAML(obj any) error {
+ 	return c.MustBindWith(obj, binding.YAML)
+ }
+ 
++// BindTOML is a shortcut for c.MustBindWith(obj, binding.TOML).
++func (c *Context) BindTOML(obj any) error {
++	return c.MustBindWith(obj, binding.TOML)
++}
++
+ // BindPlain is a shortcut for c.MustBindWith(obj, binding.Plain).
+ func (c *Context) BindPlain(obj any) error {
+ 	return c.MustBindWith(obj, binding.Plain)
+@@ -804,6 +810,11 @@ func (c *Context) ShouldBindYAML(obj any) error {
+ 	return c.ShouldBindWith(obj, binding.YAML)
+ }
+ 
++// ShouldBindTOML is a shortcut for c.ShouldBindWith(obj, binding.TOML).
++func (c *Context) ShouldBindTOML(obj any) error {
++	return c.ShouldBindWith(obj, binding.TOML)
++}
++
+ // ShouldBindPlain is a shortcut for c.ShouldBindWith(obj, binding.Plain).
+ func (c *Context) ShouldBindPlain(obj any) error {
+ 	return c.ShouldBindWith(obj, binding.Plain)
+@@ -866,6 +877,11 @@ func (c *Context) ShouldBindBodyWithYAML(obj any) error {
+ 	return c.ShouldBindBodyWith(obj, binding.YAML)
+ }
+ 
++// ShouldBindBodyWithTOML is a shortcut for c.ShouldBindBodyWith(obj, binding.TOML).
++func (c *Context) ShouldBindBodyWithTOML(obj any) error {
++	return c.ShouldBindBodyWith(obj, binding.TOML)
++}
++
+ // ShouldBindBodyWithPlain is a shortcut for c.ShouldBindBodyWith(obj, binding.Plain).
+ func (c *Context) ShouldBindBodyWithPlain(obj any) error {
+ 	return c.ShouldBindBodyWith(obj, binding.Plain)
+@@ -1105,6 +1121,11 @@ func (c *Context) YAML(code int, obj any) {
+ 	c.Render(code, render.YAML{Data: obj})
+ }
+ 
++// TOML serializes the given struct as TOML into the response body.
++func (c *Context) TOML(code int, obj any) {
++	c.Render(code, render.TOML{Data: obj})
++}
++
+ // ProtoBuf serializes the given struct as ProtoBuf into the response body.
+ func (c *Context) ProtoBuf(code int, obj any) {
+ 	c.Render(code, render.ProtoBuf{Data: obj})
+@@ -1215,6 +1236,7 @@ type Negotiate struct {
+ 	XMLData  any
+ 	YAMLData any
+ 	Data     any
++	TOMLData any
+ }
+ 
+ // Negotiate calls different Render according to acceptable Accept format.
+@@ -1236,6 +1258,10 @@ func (c *Context) Negotiate(code int, config Negotiate) {
+ 		data := chooseData(config.YAMLData, config.Data)
+ 		c.YAML(code, data)
+ 
++	case binding.MIMETOML:
++		data := chooseData(config.TOMLData, config.Data)
++		c.TOML(code, data)
++
+ 	default:
+ 		c.AbortWithError(http.StatusNotAcceptable, errors.New("the accepted formats are not offered by the server")) //nolint: errcheck
+ 	}
+diff --git a/render/render.go b/render/render.go
+index 6fdff44..4bdcfa2 100644
+--- a/render/render.go
++++ b/render/render.go
+@@ -30,6 +30,7 @@ var (
+ 	_ Render     = (*Reader)(nil)
+ 	_ Render     = (*AsciiJSON)(nil)
+ 	_ Render     = (*ProtoBuf)(nil)
++	_ Render     = (*TOML)(nil)
+ )
+ 
+ func writeContentType(w http.ResponseWriter, value []string) {
+diff --git a/render/toml.go b/render/toml.go
+new file mode 100644
+index 0000000..40f044c
+--- /dev/null
++++ b/render/toml.go
+@@ -0,0 +1,36 @@
++// Copyright 2022 Gin Core Team. All rights reserved.
++// Use of this source code is governed by a MIT style
++// license that can be found in the LICENSE file.
++
++package render
++
++import (
++	"net/http"
++
++	"github.com/pelletier/go-toml/v2"
++)
++
++// TOML contains the given interface object.
++type TOML struct {
++	Data any
++}
++
++var TOMLContentType = []string{"application/toml; charset=utf-8"}
++
++// Render (TOML) marshals the given interface object and writes data with custom ContentType.
++func (r TOML) Render(w http.ResponseWriter) error {
++	r.WriteContentType(w)
++
++	bytes, err := toml.Marshal(r.Data)
++	if err != nil {
++		return err
++	}
++
++	_, err = w.Write(bytes)
++	return err
++}
++
++// WriteContentType (TOML) writes TOML ContentType for response.
++func (r TOML) WriteContentType(w http.ResponseWriter) {
++	writeContentType(w, TOMLContentType)
++}

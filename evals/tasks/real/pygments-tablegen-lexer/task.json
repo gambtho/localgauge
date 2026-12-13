@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "name": "pygments-tablegen-lexer",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/pygments/pygments.git",
+    "license": "BSD-2-Clause",
+    "start_commit": "ce9354d2520f8bfe9b31e6c8687eb331ef1e44cd",
+    "reference_commit": "96fff34d1196f95e556ba41a6eb90f358bd9916f"
+  },
+  "runtime": {
+    "language": "python",
+    "commands": [
+      [
+        "python3",
+        "-B",
+        "localgauge_hidden_test.py"
+      ]
+    ],
+    "solver_commands": [
+      [
+        "python3",
+        "-B",
+        "localgauge_visible_test.py"
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "CHANGES",
+      "pygments/lexers/_mapping.py",
+      "pygments/lexers/tablegen.py"
+    ],
+    "protected": [
+      "localgauge_visible_test.py"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch",
+    "equivalent": "equivalent.patch",
+    "wrong-upstream-first": "wrong-upstream-first.patch",
+    "wrong-partial": "wrong-partial.patch"
+  },
+  "acceptance": {
+    "kind": "workspace",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "CHANGES": 1,
+      "pygments/lexers/_mapping.py": 1,
+      "pygments/lexers/tablegen.py": 177
+    }
+  },
+  "validation_variants": {
+    "equivalent": [],
+    "wrong-upstream-first": [
+      "behavioral_test_failed"
+    ],
+    "wrong-partial": [
+      "behavioral_test_failed"
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+diff --git a/match.go b/match.go
+index 499321d..27632ab 100644
+--- a/match.go
++++ b/match.go
+@@ -55,13 +55,6 @@ func match(str, pat string) bool {
+ 				return true
+ 			}
+ 
+-			// Match and trim any non-wildcard suffix characters.
+-			var ok bool
+-			str, pat, ok = matchTrimSuffix(str, pat)
+-			if !ok {
+-				return false
+-			}
+-
+ 			// perform recursive wildcard search
+ 			if match(str, pat[1:]) {
+ 				return true

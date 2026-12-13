@@ -1,0 +1,19 @@
+diff --git a/try_alias.py b/try_alias.py
+new file mode 100644
+index 0000000..8fe51fb
+--- /dev/null
++++ b/try_alias.py
+@@ -0,0 +1,13 @@
++import sys
++
++sys.path.insert(0, "src")
++
++import attr
++
++
++@attr.s
++class C:
++    _x = attr.ib(alias="ex")
++
++
++print(attr.fields(C)[0].alias, C(ex=1))

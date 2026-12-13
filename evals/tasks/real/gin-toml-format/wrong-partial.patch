@@ -1,0 +1,29 @@
+diff --git a/binding/binding_nomsgpack.go b/binding/binding_nomsgpack.go
+index c8e6131..724f48d 100644
+--- a/binding/binding_nomsgpack.go
++++ b/binding/binding_nomsgpack.go
+@@ -20,7 +20,6 @@ const (
+ 	MIMEPROTOBUF          = "application/x-protobuf"
+ 	MIMEYAML              = "application/x-yaml"
+ 	MIMEYAML2             = "application/yaml"
+-	MIMETOML              = "application/toml"
+ )
+ 
+ // Binding describes the interface which needs to be implemented for binding the
+@@ -80,7 +79,6 @@ var (
+ 	YAML          = yamlBinding{}
+ 	Uri           = uriBinding{}
+ 	Header        = headerBinding{}
+-	TOML          = tomlBinding{}
+ 	Plain         = plainBinding{}
+ )
+ 
+@@ -102,8 +100,6 @@ func Default(method, contentType string) Binding {
+ 		return YAML
+ 	case MIMEMultipartPOSTForm:
+ 		return FormMultipart
+-	case MIMETOML:
+-		return TOML
+ 	default: // case MIMEPOSTForm:
+ 		return Form
+ 	}

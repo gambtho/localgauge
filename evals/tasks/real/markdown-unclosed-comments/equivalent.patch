@@ -1,0 +1,87 @@
+diff --git a/markdown/htmlparser.py b/markdown/htmlparser.py
+index 74dbe25..23932f2 100644
+--- a/markdown/htmlparser.py
++++ b/markdown/htmlparser.py
+@@ -110,9 +110,6 @@ class HTMLExtractor(htmlparser.HTMLParser):
+ 
+         self.lineno_start_cache = [0]
+ 
+-        self.override_comment_update = False
+-        self.override_comment_start = 0
+-
+         # This calls self.reset
+         super().__init__(*args, **kwargs)
+         self.md = md
+@@ -125,8 +122,6 @@ class HTMLExtractor(htmlparser.HTMLParser):
+         self._cache: list[str] = []
+         self.cleandoc: list[str] = []
+         self.lineno_start_cache = [0]
+-        self.override_comment_start = 0
+-        self.override_comment_update = False
+ 
+         super().reset()
+ 
+@@ -275,23 +270,8 @@ class HTMLExtractor(htmlparser.HTMLParser):
+         self.handle_empty_tag('&{};'.format(name), is_block=False)
+ 
+     def handle_comment(self, data: str):
+-        # Check if the comment is unclosed, if so, we need to override position
+-        j = len(self.rawdata) - len(data)
+-        i = j - 2
+-        if self.rawdata[i:j] == '</':
+-            self.handle_data('<')
+-            self.override_comment_start = i
+-            self.override_comment_update = True
+-            return
+         self.handle_empty_tag('<!--{}-->'.format(data), is_block=True)
+ 
+-    def updatepos(self, i: int, j: int) -> int:
+-        if self.override_comment_update:
+-            self.override_comment_update = False
+-            i = self.override_comment_start
+-            j = self.override_comment_start + 1
+-        return super().updatepos(i, j)
+-
+     def handle_decl(self, data: str):
+         self.handle_empty_tag('<!{}>'.format(data), is_block=True)
+ 
+@@ -310,20 +290,32 @@ class HTMLExtractor(htmlparser.HTMLParser):
+         self.handle_data('<?')
+         return i + 2
+ 
+-    # Internal -- parse comment, return length or -1 if not terminated
+-    # see https://html.spec.whatwg.org/multipage/parsing.html#comment-start-state
+     def parse_comment(self, i, report=True):
++        """ Parse a comment, or pass an unterminated `<!--` on as plain text. """
+         rawdata = self.rawdata
+-        assert rawdata.startswith('<!--', i), 'unexpected call to parse_comment()'
+-        match = commentclose.search(rawdata, i+4)
+-        if not match:
++        match = commentclose.search(rawdata, i + 4)
++        if match is None:
++            # Without a closing `-->` this is not a comment: emit the `<` and
++            # continue scanning right after it.
+             self.handle_data('<')
+             return i + 1
+         if report:
+-            j = match.start()
+-            self.handle_comment(rawdata[i+4: j])
++            self.handle_comment(rawdata[i + 4:match.start()])
+         return match.end()
+ 
++    def parse_endtag(self, i: int) -> int:
++        rawdata = self.rawdata
++        if (
++            rawdata.find('>', i + 2) < 0 and
++            i + 2 < len(rawdata) and
++            not htmlparser.endtagopen.match(rawdata, i)
++        ):
++            # `</` followed by neither a tag name nor any later `>` can never
++            # become markup; treat the `<` as text instead of a bogus comment.
++            self.handle_data('<')
++            return i + 1
++        return super().parse_endtag(i)
++
+     def parse_html_declaration(self, i: int) -> int:
+         if self.at_line_start() or self.intail:
+             if self.rawdata[i:i+3] == '<![' and not self.rawdata[i:i+9] == '<![CDATA[':

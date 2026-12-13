@@ -1,0 +1,393 @@
+diff --git a/caste.go b/caste.go
+index d844cbc..ecb7ebf 100644
+--- a/caste.go
++++ b/caste.go
+@@ -287,344 +287,76 @@ func ToIntE(i interface{}) (int, error) {
+ 	}
+ }
+ 
+-// ToUintE casts an interface to a uint type.
+-func ToUintE(i interface{}) (uint, error) {
++// toUnsignedE converts i to an unsigned value that fits in bitSize bits.
++// Strings are parsed with the given bit size; other numbers use Go's
++// ordinary conversion after rejecting negative values.
++func toUnsignedE(i interface{}, bitSize int, target string) (uint64, error) {
+ 	i = indirect(i)
++	if i == nil {
++		return 0, nil
++	}
+ 
+ 	switch s := i.(type) {
+ 	case string:
+-		v, err := strconv.ParseUint(s, 0, 0)
+-		if err == nil {
+-			return uint(v), nil
+-		}
+-		return 0, fmt.Errorf("unable to cast %#v to uint: %s", i, err)
+-	case int:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint")
+-		}
+-		return uint(s), nil
+-	case int64:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint")
+-		}
+-		return uint(s), nil
+-	case int32:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint")
+-		}
+-		return uint(s), nil
+-	case int16:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint")
+-		}
+-		return uint(s), nil
+-	case int8:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint")
+-		}
+-		return uint(s), nil
+-	case uint:
+-		return s, nil
+-	case uint64:
+-		return uint(s), nil
+-	case uint32:
+-		return uint(s), nil
+-	case uint16:
+-		return uint(s), nil
+-	case uint8:
+-		return uint(s), nil
+-	case float64:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint")
+-		}
+-		return uint(s), nil
+-	case float32:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint")
++		v, err := strconv.ParseUint(s, 0, bitSize)
++		if err != nil {
++			return 0, fmt.Errorf("unable to cast %#v to %s: %s", i, target, err)
+ 		}
+-		return uint(s), nil
++		return v, nil
+ 	case bool:
+ 		if s {
+ 			return 1, nil
+ 		}
+ 		return 0, nil
+-	case nil:
+-		return 0, nil
+-	default:
+-		return 0, fmt.Errorf("unable to cast %#v of type %T to uint", i, i)
+ 	}
+-}
+ 
+-// ToUint64E casts an interface to a uint64 type.
+-func ToUint64E(i interface{}) (uint64, error) {
+-	i = indirect(i)
+-
+-	switch s := i.(type) {
+-	case string:
+-		v, err := strconv.ParseUint(s, 0, 64)
+-		if err == nil {
+-			return v, nil
+-		}
+-		return 0, fmt.Errorf("unable to cast %#v to uint64: %s", i, err)
+-	case int:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint64")
+-		}
+-		return uint64(s), nil
+-	case int64:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint64")
+-		}
+-		return uint64(s), nil
+-	case int32:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint64")
+-		}
+-		return uint64(s), nil
+-	case int16:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint64")
++	v := reflect.ValueOf(i)
++	switch v.Type() {
++	case reflect.TypeOf(int(0)), reflect.TypeOf(int64(0)), reflect.TypeOf(int32(0)),
++		reflect.TypeOf(int16(0)), reflect.TypeOf(int8(0)):
++		if v.Int() < 0 {
++			return 0, fmt.Errorf("unable to cast negative value %#v to %s", i, target)
+ 		}
+-		return uint64(s), nil
+-	case int8:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint64")
++		return uint64(v.Int()), nil
++	case reflect.TypeOf(uint(0)), reflect.TypeOf(uint64(0)), reflect.TypeOf(uint32(0)),
++		reflect.TypeOf(uint16(0)), reflect.TypeOf(uint8(0)):
++		return v.Uint(), nil
++	case reflect.TypeOf(float64(0)), reflect.TypeOf(float32(0)):
++		if v.Float() < 0 {
++			return 0, fmt.Errorf("unable to cast negative value %#v to %s", i, target)
+ 		}
+-		return uint64(s), nil
+-	case uint:
+-		return uint64(s), nil
+-	case uint64:
+-		return s, nil
+-	case uint32:
+-		return uint64(s), nil
+-	case uint16:
+-		return uint64(s), nil
+-	case uint8:
+-		return uint64(s), nil
+-	case float32:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint64")
+-		}
+-		return uint64(s), nil
+-	case float64:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint64")
+-		}
+-		return uint64(s), nil
+-	case bool:
+-		if s {
+-			return 1, nil
+-		}
+-		return 0, nil
+-	case nil:
+-		return 0, nil
+-	default:
+-		return 0, fmt.Errorf("unable to cast %#v of type %T to uint64", i, i)
++		return uint64(v.Float()), nil
+ 	}
++	return 0, fmt.Errorf("unable to cast %#v of type %T to %s", i, i, target)
++}
++
++// ToUintE casts an interface to a uint type.
++func ToUintE(i interface{}) (uint, error) {
++	v, err := toUnsignedE(i, 0, "uint")
++	return uint(v), err
++}
++
++// ToUint64E casts an interface to a uint64 type.
++func ToUint64E(i interface{}) (uint64, error) {
++	return toUnsignedE(i, 64, "uint64")
+ }
+ 
+ // ToUint32E casts an interface to a uint32 type.
+ func ToUint32E(i interface{}) (uint32, error) {
+-	i = indirect(i)
+-
+-	switch s := i.(type) {
+-	case string:
+-		v, err := strconv.ParseUint(s, 0, 32)
+-		if err == nil {
+-			return uint32(v), nil
+-		}
+-		return 0, fmt.Errorf("unable to cast %#v to uint32: %s", i, err)
+-	case int:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint32")
+-		}
+-		return uint32(s), nil
+-	case int64:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint32")
+-		}
+-		return uint32(s), nil
+-	case int32:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint32")
+-		}
+-		return uint32(s), nil
+-	case int16:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint32")
+-		}
+-		return uint32(s), nil
+-	case int8:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint32")
+-		}
+-		return uint32(s), nil
+-	case uint:
+-		return uint32(s), nil
+-	case uint64:
+-		return uint32(s), nil
+-	case uint32:
+-		return s, nil
+-	case uint16:
+-		return uint32(s), nil
+-	case uint8:
+-		return uint32(s), nil
+-	case float64:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint32")
+-		}
+-		return uint32(s), nil
+-	case float32:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint32")
+-		}
+-		return uint32(s), nil
+-	case bool:
+-		if s {
+-			return 1, nil
+-		}
+-		return 0, nil
+-	case nil:
+-		return 0, nil
+-	default:
+-		return 0, fmt.Errorf("unable to cast %#v of type %T to uint32", i, i)
+-	}
++	v, err := toUnsignedE(i, 32, "uint32")
++	return uint32(v), err
+ }
+ 
+ // ToUint16E casts an interface to a uint16 type.
+ func ToUint16E(i interface{}) (uint16, error) {
+-	i = indirect(i)
+-
+-	switch s := i.(type) {
+-	case string:
+-		v, err := strconv.ParseUint(s, 0, 16)
+-		if err == nil {
+-			return uint16(v), nil
+-		}
+-		return 0, fmt.Errorf("unable to cast %#v to uint16: %s", i, err)
+-	case int:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint16")
+-		}
+-		return uint16(s), nil
+-	case int64:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint16")
+-		}
+-		return uint16(s), nil
+-	case int32:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint16")
+-		}
+-		return uint16(s), nil
+-	case int16:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint16")
+-		}
+-		return uint16(s), nil
+-	case int8:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint16")
+-		}
+-		return uint16(s), nil
+-	case uint:
+-		return uint16(s), nil
+-	case uint64:
+-		return uint16(s), nil
+-	case uint32:
+-		return uint16(s), nil
+-	case uint16:
+-		return s, nil
+-	case uint8:
+-		return uint16(s), nil
+-	case float64:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint16")
+-		}
+-		return uint16(s), nil
+-	case float32:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint16")
+-		}
+-		return uint16(s), nil
+-	case bool:
+-		if s {
+-			return 1, nil
+-		}
+-		return 0, nil
+-	case nil:
+-		return 0, nil
+-	default:
+-		return 0, fmt.Errorf("unable to cast %#v of type %T to uint16", i, i)
+-	}
++	v, err := toUnsignedE(i, 16, "uint16")
++	return uint16(v), err
+ }
+ 
+-// ToUint8E casts an interface to a uint type.
++// ToUint8E casts an interface to a uint8 type.
+ func ToUint8E(i interface{}) (uint8, error) {
+-	i = indirect(i)
+-
+-	switch s := i.(type) {
+-	case string:
+-		v, err := strconv.ParseUint(s, 0, 8)
+-		if err == nil {
+-			return uint8(v), nil
+-		}
+-		return 0, fmt.Errorf("unable to cast %#v to uint8: %s", i, err)
+-	case int:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint8")
+-		}
+-		return uint8(s), nil
+-	case int64:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint8")
+-		}
+-		return uint8(s), nil
+-	case int32:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint8")
+-		}
+-		return uint8(s), nil
+-	case int16:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint8")
+-		}
+-		return uint8(s), nil
+-	case int8:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint8")
+-		}
+-		return uint8(s), nil
+-	case uint:
+-		return uint8(s), nil
+-	case uint64:
+-		return uint8(s), nil
+-	case uint32:
+-		return uint8(s), nil
+-	case uint16:
+-		return uint8(s), nil
+-	case uint8:
+-		return s, nil
+-	case float64:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint8")
+-		}
+-		return uint8(s), nil
+-	case float32:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint8")
+-		}
+-		return uint8(s), nil
+-	case bool:
+-		if s {
+-			return 1, nil
+-		}
+-		return 0, nil
+-	case nil:
+-		return 0, nil
+-	default:
+-		return 0, fmt.Errorf("unable to cast %#v of type %T to uint8", i, i)
+-	}
++	v, err := toUnsignedE(i, 8, "uint8")
++	return uint8(v), err
+ }
+ 
+ // From html/template/content.go

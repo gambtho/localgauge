@@ -1,0 +1,51 @@
+diff --git a/go.mod b/go.mod
+new file mode 100644
+index 0000000..6a573cb
+--- /dev/null
++++ b/go.mod
+@@ -0,0 +1,9 @@
++module github.com/spf13/cast
++
++go 1.12
++
++require (
++	github.com/davecgh/go-spew v1.1.1 // indirect
++	github.com/pmezard/go-difflib v1.0.0 // indirect
++	github.com/stretchr/testify v1.2.2
++)
+diff --git a/go.sum b/go.sum
+new file mode 100644
+index 0000000..e03ee77
+--- /dev/null
++++ b/go.sum
+@@ -0,0 +1,6 @@
++github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
++github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
++github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=
++github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
++github.com/stretchr/testify v1.2.2 h1:bSDNvY7ZPG5RlJ8otE/7V6gMiyenm9RtJ7IUVIAoJ1w=
++github.com/stretchr/testify v1.2.2/go.mod h1:a8OnRcib4nhh0OaRAV+Yts87kKdq0PP7pXfy6kDkUVs=
+diff --git a/localgauge_visible_test.go b/localgauge_visible_test.go
+new file mode 100644
+index 0000000..4fa1c00
+--- /dev/null
++++ b/localgauge_visible_test.go
+@@ -0,0 +1,18 @@
++package cast
++
++import "testing"
++
++func TestLocalgaugeVisibleUnsigned(t *testing.T) {
++	if v, err := ToUint16E(int8(7)); err != nil || v != 7 {
++		t.Fatalf("ToUint16E(int8(7)) = %v, %v; want 7, nil", v, err)
++	}
++	if v, err := ToUint8E("0x10"); err != nil || v != 16 {
++		t.Fatalf("ToUint8E(\"0x10\") = %v, %v; want 16, nil", v, err)
++	}
++	if v, err := ToUint64E(-3); err == nil || v != 0 {
++		t.Fatalf("ToUint64E(-3) = %v, %v; want 0 and an error", v, err)
++	}
++	if v := ToUint(true); v != 1 {
++		t.Fatalf("ToUint(true) = %v; want 1", v)
++	}
++}

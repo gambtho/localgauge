@@ -1,0 +1,29 @@
+diff --git a/localgauge_visible_test.py b/localgauge_visible_test.py
+new file mode 100644
+index 0000000..cfc5730
+--- /dev/null
++++ b/localgauge_visible_test.py
+@@ -0,0 +1,23 @@
++import sys
++import unittest
++
++sys.path.insert(0, "src")
++
++import attr
++import attrs
++
++
++class VisibleAliases(unittest.TestCase):
++    def test_field_alias_names_init_parameter(self):
++        @attrs.define
++        class C:
++            _x: int
++            y: int = attrs.field(alias="why")
++
++        c = C(x=1, why=2)
++        self.assertEqual((c._x, c.y), (1, 2))
++        self.assertEqual([a.alias for a in attr.fields(C)], ["x", "why"])
++
++
++if __name__ == "__main__":
++    unittest.main()

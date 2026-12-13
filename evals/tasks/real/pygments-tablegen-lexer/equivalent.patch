@@ -1,0 +1,28 @@
+diff --git a/pygments/lexers/tablegen.py b/pygments/lexers/tablegen.py
+index cb5c117..13d110b 100644
+--- a/pygments/lexers/tablegen.py
++++ b/pygments/lexers/tablegen.py
+@@ -118,7 +118,7 @@ class TableGenLexer(RegexLexer):
+             (r'\s+', Whitespace),
+ 
+             (r'/\*', Comment.Multiline, 'comment'),
+-            (r'//.*?$', Comment.Single),
++            (r'//[^\n]*', Comment.Single),
+             (r'#(define|ifdef|ifndef|else|endif)', Comment.Preproc),
+ 
+             # Binary/hex numbers. Note that these take priority over names,
+@@ -167,11 +167,12 @@ class TableGenLexer(RegexLexer):
+             (r'"', String, '#pop'),
+             include('strings'),
+         ],
+-        # NOTE: Must escape (pop Cpplexer) codeblock to avoid infinite loop.
++        # Every rule consumes input, so an unterminated block still ends.
+         # Assume that the code inside a code block is C++. This isn't always
+         # true in TableGen, but is the far most common scenario.
+         'codeblock': [
+             (r'\}\]', Punctuation, '#pop'),
+-            (r'(?:[^}]|\}(?!\]))+', using(CppLexer), "#pop"),
++            # A closing brace that doesn't end the block belongs to the C++.
++            (r'(?:[^}]|\}(?!\]))+', using(CppLexer)),
+         ],
+     }
