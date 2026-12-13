@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -279,6 +280,33 @@ class BenchRunController:
         for process in processes:
             self.launcher.cancel(process)
 
+    @staticmethod
+    def _start_failure(log_path: Path) -> str | None:
+        """Extract the first failure line from a run log, if the log is readable."""
+        try:
+            data = log_path.read_text(encoding="utf-8", errors="replace")
+        except (FileNotFoundError, OSError):
+            return None
+        lines = data.splitlines()
+        prefix = "suite stopped: "
+        message = None
+        for line in lines:
+            if line.startswith(prefix):
+                message = line[len(prefix):]
+        if message is None:
+            pattern = re.compile(r"^[A-Za-z_][\w.]*(Error|Exception): ")
+            for line in lines:
+                if pattern.match(line):
+                    message = line
+        if message is None:
+            for line in reversed(lines):
+                if line.strip():
+                    message = line
+                    break
+        if message is None:
+            return None
+        return message.strip()[:300]
+
     def log_text(self, run_id: str) -> str:
         with self._lock:
             run = next((item for item in self._runs if item["id"] == run_id), None)
@@ -337,4 +365,11 @@ class BenchRunController:
                         run["state"] = "done"
                     else:
                         run["state"] = "failed"
+                    if (
+                        run["state"] == "failed"
+                        and not run.get("error")
+                        and self._progress(Path(run["output_dir"]))["attempts_done"] == 0
+                    ):
+                        output_dir = Path(run["output_dir"])
+                        run["error"] = self._start_failure(output_dir.parent / f"{output_dir.name}.log")
                     self._processes.pop(run["id"], None)

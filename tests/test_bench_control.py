@@ -269,6 +269,50 @@ class BenchControlTests(unittest.TestCase):
         self.assertEqual(self.controller.status()["runs"][1]["state"], "running")
         self.launcher.processes[1][1].finish()
 
+    def test_queue_records_start_failure_from_log(self):
+        import tempfile
+
+        launcher = _FakeLauncher()
+        with tempfile.TemporaryDirectory() as temporary:
+            controller = BenchRunController(
+                self.probe,
+                launcher,
+                repo_root=Path("."),
+                presets=load_presets(Path(".")),
+                output_root=Path(temporary),
+                tool_check=lambda: None,
+            )
+            controller.queue("polyglot-10")
+            self.wait_for_runs(lambda: len(launcher.processes) == 1)
+            spec, process = launcher.processes[0]
+            output_dir = Path(spec["output_dir"])
+            (output_dir.parent / f"{output_dir.name}.log").write_text(
+                "\n".join(
+                    [
+                        "Traceback (most recent call last):",
+                        '  File "x.py", line 1',
+                        "RuntimeError: pytest package pytest was not found",
+                        "suite stopped: RuntimeError: pytest package pytest was not found",
+                        "",
+                    ]
+                )
+            )
+            process.finish(2)
+            self.wait_for_runs(lambda: controller.status()["runs"][0]["state"] == "failed")
+            self.assertEqual(
+                controller.status()["runs"][0]["error"],
+                "RuntimeError: pytest package pytest was not found",
+            )
+
+    def test_start_failure_reads_log_lines(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "run.log"
+            path.write_text("starting\nValueError: bad input\n")
+            self.assertEqual(BenchRunController._start_failure(path), "ValueError: bad input")
+            self.assertIsNone(BenchRunController._start_failure(Path(temporary) / "missing.log"))
+
     def test_queue_refuses_unreachable_endpoint_unknown_preset_and_non_single_slot(self):
         with self.assertRaisesRegex(BenchRefusal, "unknown preset"):
             self.controller.queue("../anything")
