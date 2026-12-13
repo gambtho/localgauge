@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "name": "cast-unsigned-integers",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/spf13/cast.git",
+    "license": "MIT",
+    "start_commit": "df9611b94225ae6caad3f237aea7da77030bf780",
+    "reference_commit": "758cd85768ec9302c050162a9c216cdccac57975"
+  },
+  "runtime": {
+    "language": "go",
+    "commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeHidden",
+        "."
+      ]
+    ],
+    "solver_commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeVisible",
+        "."
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "cast.go",
+      "caste.go"
+    ],
+    "protected": [
+      "localgauge_visible_test.go"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch",
+    "equivalent": "equivalent.patch",
+    "wrong-upstream-first": "wrong-upstream-first.patch",
+    "wrong-partial": "wrong-partial.patch"
+  },
+  "acceptance": {
+    "kind": "workspace",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "cast.go": 30,
+      "caste.go": 340
+    }
+  },
+  "validation_variants": {
+    "equivalent": [],
+    "wrong-upstream-first": [
+      "behavioral_test_failed"
+    ],
+    "wrong-partial": [
+      "behavioral_test_failed"
+    ]
+  }
+}

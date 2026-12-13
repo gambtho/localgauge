@@ -1,0 +1,61 @@
+diff --git a/localgauge_hidden_test.go b/localgauge_hidden_test.go
+new file mode 100644
+index 0000000..c6cbfec
+--- /dev/null
++++ b/localgauge_hidden_test.go
+@@ -0,0 +1,55 @@
++package markdown
++
++import (
++	"testing"
++	"time"
++
++	"example.invalid/markdown/html"
++	"example.invalid/markdown/parser"
++)
++
++func localgaugeHiddenRender(t *testing.T, input string) string {
++	t.Helper()
++	done := make(chan string, 1)
++	go func() {
++		p := parser.NewWithExtensions(parser.CommonExtensions)
++		done <- string(ToHTML([]byte(input), p, html.NewRenderer(html.RendererOptions{})))
++	}()
++	select {
++	case got := <-done:
++		return got
++	case <-time.After(2 * time.Second):
++		t.Fatalf("parsing %q did not finish", input)
++		return ""
++	}
++}
++
++func TestLocalgaugeHiddenUnclosedFences(t *testing.T) {
++	for _, tc := range []struct{ input, want string }{
++		{"~~~\n: x", "<dl>\n<dt>~~~</dt>\n<dd>x</dd>\n</dl>\n"},
++		{"```go\n: term", "<dl>\n<dt>```go</dt>\n<dd>term</dd>\n</dl>\n"},
++		{"```\n: ", "<dl>\n<dt>```</dt>\n<dd></dd>\n</dl>\n"},
++		{"```\n: one\n: two", "<dl>\n<dt>```</dt>\n<dd>one</dd>\n<dd>two</dd>\n</dl>\n"},
++		{"~~~ js\n: x\n\nafter", "<dl>\n<dt>~~~ js</dt>\n<dd>x</dd>\n</dl>\n\n<p>after</p>\n"},
++		{"> ```\n> : x", "<blockquote>\n<dl>\n<dt>```</dt>\n<dd>x</dd>\n</dl>\n</blockquote>\n"},
++		{"```\nfoo", "<p>```\nfoo</p>\n"},
++		{"~~~\nmismatched\n```", "<p>~~~\nmismatched\n```</p>\n"},
++	} {
++		if got := localgaugeHiddenRender(t, tc.input); got != tc.want {
++			t.Errorf("%q rendered %q\nwant %q", tc.input, got, tc.want)
++		}
++	}
++}
++
++func TestLocalgaugeHiddenFencesStillEndLists(t *testing.T) {
++	for _, tc := range []struct{ input, want string }{
++		{"```\ncode\n```\n", "<pre><code>code\n</code></pre>\n"},
++		{"- item\n```\ncode\n```\n", "<ul>\n<li>item</li>\n</ul>\n\n<pre><code>code\n</code></pre>\n"},
++		{"1. one\n~~~\nx\n~~~\n", "<ol>\n<li>one</li>\n</ol>\n\n<pre><code>x\n</code></pre>\n"},
++		{"term\n: def", "<dl>\n<dt>term</dt>\n<dd>def</dd>\n</dl>\n"},
++	} {
++		if got := localgaugeHiddenRender(t, tc.input); got != tc.want {
++			t.Errorf("%q rendered %q\nwant %q", tc.input, got, tc.want)
++		}
++	}
++}

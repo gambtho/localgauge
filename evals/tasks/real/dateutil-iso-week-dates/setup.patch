@@ -1,0 +1,65 @@
+diff --git a/localgauge_visible_test.py b/localgauge_visible_test.py
+new file mode 100644
+index 0000000..bfb3788
+--- /dev/null
++++ b/localgauge_visible_test.py
+@@ -0,0 +1,21 @@
++import unittest
++from datetime import datetime
++
++from dateutil import tz
++from dateutil.parser import isoparse
++
++
++class VisibleIsoparse(unittest.TestCase):
++    def test_calendar_datetime_with_utc(self):
++        self.assertEqual(isoparse("2017-01-02T03:04:05Z"),
++                         datetime(2017, 1, 2, 3, 4, 5, tzinfo=tz.tzutc()))
++
++    def test_week_date(self):
++        self.assertEqual(isoparse("2009-W01-1"), datetime(2008, 12, 29))
++
++    def test_ordinal_date(self):
++        self.assertEqual(isoparse("2017-032"), datetime(2017, 2, 1))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/six.py b/six.py
+new file mode 100644
+index 0000000..2b9f793
+--- /dev/null
++++ b/six.py
+@@ -0,0 +1,32 @@
++"""Minimal Python 3 stand-in for the parts of six this checkout imports.
++
++The evaluation sandbox runs the standard library only, so this small module
++replaces the third-party compatibility package.
++"""
++import _thread
++import sys
++import types
++
++PY2 = False
++PY3 = True
++string_types = (str,)
++integer_types = (int,)
++text_type = str
++binary_type = bytes
++advance_iterator = next
++
++
++def add_metaclass(metaclass):
++    """Class decorator that rebuilds the class with ``metaclass``."""
++    def wrapper(cls):
++        namespace = dict(cls.__dict__)
++        namespace.pop("__dict__", None)
++        namespace.pop("__weakref__", None)
++        return metaclass(cls.__name__, cls.__bases__, namespace)
++    return wrapper
++
++
++moves = types.ModuleType(__name__ + ".moves")
++moves._thread = _thread
++moves.range = range
++sys.modules[moves.__name__] = moves

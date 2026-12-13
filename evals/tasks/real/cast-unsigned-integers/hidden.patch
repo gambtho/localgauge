@@ -1,0 +1,117 @@
+diff --git a/localgauge_hidden_test.go b/localgauge_hidden_test.go
+new file mode 100644
+index 0000000..4543930
+--- /dev/null
++++ b/localgauge_hidden_test.go
+@@ -0,0 +1,111 @@
++package cast
++
++import (
++	"fmt"
++	"math"
++	"testing"
++)
++
++type localgaugeCaster struct {
++	name  string
++	bits  uint
++	castE func(interface{}) (uint64, error)
++	cast  func(interface{}) uint64
++}
++
++func localgaugeCasters() []localgaugeCaster {
++	return []localgaugeCaster{
++		{"ToUint", 64,
++			func(i interface{}) (uint64, error) { v, err := ToUintE(i); return uint64(v), err },
++			func(i interface{}) uint64 { return uint64(ToUint(i)) }},
++		{"ToUint64", 64,
++			func(i interface{}) (uint64, error) { v, err := ToUint64E(i); return v, err },
++			func(i interface{}) uint64 { return ToUint64(i) }},
++		{"ToUint32", 32,
++			func(i interface{}) (uint64, error) { v, err := ToUint32E(i); return uint64(v), err },
++			func(i interface{}) uint64 { return uint64(ToUint32(i)) }},
++		{"ToUint16", 16,
++			func(i interface{}) (uint64, error) { v, err := ToUint16E(i); return uint64(v), err },
++			func(i interface{}) uint64 { return uint64(ToUint16(i)) }},
++		{"ToUint8", 8,
++			func(i interface{}) (uint64, error) { v, err := ToUint8E(i); return uint64(v), err },
++			func(i interface{}) uint64 { return uint64(ToUint8(i)) }},
++	}
++}
++
++func TestLocalgaugeHiddenUnsignedValues(t *testing.T) {
++	eight := 8
++	nine := "9"
++	pointerToPointer := &eight
++	cases := []struct {
++		in   interface{}
++		want uint64
++	}{
++		{int(8), 8}, {int64(8), 8}, {int32(8), 8}, {int16(8), 8}, {int8(8), 8},
++		{uint(8), 8}, {uint64(8), 8}, {uint32(8), 8}, {uint16(8), 8}, {uint8(8), 8},
++		{float64(8.9), 8}, {float32(8.5), 8}, {float64(0), 0}, {int8(0), 0},
++		{"8", 8}, {"0x1F", 31}, {"010", 8}, {"0", 0},
++		{true, 1}, {false, 0}, {nil, 0},
++		{&eight, 8}, {&nine, 9}, {&pointerToPointer, 8},
++	}
++	for _, caster := range localgaugeCasters() {
++		for _, tc := range cases {
++			got, err := caster.castE(tc.in)
++			if err != nil || got != tc.want {
++				t.Errorf("%sE(%#v) = %v, %v; want %v, nil", caster.name, tc.in, got, err, tc.want)
++			}
++			if plain := caster.cast(tc.in); plain != tc.want {
++				t.Errorf("%s(%#v) = %v; want %v", caster.name, tc.in, plain, tc.want)
++			}
++		}
++	}
++}
++
++func TestLocalgaugeHiddenUnsignedErrors(t *testing.T) {
++	minusOne := -1
++	cases := []interface{}{
++		int(-1), int64(-1), int32(-1), int16(-1), int8(-1),
++		int64(math.MinInt64), int8(math.MinInt8),
++		float64(-1), float32(-2.5), float64(-0.5),
++		&minusOne,
++		"-1", "abc", "", "1.5",
++		[]int{1}, struct{}{}, map[string]int{},
++	}
++	for _, caster := range localgaugeCasters() {
++		for _, in := range cases {
++			got, err := caster.castE(in)
++			if err == nil || got != 0 {
++				t.Errorf("%sE(%#v) = %v, %v; want 0 and an error", caster.name, in, got, err)
++			}
++			if plain := caster.cast(in); plain != 0 {
++				t.Errorf("%s(%#v) = %v; want 0", caster.name, in, plain)
++			}
++		}
++	}
++}
++
++func TestLocalgaugeHiddenUnsignedStringRange(t *testing.T) {
++	for _, caster := range localgaugeCasters() {
++		max := uint64(1)<<caster.bits - 1
++		if caster.bits == 64 {
++			max = math.MaxUint64
++		}
++		maxText := fmt.Sprint(max)
++		if got, err := caster.castE(maxText); err != nil || got != max {
++			t.Errorf("%sE(%q) = %v, %v; want %v, nil", caster.name, maxText, got, err, max)
++		}
++		over := "18446744073709551616"
++		if caster.bits < 64 {
++			over = fmt.Sprint(max + 1)
++		}
++		if got, err := caster.castE(over); err == nil || got != 0 {
++			t.Errorf("%sE(%q) = %v, %v; want 0 and an error", caster.name, over, got, err)
++		}
++	}
++	if got, err := ToUint64E(uint64(math.MaxUint64)); err != nil || got != math.MaxUint64 {
++		t.Errorf("ToUint64E(MaxUint64) = %v, %v", got, err)
++	}
++	if got, err := ToUint32E(uint32(math.MaxUint32)); err != nil || got != math.MaxUint32 {
++		t.Errorf("ToUint32E(MaxUint32) = %v, %v", got, err)
++	}
++}

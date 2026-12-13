@@ -1,0 +1,355 @@
+diff --git a/src/attr/__init__.pyi b/src/attr/__init__.pyi
+index dfa6957..3307fbf 100644
+--- a/src/attr/__init__.pyi
++++ b/src/attr/__init__.pyi
+@@ -134,6 +134,9 @@ class Attribute(Generic[_T]):
+     type: Optional[Type[_T]]
+     kw_only: bool
+     on_setattr: _OnSetAttrType
++    alias: Optional[str]
++    alias_is_default: bool
++
+     def evolve(self, **changes: Any) -> "Attribute[Any]": ...
+ 
+ # NOTE: We had several choices for the annotation to use for type arg:
+@@ -176,6 +179,7 @@ def attrib(
+     eq: Optional[_EqOrderType] = ...,
+     order: Optional[_EqOrderType] = ...,
+     on_setattr: Optional[_OnSetAttrArgType] = ...,
++    alias: Optional[str] = ...,
+ ) -> Any: ...
+ 
+ # This form catches an explicit None or no default and infers the type from the
+@@ -196,6 +200,7 @@ def attrib(
+     eq: Optional[_EqOrderType] = ...,
+     order: Optional[_EqOrderType] = ...,
+     on_setattr: Optional[_OnSetAttrArgType] = ...,
++    alias: Optional[str] = ...,
+ ) -> _T: ...
+ 
+ # This form catches an explicit default argument.
+@@ -215,6 +220,7 @@ def attrib(
+     eq: Optional[_EqOrderType] = ...,
+     order: Optional[_EqOrderType] = ...,
+     on_setattr: Optional[_OnSetAttrArgType] = ...,
++    alias: Optional[str] = ...,
+ ) -> _T: ...
+ 
+ # This form covers type=non-Type: e.g. forward references (str), Any
+@@ -234,6 +240,7 @@ def attrib(
+     eq: Optional[_EqOrderType] = ...,
+     order: Optional[_EqOrderType] = ...,
+     on_setattr: Optional[_OnSetAttrArgType] = ...,
++    alias: Optional[str] = ...,
+ ) -> Any: ...
+ @overload
+ def field(
+@@ -250,6 +257,7 @@ def field(
+     eq: Optional[bool] = ...,
+     order: Optional[bool] = ...,
+     on_setattr: Optional[_OnSetAttrArgType] = ...,
++    alias: Optional[str] = ...,
+ ) -> Any: ...
+ 
+ # This form catches an explicit None or no default and infers the type from the
+@@ -269,6 +277,7 @@ def field(
+     eq: Optional[_EqOrderType] = ...,
+     order: Optional[_EqOrderType] = ...,
+     on_setattr: Optional[_OnSetAttrArgType] = ...,
++    alias: Optional[str] = ...,
+ ) -> _T: ...
+ 
+ # This form catches an explicit default argument.
+@@ -287,6 +296,7 @@ def field(
+     eq: Optional[_EqOrderType] = ...,
+     order: Optional[_EqOrderType] = ...,
+     on_setattr: Optional[_OnSetAttrArgType] = ...,
++    alias: Optional[str] = ...,
+ ) -> _T: ...
+ 
+ # This form covers type=non-Type: e.g. forward references (str), Any
+@@ -305,6 +315,7 @@ def field(
+     eq: Optional[_EqOrderType] = ...,
+     order: Optional[_EqOrderType] = ...,
+     on_setattr: Optional[_OnSetAttrArgType] = ...,
++    alias: Optional[str] = ...,
+ ) -> Any: ...
+ @overload
+ @__dataclass_transform__(order_default=True, field_descriptors=(attrib, field))
+diff --git a/src/attr/_funcs.py b/src/attr/_funcs.py
+index 49f241d..1f573c1 100644
+--- a/src/attr/_funcs.py
++++ b/src/attr/_funcs.py
+@@ -359,7 +359,7 @@ def evolve(inst, **changes):
+         if not a.init:
+             continue
+         attr_name = a.name  # To deal with private attributes.
+-        init_name = attr_name if attr_name[0] != "_" else attr_name[1:]
++        init_name = a.alias
+         if init_name not in changes:
+             changes[init_name] = getattr(inst, attr_name)
+ 
+diff --git a/src/attr/_make.py b/src/attr/_make.py
+index 6807381..b241b65 100644
+--- a/src/attr/_make.py
++++ b/src/attr/_make.py
+@@ -101,6 +101,7 @@ def attrib(
+     eq=None,
+     order=None,
+     on_setattr=None,
++    alias=None,
+ ):
+     """
+     Create a new attribute on a class.
+@@ -208,6 +209,9 @@ def attrib(
+         attribute -- regardless of the setting in `attr.s`.
+     :type on_setattr: `callable`, or a list of callables, or `None`, or
+         `attrs.setters.NO_OP`
++    :param Optional[str] alias: Override this attribute's parameter name in the
++        generated ``__init__`` method. If left `None`, default to ``name``
++        stripped of leading underscores. See `private_attributes`.
+ 
+     .. versionadded:: 15.2.0 *convert*
+     .. versionadded:: 16.3.0 *metadata*
+@@ -230,6 +234,7 @@ def attrib(
+     .. versionchanged:: 21.1.0
+        *eq*, *order*, and *cmp* also accept a custom callable
+     .. versionchanged:: 21.1.0 *cmp* undeprecated
++    .. versionadded:: 22.2.0 *alias*
+     """
+     eq, eq_key, order, order_key = _determine_attrib_eq_order(
+         cmp, eq, order, True
+@@ -279,6 +284,7 @@ def attrib(
+         order=order,
+         order_key=order_key,
+         on_setattr=on_setattr,
++        alias=alias,
+     )
+ 
+ 
+@@ -560,9 +566,17 @@ def _transform_attrs(
+         if had_default is False and a.default is not NOTHING:
+             had_default = True
+ 
++    # Resolve default field aliases before executing field_transformer, so
++    # that the transformer receives fully populated Attribute objects.
++    attrs = [_with_default_alias(a) for a in attrs]
++
+     if field_transformer is not None:
+         attrs = field_transformer(cls, attrs)
+ 
++    # Resolve default field aliases for any attributes that the
++    # field_transformer may have added without setting an alias.
++    attrs = [_with_default_alias(a) for a in attrs]
++
+     # Create AttrsClass *after* applying the field_transformer since it may
+     # add or remove attributes!
+     attr_names = [a.name for a in attrs]
+@@ -2165,7 +2179,9 @@ def _attrs_to_init_script(
+         has_on_setattr = a.on_setattr is not None or (
+             a.on_setattr is not setters.NO_OP and has_cls_on_setattr
+         )
+-        arg_name = a.name.lstrip("_")
++        # a.alias is set to maybe-mangled attr_name in _ClassBuilder if not
++        # explicitly provided
++        arg_name = a.alias
+ 
+         has_factory = isinstance(a.default, Factory)
+         if has_factory and a.default.takes_self:
+@@ -2358,6 +2374,28 @@ def _attrs_to_init_script(
+     )
+ 
+ 
++def _with_default_alias(a):
++    """
++    Return *a* with its default alias filled in if it has none.
++    """
++    if a.alias:
++        return a
++    return a.evolve(
++        alias=_default_init_alias_for(a.name), alias_is_default=True
++    )
++
++
++def _default_init_alias_for(name: str) -> str:
++    """
++    The default __init__ parameter name for a field.
++
++    This performs private-name adjustment via leading-unscore stripping,
++    and is the default value of Attribute.alias if not provided.
++    """
++
++    return name.lstrip("_")
++
++
+ class Attribute:
+     """
+     *Read-only* representation of an attribute.
+@@ -2367,6 +2405,10 @@ class Attribute:
+     following:
+ 
+     - ``name`` (`str`): The name of the attribute.
++    - ``alias`` (`str`): The __init__ parameter name of the attribute, after
++      any explicit overrides and default private-attribute-name handling.
++    - ``alias_is_default`` (`bool`): Whether the ``alias`` was generated
++      automatically (``True``) or provided explicitly (``False``).
+     - ``inherited`` (`bool`): Whether or not that attribute has been inherited
+       from a base class.
+     - ``eq_key`` and ``order_key`` (`typing.Callable` or `None`): The callables
+@@ -2382,12 +2424,16 @@ class Attribute:
+     - Validators get them passed as the first argument.
+     - The :ref:`field transformer <transform-fields>` hook receives a list of
+       them.
++    - The ``alias`` property exposes the __init__ parameter name of the field,
++      with any overrides and default private-attribute handling applied.
++
+ 
+     .. versionadded:: 20.1.0 *inherited*
+     .. versionadded:: 20.1.0 *on_setattr*
+     .. versionchanged:: 20.2.0 *inherited* is not taken into account for
+         equality checks and hashing anymore.
+     .. versionadded:: 21.1.0 *eq_key* and *order_key*
++    .. versionadded:: 22.2.0 *alias*
+ 
+     For the full version history of the fields, see `attr.ib`.
+     """
+@@ -2409,6 +2455,8 @@ class Attribute:
+         "kw_only",
+         "inherited",
+         "on_setattr",
++        "alias",
++        "alias_is_default",
+     )
+ 
+     def __init__(
+@@ -2430,6 +2478,8 @@ class Attribute:
+         order=None,
+         order_key=None,
+         on_setattr=None,
++        alias=None,
++        alias_is_default=None,
+     ):
+         eq, eq_key, order, order_key = _determine_attrib_eq_order(
+             cmp, eq_key or eq, order_key or order, True
+@@ -2463,6 +2513,11 @@ class Attribute:
+         bound_setattr("kw_only", kw_only)
+         bound_setattr("inherited", inherited)
+         bound_setattr("on_setattr", on_setattr)
++        bound_setattr("alias", alias)
++        bound_setattr(
++            "alias_is_default",
++            alias is None if alias_is_default is None else alias_is_default,
++        )
+ 
+     def __setattr__(self, name, value):
+         raise FrozenInstanceError()
+@@ -2486,6 +2541,7 @@ class Attribute:
+                 "default",
+                 "type",
+                 "inherited",
++                "alias_is_default",
+             )  # exclude methods and deprecated alias
+         }
+         return cls(
+@@ -2495,6 +2551,7 @@ class Attribute:
+             type=type,
+             cmp=None,
+             inherited=False,
++            alias_is_default=ca.alias is None,
+             **inst_dict,
+         )
+ 
+@@ -2514,6 +2571,17 @@ class Attribute:
+ 
+         new._setattrs(changes.items())
+ 
++        if "alias" in changes and "alias_is_default" not in changes:
++            # An explicit alias is no longer the default one.
++            _obj_setattr(new, "alias_is_default", False)
++        elif (
++            "name" in changes
++            and "alias" not in changes
++            and self.alias_is_default
++        ):
++            # The name changed and the alias was generated: regenerate it.
++            _obj_setattr(new, "alias", _default_init_alias_for(new.name))
++
+         return new
+ 
+     # Don't use _add_pickle since fields(Attribute) doesn't work
+@@ -2551,13 +2619,14 @@ _a = [
+         name=name,
+         default=NOTHING,
+         validator=None,
+-        repr=True,
++        repr=(name != "alias_is_default"),
+         cmp=None,
+         eq=True,
+         order=False,
+         hash=(name != "metadata"),
+         init=True,
+         inherited=False,
++        alias=_default_init_alias_for(name),
+     )
+     for name in Attribute.__slots__
+ ]
+@@ -2596,10 +2665,12 @@ class _CountingAttr:
+         "type",
+         "kw_only",
+         "on_setattr",
++        "alias",
+     )
+     __attrs_attrs__ = tuple(
+         Attribute(
+             name=name,
++            alias=_default_init_alias_for(name),
+             default=NOTHING,
+             validator=None,
+             repr=True,
+@@ -2623,10 +2694,12 @@ class _CountingAttr:
+             "hash",
+             "init",
+             "on_setattr",
++            "alias",
+         )
+     ) + (
+         Attribute(
+             name="metadata",
++            alias="metadata",
+             default=None,
+             validator=None,
+             repr=True,
+@@ -2661,6 +2734,7 @@ class _CountingAttr:
+         order,
+         order_key,
+         on_setattr,
++        alias,
+     ):
+         _CountingAttr.cls_counter += 1
+         self.counter = _CountingAttr.cls_counter
+@@ -2678,6 +2752,7 @@ class _CountingAttr:
+         self.type = type
+         self.kw_only = kw_only
+         self.on_setattr = on_setattr
++        self.alias = alias
+ 
+     def validator(self, meth):
+         """
+diff --git a/src/attr/_next_gen.py b/src/attr/_next_gen.py
+index 260519f..79e8a44 100644
+--- a/src/attr/_next_gen.py
++++ b/src/attr/_next_gen.py
+@@ -169,6 +169,7 @@ def field(
+     eq=None,
+     order=None,
+     on_setattr=None,
++    alias=None,
+ ):
+     """
+     Identical to `attr.ib`, except keyword-only and with some arguments
+@@ -189,4 +190,5 @@ def field(
+         eq=eq,
+         order=order,
+         on_setattr=on_setattr,
++        alias=alias,
+     )

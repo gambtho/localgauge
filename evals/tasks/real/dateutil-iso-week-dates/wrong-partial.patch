@@ -1,0 +1,27 @@
+diff --git a/dateutil/parser/isoparser.py b/dateutil/parser/isoparser.py
+index 074aef2..90b7099 100644
+--- a/dateutil/parser/isoparser.py
++++ b/dateutil/parser/isoparser.py
+@@ -205,11 +205,8 @@ class Isoparser(object):
+         if has_sep:
+             pos += 1
+ 
+         # Month
+-        if len_str - pos < 2:
+-            raise ValueError('Invalid common month')
+-
+         components[1] = int(dt_str[pos:pos + 2])
+         pos += 2
+ 
+         if pos >= len_str:
+@@ -220,10 +217,8 @@ class Isoparser(object):
+                 raise ValueError('Invalid separator in ISO string')
+             pos += 1
+ 
+         # Day
+-        if len_str - pos < 2:
+-            raise ValueError('Invalid common day')
+         components[2] = int(dt_str[pos:pos + 2])
+         return components, pos + 2
+ 
+     def _parse_isodate_uncommon(self, dt_str):

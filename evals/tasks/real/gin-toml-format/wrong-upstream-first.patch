@@ -1,0 +1,11 @@
+diff --git a/binding/toml.go b/binding/toml.go
+index 2681231..a66b93a 100644
+--- a/binding/toml.go
++++ b/binding/toml.go
+@@ -31,5 +31,5 @@ func decodeToml(r io.Reader, obj any) error {
+ 	if err := decoder.Decode(obj); err != nil {
+ 		return err
+ 	}
+-	return validate(obj)
++	return decoder.Decode(obj)
+ }

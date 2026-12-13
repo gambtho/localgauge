@@ -1,0 +1,79 @@
+diff --git a/caste.go b/caste.go
+index d844cbc..d809a4d 100644
+--- a/caste.go
++++ b/caste.go
+@@ -334,14 +334,8 @@ func ToUintE(i interface{}) (uint, error) {
+ 	case uint8:
+ 		return uint(s), nil
+ 	case float64:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint")
+-		}
+ 		return uint(s), nil
+ 	case float32:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint")
+-		}
+ 		return uint(s), nil
+ 	case bool:
+ 		if s {
+@@ -402,14 +396,8 @@ func ToUint64E(i interface{}) (uint64, error) {
+ 	case uint8:
+ 		return uint64(s), nil
+ 	case float32:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint64")
+-		}
+ 		return uint64(s), nil
+ 	case float64:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint64")
+-		}
+ 		return uint64(s), nil
+ 	case bool:
+ 		if s {
+@@ -470,14 +458,8 @@ func ToUint32E(i interface{}) (uint32, error) {
+ 	case uint8:
+ 		return uint32(s), nil
+ 	case float64:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint32")
+-		}
+ 		return uint32(s), nil
+ 	case float32:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint32")
+-		}
+ 		return uint32(s), nil
+ 	case bool:
+ 		if s {
+@@ -538,14 +520,8 @@ func ToUint16E(i interface{}) (uint16, error) {
+ 	case uint8:
+ 		return uint16(s), nil
+ 	case float64:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint16")
+-		}
+ 		return uint16(s), nil
+ 	case float32:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint16")
+-		}
+ 		return uint16(s), nil
+ 	case bool:
+ 		if s {
+@@ -606,14 +582,8 @@ func ToUint8E(i interface{}) (uint8, error) {
+ 	case uint8:
+ 		return s, nil
+ 	case float64:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint8")
+-		}
+ 		return uint8(s), nil
+ 	case float32:
+-		if s < 0 {
+-			return 0, fmt.Errorf("unable to cast negative value to uint8")
+-		}
+ 		return uint8(s), nil
+ 	case bool:
+ 		if s {

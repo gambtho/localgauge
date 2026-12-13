@@ -1,0 +1,628 @@
+diff --git a/binding/binding.go b/binding/binding.go
+index 702d0e8..69ce387 100644
+--- a/binding/binding.go
++++ b/binding/binding.go
+@@ -22,7 +22,6 @@ const (
+ 	MIMEMSGPACK2          = "application/msgpack"
+ 	MIMEYAML              = "application/x-yaml"
+ 	MIMEYAML2             = "application/yaml"
+-	MIMETOML              = "application/toml"
+ )
+ 
+ // Binding describes the interface which needs to be implemented for binding the
+@@ -85,7 +84,6 @@ var (
+ 	Uri           BindingUri  = uriBinding{}
+ 	Header        Binding     = headerBinding{}
+ 	Plain         BindingBody = plainBinding{}
+-	TOML          BindingBody = tomlBinding{}
+ )
+ 
+ // Default returns the appropriate Binding instance based on the HTTP method
+@@ -106,8 +104,6 @@ func Default(method, contentType string) Binding {
+ 		return MsgPack
+ 	case MIMEYAML, MIMEYAML2:
+ 		return YAML
+-	case MIMETOML:
+-		return TOML
+ 	case MIMEMultipartPOSTForm:
+ 		return FormMultipart
+ 	default: // case MIMEPOSTForm:
+diff --git a/binding/binding_nomsgpack.go b/binding/binding_nomsgpack.go
+index c8e6131..724f48d 100644
+--- a/binding/binding_nomsgpack.go
++++ b/binding/binding_nomsgpack.go
+@@ -20,7 +20,6 @@ const (
+ 	MIMEPROTOBUF          = "application/x-protobuf"
+ 	MIMEYAML              = "application/x-yaml"
+ 	MIMEYAML2             = "application/yaml"
+-	MIMETOML              = "application/toml"
+ )
+ 
+ // Binding describes the interface which needs to be implemented for binding the
+@@ -80,7 +79,6 @@ var (
+ 	YAML          = yamlBinding{}
+ 	Uri           = uriBinding{}
+ 	Header        = headerBinding{}
+-	TOML          = tomlBinding{}
+ 	Plain         = plainBinding{}
+ )
+ 
+@@ -102,8 +100,6 @@ func Default(method, contentType string) Binding {
+ 		return YAML
+ 	case MIMEMultipartPOSTForm:
+ 		return FormMultipart
+-	case MIMETOML:
+-		return TOML
+ 	default: // case MIMEPOSTForm:
+ 		return Form
+ 	}
+diff --git a/binding/binding_test.go b/binding/binding_test.go
+index 40b1315..20c7faf 100644
+--- a/binding/binding_test.go
++++ b/binding/binding_test.go
+@@ -172,8 +172,6 @@ func TestBindingDefault(t *testing.T) {
+ 	assert.Equal(t, YAML, Default(http.MethodPost, MIMEYAML2))
+ 	assert.Equal(t, YAML, Default(http.MethodPut, MIMEYAML2))
+ 
+-	assert.Equal(t, TOML, Default(http.MethodPost, MIMETOML))
+-	assert.Equal(t, TOML, Default(http.MethodPut, MIMETOML))
+ }
+ 
+ func TestBindingJSONNilBody(t *testing.T) {
+@@ -463,20 +461,6 @@ func TestBindingXMLFail(t *testing.T) {
+ 		"<map><foo>bar<foo></map>", "<map><bar>foo</bar></map>")
+ }
+ 
+-func TestBindingTOML(t *testing.T) {
+-	testBodyBinding(t,
+-		TOML, "toml",
+-		"/", "/",
+-		`foo="bar"`, `bar="foo"`)
+-}
+-
+-func TestBindingTOMLFail(t *testing.T) {
+-	testBodyBindingFail(t,
+-		TOML, "toml",
+-		"/", "/",
+-		`foo=\n"bar"`, `bar="foo"`)
+-}
+-
+ func TestBindingYAML(t *testing.T) {
+ 	testBodyBinding(t,
+ 		YAML, "yaml",
+diff --git a/binding/toml.go b/binding/toml.go
+deleted file mode 100644
+index a66b93a..0000000
+--- a/binding/toml.go
++++ /dev/null
+@@ -1,35 +0,0 @@
+-// Copyright 2022 Gin Core Team. All rights reserved.
+-// Use of this source code is governed by a MIT style
+-// license that can be found in the LICENSE file.
+-
+-package binding
+-
+-import (
+-	"bytes"
+-	"io"
+-	"net/http"
+-
+-	"github.com/pelletier/go-toml/v2"
+-)
+-
+-type tomlBinding struct{}
+-
+-func (tomlBinding) Name() string {
+-	return "toml"
+-}
+-
+-func (tomlBinding) Bind(req *http.Request, obj any) error {
+-	return decodeToml(req.Body, obj)
+-}
+-
+-func (tomlBinding) BindBody(body []byte, obj any) error {
+-	return decodeToml(bytes.NewReader(body), obj)
+-}
+-
+-func decodeToml(r io.Reader, obj any) error {
+-	decoder := toml.NewDecoder(r)
+-	if err := decoder.Decode(obj); err != nil {
+-		return err
+-	}
+-	return decoder.Decode(obj)
+-}
+diff --git a/binding/toml_test.go b/binding/toml_test.go
+deleted file mode 100644
+index 2bc0e3a..0000000
+--- a/binding/toml_test.go
++++ /dev/null
+@@ -1,22 +0,0 @@
+-// Copyright 2022 Gin Core Team. All rights reserved.
+-// Use of this source code is governed by a MIT style
+-// license that can be found in the LICENSE file.
+-
+-package binding
+-
+-import (
+-	"testing"
+-
+-	"github.com/stretchr/testify/assert"
+-	"github.com/stretchr/testify/require"
+-)
+-
+-func TestTOMLBindingBindBody(t *testing.T) {
+-	var s struct {
+-		Foo string `toml:"foo"`
+-	}
+-	tomlBody := `foo="FOO"`
+-	err := tomlBinding{}.BindBody([]byte(tomlBody), &s)
+-	require.NoError(t, err)
+-	assert.Equal(t, "FOO", s.Foo)
+-}
+diff --git a/context.go b/context.go
+index 6577863..3a456c2 100644
+--- a/context.go
++++ b/context.go
+@@ -36,7 +36,6 @@ const (
+ 	MIMEMultipartPOSTForm = binding.MIMEMultipartPOSTForm
+ 	MIMEYAML              = binding.MIMEYAML
+ 	MIMEYAML2             = binding.MIMEYAML2
+-	MIMETOML              = binding.MIMETOML
+ )
+ 
+ // BodyBytesKey indicates a default body bytes key.
+@@ -740,11 +739,6 @@ func (c *Context) BindYAML(obj any) error {
+ 	return c.MustBindWith(obj, binding.YAML)
+ }
+ 
+-// BindTOML is a shortcut for c.MustBindWith(obj, binding.TOML).
+-func (c *Context) BindTOML(obj any) error {
+-	return c.MustBindWith(obj, binding.TOML)
+-}
+-
+ // BindPlain is a shortcut for c.MustBindWith(obj, binding.Plain).
+ func (c *Context) BindPlain(obj any) error {
+ 	return c.MustBindWith(obj, binding.Plain)
+@@ -810,11 +804,6 @@ func (c *Context) ShouldBindYAML(obj any) error {
+ 	return c.ShouldBindWith(obj, binding.YAML)
+ }
+ 
+-// ShouldBindTOML is a shortcut for c.ShouldBindWith(obj, binding.TOML).
+-func (c *Context) ShouldBindTOML(obj any) error {
+-	return c.ShouldBindWith(obj, binding.TOML)
+-}
+-
+ // ShouldBindPlain is a shortcut for c.ShouldBindWith(obj, binding.Plain).
+ func (c *Context) ShouldBindPlain(obj any) error {
+ 	return c.ShouldBindWith(obj, binding.Plain)
+@@ -877,11 +866,6 @@ func (c *Context) ShouldBindBodyWithYAML(obj any) error {
+ 	return c.ShouldBindBodyWith(obj, binding.YAML)
+ }
+ 
+-// ShouldBindBodyWithTOML is a shortcut for c.ShouldBindBodyWith(obj, binding.TOML).
+-func (c *Context) ShouldBindBodyWithTOML(obj any) error {
+-	return c.ShouldBindBodyWith(obj, binding.TOML)
+-}
+-
+ // ShouldBindBodyWithPlain is a shortcut for c.ShouldBindBodyWith(obj, binding.Plain).
+ func (c *Context) ShouldBindBodyWithPlain(obj any) error {
+ 	return c.ShouldBindBodyWith(obj, binding.Plain)
+@@ -1121,11 +1105,6 @@ func (c *Context) YAML(code int, obj any) {
+ 	c.Render(code, render.YAML{Data: obj})
+ }
+ 
+-// TOML serializes the given struct as TOML into the response body.
+-func (c *Context) TOML(code int, obj any) {
+-	c.Render(code, render.TOML{Data: obj})
+-}
+-
+ // ProtoBuf serializes the given struct as ProtoBuf into the response body.
+ func (c *Context) ProtoBuf(code int, obj any) {
+ 	c.Render(code, render.ProtoBuf{Data: obj})
+@@ -1236,7 +1215,6 @@ type Negotiate struct {
+ 	XMLData  any
+ 	YAMLData any
+ 	Data     any
+-	TOMLData any
+ }
+ 
+ // Negotiate calls different Render according to acceptable Accept format.
+@@ -1258,10 +1236,6 @@ func (c *Context) Negotiate(code int, config Negotiate) {
+ 		data := chooseData(config.YAMLData, config.Data)
+ 		c.YAML(code, data)
+ 
+-	case binding.MIMETOML:
+-		data := chooseData(config.TOMLData, config.Data)
+-		c.TOML(code, data)
+-
+ 	default:
+ 		c.AbortWithError(http.StatusNotAcceptable, errors.New("the accepted formats are not offered by the server")) //nolint: errcheck
+ 	}
+diff --git a/context_test.go b/context_test.go
+index 912b97c..82fa138 100644
+--- a/context_test.go
++++ b/context_test.go
+@@ -1318,19 +1318,6 @@ func TestContextRenderYAML(t *testing.T) {
+ 	assert.Equal(t, "application/yaml; charset=utf-8", w.Header().Get("Content-Type"))
+ }
+ 
+-// TestContextRenderTOML tests that the response is serialized as TOML
+-// and Content-Type is set to application/toml
+-func TestContextRenderTOML(t *testing.T) {
+-	w := httptest.NewRecorder()
+-	c, _ := CreateTestContext(w)
+-
+-	c.TOML(http.StatusCreated, H{"foo": "bar"})
+-
+-	assert.Equal(t, http.StatusCreated, w.Code)
+-	assert.Equal(t, "foo = 'bar'\n", w.Body.String())
+-	assert.Equal(t, "application/toml; charset=utf-8", w.Header().Get("Content-Type"))
+-}
+-
+ // TestContextRenderProtoBuf tests that the response is serialized as ProtoBuf
+ // and Content-Type is set to application/x-protobuf
+ // and we just use the example protobuf to check if the response is correct
+@@ -1457,7 +1444,7 @@ func TestContextNegotiationWithYAML(t *testing.T) {
+ 	c.Request, _ = http.NewRequest(http.MethodPost, "", nil)
+ 
+ 	c.Negotiate(http.StatusOK, Negotiate{
+-		Offered: []string{MIMEYAML, MIMEXML, MIMEJSON, MIMETOML, MIMEYAML2},
++		Offered: []string{MIMEYAML, MIMEXML, MIMEJSON, MIMEYAML2},
+ 		Data:    H{"foo": "bar"},
+ 	})
+ 
+@@ -1466,21 +1453,6 @@ func TestContextNegotiationWithYAML(t *testing.T) {
+ 	assert.Equal(t, "application/yaml; charset=utf-8", w.Header().Get("Content-Type"))
+ }
+ 
+-func TestContextNegotiationWithTOML(t *testing.T) {
+-	w := httptest.NewRecorder()
+-	c, _ := CreateTestContext(w)
+-	c.Request, _ = http.NewRequest(http.MethodPost, "", nil)
+-
+-	c.Negotiate(http.StatusOK, Negotiate{
+-		Offered: []string{MIMETOML, MIMEXML, MIMEJSON, MIMEYAML, MIMEYAML2},
+-		Data:    H{"foo": "bar"},
+-	})
+-
+-	assert.Equal(t, http.StatusOK, w.Code)
+-	assert.Equal(t, "foo = 'bar'\n", w.Body.String())
+-	assert.Equal(t, "application/toml; charset=utf-8", w.Header().Get("Content-Type"))
+-}
+-
+ func TestContextNegotiationWithHTML(t *testing.T) {
+ 	w := httptest.NewRecorder()
+ 	c, router := CreateTestContext(w)
+@@ -1980,23 +1952,6 @@ func TestContextBindWithYAML(t *testing.T) {
+ 	assert.Equal(t, 0, w.Body.Len())
+ }
+ 
+-func TestContextBindWithTOML(t *testing.T) {
+-	w := httptest.NewRecorder()
+-	c, _ := CreateTestContext(w)
+-
+-	c.Request, _ = http.NewRequest(http.MethodPost, "/", bytes.NewBufferString("foo = 'bar'\nbar = 'foo'"))
+-	c.Request.Header.Add("Content-Type", MIMEXML) // set fake content-type
+-
+-	var obj struct {
+-		Foo string `toml:"foo"`
+-		Bar string `toml:"bar"`
+-	}
+-	require.NoError(t, c.BindTOML(&obj))
+-	assert.Equal(t, "foo", obj.Bar)
+-	assert.Equal(t, "bar", obj.Foo)
+-	assert.Equal(t, 0, w.Body.Len())
+-}
+-
+ func TestContextBadAutoBind(t *testing.T) {
+ 	w := httptest.NewRecorder()
+ 	c, _ := CreateTestContext(w)
+@@ -2154,23 +2109,6 @@ func TestContextShouldBindWithYAML(t *testing.T) {
+ 	assert.Equal(t, 0, w.Body.Len())
+ }
+ 
+-func TestContextShouldBindWithTOML(t *testing.T) {
+-	w := httptest.NewRecorder()
+-	c, _ := CreateTestContext(w)
+-
+-	c.Request, _ = http.NewRequest(http.MethodPost, "/", bytes.NewBufferString("foo='bar'\nbar= 'foo'"))
+-	c.Request.Header.Add("Content-Type", MIMETOML) // set fake content-type
+-
+-	var obj struct {
+-		Foo string `toml:"foo"`
+-		Bar string `toml:"bar"`
+-	}
+-	require.NoError(t, c.ShouldBindTOML(&obj))
+-	assert.Equal(t, "foo", obj.Bar)
+-	assert.Equal(t, "bar", obj.Foo)
+-	assert.Equal(t, 0, w.Body.Len())
+-}
+-
+ func TestContextBadAutoShouldBind(t *testing.T) {
+ 	w := httptest.NewRecorder()
+ 	c, _ := CreateTestContext(w)
+@@ -2293,11 +2231,6 @@ func TestContextShouldBindBodyWithJSON(t *testing.T) {
+ 			bindingBody: binding.YAML,
+ 			body:        `foo: FOO`,
+ 		},
+-		{
+-			name:        " JSON & TOM-BODY ",
+-			bindingBody: binding.TOML,
+-			body:        `foo=FOO`,
+-		},
+ 	} {
+ 		t.Logf("testing: %s", tt.name)
+ 
+@@ -2325,11 +2258,6 @@ func TestContextShouldBindBodyWithJSON(t *testing.T) {
+ 			require.Error(t, c.ShouldBindBodyWithJSON(&objJSON))
+ 			assert.Equal(t, typeJSON{}, objJSON)
+ 		}
+-
+-		if tt.bindingBody == binding.TOML {
+-			require.Error(t, c.ShouldBindBodyWithJSON(&objJSON))
+-			assert.Equal(t, typeJSON{}, objJSON)
+-		}
+ 	}
+ }
+ 
+@@ -2357,11 +2285,6 @@ func TestContextShouldBindBodyWithXML(t *testing.T) {
+ 			bindingBody: binding.YAML,
+ 			body:        `foo: FOO`,
+ 		},
+-		{
+-			name:        " XML & TOM-BODY ",
+-			bindingBody: binding.TOML,
+-			body:        `foo=FOO`,
+-		},
+ 	} {
+ 		t.Logf("testing: %s", tt.name)
+ 
+@@ -2389,11 +2312,6 @@ func TestContextShouldBindBodyWithXML(t *testing.T) {
+ 			require.Error(t, c.ShouldBindBodyWithXML(&objXML))
+ 			assert.Equal(t, typeXML{}, objXML)
+ 		}
+-
+-		if tt.bindingBody == binding.TOML {
+-			require.Error(t, c.ShouldBindBodyWithXML(&objXML))
+-			assert.Equal(t, typeXML{}, objXML)
+-		}
+ 	}
+ }
+ 
+@@ -2421,11 +2339,6 @@ func TestContextShouldBindBodyWithYAML(t *testing.T) {
+ 			bindingBody: binding.YAML,
+ 			body:        `foo: FOO`,
+ 		},
+-		{
+-			name:        " YAML & TOM-BODY ",
+-			bindingBody: binding.TOML,
+-			body:        `foo=FOO`,
+-		},
+ 	} {
+ 		t.Logf("testing: %s", tt.name)
+ 
+@@ -2454,75 +2367,6 @@ func TestContextShouldBindBodyWithYAML(t *testing.T) {
+ 			require.NoError(t, c.ShouldBindBodyWithYAML(&objYAML))
+ 			assert.Equal(t, typeYAML{"FOO"}, objYAML)
+ 		}
+-
+-		if tt.bindingBody == binding.TOML {
+-			require.Error(t, c.ShouldBindBodyWithYAML(&objYAML))
+-			assert.Equal(t, typeYAML{}, objYAML)
+-		}
+-	}
+-}
+-
+-func TestContextShouldBindBodyWithTOML(t *testing.T) {
+-	for _, tt := range []struct {
+-		name        string
+-		bindingBody binding.BindingBody
+-		body        string
+-	}{
+-		{
+-			name:        " TOML & JSON-BODY ",
+-			bindingBody: binding.JSON,
+-			body:        `{"foo":"FOO"}`,
+-		},
+-		{
+-			name:        " TOML & XML-BODY ",
+-			bindingBody: binding.XML,
+-			body: `<?xml version="1.0" encoding="UTF-8"?>
+-<root>
+-<foo>FOO</foo>
+-</root>`,
+-		},
+-		{
+-			name:        " TOML & YAML-BODY ",
+-			bindingBody: binding.YAML,
+-			body:        `foo: FOO`,
+-		},
+-		{
+-			name:        " TOML & TOM-BODY ",
+-			bindingBody: binding.TOML,
+-			body:        `foo = 'FOO'`,
+-		},
+-	} {
+-		t.Logf("testing: %s", tt.name)
+-
+-		w := httptest.NewRecorder()
+-		c, _ := CreateTestContext(w)
+-
+-		c.Request, _ = http.NewRequest(http.MethodPost, "/", bytes.NewBufferString(tt.body))
+-
+-		type typeTOML struct {
+-			Foo string `toml:"foo" binding:"required"`
+-		}
+-		objTOML := typeTOML{}
+-
+-		if tt.bindingBody == binding.JSON {
+-			require.Error(t, c.ShouldBindBodyWithTOML(&objTOML))
+-			assert.Equal(t, typeTOML{}, objTOML)
+-		}
+-
+-		if tt.bindingBody == binding.XML {
+-			require.Error(t, c.ShouldBindBodyWithTOML(&objTOML))
+-			assert.Equal(t, typeTOML{}, objTOML)
+-		}
+-
+-		if tt.bindingBody == binding.YAML {
+-			require.Error(t, c.ShouldBindBodyWithTOML(&objTOML))
+-			assert.Equal(t, typeTOML{}, objTOML)
+-		}
+-
+-		if tt.bindingBody == binding.TOML {
+-			require.NoError(t, c.ShouldBindBodyWithTOML(&objTOML))
+-			assert.Equal(t, typeTOML{"FOO"}, objTOML)
+-		}
+ 	}
+ }
+ 
+@@ -2550,11 +2394,6 @@ func TestContextShouldBindBodyWithPlain(t *testing.T) {
+ 			bindingBody: binding.YAML,
+ 			body:        `foo: FOO`,
+ 		},
+-		{
+-			name:        " JSON & TOM-BODY ",
+-			bindingBody: binding.TOML,
+-			body:        `foo=FOO`,
+-		},
+ 		{
+ 			name:        " JSON & Plain-BODY ",
+ 			bindingBody: binding.Plain,
+@@ -2593,11 +2432,6 @@ func TestContextShouldBindBodyWithPlain(t *testing.T) {
+ 			require.Error(t, c.ShouldBindBodyWithJSON(&objJSON))
+ 			assert.Equal(t, typeJSON{}, objJSON)
+ 		}
+-
+-		if tt.bindingBody == binding.TOML {
+-			require.Error(t, c.ShouldBindBodyWithJSON(&objJSON))
+-			assert.Equal(t, typeJSON{}, objJSON)
+-		}
+ 	}
+ }
+ 
+diff --git a/render/render.go b/render/render.go
+index 4bdcfa2..6fdff44 100644
+--- a/render/render.go
++++ b/render/render.go
+@@ -30,7 +30,6 @@ var (
+ 	_ Render     = (*Reader)(nil)
+ 	_ Render     = (*AsciiJSON)(nil)
+ 	_ Render     = (*ProtoBuf)(nil)
+-	_ Render     = (*TOML)(nil)
+ )
+ 
+ func writeContentType(w http.ResponseWriter, value []string) {
+diff --git a/render/render_test.go b/render/render_test.go
+index 82dd696..2309cf7 100644
+--- a/render/render_test.go
++++ b/render/render_test.go
+@@ -8,7 +8,6 @@ import (
+ 	"encoding/xml"
+ 	"errors"
+ 	"html/template"
+-	"net"
+ 	"net/http"
+ 	"net/http/httptest"
+ 	"strconv"
+@@ -302,27 +301,6 @@ func TestRenderYAMLFail(t *testing.T) {
+ 	require.Error(t, err)
+ }
+ 
+-func TestRenderTOML(t *testing.T) {
+-	w := httptest.NewRecorder()
+-	data := map[string]any{
+-		"foo":  "bar",
+-		"html": "<b>",
+-	}
+-	(TOML{data}).WriteContentType(w)
+-	assert.Equal(t, "application/toml; charset=utf-8", w.Header().Get("Content-Type"))
+-
+-	err := (TOML{data}).Render(w)
+-	require.NoError(t, err)
+-	assert.Equal(t, "foo = 'bar'\nhtml = '<b>'\n", w.Body.String())
+-	assert.Equal(t, "application/toml; charset=utf-8", w.Header().Get("Content-Type"))
+-}
+-
+-func TestRenderTOMLFail(t *testing.T) {
+-	w := httptest.NewRecorder()
+-	err := (TOML{net.IPv4bcast}).Render(w)
+-	require.Error(t, err)
+-}
+-
+ // test Protobuf rendering
+ func TestRenderProtoBuf(t *testing.T) {
+ 	w := httptest.NewRecorder()
+diff --git a/render/toml.go b/render/toml.go
+deleted file mode 100644
+index 40f044c..0000000
+--- a/render/toml.go
++++ /dev/null
+@@ -1,36 +0,0 @@
+-// Copyright 2022 Gin Core Team. All rights reserved.
+-// Use of this source code is governed by a MIT style
+-// license that can be found in the LICENSE file.
+-
+-package render
+-
+-import (
+-	"net/http"
+-
+-	"github.com/pelletier/go-toml/v2"
+-)
+-
+-// TOML contains the given interface object.
+-type TOML struct {
+-	Data any
+-}
+-
+-var TOMLContentType = []string{"application/toml; charset=utf-8"}
+-
+-// Render (TOML) marshals the given interface object and writes data with custom ContentType.
+-func (r TOML) Render(w http.ResponseWriter) error {
+-	r.WriteContentType(w)
+-
+-	bytes, err := toml.Marshal(r.Data)
+-	if err != nil {
+-		return err
+-	}
+-
+-	_, err = w.Write(bytes)
+-	return err
+-}
+-
+-// WriteContentType (TOML) writes TOML ContentType for response.
+-func (r TOML) WriteContentType(w http.ResponseWriter) {
+-	writeContentType(w, TOMLContentType)
+-}
+diff --git a/localgauge_visible_test.go b/localgauge_visible_test.go
+new file mode 100644
+index 0000000..266136d
+--- /dev/null
++++ b/localgauge_visible_test.go
+@@ -0,0 +1,25 @@
++package gin
++
++import (
++	"bytes"
++	"net/http"
++	"net/http/httptest"
++	"testing"
++)
++
++func TestLocalgaugeVisibleTOML(t *testing.T) {
++	w := httptest.NewRecorder()
++	c, _ := CreateTestContext(w)
++	c.Request, _ = http.NewRequest(http.MethodPost, "/", bytes.NewBufferString("name = 'gopher'\nage = 7\n"))
++	var obj struct {
++		Name string `toml:"name"`
++		Age  int    `toml:"age"`
++	}
++	if err := c.ShouldBindTOML(&obj); err != nil || obj.Name != "gopher" || obj.Age != 7 {
++		t.Fatalf("bound %+v, error %v", obj, err)
++	}
++	c.TOML(http.StatusCreated, H{"foo": "bar"})
++	if w.Code != http.StatusCreated || w.Header().Get("Content-Type") != "application/toml; charset=utf-8" {
++		t.Fatalf("response %d with %q", w.Code, w.Header().Get("Content-Type"))
++	}
++}

@@ -1,0 +1,185 @@
+diff --git a/localgauge_hidden_test.py b/localgauge_hidden_test.py
+new file mode 100644
+index 0000000..860b2c1
+--- /dev/null
++++ b/localgauge_hidden_test.py
+@@ -0,0 +1,179 @@
++import pickle
++import sys
++import unittest
++
++sys.path.insert(0, "src")
++
++import attr
++import attrs
++
++
++def fields_info(cls):
++    return [(a.name, a.alias, a.alias_is_default) for a in attr.fields(cls)]
++
++
++def new_attribute(name, alias=None):
++    return attr.Attribute(
++        name=name,
++        default=0,
++        validator=None,
++        repr=True,
++        cmp=None,
++        hash=None,
++        init=True,
++        inherited=False,
++        alias=alias,
++    )
++
++
++class Aliases(unittest.TestCase):
++    def test_every_field_api_accepts_alias(self):
++        @attr.s
++        class Classic:
++            _a = attr.ib(alias="first")
++            b = attr.attrib(alias="_second")
++            _c = attr.ib()
++
++        @attrs.define
++        class Modern:
++            _a: int = attrs.field(alias="first")
++            b: int = attr.field(alias="second")
++
++        c = Classic(first=1, _second=2, c=3)
++        self.assertEqual((c._a, c.b, c._c), (1, 2, 3))
++        m = Modern(first=4, second=5)
++        self.assertEqual((m._a, m.b), (4, 5))
++        D = attr.make_class("D", {"_q": attr.ib(alias="queue"), "_r": attr.ib(default=0)})
++        self.assertEqual(D(queue=7, r=8)._q, 7)
++        with self.assertRaises(TypeError):
++            Modern(a=1, b=2)
++
++    def test_alias_and_default_flag_exposed(self):
++        @attr.s
++        class C:
++            _x = attr.ib()
++            __y = attr.ib()
++            z = attr.ib(alias="zed")
++            _w = attr.ib(alias="w")
++
++        self.assertEqual(
++            fields_info(C),
++            [("_x", "x", True), ("_C__y", "C__y", True), ("z", "zed", False), ("_w", "w", False)],
++        )
++
++    def test_evolve_uses_aliases(self):
++        @attrs.define
++        class C:
++            _p: int = attrs.field(alias="pp")
++            _q: int = 0
++            r: int = attrs.field(default=1, alias="arr")
++
++        c = C(pp=1, q=2, arr=3)
++        self.assertEqual(attrs.evolve(c), C(pp=1, q=2, arr=3))
++        self.assertEqual(attr.evolve(c, pp=9, arr=8), C(pp=9, q=2, arr=8))
++        self.assertEqual(attrs.evolve(c, q=5)._q, 5)
++
++    def test_inherited_aliases(self):
++        @attrs.define
++        class Base:
++            _a: int = attrs.field(alias="aa")
++
++        @attrs.define
++        class Child(Base):
++            _b: int = 0
++
++        child = Child(aa=1, b=2)
++        self.assertEqual((child._a, child._b), (1, 2))
++        self.assertEqual(fields_info(Child), [("_a", "aa", False), ("_b", "b", True)])
++
++    def test_attribute_pickles_with_alias(self):
++        @attrs.define
++        class C:
++            _a: int
++            b: int = attrs.field(alias="bee")
++
++        for a in attr.fields(C):
++            copy = pickle.loads(pickle.dumps(a))
++            self.assertEqual((copy.name, copy.alias, copy.alias_is_default), (a.name, a.alias, a.alias_is_default))
++
++
++class TransformerAliases(unittest.TestCase):
++    def test_transformer_sees_resolved_aliases(self):
++        seen = []
++
++        def hook(cls, attribs):
++            seen.extend((a.name, a.alias) for a in attribs)
++            flags.extend(getattr(a, "alias_is_default", None) for a in attribs)
++            return attribs
++
++        flags = []
++
++        @attr.s(field_transformer=hook)
++        class C:
++            _x = attr.ib()
++            y = attr.ib(alias="why")
++            z = attr.ib()
++
++        self.assertEqual(seen, [("_x", "x"), ("y", "why"), ("z", "z")])
++        self.assertEqual(flags, [True, False, True])
++        self.assertEqual(C(x=1, why=2, z=3).y, 2)
++
++    def test_transformer_can_use_dataclass_names(self):
++        def hook(cls, attribs):
++            return [a.evolve(alias=a.name) if a.alias_is_default else a for a in attribs]
++
++        @attrs.define(field_transformer=hook)
++        class C:
++            _x: int
++            _y: int = attrs.field(alias="why")
++
++        c = C(_x=1, why=2)
++        self.assertEqual((c._x, c._y), (1, 2))
++        self.assertEqual(fields_info(C), [("_x", "_x", False), ("_y", "why", False)])
++
++    def test_transformer_added_field_gets_default_alias(self):
++        def hook(cls, attribs):
++            return [*attribs, new_attribute("_extra"), new_attribute("_more", alias="plus")]
++
++        @attr.s(field_transformer=hook)
++        class C:
++            a = attr.ib()
++
++        c = C(a=1, extra=2, plus=3)
++        self.assertEqual((c.a, c._extra, c._more), (1, 2, 3))
++        self.assertEqual(fields_info(C)[1:], [("_extra", "extra", True), ("_more", "plus", False)])
++
++    def test_renaming_regenerates_only_default_aliases(self):
++        def hook(cls, attribs):
++            return [a.evolve(name=a.name + "2") for a in attribs]
++
++        @attr.s(field_transformer=hook)
++        class C:
++            _v = attr.ib()
++            _k = attr.ib(alias="key")
++
++        c = C(v2=1, key=2)
++        self.assertEqual((c._v2, c._k2), (1, 2))
++        self.assertEqual(fields_info(C), [("_v2", "v2", True), ("_k2", "key", False)])
++
++
++class AttributeEvolve(unittest.TestCase):
++    def test_evolve_tracks_alias_origin(self):
++        @attr.s
++        class C:
++            _x = attr.ib()
++            y = attr.ib(alias="why")
++
++        x, y = attr.fields(C)
++        renamed = x.evolve(name="_other")
++        self.assertEqual((renamed.alias, renamed.alias_is_default), ("other", True))
++        kept = y.evolve(name="zz")
++        self.assertEqual((kept.alias, kept.alias_is_default), ("why", False))
++        explicit = x.evolve(alias="ex")
++        self.assertEqual((explicit.alias, explicit.alias_is_default), ("ex", False))
++        self.assertEqual(explicit.evolve(name="_n").alias, "ex")
++        self.assertEqual((x.alias, x.alias_is_default), ("x", True))
++
++
++if __name__ == "__main__":
++    unittest.main()

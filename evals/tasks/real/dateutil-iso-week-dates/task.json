@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "name": "dateutil-iso-week-dates",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/dateutil/dateutil.git",
+    "license": "Apache-2.0 AND BSD-3-Clause",
+    "start_commit": "84623e05febb90063fdabcc8551be4e389429fa3",
+    "reference_commit": "9a135d017792b9f5ff87a0f916dc5eb65f51ec47"
+  },
+  "runtime": {
+    "language": "python",
+    "commands": [
+      [
+        "python3",
+        "-B",
+        "localgauge_hidden_test.py"
+      ]
+    ],
+    "solver_commands": [
+      [
+        "python3",
+        "-B",
+        "localgauge_visible_test.py"
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "dateutil/parser/isoparser.py",
+      "dateutil/parser/__init__.py"
+    ],
+    "protected": [
+      "localgauge_visible_test.py",
+      "six.py"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch",
+    "equivalent": "equivalent.patch",
+    "wrong-upstream-first": "wrong-upstream-first.patch",
+    "wrong-partial": "wrong-partial.patch"
+  },
+  "acceptance": {
+    "kind": "workspace",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "dateutil/parser/isoparser.py": 367,
+      "dateutil/parser/__init__.py": 3
+    }
+  },
+  "validation_variants": {
+    "equivalent": [],
+    "wrong-upstream-first": [
+      "behavioral_test_failed"
+    ],
+    "wrong-partial": [
+      "behavioral_test_failed"
+    ]
+  }
+}

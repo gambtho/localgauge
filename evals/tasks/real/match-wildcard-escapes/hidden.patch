@@ -1,0 +1,103 @@
+diff --git a/localgauge_hidden_test.go b/localgauge_hidden_test.go
+new file mode 100644
+index 0000000..7c62702
+--- /dev/null
++++ b/localgauge_hidden_test.go
+@@ -0,0 +1,97 @@
++package match
++
++import (
++	"strings"
++	"testing"
++	"time"
++)
++
++func localgaugeHiddenMatch(t *testing.T, str, pattern string) bool {
++	t.Helper()
++	done := make(chan bool, 1)
++	go func() { done <- Match(str, pattern) }()
++	select {
++	case got := <-done:
++		return got
++	case <-time.After(2 * time.Second):
++		t.Fatalf("Match(%.40q, %.40q) did not finish", str, pattern)
++		return false
++	}
++}
++
++func TestLocalgaugeHiddenSemantics(t *testing.T) {
++	for _, tc := range []struct {
++		str, pattern string
++		want         bool
++	}{
++		{"", "", true},
++		{"", "*", true},
++		{"", "?", false},
++		{"abc", "*", true},
++		{"abc", "a*", true},
++		{"abc", "*c", true},
++		{"abc", "a?c", true},
++		{"ac", "a?c", false},
++		{"abc", "a*b*c", true},
++		{"abc", "a*b*d", false},
++		{"hello world", "he*o?*r*", true},
++		{"hello world", "h*z*", false},
++		{"hello*world", `hello\*world`, true},
++		{"helloXworld", `hello\*world`, false},
++		{"hello?", `hello\?`, true},
++		{"hellox", `hello\?`, false},
++		{`a\b`, `a\\b`, true},
++		{`a\b`, `a\\?`, true},
++		{"he解lo*world", `he解lo\*world`, true},
++		{"he解lo-world", `he解lo\*world`, false},
++		{"x*y", `*\*?`, true},
++		{"xyz", `*\*?`, false},
++		{"的情况下解析一个", "*", true},
++		{"的情况下解析一个", "的情况下*", true},
++		{"的情况下解析一个", "的情况?解析一个", true},
++		{"的情况下解析一个", "的情况??析一个", true},
++		{"的情况下解析一个", "*解析??", true},
++		{"的情况下解析一个", "*解析?", false},
++		{"a的b", "a?b", true},
++		{"ab", "a**b", true},
++		{"axxb", "a**?*b", true},
++		{"ab", "a**?*b", false},
++		{"abcabc", "*abc", true},
++		{"abcab", "*abc", false},
++		{"mississippi", "m*iss*ppi", true},
++		{"mississippi", "m*iss*ipp??", false},
++	} {
++		if got := localgaugeHiddenMatch(t, tc.str, tc.pattern); got != tc.want {
++			t.Errorf("Match(%q, %q) = %v, want %v", tc.str, tc.pattern, got, tc.want)
++		}
++	}
++}
++
++func TestLocalgaugeHiddenManyWildcards(t *testing.T) {
++	long := strings.Repeat("hello", 200)
++	stars := `,**********************************************{**",**,,**,**,` +
++		`**,**,"",**,**,**,**,**,**,**,**,**,**]`
++	for _, tc := range []struct {
++		name, str, pattern string
++		want               bool
++	}{
++		{"star runs", `,**,,**,**,**,**,**,**,`, stars, false},
++		{"star runs with runes", strings.ReplaceAll(`,**,,**,**,**,**,**,**,`, ",", "情"),
++			strings.ReplaceAll(stars, ",", "情"), false},
++		{"long star run", long, strings.Repeat("*", 400) + "o", true},
++		{"single-character gaps", long, `*?*?*?*?*?*?*""`, false},
++		{"single-character gaps with runes", strings.Repeat("情", 600), `*?*?*?*?*?*?*?*?*""`, false},
++		{"doubled stars and gaps", `*?**?**?**?**?**?***?**?**?**?**?*""`,
++			`*?*?*?*?*?*?**?**?**?**?**?**?**?*""`, true},
++		{"literal gaps before a missing suffix", strings.Repeat("a", 3000), strings.Repeat("*a", 40) + "b", false},
++		{"escaped suffix", long + "*", strings.Repeat("*?", 30) + `\*`, true},
++		{"escaped suffix missing", long + "?", strings.Repeat("*?", 30) + `\*`, false},
++		{"question suffix", long, strings.Repeat("*l", 20) + "*???", true},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			if got := localgaugeHiddenMatch(t, tc.str, tc.pattern); got != tc.want {
++				t.Fatalf("Match = %v, want %v", got, tc.want)
++			}
++		})
++	}
++}
