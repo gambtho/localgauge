@@ -65,17 +65,21 @@ Open `http://127.0.0.1:8000`. The viewer gives every page a `.json` twin for age
 
 ## Quick start
 
-On Linux with Pi, Bubblewrap, Go, Python, pytest and llama.cpp ([tested versions](docs/getting-started.md#prerequisites)):
+On Linux with Node, Bubblewrap, Go, Python, pytest and llama.cpp ([tested versions](docs/getting-started.md#prerequisites)). pytest must be installed into the same Python as `python3`; a virtual environment does not work. If you use a version manager, put the real install's `bin` directory on `PATH` for `python3`, `node` and `go`, not its shims.
 
-1. Install Pi and clone the repository:
+1. Install Pi into a folder of its own, point Localgauge at it, and clone the repository:
 
     ```bash
-    npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.7.0
+    npm install --prefix ~/.local/share/localgauge-pi --ignore-scripts @earendil-works/pi-coding-agent@1.7.0
+    export PI_EVAL_PI_RELEASE=~/.local/share/localgauge-pi
+    export PATH="$PI_EVAL_PI_RELEASE/node_modules/.bin:$PATH"
     git clone https://github.com/gambtho/localgauge.git
     cd localgauge
     ```
 
-2. Start a local server. It stays in the foreground:
+    Task runs read Pi from `PI_EVAL_PI_RELEASE`, or from Pi's own installer folder when it is unset. A plain `npm install -g` does not create that folder. Keep both `export` lines in the shell you run tasks from.
+
+2. Start a local server. The first start downloads about 18 GB. It stays in the foreground:
 
     ```bash
     llama serve -hf caveman-so/caveling-2-mini-GGUF:Q4_K_M --ctx-size 65536 \
@@ -83,13 +87,15 @@ On Linux with Pi, Bubblewrap, Go, Python, pytest and llama.cpp ([tested versions
       --ubatch-size 64 --host 127.0.0.1 --port 8080 --jinja
     ```
 
-3. Once it is ready, run one independently verified task from the repository root in a second terminal:
+3. Once `curl -s http://127.0.0.1:8080/health` prints `{"status":"ok"}`, run one independently verified task from the repository root in a second terminal, with the two `export` lines from step 1:
 
     ```bash
     python3 -m evals.run_task --base-url http://127.0.0.1:8080/v1 \
       --model 'caveman-so/caveling-2-mini-GGUF:Q4_K_M' \
       --fixture evals/tasks/go-bugfix-01 --attempts 1
     ```
+
+    `--model` must match the name your server reports. If you started a different model, read the name with `curl -s http://127.0.0.1:8080/v1/models` and pass its `id`. For another endpoint, use its API root in both commands. The command prints the paths of a JSON result and a Markdown summary; the summary's `Pass rate` line shows the verified result.
 
 This is a new Caveling run, not a reproduction of the committed result above. Next: [the full guide](https://localgauge.dev/getting-started/), [how it measures](https://localgauge.dev/methodology/), [delegating one task](https://localgauge.dev/delegation/).
 
