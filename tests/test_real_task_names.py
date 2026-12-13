@@ -65,6 +65,21 @@ class View(Base):
         self.assertEqual({r['name'] for r in report['files']['test_contract.py']['references']},
                          {'Client', 'Client.fetch', 'View', 'Base.client'})
 
+    def test_lazy_reexport_is_resolved_only_when_static_branch_is_guaranteed(self):
+        for root in (self.start, self.reference):
+            (root/'lazy.py').write_text('''from typing import TYPE_CHECKING as checking
+if checking or not install_lazy_importer():
+    from package import Client
+if checking and include_optional():
+    from package import Client as OptionalClient
+if not checking:
+    from package import Client as RuntimeOnly
+''')
+        self.assertTrue(self.report('from lazy import Client\nClient().fetch()\n')['pass'])
+        for name in ('OptionalClient', 'RuntimeOnly'):
+            with self.subTest(name=name):
+                self.assertFalse(self.report(f'from lazy import {name}\n{name}().fetch()\n')['pass'])
+
     def test_analyzes_callback_and_subprocess_code(self):
         report = self.report('''
 from subprocess import run

@@ -31,6 +31,25 @@ class Module:
 Function = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 
+def _true_for_type_checking(test: ast.expr, scope: dict[str, ast.AST]) -> bool:
+    if isinstance(test, ast.BoolOp):
+        if isinstance(test.op, ast.Or):
+            return any(_true_for_type_checking(value, scope) for value in test.values)
+        return all(_true_for_type_checking(value, scope) for value in test.values)
+    if isinstance(test, ast.Name):
+        imported = scope.get(test.id)
+        return (isinstance(imported, ast.ImportFrom) and imported.level == 0
+                and imported.module == 'typing'
+                and any(a.name == 'TYPE_CHECKING' and (a.asname or a.name) == test.id
+                        for a in imported.names))
+    if isinstance(test, ast.Attribute) and test.attr == 'TYPE_CHECKING' and isinstance(test.value, ast.Name):
+        imported = scope.get(test.value.id)
+        return (isinstance(imported, ast.Import)
+                and any(a.name == 'typing' and (a.asname or a.name) == test.value.id
+                        for a in imported.names))
+    return False
+
+
 def bindings(statements: list[ast.stmt]) -> dict[str, ast.AST]:
     out = {}
     for node in statements:
@@ -49,14 +68,7 @@ def bindings(statements: list[ast.stmt]) -> dict[str, ast.AST]:
             # TYPE_CHECKING imports are the explicit static API of modules
             # that use lazy runtime imports. For other conditional bindings,
             # report uncertainty instead of picking a branch.
-            if isinstance(node, ast.If) and (
-                isinstance(node.test, ast.Name) and node.test.id == 'TYPE_CHECKING'
-                or isinstance(node.test, ast.Attribute) and node.test.attr == 'TYPE_CHECKING'
-                and isinstance(node.test.value, ast.Name)
-                and isinstance(out.get(node.test.value.id), ast.Import)
-                and any(a.name == 'typing' and (a.asname or a.name) == node.test.value.id
-                        for a in out[node.test.value.id].names)
-            ):
+            if isinstance(node, ast.If) and _true_for_type_checking(node.test, out):
                 out.update(bindings(node.body))
                 continue
             branches = [node.body, node.orelse]
