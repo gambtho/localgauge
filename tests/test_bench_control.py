@@ -101,13 +101,17 @@ class BenchControlTests(unittest.TestCase):
     def test_repo_presets_are_fixed_suite_runs(self):
         presets = load_presets(Path("."))
 
-        self.assertEqual(set(presets), {"polyglot-10", "real-repo-10", "both"})
+        self.assertEqual(set(presets), {"smoke", "polyglot-10", "real-repo-10", "both"})
         for preset in presets.values():
-            self.assertEqual(preset["attempts"], 3)
             self.assertEqual(preset["max_tokens"], 8192)
             self.assertEqual(preset["timeout_seconds"], 900)
             self.assertTrue(preset["fixtures"])
             self.assertTrue(all("/" in fixture for fixture in preset["fixtures"]))
+
+        self.assertEqual(presets["smoke"]["attempts"], 1)
+        self.assertEqual(len(presets["smoke"]["fixtures"]), 1)
+        for preset_id in ("polyglot-10", "real-repo-10", "both"):
+            self.assertEqual(presets[preset_id]["attempts"], 3)
 
         self.assertEqual(len(presets["polyglot-10"]["fixtures"]), 10)
         self.assertEqual(len(presets["real-repo-10"]["fixtures"]), 10)

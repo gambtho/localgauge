@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from evals.bench_control import load_presets
 from evals.schema2 import adapt_result
 from evals.verdicts import detect_resident_setup
 from evals.viewer import ViewerIndex, ViewerLookupError, timing_breakdown
@@ -607,7 +608,7 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertIn("Run Polyglot 10", html)
         self.assertIn("starting after any run already queued", html)
         self.assertIn("Remove Polyglot 10 on Resident", html)
-        self.assertIn("about 3 h 39 min", html)
+        self.assertIn("about 9 min", html)
         self.assertNotIn("about ~", html)
         self.assertEqual(html.count("The model server keeps running."), 1)
         self.assertNotIn("never restarts", html)
@@ -621,6 +622,29 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertIn("data-preset-estimates", html)
         self.assertIn("body.dataset.queueSignature=signature", html)
         self.assertIn("panel.hidden=true;return refresh()", html)
+
+    def test_bench_estimates_count_only_preset_tasks(self):
+        page = self.index.bench(
+            {
+                "reachable": True,
+                "setup_id": self.index.resident_setup_id,
+                "setup_label": "Resident",
+                "status": "recognised",
+                "slots": 1,
+            },
+            {"runs": [], "queue_depth": 0},
+            load_presets(Path(".")),
+            control_token="token",
+            control_reason=None,
+        )
+
+        estimates = {preset["id"]: preset["estimated_seconds"] for preset in page["presets"]}
+        resident_rows = self.index._rows_for_set("polyglot-10")
+        resident_row = next(row for row in resident_rows if row["setup_id"] == self.index.resident_setup_id)
+        go_octal = next(task for task in resident_row["tasks"] if task["task"] == "go-octal")
+
+        self.assertEqual(estimates["smoke"], round(float(go_octal["mean_seconds"])))
+        self.assertLess(estimates["smoke"], estimates["polyglot-10"])
 
     def test_overview_escapes_compare_aria_labels(self):
         page = copy.deepcopy(self.index.overview("polyglot-10"))
