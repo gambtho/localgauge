@@ -53,7 +53,7 @@ class Escalation:
     unavailable: dict[str, Any] | None = None
 
 
-def _hosted_ok_entries() -> tuple[set[Path], set[str]]:
+def _hosted_ok_entries(source_root: Path | None = None) -> tuple[set[Path], set[str]]:
     filename = os.environ.get(HOSTED_OK_ENV)
     if not filename:
         return set(), set()
@@ -61,6 +61,9 @@ def _hosted_ok_entries() -> tuple[set[Path], set[str]]:
         path = Path(filename)
         resolved = path.resolve(strict=True)
         if not path.is_absolute() or resolved.is_relative_to(REPO_ROOT) or not resolved.is_file():
+            raise ValueError
+        # The source must not grant itself permission.
+        if source_root is not None and resolved.is_relative_to(source_root):
             raise ValueError
         paths: set[Path] = set()
         remotes: set[str] = set()
@@ -79,7 +82,7 @@ def _hosted_ok_entries() -> tuple[set[Path], set[str]]:
                 raise ValueError
         return paths, remotes
     except (OSError, ValueError, UnicodeDecodeError):
-        raise ValueError(f"{HOSTED_OK_ENV} must name a readable list outside the checkout") from None
+        raise ValueError(f"{HOSTED_OK_ENV} must name a readable list outside this checkout and the source") from None
 
 
 def _repository_root(repo: str | Path) -> Path | None:
@@ -99,12 +102,13 @@ def source_may_go_hosted(repo: str | Path, store: Store | None = None) -> bool:
     A local checkout escalates only when listed: it can hold commits its public remote does not.
     A URL source is exported from that public URL, so the store's public rule is enough.
     """
-    paths, remotes = _hosted_ok_entries()
     text = str(repo)
     remote = normalize_https_remote(text) if "://" in text or text.startswith("git@") else None
+    root = _repository_root(repo) if remote is None else None
+    paths, remotes = _hosted_ok_entries(root)
     if remote is not None and remote in remotes:
         return True
-    if remote is None and (root := _repository_root(repo)) is not None and root in paths:
+    if root is not None and root in paths:
         return True
     return remote is not None and store is not None and classify_source(store, repo).visibility == "public"
 
@@ -146,9 +150,19 @@ def prepare_escalation(
     return Escalation(hosted, executor.timeout_seconds, executor.max_tokens, route_sha256, str(repo), include_check_output)
 
 
-def skip_reason(local_status: str) -> str | None:
+def skip_reason(local_status: str, independent: Mapping[str, Any] | None = None) -> str | None:
     """Why a graded local attempt does not escalate, or None when it does."""
-    return {"passed": "local_passed", "unverified": "no_check", "error": "local_error"}.get(local_status)
+    independent = independent or {}
+    if local_status == "passed":
+        return "local_passed"
+    if local_status == "error":
+        return "local_error"
+    # No check ran, by request or because it could not start: there is no failure signal.
+    if local_status == "unverified" or independent.get("skipped"):
+        return "no_check"
+    if independent.get("check_error"):
+        return "check_error"
+    return None
 
 
 def check_tail(independent: Mapping[str, Any]) -> str:

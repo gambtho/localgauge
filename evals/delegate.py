@@ -859,6 +859,8 @@ def _grade_attempt(
             "timed_out": False,
             "stdout": "",
             "stderr": f"{type(error).__name__}: {error}",
+            # The check could not start; this is not a verdict on the change.
+            "check_error": True,
         }
     scope_ok = not out_of_scope
     checks_ok = independent.get("skipped") or independent["passed"]
@@ -905,7 +907,7 @@ def _grade_attempt(
 def _local_only(local_result: dict[str, Any], escalation: Escalation, **fields: Any) -> dict[str, Any]:
     """The record of a run whose hosted leg did not run, with the reason."""
     caps = local_result.get("local_caps")
-    reason = escalation_policy.skip_reason(local_result["status"])
+    reason = escalation_policy.skip_reason(local_result["status"], local_result.get("independent_tests"))
     if reason is not None:
         extra = {"preflight": escalation.unavailable} if escalation.unavailable else {}
         block = escalation_policy.escalation_block(escalation, caps, status="skipped", reason=reason, **extra, **fields)
@@ -953,7 +955,7 @@ def _escalate(
 ) -> dict[str, Any]:
     """Give a graded local failure one hosted attempt. The local result is kept whatever happens."""
     hosted = escalation.hosted
-    if escalation_policy.skip_reason(local_result["status"]) is not None or hosted is None:
+    if escalation_policy.skip_reason(local_result["status"], local_result.get("independent_tests")) is not None or hosted is None:
         return _local_only(local_result, escalation)
     if escalation.repo != str(request.repo):
         # A prepared escalation approves only the source it checked.
@@ -968,11 +970,14 @@ def _escalate(
     )
     ledger_before = _ledger_requests(hosted)
     handoff: dict[str, Any] | None = None
+    worker_started = False
 
     def unavailable(reason: str, tokens: dict[str, Any] | None = None, **fields: Any) -> dict[str, Any]:
         counted = dict(tokens or {})
         if counted.get("requests") is None:
-            counted["requests"] = max(0, _ledger_requests(hosted) - ledger_before)
+            # Only a started worker can have sent requests. The ledger is shared, so this
+            # count is exact only when no other run uses the ledger at the same time.
+            counted["requests"] = max(0, _ledger_requests(hosted) - ledger_before) if worker_started else 0
         block = escalation_policy.escalation_block(
             escalation, local_result.get("local_caps"), status="unavailable", reason=reason, tokens=counted,
             handoff=handoff, **fields,
@@ -991,6 +996,7 @@ def _escalate(
         prompt = _worker_prompt(hosted_request) + escalation_policy.handoff_note(handoff, handoff_diff, tail=tail)
         before = snapshot_tree(workspace)
         started = time.monotonic()
+        worker_started = True
         try:
             worker = run_hosted_worker(
                 workspace, prompt, hosted=hosted, timeout_seconds=escalation.timeout_seconds,

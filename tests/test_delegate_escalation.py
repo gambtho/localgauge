@@ -223,6 +223,22 @@ class EscalationTests(EscalationBase):
         self.assertEqual(result["escalation"]["reason"], "no_check")
         self.assertEqual(result["route"], "local")
 
+    def test_disabled_check_does_not_escalate_a_failed_attempt(self):
+        request = replace(self.request, solver_commands=())
+        result, hosted = self.run_delegate(self.local(WRONG, {"notes.txt": "scratch\n"}), request=request)
+        hosted.assert_not_called()
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["escalation"]["reason"], "no_check")
+
+    def test_check_that_could_not_start_does_not_escalate(self):
+        self.rerun.stop()
+        with mock.patch("evals.delegate._independent_tests", side_effect=FileNotFoundError("bwrap")):
+            result, hosted = self.run_delegate(self.local(WRONG))
+        hosted.assert_not_called()
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["escalation"]["status"], "skipped")
+        self.assertEqual(result["escalation"]["reason"], "check_error")
+
     def test_local_error_does_not_escalate(self):
         def broken(attempt, prompt, request):
             raise OSError("server is not reachable")
@@ -371,6 +387,15 @@ class EscalationPreflightTests(EscalationBase):
         with mock.patch.object(run_hybrid, "prepare_hosted_executor", return_value=self.hosted) as prepare:
             prepare_escalation(self.manifest, self.budget, repo=self.repo, denylist=denylist)
         self.assertEqual(prepare.call_args.kwargs["denylist"], denylist)
+
+    def test_hosted_ok_list_must_live_outside_the_source(self):
+        inside = self.repo / "hosted-ok.txt"
+        inside.write_text(f"{self.repo}\n")
+        os.environ["LOCALGAUGE_HOSTED_OK_REPOS"] = str(inside)
+        with mock.patch.object(run_hybrid, "prepare_hosted_executor") as prepare:
+            escalation = prepare_escalation(self.manifest, self.budget, repo=self.repo)
+        prepare.assert_not_called()
+        self.assertEqual(escalation.unavailable["reason"], "preflight")
 
     def test_hosted_ok_list_must_live_outside_the_checkout(self):
         os.environ["LOCALGAUGE_HOSTED_OK_REPOS"] = str(ROOT / "README.md")

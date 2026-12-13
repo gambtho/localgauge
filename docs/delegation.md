@@ -81,7 +81,7 @@ The command never publishes, merges, deploys or accepts an unbounded path scope.
   --budget-file /path/outside/checkout/budget.json
 ```
 
-The local worker runs first, with its caps, and is graded as usual. Only a graded failure escalates: a failed check, a change outside the allowed paths, no change, or a cap or timeout that left a failing change. A run that passes, or has no check (`status: unverified`), or stops with `status: error`, does not escalate.
+The local worker runs first, with its caps, and is graded as usual. Only a graded failure escalates: a failed check, a change outside the allowed paths, no change, or a cap or timeout that left a failing change. A run that passes, stops with `status: error`, or has no check, does not escalate. A run has no check when its solver commands are an explicit empty list, or when the check could not start.
 
 The hosted attempt starts in a fresh copy of the same commit. The local worker's changes to the allowed paths are copied in first, and changes to other files are left out. The hosted model gets the same task and a short note: an earlier attempt did not pass the host check, its change is already applied, and which files were left out. The note shows that change as a diff. The limit applies to the whole copied change, measured as the bytes of its patch. If that patch is larger than 200,000 bytes, or any file in it is binary, nothing is copied, and the hosted attempt starts from the original files. `--handoff-check-output` also sends the last 40 lines of the failed check's output. It is off by default.
 
@@ -103,7 +103,7 @@ Before any model call, the command checks the source and resolves the hosted bin
 A source can escalate only if it is public, or if you list it. Everything else is refused, and the run stays local.
 
 - **Public:** a `--repo` URL counts as public, with `--capture`, when the capture store would label its runs public: the URL is listed in the store's `config/public-remotes.txt` and answers an anonymous `git ls-remote`. A local checkout never counts as public this way, because it can hold commits its remote does not have. List it instead. Without `--capture`, no source counts as public.
-- **Listed:** set `LOCALGAUGE_HOSTED_OK_REPOS` to a text file outside the checkout. Each line is an absolute repository path or a public HTTPS URL. Lines that start with `#` are comments. A path matches the repository's top folder exactly, not a folder inside it. A URL matches only when `--repo` is that URL; case in the host name, a trailing `/` and a trailing `.git` are ignored. A local repository's remotes are not checked against URLs.
+- **Listed:** set `LOCALGAUGE_HOSTED_OK_REPOS` to a text file outside this checkout and outside the source repository. Each line is an absolute repository path or a public HTTPS URL. Lines that start with `#` are comments. A path matches the repository's top folder exactly, not a folder inside it. A URL matches only when `--repo` is that URL; case in the host name, a trailing `/` and a trailing `.git` are ignored. A local repository's remotes are not checked against URLs.
 
 Keep the file itself private, like the approval list. Listing a repository means you agree that its task, its allowed paths, the local change and anything the hosted worker's tools can read may go to the hosted model.
 
@@ -121,7 +121,7 @@ The printed record keeps both attempts.
 | Field | Meaning |
 |---|---|
 | `status` | `passed` or `failed` when the hosted attempt ran. `skipped` when it should not run. `unavailable` when it could not run. |
-| `reason` | For `skipped`: `local_passed`, `no_check`, `local_error`, or `private_source` (the source may not escalate, decided before any model call). For `unavailable`: `preflight`, `rate_limited`, `auth_rejected`, `budget`, `provider_error`, `connection_failure`, `protocol_error`, `privacy_refusal` (the hosted executor's privacy check stopped a request or result during the hosted attempt) or `hosted_error`. |
+| `reason` | For `skipped`: `local_passed`, `no_check`, `check_error` (the check could not start), `local_error`, or `private_source` (the source may not escalate, decided before any model call). For `unavailable`: `preflight`, `rate_limited`, `auth_rejected`, `budget`, `provider_error`, `connection_failure`, `protocol_error`, `privacy_refusal` (the hosted executor's privacy check stopped a request or result during the hosted attempt) or `hosted_error`. |
 | `detail` | A short explanation, such as why the preflight failed |
 | `requests`, `tokens` | Hosted requests sent and their token counts |
 | `retryable_later` | `true` only for `rate_limited` |
