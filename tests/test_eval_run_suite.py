@@ -527,7 +527,8 @@ class SuiteRunnerTests(unittest.TestCase):
 
     def test_main_reports_evaluator_runtime_error_as_suite_failure(self):
         stdout = io.StringIO()
-        with mock.patch("sys.argv", ["evals.run_suite", "evals/tasks/polyglot/go-alphametics"]), \
+        with mock.patch("sys.argv", ["evals.run_suite", "evals/tasks/polyglot/go-alphametics", "--model", "owner/model:Q4"]), \
+             mock.patch.dict("os.environ", {"LOCALGAUGE_CONFIG": "/nonexistent/localgauge/config.json"}), \
              mock.patch("evals.run_suite.run", side_effect=RuntimeError("missing prerequisite")), \
              redirect_stdout(stdout):
             exit_code = main()

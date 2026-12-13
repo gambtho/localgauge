@@ -17,6 +17,7 @@ from typing import Any, cast
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from bench.http import get_json
+from evals import settings
 from evals.bench_control import BenchRefusal, BenchRunController
 from evals.verdicts import detect_resident_setup
 from evals.viewer import ViewerIndex, ViewerLookupError
@@ -42,9 +43,17 @@ def parse_serve_args(arguments: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--host", help="bind host; required to permit a non-loopback bind")
     parser.add_argument("--port", type=int, default=8000, help="bind port (default: 8000)")
     parser.add_argument("--results", action="append", default=[], metavar="DIR", help="additional result file or directory (repeatable)")
-    parser.add_argument("--resident-url", default="http://127.0.0.1:8080/v1", help="local inference base URL used only for /props")
+    parser.add_argument(
+        "--resident-url",
+        help="local inference base URL used only for /props (default: the settings file, else http://127.0.0.1:8080/v1)",
+    )
     parser.add_argument("--no-resident-check", action="store_true", help="skip the single /props resident lookup")
     args = parser.parse_args([] if arguments is None else arguments)
+    if args.resident_url is None:
+        try:
+            args.resident_url = settings.resolve(detect=False).base_url
+        except settings.SettingsError as error:
+            parser.error(str(error))
     args.allow_non_loopback = args.host is not None
     args.host = args.host or "127.0.0.1"
     if args.port < 0 or args.port > 65535:

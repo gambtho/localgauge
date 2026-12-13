@@ -132,6 +132,39 @@ That command starts Caveling and produces an independent run. Quantization, acce
 
 New runs under `results/` are ignored by Git. Committed measurements live in `results/reference/` and are described in [Evidence files](../results/README.md). Published links point there so a new run is easy to distinguish from reference evidence.
 
+## Settings
+
+`run_task`, `run_suite` and `serve` can read their endpoint from a settings file, so you don't have to repeat the same flags. The file is `$XDG_CONFIG_HOME/localgauge/config.json` when `XDG_CONFIG_HOME` is set, else `~/.config/localgauge/config.json`. To use another file, set `LOCALGAUGE_CONFIG` to its full path. The file is optional: without it, every value comes from flags, the server and the built-in defaults, as before. Localgauge only reads the file; write it yourself for now.
+
+```json
+{
+  "schema_version": 1,
+  "endpoint": {
+    "base_url": "http://127.0.0.1:8080/v1",
+    "model": null,
+    "context_window": null,
+    "api_key_env": null
+  },
+  "machine_id": "rtx-4090-24gb"
+}
+```
+
+- `base_url`: the server's API root. `serve` uses it as `--resident-url`.
+- `model`: leave it `null` when the server lists one model; the commands then use that model's id. Set it when the server lists more than one.
+- `context_window`: the server's configured context, in tokens. Leave it `null` when the server's `/props` reports `n_ctx`.
+- `api_key_env`: the **name** of the environment variable that holds the endpoint key, never the key itself. If that variable is not set, the command stops and names it.
+- `machine_id`: a label for this machine, as `--machine-id` takes it.
+
+Every field can be left out, and `null` means the same as leaving it out. For each value, the first source that has it wins:
+
+1. the command-line flag;
+2. an environment variable, where one exists (none of the fields above has one);
+3. the settings file;
+4. what the server reports (the model from `/v1/models`, the context from `/props`);
+5. the built-in default: `http://127.0.0.1:8080/v1` for the endpoint, and a fixed model id used only when the server does not answer (the run then stops at its server check).
+
+When no flag or file names a model and the server lists several, the command stops, lists their ids and asks for `--model`. A suite resumed with `--resume` resolves its values the same way. If the endpoint, model, context window or machine label differs from the one saved in `suite-run.json`, it stops instead of mixing results.
+
 ## Other entry points
 
 Run the reduced Pi profile directly:

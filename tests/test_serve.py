@@ -4,6 +4,7 @@ import socket
 import subprocess
 import threading
 import unittest
+from unittest import mock
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.error import HTTPError
@@ -191,9 +192,10 @@ class ServeTests(unittest.TestCase):
         self.assertIn(Path("scratch/my-results"), paths)
 
     def test_default_bind_is_loopback_and_non_loopback_requires_explicit_host(self):
-        self.assertEqual(parse_serve_args([]).host, "127.0.0.1")
-        self.assertTrue(parse_serve_args(["--host", "0.0.0.0"]).allow_non_loopback)
-        self.assertFalse(parse_serve_args([]).allow_non_loopback)
+        with mock.patch.dict("os.environ", {"LOCALGAUGE_CONFIG": "/nonexistent/localgauge/config.json"}):
+            self.assertEqual(parse_serve_args([]).host, "127.0.0.1")
+            self.assertTrue(parse_serve_args(["--host", "0.0.0.0"]).allow_non_loopback)
+            self.assertFalse(parse_serve_args([]).allow_non_loopback)
 
     def test_every_phase_a_page_has_an_html_and_json_twin(self):
         compare = f"/compare?a={self.setup_a}&b={self.setup_b}&set=polyglot-10"

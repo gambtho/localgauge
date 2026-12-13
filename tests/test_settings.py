@@ -250,6 +250,12 @@ class ApiKeyTests(unittest.TestCase):
         self.assertNotIn(self.SECRET, str(caught.exception))
         self.assertNotIn(self.SECRET, output.getvalue())
 
+    def test_detection_refuses_to_send_the_key_in_plaintext_off_loopback(self):
+        self.path.write_text(json.dumps({"endpoint": {"base_url": "http://192.0.2.10:8080/v1", "api_key_env": "MY_ENDPOINT_KEY"}}))
+
+        with self.assertRaisesRegex(ValueError, "HTTPS"):
+            settings.resolve(environ=self.environ, get_json=lambda url, **_: self.fail("key sent in plaintext"))
+
     def test_key_value_is_never_in_resolved_settings(self):
         output = io.StringIO()
         with redirect_stdout(output), redirect_stderr(output):
