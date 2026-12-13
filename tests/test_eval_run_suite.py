@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 from evals.run_suite import (
+    REPO_ROOT,
     default_output_dir,
     discover_fixtures,
     load_suite_metadata,
@@ -17,6 +18,7 @@ from evals.run_suite import (
     parser,
     run,
 )
+from evals.run_task import make_result_portable
 from evals.schema2 import adapt_result
 
 
@@ -373,6 +375,74 @@ class SuiteRunnerTests(unittest.TestCase):
                 run(self._args(output_dir, resume=True), evaluator=lambda args: self.fail("completed task reran")),
                 0,
             )
+
+    def _portable_task_result(self, model_on_disk: str | None = None):
+        """Write results the way run_task does: with home paths redacted."""
+
+        def evaluator(args: argparse.Namespace) -> int:
+            fixture = Path(args.fixture).resolve()
+            args = argparse.Namespace(**{
+                **vars(args),
+                "fixture": str(fixture.relative_to(REPO_ROOT)),
+                **({"model": model_on_disk} if model_on_disk is not None else {}),
+            })
+            self._fake_task_result(args)
+            path = Path(args.output_dir) / f"{Path(args.fixture).name}.json"
+            document = make_result_portable(
+                json.loads(path.read_text()),
+                repo_root=REPO_ROOT,
+                scratch_root=Path(args.output_dir) / "scratch",
+            )
+            path.write_text(json.dumps(document))
+            return 0
+
+        return evaluator
+
+    def test_home_path_model_counts_finished_tasks_and_runs_every_fixture(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output_dir = Path(temporary) / "run"
+            args = self._args(output_dir)
+            args.model = str(Path.home().resolve() / "models" / "model-Q4.gguf")
+            seen = []
+            portable = self._portable_task_result()
+
+            def evaluator(task_args):
+                seen.append(Path(task_args.fixture).name)
+                return portable(task_args)
+
+            self.assertEqual(run(args, evaluator=evaluator), 0)
+
+            self.assertEqual(seen, ["go-alphametics", "python-zipper"])
+            stored = json.loads((output_dir / "go-alphametics.json").read_text())
+            self.assertEqual(stored["model"], "<home>/models/model-Q4.gguf")
+            manifest = json.loads((output_dir / "suite-run.json").read_text())
+            self.assertEqual(len(manifest["completed_results"]), 2)
+
+            resumed = self._args(output_dir, resume=True)
+            resumed.model = args.model
+            self.assertEqual(
+                run(resumed, evaluator=lambda task_args: self.fail("completed task reran")),
+                0,
+            )
+
+    def test_home_path_model_still_rejects_results_from_another_model(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output_dir = Path(temporary) / "run"
+            home = Path.home().resolve()
+            args = self._args(output_dir)
+            args.model = str(home / "models" / "model-Q4.gguf")
+            seen = []
+            other = self._portable_task_result(str(home / "models" / "other-Q8.gguf"))
+
+            def evaluator(task_args):
+                seen.append(Path(task_args.fixture).name)
+                return other(task_args)
+
+            self.assertEqual(run(args, evaluator=evaluator), 1)
+
+            self.assertEqual(seen, ["go-alphametics"])
+            manifest = json.loads((output_dir / "suite-run.json").read_text())
+            self.assertEqual(manifest["completed_results"], {})
 
     def test_resume_ignores_unlisted_results_for_the_same_fixture(self):
         with tempfile.TemporaryDirectory() as temporary:

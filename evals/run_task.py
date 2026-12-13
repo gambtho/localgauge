@@ -266,15 +266,16 @@ def make_result_portable(
     document: Any,
     *,
     repo_root: Path,
-    scratch_root: Path,
+    scratch_root: Path | None = None,
 ) -> Any:
     """Replace machine-local path segments without changing evidence content."""
-    replacements = (
-        (str(repo_root.resolve()), "<repo>"),
-        (str(scratch_root.resolve()), "<scratch>"),
+    replacements = [(str(repo_root.resolve()), "<repo>")]
+    if scratch_root is not None:
+        replacements.append((str(scratch_root.resolve()), "<scratch>"))
+    replacements += [
         (str(Path.home().resolve()), "<home>"),
         ("/" + "home" + "/sandbox", "<sandbox-home>"),
-    )
+    ]
 
     def replace(value: Any) -> Any:
         if isinstance(value, str):
