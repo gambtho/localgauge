@@ -680,12 +680,55 @@ class RecordingProxyTests(unittest.TestCase):
                 self.assertEqual(proxy.tokens_used, 80)
                 self.assertTrue(proxy.cap_reached.is_set())
                 self.assertEqual(post(proxy), 429)
+                self.assertEqual((proxy.refused_requests, proxy.uncounted_responses), (1, 0))
         finally:
             upstream.shutdown()
             upstream.server_close()
             thread.join(timeout=2)
 
         self.assertEqual(len(forwarded), 2)
+
+    def serve_once(self, body):
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format, *args):
+                pass
+
+        upstream = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temporary_dir, RecordingProxy(
+                f"http://127.0.0.1:{upstream.server_port}/v1", Path(temporary_dir) / "capture.jsonl",
+            ) as proxy:
+                request = Request(proxy.base_url + "/chat/completions", data=b"{}", method="POST")
+                with urlopen(request, timeout=10) as response:
+                    response.read()
+                return proxy.tokens_used, proxy.uncounted_responses
+        finally:
+            upstream.shutdown()
+            upstream.server_close()
+            thread.join(timeout=2)
+
+    def test_usage_count_survives_a_tail_cut_inside_a_frame_that_looks_like_data(self):
+        from evals.capture_proxy import TAIL_CAPTURE_BYTES
+
+        final = b'data: {"usage":{"prompt_tokens":30,"completion_tokens":10}}\n\ndata: [DONE]\n\n'
+        closing = b'"}}]}\n\n'
+        # The kept tail starts exactly at a `data:` that sits inside generated text.
+        inside = b"data: not json " + b"b" * (TAIL_CAPTURE_BYTES - len(b"data: not json ") - len(closing) - len(final))
+        body = b'data: {"choices":[{"delta":{"content":"' + b"a" * 1000 + inside + closing + final
+        self.assertEqual(len(body) - body.index(b"data: not json"), TAIL_CAPTURE_BYTES)
+        self.assertEqual(self.serve_once(body), (40, 0))
+
+    def test_response_without_usage_is_reported_as_uncounted(self):
+        self.assertEqual(self.serve_once(b'data: {"choices":[]}\n\ndata: [DONE]\n\n'), (0, 1))
 
     def test_proxy_without_a_token_cap_still_counts_usage(self):
         class Handler(BaseHTTPRequestHandler):

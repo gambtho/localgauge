@@ -528,6 +528,13 @@ class DelegateTests(unittest.TestCase):
         outcome = self.supervise(["sleep", "30"], timeout_seconds=0.3, cap_seconds=None)
         self.assertEqual((outcome.capped, outcome.timed_out), (None, True))
 
+    def test_supervisor_late_poll_reports_the_shorter_time_cap(self):
+        # The first reading starts the clock; the next one is already past both deadlines.
+        readings = iter([0.0, 5.0])
+        with mock.patch("evals.delegate.time.monotonic", side_effect=lambda: next(readings, 5.0)):
+            outcome = self.supervise(["sleep", "30"], timeout_seconds=2, cap_seconds=1)
+        self.assertEqual((outcome.capped, outcome.timed_out), ("time", False))
+
     def test_supervisor_returns_output_of_a_finished_worker(self):
         outcome = self.supervise(["sh", "-c", "echo out; echo err >&2; exit 3"])
         self.assertEqual(

@@ -49,6 +49,10 @@ class RecordingProxy:
         self.socket_path = socket_path
         self.token_cap = token_cap
         self.tokens_used = 0
+        # Successful responses whose usage could not be read, so the count may be low.
+        self.uncounted_responses = 0
+        # Requests refused because the token cap was already reached.
+        self.refused_requests = 0
         self.cap_reached = threading.Event()
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
@@ -68,6 +72,8 @@ class RecordingProxy:
                     self._reply(401, "application/json", b'{"error":"invalid proxy token"}')
                     return
                 if recorder.cap_reached.is_set():
+                    with recorder._lock:
+                        recorder.refused_requests += 1
                     self._reply(429, "application/json", b'{"error":"local token cap reached"}')
                     return
                 length = int(self.headers.get("Content-Length", "0"))
@@ -140,7 +146,8 @@ class RecordingProxy:
                         response.getheader("Content-Type"),
                         disconnected,
                     )
-                    recorder._count_tokens(tail)
+                    if response.status < 400:
+                        recorder._count_tokens(tail)
                     recorder._record(response.status, response_body, started, started_at=started_at)
                 except ClientDisconnected as error:
                     recorder._record(200, error.body, started, started_at=started_at, error="proxy client disconnected")
@@ -226,17 +233,23 @@ class RecordingProxy:
 
     def _count_tokens(self, tail: bytes) -> None:
         """Add usage reported at the end of a streamed response to tokens_used."""
+        text = tail.decode("utf-8", errors="replace")
+        if len(tail) >= TAIL_CAPTURE_BYTES:
+            # A full tail may start inside a frame; drop that fragment before parsing.
+            ends = [(index, len(mark)) for mark in ("\r\n\r\n", "\n\n", "\r\r") if (index := text.find(mark)) >= 0]
+            if ends:
+                index, length = min(ends)
+                text = text[index + length:]
+        usage = None
         try:
-            events = parse_sse_events(io.StringIO(tail.decode("utf-8", errors="replace")))
-            payload = final_server_payload(events)
+            usage = final_server_payload(parse_sse_events(io.StringIO(text))).get("usage")
         except (ValueError, json.JSONDecodeError):
-            return
-        usage = payload.get("usage")
-        if not isinstance(usage, dict):
-            return
-        prompt_tokens = usage.get("prompt_tokens")
-        completion_tokens = usage.get("completion_tokens")
+            pass
+        prompt_tokens = usage.get("prompt_tokens") if isinstance(usage, dict) else None
+        completion_tokens = usage.get("completion_tokens") if isinstance(usage, dict) else None
         if not isinstance(prompt_tokens, int) or not isinstance(completion_tokens, int):
+            with self._lock:
+                self.uncounted_responses += 1
             return
         with self._lock:
             self.tokens_used += prompt_tokens + completion_tokens

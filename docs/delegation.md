@@ -25,7 +25,7 @@ When a cap stops the worker, the command still grades what it left: the same rer
 
 `--timeout-seconds` keeps its old meaning. It is a separate limit, and a worker stopped by it fails (`worker_timed_out: true`) whatever its diff does. When the timeout is not longer than the time cap, the timeout applies.
 
-Tokens are counted as the worker runs, from the usage each finished response reports. A response counts only once it has finished, so a run can pass the token cap by a response or two. Once the cap is reached, further requests from the worker are refused. `tokens.counted_for_cap` holds the count. The caps apply only to the local worker; a hosted record has `local_caps: null`. They are defaults of the command: code that builds a delegation request itself, such as the hybrid runner, runs uncapped unless it sets them.
+Tokens are counted as the worker runs, from the usage each finished response reports. A response counts only once it has finished, so a run can pass the token cap by a response or two. Once the cap is reached, further requests from the worker are refused. `tokens.counted_for_cap` holds the count, and `tokens.uncounted_responses` counts finished responses that reported no usage, so a nonzero value means the count is low. The caps apply only to the local worker; a hosted record has `local_caps: null`. They are defaults of the command: code that builds a delegation request itself, such as the hybrid runner, runs uncapped unless it sets them.
 
 The command prints one JSON object:
 

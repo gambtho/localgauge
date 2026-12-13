@@ -483,6 +483,9 @@ def _supervise_worker(
             stop = "time"
         elif cap_reached():
             stop = "tokens"
+        if stop == "timeout" and cap_seconds < timeout_seconds:
+            # A late poll can see both deadlines passed; the shorter cap came first.
+            stop = "time"
         if stop is not None:
             stdout, stderr = _stop_process(process)
             return WorkerOutcome(None, stdout, stderr, stop == "timeout", None if stop == "timeout" else stop)
@@ -584,6 +587,7 @@ def _run_local_worker(attempt: Path, prompt: str, request: DelegationRequest) ->
     stderr = ""
     process: subprocess.Popen[str] | None = None
     tokens_used: int | None = None
+    uncounted: int | None = None
     try:
         with RecordingProxy(
             request.base_url, artifacts["capture"], expected_token=proxy_token, socket_path=socket_path,
@@ -620,10 +624,11 @@ def _run_local_worker(attempt: Path, prompt: str, request: DelegationRequest) ->
             )
             returncode, stdout, stderr = outcome.returncode, outcome.stdout, outcome.stderr
             timed_out, capped = outcome.timed_out, outcome.capped
-            if capped is None and not timed_out and proxy.cap_reached.is_set():
-                # The worker may exit on its own after the proxy refuses a request past the cap.
-                capped = "tokens"
-            tokens_used = proxy.tokens_used
+        # Read the count once the proxy has stopped, so a response that finished at the stop is included.
+        tokens_used, uncounted = proxy.tokens_used, proxy.uncounted_responses
+        if capped is None and not timed_out and proxy.refused_requests:
+            # The worker exited on its own after the proxy refused a request past the cap.
+            capped = "tokens"
     finally:
         _stop_process(process)
         _cleanup_proxy_socket(socket_path, attempt.parent)
@@ -656,6 +661,7 @@ def _run_local_worker(attempt: Path, prompt: str, request: DelegationRequest) ->
             "wall_seconds": round(elapsed, 3),
         }
     tokens["counted_for_cap"] = tokens_used
+    tokens["uncounted_responses"] = uncounted
     return {
         "elapsed_wall_seconds": round(elapsed, 3),
         "pi_returncode": returncode,
