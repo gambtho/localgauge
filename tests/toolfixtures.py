@@ -25,6 +25,7 @@ class ToolTree:
         self.bin.mkdir(parents=True)
         for name in ("bwrap", "node", "go", "python3.14", "pytest"):
             (self.bin / name).write_text("")
+            (self.bin / name).chmod(0o755)
         (self.bin / "python3").symlink_to("python3.14")
         self.pi = self.root / "pi"
         (self.pi / "node_modules" / ".bin").mkdir(parents=True)

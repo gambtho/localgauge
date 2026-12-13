@@ -117,6 +117,22 @@ class WriteTests(DoctorWriteTestCase):
         self.assertFalse(self.config.exists())
         self.assertIn("./localgauge doctor --write", stdout.strip().splitlines()[-1])
 
+    def test_the_save_hint_repeats_the_checked_options(self):
+        self.environ = {name: value for name, value in self.environ.items() if name != "LOCALGAUGE_CONFIG"}
+
+        code, stdout, _stderr = self.main("--model", MODEL, "--machine-id", "lab-gpu-1")
+
+        self.assertEqual(code, 0, stdout)
+        self.assertTrue(stdout.strip().splitlines()[-1].endswith(
+            f"./localgauge doctor --model {MODEL} --machine-id lab-gpu-1 --write"), stdout)
+
+    def test_a_failed_write_run_repeats_the_checked_options(self):
+        self.server.models_answer = URLError("Connection refused")
+
+        _code, stdout, _stderr = self.main("--write", "--base-url", "http://127.0.0.1:9000/v1")
+
+        self.assertIn("run ./localgauge doctor --base-url http://127.0.0.1:9000/v1 --write again", stdout)
+
     def test_json_reports_whether_the_file_was_written(self):
         code, stdout, _stderr = self.main("--write", "--json")
 

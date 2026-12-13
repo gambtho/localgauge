@@ -283,6 +283,7 @@ class ConfiguredToolPathTests(unittest.TestCase):
         other = self.tree.root / "other" / "bin"
         other.mkdir(parents=True)
         (other / "go").write_text("")
+        (other / "go").chmod(0o755)
         environ = self.write_tools(go=str(other / "go"))
 
         report = check_tools(REPO_ROOT, which=self.tree.which, probe=self.tree.probe,
@@ -311,6 +312,24 @@ class ConfiguredToolPathTests(unittest.TestCase):
         self.assertIn("gone", node.summary)
         self.assertIn(str(self.config), node.fix)
         self.assertIsNone(report.paths)
+
+    def test_a_configured_path_that_is_not_executable_fails(self):
+        (self.tree.bin / "node").chmod(0o644)
+        environ = self.write_tools(node=str(self.tree.bin / "node"))
+
+        report = check_tools(REPO_ROOT, which=self.tree.which, probe=self.tree.probe,
+                             environ={**environ, "PI_EVAL_PI_RELEASE": str(self.tree.pi)}, home=self.tree.home)
+
+        self.assertEqual(by_id(report)["node"].status, "fail")
+        self.assertIn("not an executable file", by_id(report)["node"].summary)
+
+    def test_a_configured_directory_fails(self):
+        environ = self.write_tools(go=str(self.tree.bin))
+
+        report = check_tools(REPO_ROOT, which=self.tree.which, probe=self.tree.probe,
+                             environ={**environ, "PI_EVAL_PI_RELEASE": str(self.tree.pi)}, home=self.tree.home)
+
+        self.assertEqual(by_id(report)["go"].status, "fail")
 
     def test_a_relative_configured_path_fails(self):
         environ = self.write_tools(go="bin/go")

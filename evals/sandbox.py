@@ -59,6 +59,8 @@ def _configured_problem(name: str, value: Any, config: str) -> str | None:
         return f"tools.{name} in {config} must be an absolute path, not {value!r}"
     if not Path(value).exists():
         return f"{name} at {value} (tools.{name} in {config}) does not exist"
+    if name != "pi_release" and not (os.path.isfile(value) and os.access(value, os.X_OK)):
+        return f"{name} at {value} (tools.{name} in {config}) is not an executable file"
     return None
 
 

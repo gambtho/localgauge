@@ -15,6 +15,7 @@ import json
 import os
 import platform
 import re
+import shlex
 import subprocess
 import sys
 from collections.abc import Callable, Mapping
@@ -549,7 +550,17 @@ def config_changes(
     return changes
 
 
-def render_text(document: Mapping[str, Any], *, write: bool = False) -> str:
+def write_command(args: argparse.Namespace | None) -> str:
+    """The doctor command with the options that were checked, plus --write."""
+    words = ["./localgauge", "doctor"]
+    for name in ("base_url", "model", "context_window", "api_key_env", "machine_id"):
+        value = getattr(args, name, None) if args is not None else None
+        if value is not None:
+            words.extend(("--" + name.replace("_", "-"), shlex.quote(str(value))))
+    return " ".join([*words, "--write"])
+
+
+def render_text(document: Mapping[str, Any], *, write: bool = False, args: argparse.Namespace | None = None) -> str:
     lines = ["Localgauge doctor"]
     width = max(len(check["id"]) for check in document["checks"])
     for check in document["checks"]:
@@ -563,7 +574,7 @@ def render_text(document: Mapping[str, Any], *, write: bool = False) -> str:
     write_failed = any(check["id"] == "write" for check in document["checks"])
     if failures and not write_failed:
         noun = "problem" if failures == 1 else "problems"
-        again = "./localgauge doctor --write" if write else "./localgauge doctor"
+        again = write_command(args) if write else "./localgauge doctor"
         lines.append(f"{failures} {noun}. Fix {'it' if failures == 1 else 'them'} and run {again} again."
                      + (" Nothing was saved." if write else ""))
         return "\n".join(lines)
@@ -577,7 +588,7 @@ def render_text(document: Mapping[str, Any], *, write: bool = False) -> str:
     elif document.get("settings_match"):
         lines.append(f"{real_warnings} Settings match {document['config_path']}")
     else:
-        lines.append(f"{real_warnings} Save these settings with: ./localgauge doctor --write")
+        lines.append(f"{real_warnings} Save these settings with: {write_command(args)}")
     return "\n".join(lines)
 
 
@@ -588,7 +599,7 @@ def main(arguments: list[str] | None = None, **checks: Any) -> int:
     if args.json:
         print(json.dumps(document, indent=2))
     else:
-        print(render_text(document, write=args.write))
+        print(render_text(document, write=args.write, args=args))
     return 0 if document["ok"] else 1
 
 
