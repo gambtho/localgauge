@@ -8,6 +8,7 @@ import base64
 import hashlib
 import ipaddress
 import json
+import math
 import os
 import shlex
 import shutil
@@ -75,8 +76,10 @@ class DelegationRequest:
     machine_id: str | None = None
     solver_commands: tuple[tuple[str, ...], ...] | None = None
     solver_dependency_root: Path | None = None
-    local_cap_seconds: int = DEFAULT_LOCAL_CAP_SECONDS
-    local_cap_tokens: int = DEFAULT_LOCAL_CAP_TOKENS
+    # None means no cap. The delegate command sets the defaults below; library callers
+    # such as the hybrid runner keep their uncapped behaviour unless they ask for caps.
+    local_cap_seconds: int | None = None
+    local_cap_tokens: int | None = None
 
 
 @dataclass(frozen=True)
@@ -460,7 +463,7 @@ class WorkerOutcome:
 
 
 def _supervise_worker(
-    process: subprocess.Popen[str], *, timeout_seconds: float, cap_seconds: float,
+    process: subprocess.Popen[str], *, timeout_seconds: float, cap_seconds: float | None,
     cap_reached: Callable[[], bool], poll_seconds: float = 1.0,
 ) -> WorkerOutcome:
     """Wait for the worker; stop it at the outer timeout or at a local cap.
@@ -469,6 +472,8 @@ def _supervise_worker(
     keeps its meaning. A cap stop is reported separately, so the attempt can be graded.
     """
     started = time.monotonic()
+    if cap_seconds is None:
+        cap_seconds = math.inf
     while True:
         elapsed = time.monotonic() - started
         stop = None
@@ -734,9 +739,9 @@ def _validate_request(request: DelegationRequest) -> DelegationRequest:
         raise ValueError("timeout must be positive")
     if request.max_tokens < 1:
         raise ValueError("max tokens must be positive")
-    if request.local_cap_seconds < 1:
+    if request.local_cap_seconds is not None and request.local_cap_seconds < 1:
         raise ValueError("local time cap must be positive")
-    if request.local_cap_tokens < 1:
+    if request.local_cap_tokens is not None and request.local_cap_tokens < 1:
         raise ValueError("local token cap must be positive")
     if request.module_cache is not None and not request.module_cache.resolve().is_dir():
         raise ValueError("module cache must be an existing directory")
@@ -772,9 +777,12 @@ def _delegation_result(
             "failure_category": "out_of_scope" if not (document.get("scope") or {}).get("within_allowed_paths", True) else None,
         })
     record_hosted = hosted if request.profile == HOSTED_EXECUTOR_PROFILE else None
-    local_caps = None if request.profile == HOSTED_EXECUTOR_PROFILE else {
+    capped_locally = request.profile != HOSTED_EXECUTOR_PROFILE and (
+        request.local_cap_seconds is not None or request.local_cap_tokens is not None
+    )
+    local_caps = {
         "seconds": request.local_cap_seconds, "tokens": request.local_cap_tokens,
-    }
+    } if capped_locally else None
     source = {
         "capped": None,
         "local_caps": local_caps,

@@ -94,6 +94,8 @@ def _capture_task(runner, root, fixture, mode):
         dependency_root = run_root / "baseline" if isinstance(spec, runner.RealTaskManifest) else None
         if fields.pop("solver_dependency_root") != dependency_root:
             raise AssertionError("solver modules must be staged from the original task baseline")
+        if (fields.pop("local_cap_seconds"), fields.pop("local_cap_tokens")) != (None, None):
+            raise AssertionError("the hybrid runner must not cap its local worker")
         for key in ("repo", "scratch_dir", "module_cache"):
             if fields[key] is not None:
                 fields[key] = portable_path(fields[key])

@@ -424,9 +424,12 @@ class DelegateTests(unittest.TestCase):
             return result
         return run
 
+    def capped_request(self, **caps):
+        return replace(self.request, **{"local_cap_seconds": 450, "local_cap_tokens": 1_000_000, **caps})
+
     def test_capped_attempt_with_passing_diff_is_graded_and_passes(self):
         with mock.patch("evals.delegate._independent_tests", return_value={"passed": True}):
-            result = delegate(self.request, worker_runner=self.worker_stopped(capped="time"))
+            result = delegate(self.capped_request(), worker_runner=self.worker_stopped(capped="time"))
 
         self.assertEqual(result["status"], "passed")
         self.assertEqual(result["pass_kind"], "verified")
@@ -438,14 +441,14 @@ class DelegateTests(unittest.TestCase):
 
     def test_capped_attempt_with_failing_diff_fails(self):
         with mock.patch("evals.delegate._independent_tests", return_value={"passed": False}):
-            result = delegate(self.request, worker_runner=self.worker_stopped(capped="time"))
+            result = delegate(self.capped_request(), worker_runner=self.worker_stopped(capped="time"))
 
         self.assertEqual(result["status"], "failed")
         self.assertEqual(result["capped"], "time")
         self.assertIn("calc.py", result["diff"])
 
     def test_token_cap_kill_is_recorded_as_tokens(self):
-        request = replace(self.request, local_cap_tokens=5000)
+        request = self.capped_request(local_cap_tokens=5000)
         with mock.patch("evals.delegate._independent_tests", return_value={"passed": True}):
             result = delegate(request, worker_runner=self.worker_stopped(capped="tokens"))
 
@@ -455,7 +458,7 @@ class DelegateTests(unittest.TestCase):
 
     def test_outer_timeout_still_fails_a_passing_diff(self):
         with mock.patch("evals.delegate._independent_tests", return_value={"passed": True}):
-            result = delegate(self.request, worker_runner=self.worker_stopped(timed_out=True))
+            result = delegate(self.capped_request(), worker_runner=self.worker_stopped(timed_out=True))
 
         self.assertEqual(result["status"], "failed")
         self.assertTrue(result["worker_timed_out"])
@@ -470,6 +473,8 @@ class DelegateTests(unittest.TestCase):
 
         self.assertEqual(result["status"], "passed")
         self.assertIsNone(result["capped"])
+        # Library callers such as the hybrid runner are uncapped unless they ask.
+        self.assertIsNone(result["local_caps"])
 
     def test_local_caps_default_and_parse(self):
         base = ["--repo", str(self.repo), "--task", "fix", "--allowed-path", "calc.py", "--test-command", "true"]
@@ -487,7 +492,7 @@ class DelegateTests(unittest.TestCase):
 
     def test_hosted_record_has_no_local_caps(self):
         result = _delegation_result(
-            replace(self.request, profile="pi-hosted-executor"),
+            self.capped_request(profile="pi-hosted-executor"),
             {"status": "error", "independent_tests": {"passed": False}}, "delegate-test",
         )
         self.assertIsNone(result["local_caps"])
@@ -517,6 +522,10 @@ class DelegateTests(unittest.TestCase):
 
     def test_supervisor_outer_timeout_wins_when_not_longer_than_the_cap(self):
         outcome = self.supervise(["sleep", "30"], timeout_seconds=0.3, cap_seconds=0.3)
+        self.assertEqual((outcome.capped, outcome.timed_out), (None, True))
+
+    def test_supervisor_without_a_time_cap_stops_only_at_the_timeout(self):
+        outcome = self.supervise(["sleep", "30"], timeout_seconds=0.3, cap_seconds=None)
         self.assertEqual((outcome.capped, outcome.timed_out), (None, True))
 
     def test_supervisor_returns_output_of_a_finished_worker(self):
