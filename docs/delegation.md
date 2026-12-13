@@ -12,7 +12,7 @@ Use `localgauge delegate` when an orchestrator needs a worker result it can pars
   --timeout-seconds 900
 ```
 
-A local path uses committed `HEAD` unless `--ref` selects another commit. Caller working-tree edits are not copied. A Git URL must use public HTTPS and include `--ref`. `--profile` defaults to `pi-local`, and `--model` defaults to `ggml-org/Qwen4-35B-A3B-GGUF:IQ3_XXS`, the [Qwen4 IQ3_XXS](qwen4-35b-a3b.md#qwen4-real-repository-run) model on the standard local server. Pass `--model` to use another server model. The context window comes from the server unless `--context-window` sets it. Pass `--module-cache /path/to/cache` when an offline test command needs a caller-owned Go module cache.
+A local path uses committed `HEAD` unless `--ref` selects another commit. Caller working-tree edits are not copied. A Git URL must use public HTTPS and include `--ref`. `--profile` defaults to `pi-local`. `--base-url`, `--model`, `--context-window` and `--machine-id` follow the [settings](getting-started.md#settings) order: the flag, then the settings file, then the server. With neither a flag nor a file, the endpoint is `http://127.0.0.1:8080/v1` and the model is the one the server lists. If the server lists several, the command stops and asks for `--model`. The context window comes from the server unless the flag or file sets it. With `--escalate`, the hosted model still comes from the route manifest. Pass `--module-cache /path/to/cache` when an offline test command needs a caller-owned Go module cache.
 
 ### Local caps
 

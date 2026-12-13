@@ -30,6 +30,7 @@ from urllib.parse import urlparse
 from bench.capture import parse_capture
 from bench.profile import extract_max_tokens
 from evals import capture_store, escalation as escalation_policy
+from evals import settings as endpoint_settings
 from evals.capture_proxy import RecordingProxy
 from evals.escalation import Escalation
 from evals.hosted_executor import (
@@ -1181,8 +1182,14 @@ def parser() -> argparse.ArgumentParser:
         help="Stop the local worker once its prompt plus completion tokens reach this total, and grade what it left",
     )
     result.add_argument("--profile", default="pi-local", help="Supported value: pi-local")
-    result.add_argument("--base-url", default="http://127.0.0.1:8080/v1")
-    result.add_argument("--model", default=DEFAULT_LOCAL_MODEL)
+    result.add_argument(
+        "--base-url",
+        help="Local server base URL (default: the settings file, else http://127.0.0.1:8080/v1)",
+    )
+    result.add_argument(
+        "--model",
+        help="Local model id (default: the settings file, else the one model the server lists)",
+    )
     result.add_argument("--context-window", type=int)
     result.add_argument("--server-command", help="Optional exact inference-server launch command")
     result.add_argument("--machine-id", help="Machine id from scripts/probe_machine.py")
@@ -1222,6 +1229,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
         command.error("--budget-file, --denylist and --handoff-check-output need --escalate")
     if args.escalate is not None and args.profile != "pi-local":
         command.error("--escalate starts from the pi-local profile")
+    try:
+        endpoint_settings.apply(args)
+    except ValueError as error:
+        print(f"settings: {error}", file=sys.stderr)
+        return 2
     request = DelegationRequest(
         repo=args.repo,
         ref=args.ref,
