@@ -1,0 +1,1246 @@
+diff --git a/src/pip/__init__.py b/src/pip/__init__.py
+index 4cb1e48..e8adbd5 100644
+--- a/src/pip/__init__.py
++++ b/src/pip/__init__.py
+@@ -2,6 +2,10 @@ from __future__ import annotations
+ 
+ __version__ = "26.3.dev0"
+ 
++# External tools should import dependencies themselves. If technically unable,
++# add names here, not to pip's internal list.
++_EAGER_IMPORTS: set[str] = set()
++
+ 
+ def main(args: list[str] | None = None) -> int:
+     """This is an internal API only meant for use by pip's own console scripts.
+diff --git a/src/pip/__main__.py b/src/pip/__main__.py
+index 094361c..e671b68 100644
+--- a/src/pip/__main__.py
++++ b/src/pip/__main__.py
+@@ -19,6 +19,6 @@ if not __spec__ or __spec__.parent == "":
+     sys.path.insert(0, path)
+ 
+ if __name__ == "__main__":
+-    from pip._internal.cli.main import main as _main
++    from pip._internal.cli.main import cli as _main
+ 
+     sys.exit(_main())
+diff --git a/src/pip/_internal/cli/base_command.py b/src/pip/_internal/cli/base_command.py
+index d74d192..4d44097 100644
+--- a/src/pip/_internal/cli/base_command.py
++++ b/src/pip/_internal/cli/base_command.py
+@@ -52,6 +52,7 @@ class Command(CommandContextMixIn):
+     def __init__(self, name: str, summary: str, isolated: bool = False) -> None:
+         super().__init__()
+ 
++        self._cli = False
+         self.name = name
+         self.summary = summary
+         self.parser = ConfigOptionParser(
+diff --git a/src/pip/_internal/cli/main.py b/src/pip/_internal/cli/main.py
+index 86ea4d5..0f21920 100644
+--- a/src/pip/_internal/cli/main.py
++++ b/src/pip/_internal/cli/main.py
+@@ -38,7 +38,16 @@ logger = logging.getLogger(__name__)
+ # main, this should not be an issue in practice.
+ 
+ 
++def cli(args: list[str] | None = None) -> int:
++    """Run the CLI with imports blocked until process exit after installation."""
++    return _main(args, cli=True)
++
++
+ def main(args: list[str] | None = None) -> int:
++    return _main(args, cli=False)
++
++
++def _main(args: list[str] | None, *, cli: bool) -> int:
+     # NOTE: Lazy imports to speed up import of this module,
+     # which is imported from the pip console script. This doesn't
+     # speed up normal pip execution, but might be important in the future
+@@ -81,6 +90,8 @@ def main(args: list[str] | None = None) -> int:
+     except locale.Error as e:
+         # setlocale can apparently crash if locale are uninitialized
+         logger.debug("Ignoring error %s when setting locale", e)
++
+     command = create_command(cmd_name, isolated=("--isolated" in cmd_args))
++    command._cli = cli
+ 
+     return command.main(cmd_args)
+diff --git a/src/pip/_internal/cli/main_parser.py b/src/pip/_internal/cli/main_parser.py
+index 230028d..975f785 100644
+--- a/src/pip/_internal/cli/main_parser.py
++++ b/src/pip/_internal/cli/main_parser.py
+@@ -97,13 +97,23 @@ def parse_command(args: list[str]) -> tuple[str, list[str]]:
+ 
+         # Set a flag so the child doesn't re-invoke itself, causing
+         # an infinite loop.
+-        os.environ["_PIP_RUNNING_IN_SUBPROCESS"] = "1"
+-        returncode = 0
++        subprocess_env = os.environ.copy()
++        subprocess_env["_PIP_RUNNING_IN_SUBPROCESS"] = "1"
++
+         try:
+-            proc = subprocess.run(pip_cmd)
+-            returncode = proc.returncode
++            # Based on CPython's test-runner interrupt cleanup:
++            # https://github.com/python/cpython/blob/6c695bfad45ddde73d0d674286800fbe295f0627/Lib/test/libregrtest/main.py#L728-L739
++            with subprocess.Popen(pip_cmd, env=subprocess_env) as proc:
++                try:
++                    returncode = proc.wait()
++                except KeyboardInterrupt:
++                    # Reap before warning or traceback rendering reads replaced files.
++                    proc.kill()
++                    proc.wait()
++                    returncode = 1
+         except (subprocess.SubprocessError, OSError) as exc:
+             raise CommandError(f"Failed to run pip under {interpreter}: {exc}")
++
+         sys.exit(returncode)
+ 
+     # --version
+diff --git a/src/pip/_internal/commands/install.py b/src/pip/_internal/commands/install.py
+index f9953e6..8a56b55 100644
+--- a/src/pip/_internal/commands/install.py
++++ b/src/pip/_internal/commands/install.py
+@@ -2,30 +2,36 @@ from __future__ import annotations
+ 
+ import contextlib
+ import errno
++import functools
++import inspect
+ import json
+ import operator
+ import os
+ import shutil
+ import site
+ import sys
+-from collections.abc import Iterator
++import traceback
++import types
++from collections.abc import Iterable, Iterator, Sequence
+ from optparse import SUPPRESS_HELP, Values
+ from pathlib import Path
+ from typing import Any
+ 
++from pip._vendor import pygments, rich
+ from pip._vendor.packaging.requirements import InvalidRequirement, Requirement
+ from pip._vendor.packaging.utils import canonicalize_name
+ from pip._vendor.requests.exceptions import InvalidProxyURL
+-from pip._vendor.rich import print_json
+ from pip._vendor.rich.text import Text
+ 
++import pip
++
+ # Eagerly import self_outdated_check to avoid crashes. Otherwise,
+ # this module would be imported *after* pip was replaced, resulting
+ # in crashes if the new self_outdated_check module was incompatible
+ # with the rest of pip that's already imported, or allowing a
+ # wheel to execute arbitrary code on install by replacing
+ # self_outdated_check.
+-import pip._internal.self_outdated_check  # noqa: F401
++import pip._internal.self_outdated_check
+ from pip._internal.cache import WheelCache
+ from pip._internal.cli import cmdoptions
+ from pip._internal.cli.cmdoptions import make_target_python
+@@ -35,6 +41,7 @@ from pip._internal.cli.req_command import (
+ )
+ from pip._internal.cli.status_codes import ERROR, SUCCESS
+ from pip._internal.exceptions import (
++    BlockedImportError,
+     CommandError,
+     InstallationError,
+     InstallWheelBuildError,
+@@ -49,7 +56,6 @@ from pip._internal.req.req_install import (
+     InstallRequirement,
+ )
+ from pip._internal.utils.compat import WINDOWS
+-from pip._internal.utils.deprecation import deprecated
+ from pip._internal.utils.filesystem import test_writable_dir
+ from pip._internal.utils.logging import getLogger
+ from pip._internal.utils.misc import (
+@@ -71,69 +77,231 @@ logger = getLogger(__name__)
+ 
+ 
+ _IMPORT_AUDIT_HOOK_INSTALLED = False
+-_MISSING_MODULES: set[str] = set()
++_ACTIVE_INSTALLATIONS: set[object] = set()
++_WARNED_IMPORTS: set[str] = set()
++_IMPORT_ERRORS: dict[str, ImportError] = {}
+ 
+-# Non-stdlib modules pip (or its vendored dependencies) may import lazily
+-# after installation has started. Importing them eagerly keeps the audit
+-# hook from misattributing them to a freshly installed distribution.
+-_EAGER_IMPORTS: tuple[str, ...] = (
++# Import dependencies directly where possible; otherwise list them here.
++_INTERNAL_EAGER_IMPORTS: tuple[str, ...] = (
+     "pip._internal.operations.install.wheel",
+-    # Used by rich when emitting output to a legacy Windows console.
+-    "pip._vendor.rich._windows_renderer",
++    # Rich loads the Python lexer when rendering debug tracebacks.
++    f"{pygments.__name__}.lexers.python",
++    # Preload Python 3.13+ traceback helpers to preserve the original error.
++    "traceback",
++    "_colorize",
++    "_suggestions",
++    "ast",
++    "difflib",
++    "unicodedata",
++    # Preserve cmd's fallback when readline is unavailable.
++    "readline",
++    # weakref.finalize imports gc when running shutdown callbacks.
++    "gc",
++    # Requests imports netrc lazily when looking up credentials.
++    "netrc",
++    # Use Rich's actual namespace when pip has been de-vendored.
++    # The renderer is used for output to a legacy Windows console.
++    f"{rich.__name__}._windows_renderer",
++    # zipfile may import these backends when reading compressed wheel contents.
++    "_bz2",
++    "_lzma",
++    "_zstd",
+ )
+ 
+ 
+-# Imports of standard library modules are always safe: they cannot be
+-# shadowed by a distribution pip has just installed.
+-_STDLIB_MODULE_NAMES: frozenset[str] = frozenset(sys.stdlib_module_names) | frozenset(
+-    sys.builtin_module_names
+-)
++def _warn_unsafe_import(module: str) -> None:
++    """Warn once per module without letting logging block the import."""
++    if module in _WARNED_IMPORTS:
++        return
++
++    # Mark before logging: a handler may itself import this module.
++    _WARNED_IMPORTS.add(module)
++    try:
++        logger.warning(
++            "Unsafe import of %r after pip install completed: packages may have "
++            "changed. Callers should import all required modules before running "
++            "pip install, or run pip in a subprocess. "
++            "See https://pip.pypa.io/en/stable/user_guide/"
++            "#using-pip-from-your-program",
++            module,
++        )
++    except Exception:
++        # The caller's logging handlers must not turn warnings into import errors.
++        pass
+ 
+ 
+ def _prevent_import_hook(name: str, args: tuple[Any, ...]) -> None:
+-    if name != "import":
+-        return
+-    module = args[0]
+-    if module in _MISSING_MODULES:
+-        raise ImportError(f"No module named {module!r}")
+-    if module.partition(".")[0] in _STDLIB_MODULE_NAMES:
++    if name == "import":
++        _check_import(args[0])
++
++
++def _check_import(module: str) -> None:
++    """Apply the installation import policy to audit events and module lookups."""
++    if not _ACTIVE_INSTALLATIONS:
++        _warn_unsafe_import(module)
+         return
+-    deprecated(
+-        reason=f"Unexpected import of {module!r} after pip install started.",
+-        replacement=None,
+-        gone_in="26.3",
+-        issue=13842,
+-        include_source=True,
+-        stacklevel=3,
++
++    if module in _IMPORT_ERRORS:
++        raise _IMPORT_ERRORS[module].with_traceback(None)
++
++    raise BlockedImportError(
++        f"Blocked import of {module!r} after pip install started. Hook authors"
++        " must import required modules before installation starts."
+     )
+ 
+ 
+-def _eagerly_import_modules() -> None:
+-    """Import modules pip uses lazily so the audit hook ignores them later."""
++class _ImportBlocker:
++    """Cover module lookups, including reloads, without import audit events."""
++
++    def find_spec(
++        self,
++        fullname: str,
++        path: Sequence[str] | None = None,
++        target: types.ModuleType | None = None,
++    ) -> None:
++        _check_import(fullname)
++
++
++_IMPORT_BLOCKER = _ImportBlocker()
++
++
++def _eagerly_import_modules(module_names: Iterable[str]) -> None:
++    """Import selected dependencies before installation starts."""
+     # Load Rich's lazy emoji and width data before installation starts.
+     _ = Text.from_markup(":package:").cell_len
+ 
+-    for module in _EAGER_IMPORTS:
++    _IMPORT_ERRORS.clear()
++    for module in dict.fromkeys(module_names):
+         try:
+             __import__(module)
+-        except ImportError:
+-            # Record the module as missing so the hook can raise ImportError
+-            # instead of trying to import it again.
+-            _MISSING_MODULES.add(module)
++        except ImportError as error:
++            _IMPORT_ERRORS[module] = error.with_traceback(None)
++
++
++def _referenced_modules(module: types.ModuleType) -> Iterator[types.ModuleType]:
++    """Find dependencies referenced by modules and callables."""
++    for value in tuple(vars(module).values()):
++        if isinstance(value, types.ModuleType):
++            yield value
++            continue
++
++        # Standard callable adapters keep dependency globals on their function.
++        while True:
++            if type(value) is functools.partial:
++                value = value.func
++            elif type(value) is types.MethodType:
++                value = value.__func__
++            else:
++                break
++
++        names: tuple[object, ...]
++        if type(value) is types.FunctionType:
++            # Decorators can preserve the original module while changing globals.
++            names = (value.__globals__.get("__name__"), value.__module__)
++        elif callable(value):
++            # Read callable metadata without invoking descriptors.
++            names = (inspect.getattr_static(value, "__module__", None),)
++        else:
++            continue
+ 
++        for name in names:
++            dependency = sys.modules.get(name) if isinstance(name, str) else None
++            if isinstance(dependency, types.ModuleType):
++                yield dependency
+ 
+-def _prevent_further_imports() -> None:
+-    """Install an audit hook that warns on unexpected imports after pip install starts.
+ 
+-    Eagerly pre-imports the known lazy imports first so the hook only fires
+-    on genuinely unexpected modules.
+-    """
+-    global _IMPORT_AUDIT_HOOK_INSTALLED
+-    if _IMPORT_AUDIT_HOOK_INSTALLED:
++def _cache_lazy_import_error(error: ImportError) -> None:
++    """Preserve failures for both a missing dependency and its failed importers."""
++    # Import machinery removes failed modules before propagating their error.
++    for frame, _ in traceback.walk_tb(error.__traceback__):
++        module_name = frame.f_globals.get("__name__")
++        if isinstance(module_name, str) and module_name not in sys.modules:
++            _IMPORT_ERRORS[module_name] = error
++
++    if error.name is not None:
++        _IMPORT_ERRORS[error.name] = error
++
++    # Avoid retaining the import traceback in the cache.
++    error.with_traceback(None)
++
++
++def _reify_lazy_imports(module_names: Iterable[str]) -> None:
++    """Resolve lazy bindings in installation dependencies before imports are blocked."""
++    if sys.version_info < (3, 15):
+         return
+ 
+-    _IMPORT_AUDIT_HOOK_INSTALLED = True
+-    sys.addaudithook(_prevent_import_hook)
++    modules = {
++        name: module
++        for name in module_names
++        if isinstance(module := sys.modules.get(name), types.ModuleType)
++    }
++    attempted: set[object] = set()
++
++    while True:
++        # A from-import can already hold an object from a lazy dependency.
++        dependencies = {
++            dependency.__name__: dependency
++            for module in modules.values()
++            for dependency in _referenced_modules(module)
++            if dependency.__name__ not in modules
++        }
++        modules.update(dependencies)
++
++        # Resolving a binding can add lazy imports to modules already scanned.
++        pending = [
++            (module, name, value)
++            for module in modules.values()
++            for name, value in tuple(vars(module).items())
++            if type(value) is types.LazyImportType and value not in attempted
++        ]
++        if not pending and not dependencies:
++            break
++
++        for module, name, value in pending:
++            attempted.add(value)
++            before = set(sys.modules)
++
++            try:
++                resolved = getattr(module, name)
++
++                # The binding may resolve to an already-loaded module.
++                if isinstance(resolved, types.ModuleType):
++                    modules[resolved.__name__] = resolved
++            except ImportError as error:
++                _cache_lazy_import_error(error)
++            except Exception:
++                # Optional lazy imports need not succeed for installation to proceed.
++                pass
++
++            # Include dependencies loaded indirectly, even by a failed import.
++            for dependency in sys.modules.keys() - before:
++                imported = sys.modules[dependency]
++                if isinstance(imported, types.ModuleType):
++                    modules[dependency] = imported
++
++
++@contextlib.contextmanager
++def _prevent_further_imports(*, until_process_exit: bool = False) -> Iterator[None]:
++    """Block late imports until process exit or control returns to a caller."""
++    global _IMPORT_AUDIT_HOOK_INSTALLED
++    if not _IMPORT_AUDIT_HOOK_INSTALLED:
++        sys.addaudithook(_prevent_import_hook)
++        _IMPORT_AUDIT_HOOK_INSTALLED = True
++
++    # Callers may add finders between installations; reloads bypass audit events.
++    sys.meta_path[:] = [
++        _IMPORT_BLOCKER,
++        *(finder for finder in sys.meta_path if finder is not _IMPORT_BLOCKER),
++    ]
++
++    token = object()
++    _ACTIVE_INSTALLATIONS.add(token)
++    try:
++        yield
++    finally:
++        # CLI exception hooks and exit callbacks run after command cleanup.
++        if not until_process_exit:
++            _ACTIVE_INSTALLATIONS.discard(token)
+ 
+ 
+ def _arg_refers_to_pip(arg: str) -> bool:
+@@ -164,6 +332,11 @@ class InstallCommand(RequirementCommand):
+       %prog [options] [-e] <local project path> ...
+       %prog [options] <archive url/path> ..."""
+ 
++    def main(self, args: list[str]) -> int:
++        # Keep imports blocked through command cleanup and logging shutdown.
++        with contextlib.ExitStack() as self._import_guard:
++            return super().main(args)
++
+     def add_options(self) -> None:
+         self.cmd_opts.add_option(cmdoptions.requirements())
+         self.cmd_opts.add_option(cmdoptions.constraints())
+@@ -486,7 +659,7 @@ class InstallCommand(RequirementCommand):
+             if options.json_report_file:
+                 report = InstallationReport(requirement_set.requirements_to_install)
+                 if options.json_report_file == "-":
+-                    print_json(data=report.to_dict())
++                    rich.print_json(data=report.to_dict())
+                 else:
+                     with open(options.json_report_file, "w", encoding="utf-8") as f:
+                         json.dump(report.to_dict(), f, indent=2, ensure_ascii=False)
+@@ -550,12 +723,14 @@ class InstallCommand(RequirementCommand):
+             if options.target_dir or options.prefix_path:
+                 warn_script_location = False
+ 
+-            # Warn on late imports so we don't silently pick up a module
++            # Block late imports so we don't silently pick up a module
+             # from a distribution pip is about to install.
+-            try:
+-                _eagerly_import_modules()
+-            finally:
+-                _prevent_further_imports()
++            module_names = (*_INTERNAL_EAGER_IMPORTS, *pip._EAGER_IMPORTS)
++            _eagerly_import_modules(module_names)
++            _reify_lazy_imports(module_names)
++            self._import_guard.enter_context(
++                _prevent_further_imports(until_process_exit=self._cli)
++            )
+ 
+             installed = install_given_reqs(
+                 to_install,
+@@ -601,8 +776,10 @@ class InstallCommand(RequirementCommand):
+             self._handle_target_dir(
+                 options.target_dir, target_temp_dir, options.upgrade
+             )
++
+         if options.root_user_action == "warn":
+             warn_if_run_as_root()
++
+         return SUCCESS
+ 
+     def _handle_target_dir(
+@@ -610,8 +787,6 @@ class InstallCommand(RequirementCommand):
+     ) -> None:
+         ensure_dir(target_dir)
+ 
+-        # Checking both purelib and platlib directories for installed
+-        # packages to be moved to target directory
+         lib_dir_list = []
+ 
+         # Checking both purelib and platlib directories for installed
+@@ -630,12 +805,16 @@ class InstallCommand(RequirementCommand):
+ 
+         for lib_dir in lib_dir_list:
+             for item in os.listdir(lib_dir):
++                # Do not move library directories a second time as data.
+                 if lib_dir == data_dir:
+                     ddir = os.path.join(data_dir, item)
+                     if any(s.startswith(ddir) for s in lib_dir_list[:-1]):
+                         continue
++
+                 target_item_dir = os.path.join(target_dir, item)
+-                if os.path.exists(target_item_dir):
++
++                # Keep dangling links subject to the same replacement policy.
++                if os.path.lexists(target_item_dir):
+                     if not upgrade:
+                         logger.warning(
+                             "Target directory %s already exists. Specify "
+@@ -643,6 +822,7 @@ class InstallCommand(RequirementCommand):
+                             target_item_dir,
+                         )
+                         continue
++
+                     if os.path.islink(target_item_dir):
+                         logger.warning(
+                             "Target directory %s already exists and is "
+@@ -652,6 +832,7 @@ class InstallCommand(RequirementCommand):
+                             target_item_dir,
+                         )
+                         continue
++
+                     if os.path.isdir(target_item_dir):
+                         shutil.rmtree(target_item_dir)
+                     else:
+diff --git a/src/pip/_internal/exceptions/__init__.py b/src/pip/_internal/exceptions/__init__.py
+index d368d29..9bdf0de 100644
+--- a/src/pip/_internal/exceptions/__init__.py
++++ b/src/pip/_internal/exceptions/__init__.py
+@@ -30,6 +30,7 @@ from pip._vendor.rich.markup import escape
+ from pip._vendor.rich.text import Text
+ 
+ from pip._internal.exceptions._base import (
++    BlockedImportError,
+     DiagnosticPipError,
+     InstallationError,
+     PipError,
+@@ -81,6 +82,7 @@ if TYPE_CHECKING:
+ 
+ __all__ = [
+     # base
++    "BlockedImportError",
+     "DiagnosticPipError",
+     "InstallationError",
+     "PipError",
+diff --git a/src/pip/_internal/exceptions/_base.py b/src/pip/_internal/exceptions/_base.py
+index 7c3f95a..25e683f 100644
+--- a/src/pip/_internal/exceptions/_base.py
++++ b/src/pip/_internal/exceptions/_base.py
+@@ -40,6 +40,13 @@ class InstallationError(PipError):
+     """General exception during installation"""
+ 
+ 
++class BlockedImportError(InstallationError):
++    """An import blocked after wheel installation started.
++
++    ImportError would be swallowed by codec lookup and cache the codec as missing.
++    """
++
++
+ class DiagnosticPipError(PipError):
+     """An error, that presents diagnostic information to the user.
+ 
+diff --git a/src/pip/_internal/operations/install/wheel.py b/src/pip/_internal/operations/install/wheel.py
+index 99c70a3..9346ad7 100644
+--- a/src/pip/_internal/operations/install/wheel.py
++++ b/src/pip/_internal/operations/install/wheel.py
+@@ -30,10 +30,10 @@ from typing import (
+ from zipfile import ZipFile, ZipInfo
+ 
+ from pip._vendor.distlib.scripts import ScriptMaker
+-from pip._vendor.distlib.util import get_export_entry
++from pip._vendor.distlib.util import FileOperator, get_export_entry
+ from pip._vendor.packaging.utils import canonicalize_name
+ 
+-from pip._internal.exceptions import InstallationError
++from pip._internal.exceptions import BlockedImportError, InstallationError
+ from pip._internal.locations import get_major_minor_version
+ from pip._internal.metadata import (
+     BaseDistribution,
+@@ -58,6 +58,10 @@ class File(Protocol):
+     dest_path: str
+     changed: bool
+ 
++    @property
++    def written(self) -> bool:
++        pass
++
+     def save(self) -> None:
+         pass
+ 
+@@ -348,6 +352,7 @@ class ZipBackedFile:
+         self.dest_path = dest_path
+         self._zip_file = zip_file
+         self.changed = False
++        self.written = False
+ 
+     def _getinfo(self) -> ZipInfo:
+         return self._zip_file.getinfo(self.src_record_path)
+@@ -369,6 +374,7 @@ class ZipBackedFile:
+         # optimization: the file is created by open(),
+         # skip the decompression when there is 0 bytes to decompress.
+         with open(self.dest_path, "wb") as dest:
++            self.written = True
+             if zipinfo.file_size > 0:
+                 with self._zip_file.open(zipinfo) as f:
+                     blocksize = min(zipinfo.file_size, 1024 * 1024)
+@@ -385,6 +391,10 @@ class ScriptFile:
+         self.dest_path = self._file.dest_path
+         self.changed = False
+ 
++    @property
++    def written(self) -> bool:
++        return self._file.written
++
+     def save(self) -> None:
+         self._file.save()
+         self.changed = fix_script(self.dest_path)
+@@ -438,6 +448,133 @@ class PipScriptMaker(ScriptMaker):
+         return super().make(specification, options)
+ 
+ 
++class _WheelInstallRecord:
++    """Track files and metadata needed to recover an interrupted installation."""
++
++    def __init__(self, info_dir: str, lib_dir: str) -> None:
++        self.info_dir = info_dir
++        self.lib_dir = lib_dir
++        self.installed: dict[RecordPath, RecordPath] = {}
++        self.generated: list[str] = []
++        self.script_fileop = FileOperator()
++        self.script_fileop.record = True
++        self.started = False
++
++    def written_paths(self) -> set[str]:
++        """Return the files written so far, including partial copies and scripts."""
++        paths = {os.path.join(self.lib_dir, path) for path in self.installed.values()}
++        paths.update(self.generated)
++        paths.update(self.script_fileop.files_written)
++        return paths
++
++
++@contextlib.contextmanager
++def _generate_file(
++    path: str, file_mode: int, **kwargs: Any
++) -> Generator[BinaryIO, None, None]:
++    """Write metadata atomically with the requested permissions."""
++    temporary_path = None
++    try:
++        with adjacent_tmp_file(path, **kwargs) as f:
++            temporary_path = f.name
++            yield f
++
++        os.chmod(f.name, file_mode)
++        replace(f.name, path)
++    except BaseException:
++        if temporary_path is not None:
++            with contextlib.suppress(FileNotFoundError):
++                os.unlink(temporary_path)
++        raise
++
++
++def _write_recovery_record(wheel_zip: ZipFile, record: _WheelInstallRecord) -> None:
++    """Write readable metadata and an uninstall record for files already written."""
++    info_dir, lib_dir = record.info_dir, record.lib_dir
++    file_mode = 0o666 & ~current_umask()
++
++    recovery_paths = {
++        _fs_to_record_path(path, lib_dir) for path in record.written_paths()
++    }
++
++    dest_info_dir = os.path.join(lib_dir, info_dir)
++    ensure_dir(dest_info_dir)
++    metadata_path = os.path.join(dest_info_dir, "METADATA")
++    with _generate_file(metadata_path, file_mode) as metadata_file:
++        metadata_file.write(wheel_zip.read(f"{info_dir}/METADATA"))
++    recovery_paths.add(_fs_to_record_path(metadata_path, lib_dir))
++
++    # Uninstall must not infer wrappers that were never generated.
++    with contextlib.suppress(FileNotFoundError):
++        os.unlink(os.path.join(dest_info_dir, "entry_points.txt"))
++
++    record_path = os.path.join(dest_info_dir, "RECORD")
++    recovery_paths.add(_fs_to_record_path(record_path, lib_dir))
++    with _generate_file(record_path, file_mode, **csv_io_kwargs("w")) as record_file:
++        writer = csv.writer(cast("IO[str]", record_file))
++        writer.writerows((path, "", "") for path in sorted(recovery_paths))
++
++
++@contextlib.contextmanager
++def _record_wheel_installation(
++    wheel_zip: ZipFile, name: str, scheme: Scheme, *, rollback_on_error: bool = False
++) -> Generator[_WheelInstallRecord, None, None]:
++    """Provide the file journal and recover writes interrupted by blocked imports."""
++    info_dir, metadata = parse_wheel(wheel_zip, name)
++    lib_dir = scheme.purelib if wheel_root_is_purelib(metadata) else scheme.platlib
++    record = _WheelInstallRecord(info_dir, lib_dir)
++
++    try:
++        yield record
++    except BlockedImportError as error:
++        # A blocked preparation step must leave an existing install alone.
++        if not record.started:
++            raise
++
++        if rollback_on_error:
++            # Remove replacement files before the previous installation is restored.
++            try:
++                for path in record.written_paths():
++                    with contextlib.suppress(FileNotFoundError):
++                        os.unlink(path)
++
++                # Empty dist-info directories still look like installed distributions.
++                for directory, _, _ in os.walk(
++                    os.path.join(lib_dir, info_dir), topdown=False
++                ):
++                    with contextlib.suppress(OSError):
++                        os.rmdir(directory)
++            except (OSError, BlockedImportError) as cleanup_error:
++                raise BlockedImportError(
++                    f"Could not remove incomplete installation of {name!r}: "
++                    f"{cleanup_error}\n{error}"
++                ) from cleanup_error
++
++            raise
++
++        try:
++            _write_recovery_record(wheel_zip, record)
++        except (OSError, BlockedImportError) as recovery_error:
++            raise BlockedImportError(
++                f"Could not write recovery metadata for {name!r} at "
++                f"{os.path.join(lib_dir, info_dir)!r}: {recovery_error}\n{error}"
++            ) from recovery_error
++
++        raise BlockedImportError(
++            f"Installation of {name!r} was interrupted and the package may be "
++            f"corrupt. Run 'pip uninstall {name}' to remove it. {error}"
++        ) from error
++
++
++def _compile_wheel_file(path: str) -> bool:
++    """Skip optional compilation when it requires a blocked or unavailable import."""
++    try:
++        return compileall.compile_file(path, force=True, quiet=True)
++    except (BlockedImportError, ImportError) as error:
++        logger.debug("Skipping bytecode compilation for %s: %s", path, error)
++        return False
++
++
+ def _install_wheel(  # noqa: C901, PLR0915 function is too long
+     name: str,
+     wheel_zip: ZipFile,
+@@ -448,14 +585,14 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
+     direct_url: DirectUrl | None = None,
+     requested: bool = False,
+     script_executable: str | None = None,
++    *,
++    record: _WheelInstallRecord,
+ ) -> None:
+     """Install a wheel.
+ 
+     :param name: Name of the project to install
+     :param wheel_zip: open ZipFile for wheel being installed
+     :param scheme: Distutils scheme dictating the install directories
+-    :param req_description: String used in place of the requirement, for
+-        logging
+     :param pycompile: Whether to byte-compile installed Python files
+     :param warn_script_location: Whether to check that scripts are installed
+         into a directory on PATH
+@@ -465,20 +602,15 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
+           Wheel-Version
+         * when the .dist-info dir does not match the wheel
+     """
+-    info_dir, metadata = parse_wheel(wheel_zip, name)
+-
+-    if wheel_root_is_purelib(metadata):
+-        lib_dir = scheme.purelib
+-    else:
+-        lib_dir = scheme.platlib
++    info_dir, lib_dir = record.info_dir, record.lib_dir
+ 
+     # Record details of the files moved
+     #   installed = files copied from the wheel to the destination
+     #   changed = files changed while installing (scripts #! line typically)
+-    #   generated = files newly generated during the install (script wrappers)
+-    installed: dict[RecordPath, RecordPath] = {}
++    #   generated = scripts and installation metadata generated during the install
++    installed = record.installed
+     changed: set[RecordPath] = set()
+-    generated: list[str] = []
++    generated = record.generated
+ 
+     def record_installed(
+         srcfile: RecordPath, destfile: str, modified: bool = False
+@@ -599,6 +731,8 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
+     script_scheme_files = map(ScriptFile, script_scheme_files)
+     files = chain(files, script_scheme_files)
+ 
++    # File saves may unlink old files before creating replacements.
++    record.started = True
+     existing_parents = set()
+     for file in files:
+         # directory creation is lazy and after file filtering
+@@ -608,7 +742,14 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
+         if parent_dir not in existing_parents:
+             ensure_dir(parent_dir)
+             existing_parents.add(parent_dir)
+-        file.save()
++
++        try:
++            file.save()
++        except BlockedImportError:
++            if file.written:
++                record_installed(file.src_record_path, file.dest_path, True)
++            raise
++
+         record_installed(file.src_record_path, file.dest_path, file.changed)
+ 
+     def pyc_source_file_paths() -> Generator[str, None, None]:
+@@ -636,7 +777,7 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
+             with warnings.catch_warnings():
+                 warnings.filterwarnings("ignore")
+                 for path in pyc_source_file_paths():
+-                    success = compileall.compile_file(path, force=True, quiet=True)
++                    success = _compile_wheel_file(path)
+                     if success:
+                         pyc_path = pyc_output_path(path)
+                         assert os.path.exists(pyc_path)
+@@ -646,7 +787,8 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
+                         record_installed(pyc_record_path, pyc_path)
+         logger.debug(stdout.getvalue())
+ 
+-    maker = PipScriptMaker(None, scheme.scripts)
++    # Track scripts even if generation fails before returning their paths.
++    maker = PipScriptMaker(None, scheme.scripts, fileop=record.script_fileop)
+ 
+     # Embed the target environment's interpreter in console-script launchers
+     # rather than the one running pip, so an in-process install into another
+@@ -684,26 +826,18 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
+             logger.warning(msg)
+ 
+     generated_file_mode = 0o666 & ~current_umask()
+-
+-    @contextlib.contextmanager
+-    def _generate_file(path: str, **kwargs: Any) -> Generator[BinaryIO, None, None]:
+-        with adjacent_tmp_file(path, **kwargs) as f:
+-            yield f
+-        os.chmod(f.name, generated_file_mode)
+-        replace(f.name, path)
+-
+     dest_info_dir = os.path.join(lib_dir, info_dir)
+ 
+     # Record pip as the installer
+     installer_path = os.path.join(dest_info_dir, "INSTALLER")
+-    with _generate_file(installer_path) as installer_file:
++    with _generate_file(installer_path, generated_file_mode) as installer_file:
+         installer_file.write(b"pip\n")
+     generated.append(installer_path)
+ 
+     # Record the PEP 610 direct URL reference
+     if direct_url is not None:
+         direct_url_path = os.path.join(dest_info_dir, DIRECT_URL_METADATA_NAME)
+-        with _generate_file(direct_url_path) as direct_url_file:
++        with _generate_file(direct_url_path, generated_file_mode) as direct_url_file:
+             direct_url_file.write(direct_url.to_json().encode("utf-8"))
+         generated.append(direct_url_path)
+ 
+@@ -717,9 +851,10 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
+     record_text = distribution.read_text("RECORD")
+     record_rows = list(csv.reader(record_text.splitlines()))
+ 
++    # RECORD generation consumes its input; recovery still needs the journal.
+     rows = get_csv_rows_for_installed(
+         record_rows,
+-        installed=installed,
++        installed=installed.copy(),
+         changed=changed,
+         generated=generated,
+         lib_dir=lib_dir,
+@@ -728,7 +863,9 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
+     # Record details of all files installed
+     record_path = os.path.join(dest_info_dir, "RECORD")
+ 
+-    with _generate_file(record_path, **csv_io_kwargs("w")) as record_file:
++    with _generate_file(
++        record_path, generated_file_mode, **csv_io_kwargs("w")
++    ) as record_file:
+         # Explicitly cast to typing.IO[str] as a workaround for the mypy error:
+         # "writer" has incompatible type "BinaryIO"; expected "_Writer"
+         writer = csv.writer(cast("IO[str]", record_file))
+@@ -754,9 +891,16 @@ def install_wheel(
+     direct_url: DirectUrl | None = None,
+     requested: bool = False,
+     script_executable: str | None = None,
++    *,
++    rollback_on_error: bool = False,
+ ) -> None:
+     with ZipFile(wheel_path, allowZip64=True) as z:
+-        with req_error_context(req_description):
++        with (
++            req_error_context(req_description),
++            _record_wheel_installation(
++                z, name, scheme, rollback_on_error=rollback_on_error
++            ) as record,
++        ):
+             _install_wheel(
+                 name=name,
+                 wheel_zip=z,
+@@ -767,4 +911,5 @@ def install_wheel(
+                 direct_url=direct_url,
+                 requested=requested,
+                 script_executable=script_executable,
++                record=record,
+             )
+diff --git a/src/pip/_internal/req/__init__.py b/src/pip/_internal/req/__init__.py
+index ed2ca30..2059fcc 100644
+--- a/src/pip/_internal/req/__init__.py
++++ b/src/pip/_internal/req/__init__.py
+@@ -74,6 +74,7 @@ def install_given_reqs(
+         for requirement in items:
+             req_name = requirement.name
+             assert req_name is not None
++
+             if requirement.should_reinstall:
+                 logger.info("Attempting uninstall: %s", req_name)
+                 with indent_log():
+@@ -90,6 +91,9 @@ def install_given_reqs(
+                     use_user_site=use_user_site,
+                     pycompile=pycompile,
+                     script_executable=script_executable,
++                    rollback_on_error=bool(
++                        uninstalled_pathset and uninstalled_pathset.can_rollback
++                    ),
+                 )
+             except Exception:
+                 # if install did not succeed, rollback previous uninstall
+diff --git a/src/pip/_internal/req/req_install.py b/src/pip/_internal/req/req_install.py
+index 082c9c6..93ea8be 100644
+--- a/src/pip/_internal/req/req_install.py
++++ b/src/pip/_internal/req/req_install.py
+@@ -806,6 +806,8 @@ class InstallRequirement:
+         use_user_site: bool = False,
+         pycompile: bool = True,
+         script_executable: str | None = None,
++        *,
++        rollback_on_error: bool = False,
+     ) -> None:
+         # Lazy import to avoid transitively importing `_vendor.distlib.compat`
+         # which in turn imports `urllib.request` which is slow.
+@@ -837,6 +839,7 @@ class InstallRequirement:
+             direct_url=self.download_info if self.is_direct else None,
+             requested=self.user_supplied,
+             script_executable=script_executable,
++            rollback_on_error=rollback_on_error,
+         )
+         self.install_succeeded = True
+ 
+diff --git a/src/pip/_internal/req/req_uninstall.py b/src/pip/_internal/req/req_uninstall.py
+index 0459c7b..6db641f 100644
+--- a/src/pip/_internal/req/req_uninstall.py
++++ b/src/pip/_internal/req/req_uninstall.py
+@@ -2,19 +2,24 @@ from __future__ import annotations
+ 
+ import functools
+ import os
++import shutil
+ import sys
+ import sysconfig
+ from collections.abc import Callable, Generator, Iterable
+ from importlib.util import cache_from_source
+ from typing import Any
+ 
+-from pip._internal.exceptions import LegacyDistutilsInstall, UninstallMissingRecord
++from pip._internal.exceptions import (
++    BlockedImportError,
++    LegacyDistutilsInstall,
++    UninstallMissingRecord,
++)
+ from pip._internal.locations import get_bin_prefix, get_bin_user
+ from pip._internal.metadata import BaseDistribution
+ from pip._internal.utils.compat import WINDOWS
+ from pip._internal.utils.egg_link import egg_link_path_from_location
+ from pip._internal.utils.logging import getLogger, indent_log
+-from pip._internal.utils.misc import ask, normalize_path, renames, rmtree
++from pip._internal.utils.misc import ask, normalize_path, rmtree
+ from pip._internal.utils.temp_dir import AdjacentTempDirectory, TempDirectory
+ from pip._internal.utils.virtualenv import running_under_virtualenv
+ 
+@@ -206,6 +211,8 @@ class StashedUninstallPathSet:
+         # (old path, new path) tuples for each move that may need
+         # to be undone.
+         self._moves: list[tuple[str, str]] = []
++        # Interrupted transfers must not be retried automatically.
++        self._manual_recovery: list[tuple[str, str]] = []
+ 
+     def _get_directory_stash(self, path: str) -> str:
+         """Stashes a directory.
+@@ -249,52 +256,103 @@ class StashedUninstallPathSet:
+         return save_dir.path
+ 
+     def stash(self, path: str) -> str:
+-        """Stashes the directory or file and returns its new location.
+-        Handle symlinks as files to avoid modifying the symlink targets.
+-        """
++        """Move a path into temporary storage and return its new location."""
+         path_is_dir = os.path.isdir(path) and not os.path.islink(path)
+         if path_is_dir:
+             new_path = self._get_directory_stash(path)
+         else:
+             new_path = self._get_file_stash(path)
+ 
+-        self._moves.append((path, new_path))
+         if path_is_dir and os.path.isdir(new_path):
+-            # If we're moving a directory, we need to
+-            # remove the destination first or else it will be
+-            # moved to inside the existing directory.
+-            # We just created new_path ourselves, so it will
+-            # be removable.
++            # Remove the empty placeholder so the directory moves to this exact path.
+             os.rmdir(new_path)
+-        renames(path, new_path)
++
++        parent = os.path.dirname(new_path)
++        if not os.path.exists(parent):
++            os.makedirs(parent)
++
++        try:
++            shutil.move(path, new_path)
++        except BaseException:
++            if os.path.lexists(new_path):
++                # A failed move may leave either path with only part of the data.
++                self._manual_recovery.append((path, new_path))
++            raise
++        self._moves.append((path, new_path))
++
++        old_parent, name = os.path.split(path)
++        if old_parent and name:
++            try:
++                os.removedirs(old_parent)
++            except OSError:
++                pass
++
+         return new_path
+ 
+     def commit(self) -> None:
+-        """Commits the uninstall by removing stashed files."""
++        """Remove backups unless an interrupted transfer needs manual recovery."""
++        if self._manual_recovery:
++            return
++
+         for save_dir in self._save_dirs.values():
+             save_dir.cleanup()
+         self._moves = []
+         self._save_dirs = {}
+ 
++    def _restore(self, original: str, stashed: str) -> None:
++        """Restore a completed stash and record failures for manual recovery."""
++        try:
++            # Check the backup before removing a replacement.
++            os.lstat(stashed)
++
++            if os.path.isfile(original) or os.path.islink(original):
++                os.unlink(original)
++            elif os.path.isdir(original):
++                rmtree(original)
++
++            parent, name = os.path.split(original)
++            if parent and name and not os.path.exists(parent):
++                os.makedirs(parent)
++
++            shutil.move(stashed, original)
++        except BaseException:
++            self._manual_recovery.append((original, stashed))
++            raise
++
+     def rollback(self) -> None:
+-        """Undoes the uninstall by moving stashed files back."""
++        """Restore stashed files, keeping backups when restoration fails."""
+         for p in self._moves:
+             logger.info("Moving to %s\n from %s", *p)
+ 
+-        for new_path, path in self._moves:
+-            try:
+-                logger.debug("Replacing %s from %s", new_path, path)
+-                if os.path.isfile(new_path) or os.path.islink(new_path):
+-                    os.unlink(new_path)
+-                elif os.path.isdir(new_path):
+-                    rmtree(new_path)
+-                renames(path, new_path)
+-            except OSError as ex:
+-                logger.error("Failed to restore %s", new_path)
+-                logger.debug("Exception: %s", ex)
++        attempted: set[tuple[str, str]] = set()
++        try:
++            for original, stashed in self._moves:
++                try:
++                    logger.debug("Replacing %s from %s", original, stashed)
++                    attempted.add((original, stashed))
++                    self._restore(original, stashed)
++                except OSError as ex:
++                    logger.debug("Exception: %s", ex)
++        finally:
++            # Retrying an interrupted move could overwrite the complete copy.
++            self._moves = [move for move in self._moves if move not in attempted]
+ 
+         self.commit()
+ 
++    def report_failed_recovery(self) -> None:
++        """Report retained backups that still need manual restoration."""
++        for original, backup in self.recovery_paths:
++            logger.error(
++                "Could not restore %r from %r. Check both paths before retrying.",
++                original,
++                backup,
++            )
++
++    @property
++    def recovery_paths(self) -> tuple[tuple[str, str], ...]:
++        """Return original paths and their pending backup locations."""
++        return tuple(self._moves + self._manual_recovery)
++
+     @property
+     def can_rollback(self) -> bool:
+         return bool(self._moves)
+@@ -374,14 +432,22 @@ class UninstallPathSet:
+ 
+                 for_rename = compress_for_rename(self._paths)
+ 
+-                for path in sorted(compact(for_rename)):
+-                    moved.stash(path)
+-                    logger.verbose("Removing file or directory %s", path)
+-
+-                for pth in self._pth.values():
+-                    pth.remove()
+-
+-                logger.info("Successfully uninstalled %s", dist_name_version)
++                try:
++                    for path in sorted(compact(for_rename)):
++                        moved.stash(path)
++                        logger.verbose("Removing file or directory %s", path)
++
++                    for pth in self._pth.values():
++                        pth.remove()
++
++                    logger.info("Successfully uninstalled %s", dist_name_version)
++                except (OSError, BlockedImportError):
++                    if moved.can_rollback:
++                        self.rollback()
++                    else:
++                        moved.commit()
++                        moved.report_failed_recovery()
++                    raise
+ 
+     def _allowed_to_proceed(self, verbose: bool) -> bool:
+         """Display which files would be deleted and prompt for confirmation"""
+@@ -411,16 +477,24 @@ class UninstallPathSet:
+ 
+         return ask("Proceed (Y/n)? ", ("y", "n", "")) != "n"
+ 
++    @property
++    def can_rollback(self) -> bool:
++        return self._moved_paths.can_rollback
++
+     def rollback(self) -> None:
+         """Rollback the changes previously made by remove()."""
+-        if not self._moved_paths.can_rollback:
++        # Manual file recovery can still leave saved .pth entries to restore.
++        if not self.can_rollback and not self._moved_paths.recovery_paths:
+             logger.error(
+                 "Can't roll back %s; was not uninstalled",
+                 self._dist.raw_name,
+             )
+             return
+         logger.info("Rolling back uninstall of %s", self._dist.raw_name)
+-        self._moved_paths.rollback()
++        try:
++            self._moved_paths.rollback()
++        finally:
++            self._moved_paths.report_failed_recovery()
+         for pth in self._pth.values():
+             pth.rollback()
+ 
+@@ -614,23 +688,26 @@ class UninstallPthEntries:
+         if not os.path.isfile(self.file):
+             logger.warning("Cannot remove entries from nonexistent file %s", self.file)
+             return
++
+         with open(self.file, "rb") as fh:
+-            # windows uses '\r\n' with py3k, but uses '\n' with py2.x
+             lines = fh.readlines()
+-            self._saved_lines = lines
++            self._saved_lines = lines.copy()
++
+         if any(b"\r\n" in line for line in lines):
+             endline = "\r\n"
+         else:
+             endline = "\n"
+-        # handle missing trailing newline
++        # Match entries even when the last line has no newline.
+         if lines and not lines[-1].endswith(endline.encode("utf-8")):
+             lines[-1] = lines[-1] + endline.encode("utf-8")
++
+         for entry in self.entries:
+             try:
+                 logger.verbose("Removing entry: %s", entry)
+                 lines.remove((entry + endline).encode("utf-8"))
+             except ValueError:
+                 pass
++
+         with open(self.file, "wb") as fh:
+             fh.writelines(lines)
+ 
+@@ -638,7 +715,15 @@ class UninstallPthEntries:
+         if self._saved_lines is None:
+             logger.error("Cannot roll back changes to %s, none were made", self.file)
+             return False
++
+         logger.debug("Rolling %s back to previous state", self.file)
+-        with open(self.file, "wb") as fh:
+-            fh.writelines(self._saved_lines)
++        try:
++            with open(self.file, "wb") as fh:
++                fh.writelines(self._saved_lines)
++        except (OSError, BlockedImportError):
++            logger.error(
++                "Could not restore %r. Check this file before retrying.", self.file
++            )
++            raise
++
+         return True
+diff --git a/src/pip/_vendor/__init__.py b/src/pip/_vendor/__init__.py
+index 34ccb99..d221476 100644
+--- a/src/pip/_vendor/__init__.py
++++ b/src/pip/_vendor/__init__.py
+@@ -69,6 +69,7 @@ if DEBUNDLED:
+     vendored("pkg_resources")
+     vendored("platformdirs")
+     vendored("progress")
++    vendored("pygments")
+     vendored("pyproject_hooks")
+     vendored("requests")
+     vendored("requests.exceptions")

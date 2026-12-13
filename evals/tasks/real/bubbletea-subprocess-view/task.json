@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "name": "bubbletea-subprocess-view",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/charmbracelet/bubbletea.git",
+    "license": "MIT",
+    "start_commit": "7a446b73f6f1cae03a91160e97e040bce334beba",
+    "reference_commit": "9806b0c763fb391cc2c4ffbb3aa243b901a812ef"
+  },
+  "runtime": {
+    "language": "go",
+    "commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestExecProcess(DoesNotLeakViewOutput|AltscreenNoLeak)$",
+        "."
+      ]
+    ],
+    "solver_commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeSmoke$",
+        "."
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "cursed_renderer.go",
+      "exec.go",
+      "nil_renderer.go",
+      "renderer.go"
+    ],
+    "protected": [
+      "exec_test.go",
+      "localgauge_smoke_test.go"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "acceptance": {
+    "kind": "behavioral",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "cursed_renderer.go": 12,
+      "exec.go": 9,
+      "nil_renderer.go": 3,
+      "renderer.go": 7
+    }
+  }
+}

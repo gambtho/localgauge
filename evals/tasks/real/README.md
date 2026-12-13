@@ -21,7 +21,16 @@ To run the corpus integration gate with `python3 -m unittest`, point it at a pre
 MODEL_REAL_TASK_CACHE=/path/to/scratch python3 -m unittest discover
 ```
 
-Without that variable, the network-dependent corpus gate is skipped while manifest, patch, sandbox, and runner unit tests still run.
+Without that variable, the prefetched corpus gate is skipped while manifest, patch, sandbox, and runner unit tests still run.
+
+For candidate preflight, run both checks against the same cache (repeat `--task` for multiple slugs):
+
+```bash
+python3 -m evals.check_real_task_names --cache-dir /path/to/scratch --task <slug>
+python3 -m evals.check_real_task_context --cache-dir /path/to/scratch --task <slug>
+```
+
+The name check compares project references in hidden Go or Python test files against the pinned source. A new public name must have its declaration in `TASK.md` as code; a new internal name or an unresolved reference fails the check. The context check calls the hosted collector on the prepared start without making a model request. Neither check replaces start/reference verification.
 
 ## Manifest contract
 
@@ -110,3 +119,47 @@ The [real-candidates-4](../real-candidates-4.json) set is uncalibrated. Like rea
 | `markdown-unclosed-comments` | [Python-Markdown](https://github.com/Python-Markdown/markdown) | BSD-3-Clause | `89112c293f7b399ae8808f3a06306f46601e9684` | [fb6b27a](https://github.com/Python-Markdown/markdown/commit/fb6b27a6ff90980b5bcb0cd51528a7c9dc3a93ca) | [f925349](https://github.com/Python-Markdown/markdown/commit/f9253495f5d9919f2fdd5e147832b5fc21330f65) |
 | `match-wildcard-escapes` | [tidwall/match](https://github.com/tidwall/match) | MIT | `82db0acde16ee8fbfea7a1720b9d788794eeaa1b` | [c2f5341](https://github.com/tidwall/match/commit/c2f534168b739a7ec1821a33839fb2f029f26bbc) | [84b6aac](https://github.com/tidwall/match/commit/84b6aacbb9b34cf59900d47c7209e251dcd020b2) |
 | `pygments-tablegen-lexer` | [Pygments](https://github.com/pygments/pygments) | BSD-2-Clause | `ce9354d2520f8bfe9b31e6c8687eb331ef1e44cd` | [0fd3bb18](https://github.com/pygments/pygments/commit/0fd3bb18a7b5612b3737253d74c470394b6c39ef) | [96fff34d](https://github.com/pygments/pygments/commit/96fff34d1196f95e556ba41a6eb90f358bd9916f) |
+
+### Recent multi-file changes
+
+The `hard-candidates-1` set contains candidates from recent multi-file changes. `bubbletea-drain-terminal-replies` and `bubbletea-program-status` are listed for attribution but excluded from the set: their hidden checks require new internal or undocumented names.
+
+| Task | Repository | License | Upstream PR | Start | Merge |
+|---|---|---|---|---|---|
+| `anyio-async-portal-call` | [agronholm/anyio](https://github.com/agronholm/anyio) | MIT | [PR 1343](https://github.com/agronholm/anyio/pull/1343) | `1af29a44a9d9f3d76817668430ff7eb8df00257b` | `02ff4f85650413b1c4d12aeafa0a4f9290766393` |
+| `anyio-send-socket-descriptors` | [agronholm/anyio](https://github.com/agronholm/anyio) | MIT | [PR 1510](https://github.com/agronholm/anyio/pull/1510) | `98060bb2ad6ac29e99e09aa8aef365c5910f508c` | `be2782554efcf1f87e0a1e2e937606a9052d988f` |
+| `anyio-token-schedule` | [agronholm/anyio](https://github.com/agronholm/anyio) | MIT | [PR 1493](https://github.com/agronholm/anyio/pull/1493) | `72d189fa1d6f35702194d56632e7dfd3e406bc17` | `61d16c1251989e1f4bddbba0721425781bed3c0b` |
+| `babel-po-concat-context` | [python-babel/babel](https://github.com/python-babel/babel) | BSD-3-Clause | [PR 1316](https://github.com/python-babel/babel/pull/1316) | `1a0763a98d706d9c140c2b91056e256f4427464c` | `b75ad04c265467bba93b3347a0ca21218f4bdd6c` |
+| `babel-zoneinfo-default` | [python-babel/babel](https://github.com/python-babel/babel) | BSD-3-Clause | [PR 1472](https://github.com/python-babel/babel/pull/1472) | `b778b94e19ddda2d63717855e368ccf3127c6b5d` | `394f91a41e5e9582e4a61502be8269fe6bebb676` |
+| `bubbletea-cap-redundant-flushes` | [charmbracelet/bubbletea](https://github.com/charmbracelet/bubbletea) | MIT | [PR 1921](https://github.com/charmbracelet/bubbletea/pull/1921) | `a74cd2eaeb9c878bf90ec4d8ba147eb50980e08c` | `18bc705d78e7d550313d65f3b24e2afb14940467` |
+| `bubbletea-drain-terminal-replies` | [charmbracelet/bubbletea](https://github.com/charmbracelet/bubbletea) | MIT | [PR 1894](https://github.com/charmbracelet/bubbletea/pull/1894) | `b681f235592084b01a4cb2d21847a767970627b8` | `585149e50e7c3f1002db5d0fc3912c44bbc6ef92` |
+| `bubbletea-program-resume` | [charmbracelet/bubbletea](https://github.com/charmbracelet/bubbletea) | MIT | [PR 1908](https://github.com/charmbracelet/bubbletea/pull/1908) | `4d611720dd2bb4036932f29519d519fb4ce8af41` | `bb45cb61b7642babc469c8e21950d2a0ec1e11a2` |
+| `bubbletea-program-status` | [charmbracelet/bubbletea](https://github.com/charmbracelet/bubbletea) | MIT | [PR 1841](https://github.com/charmbracelet/bubbletea/pull/1841) | `96d69d2f7eb182bb311be08fc56ed2c208239aff` | `41bc6265643a4709ad355581b01e6bb70b2ed8ea` |
+| `bubbletea-subprocess-view` | [charmbracelet/bubbletea](https://github.com/charmbracelet/bubbletea) | MIT | [PR 1762](https://github.com/charmbracelet/bubbletea/pull/1762) | `7a446b73f6f1cae03a91160e97e040bce334beba` | `9806b0c763fb391cc2c4ffbb3aa243b901a812ef` |
+| `go-git-fetch-have-order` | [go-git/go-git](https://github.com/go-git/go-git) | Apache-2.0 | [PR 2704](https://github.com/go-git/go-git/pull/2704) | `db299f22b08d36c9987b472898807bdfdb79892f` | `cde77b533bbd1a0c1469c9c79ac3ecdc1f2a1362` |
+| `go-git-short-fetch-response` | [go-git/go-git](https://github.com/go-git/go-git) | Apache-2.0 | [PR 2702](https://github.com/go-git/go-git/pull/2702) | `888f972252dd98ce5170fdb9692235f03c08d4c0` | `db299f22b08d36c9987b472898807bdfdb79892f` |
+| `isort-semicolon-directives` | [PyCQA/isort](https://github.com/PyCQA/isort) | MIT | [PR 2674](https://github.com/PyCQA/isort/pull/2674) | `2acb491e283dd1c60c4390ce75901d034c21fb2e` | `5741a9b3959fa0af8d1757549b5b08cc2549a3cf` |
+| `lipgloss-32bit-style-flags` | [charmbracelet/lipgloss](https://github.com/charmbracelet/lipgloss) | MIT | [PR 732](https://github.com/charmbracelet/lipgloss/pull/732) | `8c6bfaf911d11836048d527855931cb00c067013` | `4b8c6673522d1d85b575676ce8e2dcd0d4f5e818` |
+| `pip-local-lock-groups` | [pypa/pip](https://github.com/pypa/pip) | MIT | [PR 14390](https://github.com/pypa/pip/pull/14390) | `13ae467a54692bd0c16f8aa5029b5c5cccf4e331` | `08420b4263d3a095fd291a3fdaeca5c3ae602155` |
+| `pip-marker-free-resolution-errors` | [pypa/pip](https://github.com/pypa/pip) | MIT | [PR 13659](https://github.com/pypa/pip/pull/13659) | `7b566d160ddb07cb98eef3e306c9e93b0ae8d3d5` | `c116a5dac5935bb51f32b46842e93b8f13e72604` |
+| `pip-reject-extra-arguments` | [pypa/pip](https://github.com/pypa/pip) | MIT | [PR 14391](https://github.com/pypa/pip/pull/14391) | `a4a111d0642fc9a46e0e4bddbe929ac731c734e6` | `4b71f36fb4dfbc87ce65ac4710eeccf81d379f55` |
+| `pip-wheel-install-import-guard` | [pypa/pip](https://github.com/pypa/pip) | MIT | [PR 14247](https://github.com/pypa/pip/pull/14247) | `bde926f7c46bf9946f05775c320b9843c855c26b` | `8e3414c2255324ad806fe83931009ea1b8dc4db9` |
+| `prometheus-integer-byte-buckets` | [prometheus/client_golang](https://github.com/prometheus/client_golang) | Apache-2.0 | [PR 2230](https://github.com/prometheus/client_golang/pull/2230) | `74728a8470948ad7f381bbb61689f9e983313525` | `6a548be375501935037d5dcae68f980710f5ec5e` |
+| `yq-inplace-symlink` | [mikefarah/yq](https://github.com/mikefarah/yq) | MIT | [PR 2973](https://github.com/mikefarah/yq/pull/2973) | `b8093232caa4be5c005790f6b6915d0d8f617236` | `f48f1de1f14e8cebf113c03a1e7f8001c939766a` |
+
+The AnyIO fixtures include the Python module and PSF license from [typing-extensions 4.16.0](https://pypi.org/project/typing-extensions/4.16.0/). The isort fixture includes the Python module and MIT license from [mypy-extensions 1.1.0](https://pypi.org/project/mypy-extensions/1.1.0/). These dependencies are staged by the setup patches; the offline verifier does not install them.
+
+### Larger multi-package changes
+
+The `hard-candidates-2` set contains uncalibrated candidates from larger recent multi-package public changes; difficulty has not been measured.
+
+| Task | Repository | License | Upstream PR | Start | Merge |
+|---|---|---|---|---|---|
+| `fasthttp-controller-deadlines` | [valyala/fasthttp](https://github.com/valyala/fasthttp) | MIT | [PR 2452](https://github.com/valyala/fasthttp/pull/2452) | `b6793996d7977b7eb8cdea17185c3b851bbb6eda` | `387671815eb331b38578a7ab0521e6342391ea4f` |
+| `fasthttp-response-trailers` | [valyala/fasthttp](https://github.com/valyala/fasthttp) | MIT | [PR 2445](https://github.com/valyala/fasthttp/pull/2445) | `afb24bec5637e4cafbd5069e88ee00b11fd25961` | `8d27d4fe4b778c39504aabaf05214d772f8aa508` |
+| `fiber-deprecation-headers` | [gofiber/fiber](https://github.com/gofiber/fiber) | MIT | [PR 4858](https://github.com/gofiber/fiber/pull/4858) | `bd011a0483985a972d2e08bfef7c1946a49747f1` | `376a017ff44d8497020e1a06dc973d457fe47fa8` |
+| `mctop-lint-tool-schemas` | [aloki-alok/mctop](https://github.com/aloki-alok/mctop) | MIT | [PR 75](https://github.com/aloki-alok/mctop/pull/75) | `dc2882d1b2a1bef1f9a45a105c109f32a3698bc1` | `c951ce74e0a9d473e38e05a709b09a77dbfe6c83` |
+| `werkzeug-cookie-environment` | [pallets/werkzeug](https://github.com/pallets/werkzeug) | BSD-3-Clause | [PR 3337](https://github.com/pallets/werkzeug/pull/3337) | `242a7380abcc325c7f0bc8f44eaf51377d6b5d8f` | `ec95ee993a7975460c2e6468ebeccdd7c67386ba` |
+| `werkzeug-http-exception-responses` | [pallets/werkzeug](https://github.com/pallets/werkzeug) | BSD-3-Clause | [PR 3333](https://github.com/pallets/werkzeug/pull/3333) | `ce52388246d936600a0de36de221eb4e2b8bf232` | `665e760ca6325a348ce03e5cf780b17e4be01848` |
+
+The Werkzeug fixtures stage the pure-Python files and BSD license from [MarkupSafe 3.0.4](https://pypi.org/project/MarkupSafe/3.0.4/).

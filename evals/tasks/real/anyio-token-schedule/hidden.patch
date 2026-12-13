@@ -1,0 +1,44 @@
+diff --git a/localgauge_verify.py b/localgauge_verify.py
+new file mode 100644
+--- /dev/null
++++ b/localgauge_verify.py
+@@ -0,0 +1,39 @@
++import sys
++sys.path[:0] = ['src', 'localgauge_support']
++import anyio
++
++from contextvars import ContextVar
++from threading import Thread, get_ident
++from anyio.lowlevel import current_token
++from anyio import RunFinishedError
++
++value = ContextVar('value', default='original')
++async def main():
++    token = current_token()
++    schedule = getattr(token, 'try_run_sync_soon', None)
++    assert callable(schedule), 'token cannot schedule a synchronous callback'
++    seen = []
++    event = anyio.Event()
++    thread_id = get_ident()
++    def callback(number):
++        seen.append((get_ident(), value.get(), number))
++        event.set()
++    def producer():
++        value.set('from worker')
++        schedule(callback, 123)
++        value.set('changed')
++    worker = Thread(target=producer)
++    worker.start()
++    with anyio.fail_after(2):
++        await event.wait()
++    worker.join(timeout=1)
++    assert seen == [(thread_id, 'from worker', 123)], seen
++    assert value.get() == 'original'
++    return token
++finished = anyio.run(main)
++try:
++    finished.try_run_sync_soon(lambda: None)
++except RunFinishedError:
++    pass
++else:
++    raise AssertionError('a closed loop accepted a callback')

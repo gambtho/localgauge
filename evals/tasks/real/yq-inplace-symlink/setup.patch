@@ -1,0 +1,95 @@
+diff --git a/cmd/localgauge_smoke_test.go b/cmd/localgauge_smoke_test.go
+new file mode 100644
+--- /dev/null
++++ b/cmd/localgauge_smoke_test.go
+@@ -0,0 +1,70 @@
++package cmd
++
++import (
++	"os"
++	"path/filepath"
++	"testing"
++)
++
++func TestLocalgaugeSmoke(t *testing.T) {
++	originalWriteInplace := writeInplace
++	originalExitStatus := exitStatus
++	originalCompletedSuccessfully := completedSuccessfully
++	t.Cleanup(func() {
++		writeInplace = originalWriteInplace
++		exitStatus = originalExitStatus
++		completedSuccessfully = originalCompletedSuccessfully
++	})
++
++	for _, command := range []string{"eval", "eval-all"} {
++		t.Run(command, func(t *testing.T) {
++			dir := t.TempDir()
++			target := filepath.Join(dir, "source.yml")
++			link := filepath.Join(dir, "edit.yml")
++			if err := os.WriteFile(target, []byte("name: original\n"), 0600); err != nil {
++				t.Fatal(err)
++			}
++			if err := os.Chmod(target, 0444); err != nil {
++				t.Fatal(err)
++			}
++			if err := os.Symlink("source.yml", link); err != nil {
++				t.Fatal(err)
++			}
++
++			cmd := New()
++			cmd.SetArgs([]string{command, "-i", `.name = "revised"`, link})
++			if err := cmd.Execute(); err != nil {
++				t.Fatalf("in-place update failed: %v", err)
++			}
++
++			info, err := os.Lstat(link)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if !info.Mode().IsRegular() || info.Mode().Perm() != 0444 {
++				t.Errorf("replacement mode = %v, want regular file with mode 0444", info.Mode())
++			}
++			content, err := os.ReadFile(link)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if string(content) != "name: revised\n" {
++				t.Errorf("replacement content = %q", content)
++			}
++			content, err = os.ReadFile(target)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if string(content) != "name: original\n" {
++				t.Errorf("target content changed: %q", content)
++			}
++			info, err = os.Stat(target)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if info.Mode().Perm() != 0444 {
++				t.Errorf("target permissions changed: %v", info.Mode().Perm())
++			}
++		})
++	}
++}
+diff --git a/go.mod b/go.mod
+index 72a6650..7169932 100644
+--- a/go.mod
++++ b/go.mod
+@@ -23,6 +23,7 @@ require (
+ 	go.yaml.in/yaml/v4 v4.0.0-rc.7
+ 	golang.org/x/mod v0.42.0
+ 	golang.org/x/net v0.62.0
++	golang.org/x/sys v0.49.0
+ 	golang.org/x/text v0.43.0
+ )
+ 
+@@ -35,7 +36,6 @@ require (
+ 	github.com/mattn/go-colorable v0.1.14 // indirect
+ 	github.com/mitchellh/go-wordwrap v1.0.1 // indirect
+ 	golang.org/x/sync v0.24.0 // indirect
+-	golang.org/x/sys v0.49.0 // indirect
+ 	golang.org/x/tools v0.51.0 // indirect
+ )
+ 
