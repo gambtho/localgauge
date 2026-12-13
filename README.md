@@ -114,7 +114,7 @@ You need Linux with Node, Bubblewrap, Go, Python, pytest and llama.cpp b12969 or
     python3 -m evals.run_task
     ```
 
-    It runs the task `evals/tasks/go-bugfix-01` three times, which takes a few minutes. It reads the server, the model and the tool paths from the saved settings, so it needs no flags and works in any new shell. When it finishes, it prints the paths of a JSON result and a Markdown summary. The summary's `Pass rate` line shows how many attempts passed the independent tests.
+    It runs the task `evals/tasks/go-bugfix-01` three times, which takes a few minutes. It reads the server address and tool paths from the saved settings and asks the server which model it is serving, so it needs no flags. In a new shell, `cd` into the `localgauge` folder first. When it finishes, it prints the paths of a JSON result and a Markdown summary. The summary's `Pass rate` line shows how many attempts passed the independent tests.
 
 This is a new Qwen4 run, not a reproduction of the committed results above. Next: [the full guide](https://localgauge.dev/getting-started/), [how it measures](https://localgauge.dev/methodology/), [delegating one task](https://localgauge.dev/delegation/).
 
