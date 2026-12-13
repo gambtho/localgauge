@@ -1,0 +1,129 @@
+"""Unit tests for the pure helpers in evals/escalation.py."""
+
+import unittest
+
+from evals.escalation import (
+    CHECK_TAIL_LINES,
+    NOTE_APPLIED,
+    NOTE_DROPPED,
+    NOTE_NOT_APPLIED,
+    NOTE_OPENING,
+    NOTE_SCOPE,
+    check_tail,
+    handoff_note,
+    local_diff_fate,
+    skip_reason,
+)
+
+
+class SkipReasonTests(unittest.TestCase):
+    def test_passed(self):
+        self.assertEqual(skip_reason("passed"), "local_passed")
+
+    def test_unverified(self):
+        self.assertEqual(skip_reason("unverified"), "no_check")
+
+    def test_error(self):
+        self.assertEqual(skip_reason("error"), "local_error")
+
+    def test_failed_escalates(self):
+        self.assertIsNone(skip_reason("failed"))
+
+    def test_unknown_status_escalates(self):
+        self.assertIsNone(skip_reason("something_else"))
+
+
+class CheckTailTests(unittest.TestCase):
+    def test_keeps_only_last_tail_lines_of_stdout_then_stderr(self):
+        stdout = "\n".join(f"out{i}" for i in range(CHECK_TAIL_LINES + 10))
+        stderr = "\n".join(f"err{i}" for i in range(5))
+        tail = check_tail({"stdout": stdout, "stderr": stderr})
+        lines = tail.splitlines()
+        self.assertEqual(len(lines), CHECK_TAIL_LINES)
+        # The last CHECK_TAIL_LINES lines of the combined text: the final stdout lines
+        # plus the stderr lines that push earlier stdout lines out.
+        combined = (stdout.rstrip("\n") + "\n" + stderr.rstrip("\n")).splitlines()
+        self.assertEqual(lines, combined[-CHECK_TAIL_LINES:])
+        self.assertIn("err4", lines)
+        self.assertNotIn("out0", lines)
+
+    def test_stderr_follows_stdout(self):
+        tail = check_tail({"stdout": "one", "stderr": "two"})
+        self.assertEqual(tail, "one\ntwo")
+
+    def test_missing_or_empty_streams(self):
+        self.assertEqual(check_tail({}), "")
+        self.assertEqual(check_tail({"stdout": None, "stderr": None}), "")
+        self.assertEqual(check_tail({"stdout": "", "stderr": ""}), "")
+
+    def test_short_output_is_returned_whole(self):
+        tail = check_tail({"stdout": "a\nb\n", "stderr": "c"})
+        self.assertEqual(tail, "a\nb\nc")
+
+
+class HandoffNoteTests(unittest.TestCase):
+    def test_applied_note_includes_diff_and_dropped_names(self):
+        handoff = {"status": "applied", "dropped_out_of_scope": ["secret.txt", "other.py"]}
+        note = handoff_note(handoff, "diff --git a/x b/x\n+line\n")
+        self.assertIn(NOTE_OPENING, note)
+        self.assertIn(NOTE_APPLIED, note)
+        self.assertIn(NOTE_SCOPE, note)
+        self.assertIn(NOTE_DROPPED + "secret.txt, other.py", note)
+        self.assertIn("```diff", note)
+        self.assertIn("+line", note)
+        self.assertTrue(note.endswith("\n"))
+
+    def test_dropped_too_large_note_leaves_diff_out(self):
+        handoff = {"status": "dropped_too_large", "dropped_out_of_scope": []}
+        note = handoff_note(handoff, "diff --git a/x b/x\n+line\n")
+        self.assertIn(NOTE_NOT_APPLIED["dropped_too_large"], note)
+        self.assertNotIn("```diff", note)
+        self.assertNotIn("+line", note)
+        self.assertNotIn(NOTE_DROPPED, note)
+
+    def test_tail_only_included_when_given(self):
+        handoff = {"status": "applied", "dropped_out_of_scope": []}
+        without_tail = handoff_note(handoff, "diff")
+        self.assertNotIn("The last lines of the failed host check:", without_tail)
+        with_tail = handoff_note(handoff, "diff", tail="boom: test failed")
+        self.assertIn("The last lines of the failed host check:", with_tail)
+        self.assertIn("boom: test failed", with_tail)
+
+    def test_empty_tail_is_treated_as_absent(self):
+        handoff = {"status": "empty", "dropped_out_of_scope": []}
+        note = handoff_note(handoff, "diff", tail="")
+        self.assertNotIn("The last lines of the failed host check:", note)
+
+
+class LocalDiffFateTests(unittest.TestCase):
+    def test_not_handed_over(self):
+        for status in ("empty", "dropped_too_large", "dropped_binary"):
+            fate = local_diff_fate(status, "+a\n", "+a\n", hosted_changed=True)
+            self.assertEqual(fate, {"kind": "not_handed_over", "kept_share": None})
+
+    def test_used_as_is(self):
+        fate = local_diff_fate("applied", "+a\n+b\n", "", hosted_changed=False)
+        self.assertEqual(fate, {"kind": "used_as_is", "kept_share": 1.0})
+
+    def test_discarded_when_nothing_overlaps(self):
+        fate = local_diff_fate("applied", "+a\n+b\n", "+c\n+d\n", hosted_changed=True)
+        self.assertEqual(fate, {"kind": "discarded", "kept_share": 0.0})
+
+    def test_partial_kept_share(self):
+        fate = local_diff_fate("applied", "+a\n+b\n+c\n", "+a\n+b\n+d\n", hosted_changed=True)
+        self.assertEqual(fate["kind"], "kept")
+        self.assertEqual(fate["kept_share"], 0.667)
+
+    def test_full_kept_share(self):
+        fate = local_diff_fate("applied", "+a\n+b\n", "+a\n+b\n+c\n", hosted_changed=True)
+        self.assertEqual(fate["kind"], "kept")
+        self.assertEqual(fate["kept_share"], 1.0)
+
+    def test_minus_diffs_use_minus_sign(self):
+        fate = local_diff_fate("applied", "-a\n-b\n", "-a\n-z\n", hosted_changed=True)
+        self.assertEqual(fate["kind"], "kept")
+        self.assertEqual(fate["kept_share"], 0.5)
+
+
+if __name__ == "__main__":
+    unittest.main()
