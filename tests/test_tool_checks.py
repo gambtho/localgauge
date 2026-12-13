@@ -96,6 +96,19 @@ class ToolCheckListTests(unittest.TestCase):
         self.assertIn(f"`{python} -m pip install pytest`", check.fix)
         self.assertIn("python3-pytest", check.fix)
 
+    def test_a_pytest_next_to_python_that_links_into_another_install_is_refused(self):
+        other = self.tree.root / "other" / "bin"
+        other.mkdir(parents=True)
+        (other / "pytest").write_text("")
+        (self.tree.bin / "pytest").unlink()
+        (self.tree.bin / "pytest").symlink_to(other / "pytest")
+
+        check = by_id(self.check())["pytest"]
+
+        self.assertEqual(check.status, "fail")
+        self.assertIn("must come from the same install root", check.summary)
+        self.assertIn(str((other / "pytest").resolve()), check.summary)
+
     def test_a_probe_that_cannot_run_python_fails_with_a_fix(self):
         self.tree.probe_error = OSError("Exec format error")
 

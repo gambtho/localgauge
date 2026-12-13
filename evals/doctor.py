@@ -9,6 +9,7 @@ touches the server process and writes no files.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import platform
@@ -23,7 +24,7 @@ from urllib.error import HTTPError, URLError
 from bench.http import get_json as http_get_json
 from bench.http import root_url, validate_api_key, validate_endpoint_transport
 from evals import settings
-from evals.sandbox import PI_VERSION, ToolCheck, check_tools
+from evals.sandbox import PI_VERSION, SANDBOX_ID, ToolCheck, check_tools
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 HTTP_TIMEOUT_SECONDS = 3
@@ -133,7 +134,9 @@ def _with_versions(checks: list[ToolCheck], python_version: str | None, run: Run
         path = check.detail.get("resolved") or check.detail.get("path")
         if check.id == "bwrap":
             try:
-                sandbox = run([path, "--ro-bind", "/", "/", "true"])
+                # The namespace flags task sandboxes use (build_bwrap_command), with a no-op command.
+                sandbox = run([path, "--unshare-user", "--uid", SANDBOX_ID, "--gid", SANDBOX_ID,
+                               "--disable-userns", "--ro-bind", "/", "/", "true"])
                 ok, reason = sandbox.returncode == 0, (sandbox.stderr or "").strip()
             except (OSError, subprocess.SubprocessError) as error:
                 ok, reason = False, str(error)
@@ -143,7 +146,7 @@ def _with_versions(checks: list[ToolCheck], python_version: str | None, run: Run
                 check = _check("bwrap", "ok", f"{label}, user namespaces work", **check.detail, version=version)
             else:
                 check = _check(
-                    "bwrap", "fail", f"`bwrap --ro-bind / / true` failed{': ' + reason if reason else ''}",
+                    "bwrap", "fail", f"a test sandbox failed to start{': ' + reason if reason else ''}",
                     "Unprivileged user namespaces are blocked on this host. Enable them, or use a host that "
                     "allows them (docs/getting-started.md, Prerequisites).",
                     **check.detail, version=version,
@@ -283,7 +286,7 @@ def server_checks(
                                  status_code=error.code))
             skip_rest("needs the server")
             return checks, None
-    except (URLError, OSError, TimeoutError, ValueError) as error:
+    except (URLError, OSError, TimeoutError, ValueError, http.client.HTTPException) as error:
         reason = getattr(error, "reason", None) or error
         checks.append(_check("server", "fail", f"nothing answered at {models_url} ({reason})", SERVER_FIX))
         skip_rest("needs the server")
@@ -295,7 +298,7 @@ def server_checks(
         props = answer if isinstance(answer, dict) else None
     except HTTPError as error:
         error.close()
-    except (URLError, OSError, TimeoutError, ValueError):
+    except (URLError, OSError, TimeoutError, ValueError, http.client.HTTPException):
         pass
     if models is None and props is None:
         checks.append(_check("server", "fail", f"{base_url} answered neither /v1/models nor /props",

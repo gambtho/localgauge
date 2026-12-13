@@ -195,7 +195,9 @@ def check_tools(
                 location = Path(entry["origin"]).resolve()
                 test_packages.append(location.parent if entry.get("package") else location)
             pytest_script = python.parent / "pytest"
-            if not pytest_script.exists():
+            if pytest_script.exists():
+                pytest_script = pytest_script.resolve()
+            else:
                 on_path = which("pytest")
                 pytest_script = Path(on_path).resolve() if on_path else None
             if missing:

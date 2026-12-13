@@ -1,5 +1,6 @@
 """`localgauge doctor`: every setup problem with its fix, as text or one JSON document."""
 
+import http.client
 import io
 import json
 import subprocess
@@ -155,6 +156,20 @@ class FailureTextTests(DoctorTestCase):
 
         self.assert_fail(checks["bwrap"], "Permission denied", "Unprivileged user namespaces are blocked")
 
+    def test_the_bwrap_probe_uses_the_task_sandbox_namespace_flags(self):
+        commands = []
+        stub = runner()
+
+        def run(command):
+            commands.append(command)
+            return stub(command)
+
+        self.doctor(run=run)
+
+        probe = next(command for command in commands if "--ro-bind" in command)
+        for flag in ("--unshare-user", "--uid", "--gid", "--disable-userns"):
+            self.assertIn(flag, probe)
+
     def test_tool_failures_come_from_the_shared_list(self):
         self.tree.tools["go"] = None
         self.tree.missing_packages = {"pytest"}
@@ -190,6 +205,16 @@ class FailureTextTests(DoctorTestCase):
         self.assertIn("--base-url", checks["server"]["fix"])
         for check_id in ("model", "context", "slots"):
             self.assertEqual(checks[check_id]["status"], "skip")
+
+    def test_a_truncated_answer_is_a_failed_check_not_a_crash(self):
+        self.server.models_answer = http.client.IncompleteRead(b"{", 10)
+
+        code, stdout, stderr = self.main("--json")
+
+        self.assertEqual(code, 1)
+        self.assertEqual(stderr, "")
+        checks = {check["id"]: check for check in json.loads(stdout)["checks"]}
+        self.assertEqual(checks["server"]["status"], "fail")
 
     def test_a_server_that_wants_a_key(self):
         self.server.models_answer = 401
