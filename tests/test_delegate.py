@@ -9,7 +9,9 @@ from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
+from evals import settings
 from evals.delegate import (
+    DEFAULT_LOCAL_MODEL,
     DelegationRequest,
     _copy_submission_overlay,
     _delegation_result,
@@ -20,11 +22,13 @@ from evals.delegate import (
     _validate_tree_path,
     _worker_test_runs,
     delegate,
+    main,
     parser,
     prepare_repository,
 )
 from evals.run_task import _popen_with_proxy_token
 from tests.test_eval_sandbox import SANDBOX_INTEGRATION_MISSING
+from tests.test_settings import _SingleModelServer, _unreachable
 
 
 class DelegateTests(unittest.TestCase):
@@ -113,7 +117,7 @@ class DelegateTests(unittest.TestCase):
             }
         return run
 
-    def test_delegate_defaults_to_the_standard_qwen4_model(self):
+    def test_delegate_leaves_the_endpoint_to_the_settings_loader(self):
         args = parser().parse_args([
             "--repo", str(self.repo),
             "--task", "fix",
@@ -121,7 +125,8 @@ class DelegateTests(unittest.TestCase):
             "--test-command", "python3 -m unittest",
         ])
 
-        self.assertEqual(args.model, "ggml-org/Qwen4-35B-A3B-GGUF:IQ3_XXS")
+        self.assertIsNone(args.base_url)
+        self.assertIsNone(args.model)
         self.assertIsNone(args.context_window)
         self.assertEqual(args.max_tokens, 8192)
         self.assertEqual(args.timeout_seconds, 900)
@@ -552,6 +557,95 @@ class DelegateTests(unittest.TestCase):
         self.assertFalse(result["independent_tests"]["passed"])
         self.assertEqual(result["scope"]["out_of_scope_paths"], ["generated.txt"])
         self.assertIn("new file mode", result["diff"])
+
+
+class DelegateSettingsTests(unittest.TestCase):
+    """The delegate command takes its endpoint from the settings loader."""
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.config = Path(self.temporary.name) / "config.json"
+        self.base = ["--repo", self.temporary.name, "--task", "fix", "--allowed-path", "calc.py",
+                     "--test-command", "true"]
+
+    def run_main(self, arguments, config=None):
+        if config is not None:
+            self.config.write_text(json.dumps(config))
+        requests = []
+        stderr = []
+
+        def fake_delegate(request, escalation=None):
+            requests.append(request)
+            return {"status": "passed"}
+
+        with mock.patch.dict(os.environ, {"LOCALGAUGE_CONFIG": str(self.config), "LOCALGAUGE_CAPTURE_STORE": ""}), \
+                mock.patch("evals.delegate.delegate", side_effect=fake_delegate), \
+                mock.patch("builtins.print", side_effect=lambda *a, **k: stderr.append(a[0]) if k.get("file") else None):
+            status = main([*self.base, *arguments])
+        return status, requests, "\n".join(str(line) for line in stderr)
+
+    def test_no_model_on_a_single_model_server_uses_the_served_id(self):
+        with _SingleModelServer("vendor/served-model:Q4") as server:
+            status, [request], _ = self.run_main([], {"endpoint": {"base_url": server.base_url}})
+
+        self.assertEqual(status, 0)
+        self.assertEqual(request.model, "vendor/served-model:Q4")
+        self.assertEqual(request.base_url, server.base_url)
+        self.assertIn("/v1/models", server.paths)
+
+    def test_config_model_and_base_url_are_used_without_detection(self):
+        config = {"endpoint": {"base_url": "http://127.0.0.1:9/v1", "model": "cfg/model", "context_window": 4096},
+                  "machine_id": "cfg-machine"}
+        with mock.patch("evals.settings.get_json", side_effect=AssertionError("detected")):
+            status, [request], _ = self.run_main([], config)
+
+        self.assertEqual(status, 0)
+        self.assertEqual((request.base_url, request.model), ("http://127.0.0.1:9/v1", "cfg/model"))
+        self.assertEqual((request.context_window, request.machine_id), (4096, "cfg-machine"))
+
+    def test_flags_beat_the_config(self):
+        config = {"endpoint": {"base_url": "http://127.0.0.1:9/v1", "model": "cfg/model"}}
+        with mock.patch("evals.settings.get_json", side_effect=AssertionError("detected")):
+            status, [request], _ = self.run_main(
+                ["--base-url", "http://127.0.0.1:7/v1", "--model", "flag/model"], config)
+
+        self.assertEqual(status, 0)
+        self.assertEqual((request.base_url, request.model), ("http://127.0.0.1:7/v1", "flag/model"))
+
+    def test_a_multi_model_server_stops_with_the_loader_error(self):
+        with _SingleModelServer("a", "b") as server:
+            status, requests, stderr = self.run_main(["--base-url", server.base_url])
+
+        self.assertEqual(status, 2)
+        self.assertEqual(requests, [])
+        self.assertIn("2 models (a, b)", stderr)
+        self.assertIn("--model", stderr)
+
+    def test_a_missing_key_variable_stops_before_detection(self):
+        config = {"endpoint": {"base_url": "http://127.0.0.1:9/v1", "api_key_env": "LG_TEST_UNSET_KEY"}}
+        with mock.patch("evals.settings.get_json", side_effect=AssertionError("detected")):
+            status, requests, stderr = self.run_main([], config)
+
+        self.assertEqual(status, 2)
+        self.assertEqual(requests, [])
+        self.assertIn("LG_TEST_UNSET_KEY is not set", stderr)
+
+    def test_no_config_and_no_server_keeps_the_built_in_endpoint(self):
+        with mock.patch("evals.settings.get_json", side_effect=_unreachable):
+            status, [request], _ = self.run_main([])
+
+        self.assertEqual(status, 0)
+        self.assertEqual((request.base_url, request.model), (settings.BUILTIN_BASE_URL, settings.BUILTIN_MODEL))
+
+    def test_library_callers_keep_their_request_defaults(self):
+        request = DelegationRequest(repo=".", task="t", allowed_paths=("a",), test_command=("true",),
+                                    timeout_seconds=1)
+        self.assertEqual(request.model, DEFAULT_LOCAL_MODEL)
+        self.assertEqual(request.base_url, "http://127.0.0.1:8080/v1")
+        with mock.patch("evals.settings.resolve", side_effect=AssertionError("resolved")):
+            result = delegate(replace(request, profile="frontier"))
+        self.assertEqual(result["error"], "unsupported_profile")
 
 
 if __name__ == "__main__":

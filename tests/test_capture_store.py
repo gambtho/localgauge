@@ -492,7 +492,10 @@ class DelegateCaptureTests(unittest.TestCase):
         ]
         output, errors = io.StringIO(), io.StringIO()
         clean = {key: value for key, value in os.environ.items() if key not in {capture_store.STORE_ENV, capture_store.DENYLIST_ENV}}
+        # A missing settings file and no server, so the endpoint is the built-in one.
+        clean["LOCALGAUGE_CONFIG"] = str(self.root / "no-config.json")
         with mock.patch.dict(os.environ, {**clean, **(environment or {})}, clear=True), \
+                mock.patch("evals.settings.get_json", side_effect=OSError("no server")), \
                 mock.patch("evals.delegate._run_local_worker", self.helper.worker_with(act)), \
                 mock.patch("evals.delegate._independent_tests", return_value={"passed": True, "stdout": "OK", "stderr": ""}), \
                 redirect_stdout(output), redirect_stderr(errors):

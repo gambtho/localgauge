@@ -414,7 +414,9 @@ class EscalationPreflightTests(EscalationBase):
                      "--test-command", "python3 -m unittest", "--scratch-dir", str(self.root / "scratch"),
                      "--escalate", str(self.manifest), "--budget-file", str(self.budget)]
         output = []
-        with mock.patch.dict(os.environ, {capture_store.STORE_ENV: ""}), \
+        with mock.patch.dict(os.environ, {capture_store.STORE_ENV: "",
+                                          "LOCALGAUGE_CONFIG": str(self.root / "no-config.json")}), \
+             mock.patch("evals.settings.get_json", side_effect=OSError("no server")), \
              mock.patch("evals.delegate._run_local_worker", side_effect=self.local(WRONG)), \
              mock.patch("evals.delegate.run_hosted_worker") as hosted, \
              mock.patch("builtins.print", side_effect=lambda *args, **kwargs: output.append(args[0])):
@@ -425,6 +427,38 @@ class EscalationPreflightTests(EscalationBase):
         self.assertEqual(document["escalation"]["status"], "unavailable")
         self.assertEqual(document["escalation"]["reason"], "preflight")
 
+
+    def test_cli_local_model_comes_from_settings_and_hosted_model_from_the_manifest(self):
+        config = self.root / "config.json"
+        config.write_text(json.dumps({"endpoint": {"base_url": "http://127.0.0.1:9/v1", "model": "cfg/local"}}))
+        arguments = ["--repo", str(self.repo), "--task", "fix", "--allowed-path", "calc.py",
+                     "--test-command", "python3 -m unittest", "--scratch-dir", str(self.root / "scratch"),
+                     "--escalate", str(self.manifest), "--budget-file", str(self.budget)]
+        local_requests, hosted_calls, output = [], [], []
+
+        def local(attempt, prompt, request):
+            local_requests.append(request)
+            return self.local(WRONG)(attempt, prompt, request)
+
+        def hosted(attempt, prompt, **kwargs):
+            hosted_calls.append(kwargs)
+            return self.hosted_worker()(attempt, prompt, **kwargs)
+
+        with mock.patch.dict(os.environ, {capture_store.STORE_ENV: "", "LOCALGAUGE_CONFIG": str(config)}), \
+             mock.patch("evals.settings.get_json", side_effect=AssertionError("detected")), \
+             mock.patch("evals.delegate.escalation_policy.prepare_escalation", return_value=self.escalation), \
+             mock.patch("evals.delegate._run_local_worker", side_effect=local), \
+             mock.patch("evals.delegate.run_hosted_worker", side_effect=hosted), \
+             mock.patch("builtins.print", side_effect=lambda *args, **kwargs: output.append(args[0])):
+            status = main(arguments)
+        self.assertEqual(status, 0)
+        self.assertEqual([request.model for request in local_requests], ["cfg/local"])
+        self.assertEqual(local_requests[0].base_url, "http://127.0.0.1:9/v1")
+        self.assertEqual(len(hosted_calls), 1)
+        document = json.loads(output[0])
+        self.assertEqual(document["route"], "local_then_hosted")
+        models = {attempt["route_step"]: attempt.get("model") for attempt in document["attempts"]}
+        self.assertEqual(models, {"local": "cfg/local", "escalation": HOSTED_EXECUTOR_MODEL})
 
 class EscalationCaptureTests(EscalationBase):
     def setUp(self):
