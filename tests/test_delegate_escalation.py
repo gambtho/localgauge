@@ -66,7 +66,8 @@ class EscalationBase(unittest.TestCase):
             "binding": {"token": TOKEN, "endpoint": "https://fixture.invalid/responses"},
             "credential_ref": "ref:benchmark", "resolver": str(self.root / "resolver"), "model": HOSTED_EXECUTOR_MODEL,
         }, {})
-        self.escalation = Escalation(hosted=self.hosted, timeout_seconds=60, max_tokens=256, route_sha256="0" * 64)
+        self.escalation = Escalation(hosted=self.hosted, timeout_seconds=60, max_tokens=256, route_sha256="0" * 64,
+                                     repo=str(self.repo))
         # The check passes only when calc.py returns 2.
         self.rerun = mock.patch(
             "evals.delegate._independent_tests",
@@ -251,6 +252,35 @@ class EscalationTests(EscalationBase):
         self.assertNotIn("padding", seen["prompt"])
         self.assertEqual(result["escalation"]["local_diff_fate"], {"kind": "not_handed_over", "kept_share": None})
 
+    def test_failed_hand_over_keeps_the_local_result(self):
+        with mock.patch("evals.delegate._hand_over", side_effect=OSError("no space left")):
+            result, hosted = self.run_delegate(self.local(WRONG))
+        hosted.assert_not_called()
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["escalation"]["status"], "unavailable")
+        self.assertEqual(result["escalation"]["reason"], "hosted_error")
+        self.assertIn("+    return 3", result["diff"])
+
+    def test_refused_combined_record_keeps_the_local_result(self):
+        from evals.hosted_privacy import PrivacyRefusal
+
+        with mock.patch.object(HostedExecutor, "check_record", autospec=True,
+                               side_effect=[None, PrivacyRefusal("private binding data refused")]):
+            result, hosted = self.run_delegate(self.local(WRONG))
+        hosted.assert_called_once()
+        self.assertEqual(result["escalation"]["status"], "unavailable")
+        self.assertEqual(result["escalation"]["reason"], "privacy_refusal")
+        self.assertEqual(result["escalation"]["requests"], 3)
+        self.assertIn("+    return 3", result["diff"])
+        self.assertNotIn("attempt_diffs", result)
+
+    def test_escalation_prepared_for_another_source_is_refused(self):
+        other = replace(self.escalation, repo=str(self.root / "other"))
+        result, hosted = self.run_delegate(self.local(WRONG), escalation=other)
+        hosted.assert_not_called()
+        self.assertEqual(result["escalation"]["status"], "skipped")
+        self.assertEqual(result["escalation"]["reason"], "private_source")
+
 
 class EscalationPreflightTests(EscalationBase):
     def setUp(self):
@@ -313,6 +343,34 @@ class EscalationPreflightTests(EscalationBase):
             prepare.return_value = self.hosted
             self.hosted_ok.write_text(f"{self.repo}\n")
             self.assertIs(prepare_escalation(self.manifest, self.budget, repo=self.repo).hosted, self.hosted)
+
+    def test_public_local_checkout_still_needs_a_listing(self):
+        # A local clone of a public repository can hold commits its remote does not.
+        self.hosted_ok.write_text("# nothing listed\n")
+        store = mock.Mock()
+        with mock.patch("evals.escalation.classify_source", return_value=mock.Mock(visibility="public")), \
+             mock.patch.object(run_hybrid, "prepare_hosted_executor") as prepare:
+            escalation = prepare_escalation(self.manifest, self.budget, repo=self.repo, store=store)
+        prepare.assert_not_called()
+        self.assertEqual(escalation.unavailable["reason"], "private_source")
+
+    def test_source_check_ignores_inherited_git_variables(self):
+        listed = self.root / "listed"
+        listed.mkdir()
+        subprocess.run(["git", "init", "-q", "--template="], cwd=listed, env=_git_environment(), check=True)
+        self.hosted_ok.write_text(f"{listed}\n")
+        with mock.patch.dict(os.environ, {"GIT_DIR": str(listed / ".git"), "GIT_WORK_TREE": str(listed)}), \
+             mock.patch.object(run_hybrid, "prepare_hosted_executor") as prepare:
+            escalation = prepare_escalation(self.manifest, self.budget, repo=self.repo)
+        prepare.assert_not_called()
+        self.assertEqual(escalation.unavailable["reason"], "private_source")
+
+    def test_denylist_reaches_the_hosted_binding(self):
+        denylist = self.root / "denylist.txt"
+        denylist.write_text("secret project\n")
+        with mock.patch.object(run_hybrid, "prepare_hosted_executor", return_value=self.hosted) as prepare:
+            prepare_escalation(self.manifest, self.budget, repo=self.repo, denylist=denylist)
+        self.assertEqual(prepare.call_args.kwargs["denylist"], denylist)
 
     def test_hosted_ok_list_must_live_outside_the_checkout(self):
         os.environ["LOCALGAUGE_HOSTED_OK_REPOS"] = str(ROOT / "README.md")
@@ -378,8 +436,12 @@ class EscalationCaptureTests(EscalationBase):
         record_override(self.store, captured.run_id, "kept", "fixture")
         unavailable, _ = self.run_delegate(self.local(WRONG), mock.Mock(side_effect=HostedProviderFailure("rate_limited")))
         self.capture({**unavailable, "status": "passed"})
+        # A request that was sent before the hosted leg stopped still counts as hosted contact.
+        spent, _ = self.run_delegate(self.local(WRONG), mock.Mock(side_effect=HostedWorkerStop(
+            "request_cap", "hosted executor request budget exhausted", {"requests": 2}, 1.0)))
+        self.capture({**spent, "status": "passed"})
         [row] = count_runs(self.store)
-        self.assertEqual(row["endpoint"], {"local": 1, "hosted": 1})
+        self.assertEqual(row["endpoint"], {"local": 1, "hosted": 2})
         self.assertEqual(row["n3"], 0)
 
 

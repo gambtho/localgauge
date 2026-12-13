@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from evals.capture_store import Store, classify_source, normalize_https_remote
+from evals.capture_store import Store, _git_environment, classify_source, normalize_https_remote
 from evals.hosted_executor import TOKEN_FIELDS, HostedExecutor
 from evals.routes import HOSTED_EXECUTOR_PROFILE, load_route
 
@@ -47,6 +47,8 @@ class Escalation:
     timeout_seconds: int | None
     max_tokens: int | None
     route_sha256: str | None
+    # The `--repo` value this escalation was checked for; delegate refuses any other source.
+    repo: str
     include_check_output: bool = False
     unavailable: dict[str, Any] | None = None
 
@@ -85,13 +87,18 @@ def _repository_root(repo: str | Path) -> Path | None:
     if not path.is_dir():
         return None
     completed = subprocess.run(
-        ["git", "rev-parse", "--show-toplevel"], cwd=path, capture_output=True, text=True, check=False, timeout=30,
+        ["git", "rev-parse", "--show-toplevel"], cwd=path, env=_git_environment(), capture_output=True, text=True,
+        check=False, timeout=30,
     )
     return Path(completed.stdout.strip()).resolve() if completed.returncode == 0 else path.resolve()
 
 
 def source_may_go_hosted(repo: str | Path, store: Store | None = None) -> bool:
-    """Public sources (as the capture store classifies them) and sources listed as hosted-ok."""
+    """Sources listed as hosted-ok, and public URLs as the capture store classifies them.
+
+    A local checkout escalates only when listed: it can hold commits its public remote does not.
+    A URL source is exported from that public URL, so the store's public rule is enough.
+    """
     paths, remotes = _hosted_ok_entries()
     text = str(repo)
     remote = normalize_https_remote(text) if "://" in text or text.startswith("git@") else None
@@ -99,17 +106,17 @@ def source_may_go_hosted(repo: str | Path, store: Store | None = None) -> bool:
         return True
     if remote is None and (root := _repository_root(repo)) is not None and root in paths:
         return True
-    return store is not None and classify_source(store, repo).visibility == "public"
+    return remote is not None and store is not None and classify_source(store, repo).visibility == "public"
 
 
 def prepare_escalation(
     manifest: Path, budget_file: Path, *, repo: str | Path, store: Store | None = None,
-    include_check_output: bool = False,
+    include_check_output: bool = False, denylist: Path | None = None,
 ) -> Escalation:
     """Check the source and resolve the hosted binding before any model call. Never raises."""
 
     def without(status: str, reason: str, detail: str, route_sha256: str | None = None) -> Escalation:
-        return Escalation(None, None, None, route_sha256, include_check_output,
+        return Escalation(None, None, None, route_sha256, str(repo), include_check_output,
                           {"status": status, "reason": reason, "detail": detail})
 
     try:
@@ -128,7 +135,7 @@ def prepare_escalation(
         if route.id != "implement" or executor.profile != HOSTED_EXECUTOR_PROFILE:
             raise ValueError(f"escalation needs an implement route with the {HOSTED_EXECUTOR_PROFILE} profile")
         hosted = prepare_route_bindings(
-            route, budget_file=budget_file, budget_limit=route.hosted_request_budget, denylist=None,
+            route, budget_file=budget_file, budget_limit=route.hosted_request_budget, denylist=denylist,
         )["executor"]
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         detail = str(error)
@@ -136,7 +143,7 @@ def prepare_escalation(
             detail = detail.replace(path, Path(path).name)
         return without("unavailable", "preflight", detail, route_sha256)
     assert executor.max_tokens is not None  # Required for the executor by the route loader.
-    return Escalation(hosted, executor.timeout_seconds, executor.max_tokens, route_sha256, include_check_output)
+    return Escalation(hosted, executor.timeout_seconds, executor.max_tokens, route_sha256, str(repo), include_check_output)
 
 
 def skip_reason(local_status: str) -> str | None:

@@ -93,6 +93,7 @@ The hosted attempt is graded the same way: the same rerun, the same allowed path
 
 - `LOCALGAUGE_HOSTED_RESOLVER` names the program that returns the endpoint and token.
 - `LOCALGAUGE_APPROVED_TARGETS` names the list of approved models, if the model is not the built-in example.
+- `--denylist` names a file of terms, one per line, that must not reach the hosted model. Requests, tool output and the hosted record are checked against it, as in the hybrid runner. Without it, only the binding checks apply.
 - `--budget-file` names the request ledger. It counts requests already sent; the manifest's `hosted_request_budget` (all roles) and the executor's `max_requests` set the limits. A fresh ledger is `{"requests":0,"blocked_attempts":0,"connection_failures":0,"connection_failure":false,"roles":{"executor":0}}`.
 
 Before any model call, the command checks the source and resolves the hosted binding. If that fails, the local attempt still runs, and the record says why the hosted attempt could not run.
@@ -101,7 +102,7 @@ Before any model call, the command checks the source and resolves the hosted bin
 
 A source can escalate only if it is public, or if you list it. Everything else is refused, and the run stays local.
 
-- **Public:** with `--capture`, a source is public when the capture store would label its runs public: its `origin` (or the `--repo` URL) is listed in the store's `config/public-remotes.txt` and answers an anonymous `git ls-remote`. Without `--capture`, no source counts as public.
+- **Public:** a `--repo` URL counts as public, with `--capture`, when the capture store would label its runs public: the URL is listed in the store's `config/public-remotes.txt` and answers an anonymous `git ls-remote`. A local checkout never counts as public this way, because it can hold commits its remote does not have. List it instead. Without `--capture`, no source counts as public.
 - **Listed:** set `LOCALGAUGE_HOSTED_OK_REPOS` to a text file outside the checkout. Each line is an absolute repository path or a public HTTPS URL. Lines that start with `#` are comments. A path matches the repository's top folder exactly, not a folder inside it. A URL matches only when `--repo` is that URL; case in the host name, a trailing `/` and a trailing `.git` are ignored. A local repository's remotes are not checked against URLs.
 
 Keep the file itself private, like the approval list. Listing a repository means you agree that its task, its allowed paths, the local change and anything the hosted worker's tools can read may go to the hosted model.
@@ -131,7 +132,7 @@ The printed record keeps both attempts.
 
 The command still exits 0 only when the final `status` is `passed`. When the hosted attempt times out, it counts as failed, and its change is graded like any other. A rate limit, a rejected login or a spent budget makes it `unavailable`, and the local result stands. Nothing is retried, and no other hosted model is tried.
 
-With `--capture`, the run record keeps the `escalation` block and `attempts` but no diffs: `attempt_diffs` goes to the transcript with the top-level diff. A run whose hosted attempt ran counts as hosted, not local, even when the local change is the result, so it never counts toward N3.
+With `--capture`, the run record keeps the `escalation` block and `attempts` but no diffs: `attempt_diffs` goes to the transcript with the top-level diff. A run that sent any hosted request counts as hosted, not local, even when the local change is the result, so it never counts toward N3.
 
 ## Capture runs in a private store
 

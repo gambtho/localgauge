@@ -955,20 +955,19 @@ def _escalate(
     hosted = escalation.hosted
     if escalation_policy.skip_reason(local_result["status"]) is not None or hosted is None:
         return _local_only(local_result, escalation)
-    root = run_root / "escalation"
-    root.mkdir()
-    workspace, handoff, handoff_diff = _hand_over(
-        local_result, root=root, attempt_root=attempt_root, baseline_root=baseline_root,
-        allowed_paths=request.allowed_paths,
-    )
+    if escalation.repo != str(request.repo):
+        # A prepared escalation approves only the source it checked.
+        refused = replace(escalation, hosted=None, unavailable={
+            "status": "skipped", "reason": "private_source", "detail": "the escalation was prepared for another source",
+        })
+        return _local_only(local_result, refused)
     assert escalation.timeout_seconds is not None and escalation.max_tokens is not None
     hosted_request = replace(
         request, profile=HOSTED_EXECUTOR_PROFILE, model=hosted.model, timeout_seconds=escalation.timeout_seconds,
         max_tokens=escalation.max_tokens, local_cap_seconds=None, local_cap_tokens=None,
     )
-    tail = escalation_policy.check_tail(local_result.get("independent_tests") or {}) if escalation.include_check_output else None
-    prompt = _worker_prompt(hosted_request) + escalation_policy.handoff_note(handoff, handoff_diff, tail=tail)
     ledger_before = _ledger_requests(hosted)
+    handoff: dict[str, Any] | None = None
 
     def unavailable(reason: str, tokens: dict[str, Any] | None = None, **fields: Any) -> dict[str, Any]:
         counted = dict(tokens or {})
@@ -980,9 +979,18 @@ def _escalate(
         )
         return escalation_policy.combine(local_result, None, block)
 
-    before = snapshot_tree(workspace)
-    started = time.monotonic()
     try:
+        root = run_root / "escalation"
+        root.mkdir()
+        workspace, handoff, handoff_diff = _hand_over(
+            local_result, root=root, attempt_root=attempt_root, baseline_root=baseline_root,
+            allowed_paths=request.allowed_paths,
+        )
+        tail = (escalation_policy.check_tail(local_result.get("independent_tests") or {})
+                if escalation.include_check_output else None)
+        prompt = _worker_prompt(hosted_request) + escalation_policy.handoff_note(handoff, handoff_diff, tail=tail)
+        before = snapshot_tree(workspace)
+        started = time.monotonic()
         try:
             worker = run_hosted_worker(
                 workspace, prompt, hosted=hosted, timeout_seconds=escalation.timeout_seconds,
@@ -1018,7 +1026,11 @@ def _escalate(
         reason=None, tokens=hosted_result.get("tokens"), handoff=handoff, local_diff_fate=fate,
     )
     result = escalation_policy.combine(local_result, hosted_result, block)
-    hosted.check_record(result)
+    try:
+        hosted.check_record(result)
+    except PrivacyRefusal:
+        # Keep the local result; the refused combined record is not returned.
+        return unavailable("privacy_refusal", hosted_result.get("tokens"))
     return result
 
 
@@ -1185,6 +1197,10 @@ def parser() -> argparse.ArgumentParser:
     )
     result.add_argument("--budget-file", type=Path, help="Hosted request budget ledger for --escalate")
     result.add_argument(
+        "--denylist", type=Path,
+        help="With --escalate, a file of terms that must not reach the hosted executor, one per line",
+    )
+    result.add_argument(
         "--handoff-check-output", action="store_true",
         help="With --escalate, also send the last lines of the failed check to the hosted executor",
     )
@@ -1196,8 +1212,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
     args = command.parse_args(arguments)
     if args.escalate is not None and args.budget_file is None:
         command.error("--escalate requires --budget-file")
-    if args.escalate is None and (args.budget_file is not None or args.handoff_check_output):
-        command.error("--budget-file and --handoff-check-output need --escalate")
+    if args.escalate is None and (args.budget_file is not None or args.handoff_check_output or args.denylist):
+        command.error("--budget-file, --denylist and --handoff-check-output need --escalate")
     if args.escalate is not None and args.profile != "pi-local":
         command.error("--escalate starts from the pi-local profile")
     request = DelegationRequest(
@@ -1244,7 +1260,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         # Before any model call, so a missing binding never costs a local run.
         escalation = escalation_policy.prepare_escalation(
             args.escalate, args.budget_file, repo=request.repo, store=store,
-            include_check_output=args.handoff_check_output,
+            include_check_output=args.handoff_check_output, denylist=args.denylist,
         )
     document = delegate(request, escalation=escalation)
     print(json.dumps(document, indent=2, sort_keys=True, allow_nan=False))

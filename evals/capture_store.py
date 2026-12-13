@@ -535,8 +535,9 @@ def record_delegate_run(
     test_output = {key: independent.pop(key) for key in ("stdout", "stderr") if key in independent}
     run["independent_tests"] = independent
     hosted = (((run.get("setup") or {}).get("roles") or {}).get("executor") or {}).get("endpoint_class") == "hosted"
-    # A run whose hosted leg ran is not local, even when the local attempt's diff is the result.
-    hosted = hosted or run.get("route") == "local_then_hosted"
+    # A run that sent any hosted request is not local, even when the local attempt's diff is the result.
+    escalation = run.get("escalation") if isinstance(run.get("escalation"), Mapping) else {}
+    hosted = hosted or run.get("route") == "local_then_hosted" or int(escalation.get("requests") or 0) > 0
     run.update({
         "canary": store.canary,
         "capture_schema_version": CAPTURE_SCHEMA_VERSION,
