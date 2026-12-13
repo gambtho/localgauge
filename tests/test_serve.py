@@ -225,7 +225,7 @@ class ServeTests(unittest.TestCase):
         _, headers, body = self.get("/bench")
         self.assertIn("connect-src 'self'", headers["Content-Security-Policy"])
         text = body.decode()
-        for label in ("Resident setup", "Queue a preset run", "Queue", "Recent results", "Run control disabled"):
+        for label in ("Running now:", "Run a benchmark", "Queue", "Recent results", "Run control is off"):
             self.assertIn(label, text)
         self.assertIn("<table", text)
         self.assertIn("data-control-token", text)
@@ -251,19 +251,20 @@ class ServeTests(unittest.TestCase):
         path = f"/compare?a={self.setup_a}&b={self.setup_b}&set=polyglot-10"
         _, _, body = self.get(path)
         text = body.decode()
-        self.assertIn("Paired over tasks both setups ran", text)
+        self.assertIn("Compared on the tasks both models ran", text)
         self.assertIn("Per task", text)
         self.assertIn("Settings that differ", text)
-        self.assertIn("never a ranking", text)
+        self.assertNotIn("ranking", text)
         self.assertGreater(text.count("<option value="), 2)
 
     def test_attempt_places_timing_breakdown_and_evidence_in_semantic_sections(self):
         _, _, html_body = self.get(f"/runs/{self.run_record['run_id']}/attempts/1")
         text = html_body.decode()
-        self.assertIn("Evidence and verdict", text)
-        self.assertIn("Prompt reading", text)
-        self.assertIn("answer writing", text)
-        self.assertIn("unexplained remainder", text)
+        self.assertIn(">Result</h2>", text)
+        self.assertIn("Reading prompt", text)
+        self.assertIn("writing", text)
+        self.assertIn("tools and other", text)
+        self.assertNotIn("unexplained remainder", text)
         self.assertIn("Tool calls", text)
 
         _, _, json_body = self.get(f"/runs/{self.run_record['run_id']}/attempts/1.json")
@@ -283,8 +284,9 @@ class ServeTests(unittest.TestCase):
         _, _, body = self.get("/overview?set=polyglot-10")
         text = body.decode()
         self.assertIn("Pass rate", text)
-        self.assertIn('class="evidence measured">measured</span>', text)
-        self.assertIn("median per shared passed task", text)
+        self.assertIn('title="Measured: read straight from the result files."', text)
+        self.assertNotIn('class="evidence measured">measured</span> <', text.split("How these numbers are made")[0])
+        self.assertIn("median, tasks both passed", text)
         self.assertIn("Mean generated tokens", text)
         self.assertIn("1×", text)
 
@@ -474,7 +476,7 @@ class BenchMutationTests(unittest.TestCase):
 
         with urlopen(base + "/bench") as response:
             body = response.read().decode()
-        self.assertIn("Run control disabled", body)
+        self.assertIn("Run control is off", body)
         self.assertIn("non-loopback", body)
         self.assert_http_error(base, "/queue_run", {"preset_id": "polyglot-10"}, origin=base)
         self.assertEqual(controller.queued, [])

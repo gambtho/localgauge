@@ -41,6 +41,68 @@ def json_pretty(value: object) -> str:
     return html.escape(json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False), quote=False)
 
 
+EVIDENCE_NOTES = {
+    "measured": "Measured: read straight from the result files.",
+    "derived": "Derived: calculated from the result files.",
+    "inferred": "Inferred: estimated from earlier results under stated assumptions.",
+}
+
+
+def evidence_title(kind: str) -> str:
+    """Return a title attribute that carries the evidence kind outside the main text."""
+    return f' title="{esc(EVIDENCE_NOTES[kind])}"'
+
+
+def plural(count: int, singular: str, many: str | None = None) -> str:
+    return f"{count} {singular if count == 1 else (many or singular + 's')}"
+
+
+def short_model_name(setup: Mapping[str, Any]) -> str:
+    """Model name without repository, quant suffix or GGUF marker."""
+    model = str(setup.get("model") or "Unknown model").rsplit("/", 1)[-1]
+    if ":UD-" in model:
+        model = model.split(":UD-", 1)[0]
+    elif "-UD-" in model:
+        model = model.split("-UD-", 1)[0]
+    elif ":" in model:
+        model = model.split(":", 1)[0]
+    model = model.removesuffix("-GGUF")
+    if model.startswith("caveling-"):
+        model = "C" + model[1:]
+    return model
+
+
+def setup_quant(setup: Mapping[str, Any]) -> str | None:
+    quant = setup.get("quant")
+    model = str(setup.get("model") or "")
+    if not quant and ":UD-" in model:
+        quant = f"UD-{model.split(':UD-', 1)[1]}"
+    elif not quant and "-UD-" in model:
+        quant = f"UD-{model.split('-UD-', 1)[1]}"
+    elif not quant and ":" in model:
+        quant = model.rsplit(":", 1)[-1]
+    return str(quant) if quant else None
+
+
+def model_title(setup: Mapping[str, Any]) -> str:
+    """Model and quant first, the way a row title should start."""
+    quant = setup_quant(setup)
+    name = short_model_name(setup)
+    return f"{name} {quant}" if quant else name
+
+
+def context_label(value: object) -> str | None:
+    if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+        return None
+    return f"{value // 1024}K" if value % 1024 == 0 else str(value)
+
+
+def label_details(label: object) -> list[str]:
+    """Settings parts of a stored display label, without the model or any run id."""
+    parts = str(label or "").split(" · ")[1:]
+    return [part for part in parts if not part.startswith("run ")]
+
+
 CSS = """
 :root{color-scheme:dark;--bg:oklch(17.5% .006 237);--surface:oklch(20.7% .010 248);--raise:oklch(23.6% .012 248);--line:oklch(29% .015 252);--ctl:oklch(51.4% .022 256);--ink:oklch(93.9% .005 248);--ink2:oklch(80.5% .014 252);--muted:oklch(66.6% .019 253);--local:oklch(75.9% .106 264);--frontier:oklch(78% .106 57);--pass:oklch(75.6% .107 161);--fail:oklch(73.7% .120 26);--caution:oklch(79.4% .110 84);--chip:oklch(25.7% .014 248);--sel:oklch(29.5% .053 264)}
 html.light{color-scheme:light;--bg:oklch(97% .003 265);--surface:oklch(98.8% .002 265);--raise:oklch(95.4% .005 258);--line:oklch(90.5% .008 254);--ctl:oklch(61.4% .022 257);--ink:oklch(20.4% .011 261);--ink2:oklch(37.3% .021 259);--muted:oklch(48.6% .024 258);--local:oklch(48.9% .189 263);--frontier:oklch(49.4% .133 46);--pass:oklch(46.8% .102 159);--fail:oklch(47.7% .172 29);--caution:oklch(47.8% .101 75);--chip:oklch(94.8% .005 258);--sel:oklch(92.1% .028 265)}
@@ -59,19 +121,19 @@ CSS = CSS + """
 :root{--bg:oklch(16.5% .007 245);--well:oklch(14.6% .007 245);--surface:oklch(20.7% .010 248);--raise:oklch(23.6% .012 248);--chip:oklch(25.7% .014 248);--line:oklch(29.5% .014 252);--graticule:oklch(27.5% .012 252);--highlight:oklch(100% 0 0 / .045);--ink:oklch(93.9% .005 248);--ink2:oklch(80.5% .014 252);--muted:oklch(66.6% .019 253);--local:oklch(75.9% .106 264);--local-pale:oklch(75.9% .106 264 / .34);--frontier:oklch(78% .106 57);--hybrid:oklch(80.5% .014 252);--pass:oklch(75.6% .107 161);--fail:oklch(73.7% .120 26);--caution:oklch(79.4% .110 84);--resident-row:oklch(22.6% .022 262);--sans:"IBM Plex Sans",system-ui,sans-serif;--cond:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
 html.light{--bg:oklch(95.8% .005 85);--well:oklch(93.6% .006 85);--surface:oklch(98.8% .003 85);--raise:oklch(96.6% .005 85);--chip:oklch(92.6% .007 85);--line:oklch(84% .010 80);--graticule:oklch(88.5% .010 80);--highlight:oklch(100% 0 0 / .8);--ink:oklch(21% .012 260);--ink2:oklch(35.5% .018 260);--muted:oklch(46.5% .02 258);--local:oklch(48.9% .189 263);--local-pale:oklch(48.9% .189 263 / .3);--frontier:oklch(49.4% .133 46);--hybrid:oklch(44% .026 259);--pass:oklch(46.8% .102 159);--fail:oklch(47.7% .172 29);--caution:oklch(47.8% .101 75);--resident-row:oklch(94.2% .009 85)}
 html{-webkit-text-size-adjust:100%}body{font:16px/1.6 var(--sans);background:var(--bg)}main>section,.grid,.verdict,.overview-reading{min-width:0}.table-wrap,.panel.table-wrap{width:100%;max-width:100%;min-width:0;overflow-x:auto}a{color:var(--ink);text-decoration-color:var(--ctl)}button,select,input{font-family:var(--sans)}.mono,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}.label{font:600 11.5px/1.2 var(--cond);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}.shell-header{background:var(--surface);box-shadow:inset 0 -1px 0 var(--highlight)}.shell-header>div{max-width:1360px;min-height:52px;padding:0 28px;gap:26px;flex-wrap:nowrap}.brand{display:flex;align-items:center;gap:9px;font:600 16px/1 var(--sans);letter-spacing:-.01em}.brand-glyph{width:22px;height:16px}.nav{height:52px;flex-wrap:nowrap}.nav a{display:flex;align-items:center;padding:0 11px;border-radius:0;border-bottom:2px solid transparent;color:var(--ink2);font-weight:500;white-space:nowrap}.nav a[aria-current=page]{background:transparent;border-bottom-color:var(--ink);color:var(--ink);font-weight:600}.header-meta{gap:8px;flex-wrap:nowrap}.resident-chip{display:inline-flex;gap:8px;max-width:320px;overflow:hidden;text-overflow:ellipsis}.theme{display:grid;place-items:center;width:34px;min-width:34px;height:34px;padding:0}.theme svg{width:16px;height:16px}.theme .sun{display:none}html.light .theme .sun{display:block}html.light .theme .moon{display:none}main{max-width:1360px;padding:30px 28px 72px;gap:0}h1,h2,h3,p{margin-top:0}.h1{font-size:28px;line-height:1.15;letter-spacing:-.015em}.h2{font-size:20px;line-height:1.25}.sub,.hint,.note{color:var(--muted)}.sub{max-width:72ch}.panel{border-color:var(--line);box-shadow:inset 0 1px 0 var(--highlight)}.tag{background:var(--chip);font-family:var(--mono);white-space:nowrap}.resident{border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--highlight);background:var(--well)}.btn{min-height:34px;padding:0 12px;background:var(--raise);box-shadow:inset 0 1px 0 var(--highlight)}.evidence{display:inline-block;font:500 11px/16px var(--mono);padding:0 5px;border-radius:3px;color:var(--muted);vertical-align:1px;white-space:nowrap}.evidence.measured{border:1px solid var(--ctl)}.evidence.derived{border:1px dashed var(--ctl)}.evidence.inferred{border:1px dotted var(--ctl);font-style:italic}.well{background:var(--well);border:1px solid var(--line);border-radius:6px;box-shadow:inset 0 1px 2px oklch(0% 0 0 / .24)}.skip-link{position:absolute;left:12px;top:-40px;background:var(--surface);border:1px solid var(--line);padding:6px 10px;z-index:10}.skip-link:focus{top:10px}
-.overview-head{display:flex;flex-direction:column;gap:20px;padding-bottom:22px;border-bottom:1px solid var(--line)}.overview-head .crumb{margin:0 0 8px}.overview-head h1{margin:0;font:600 28px/1.15 var(--sans)}.overview-head h1 .on{color:var(--muted);font-weight:400}.overview-controls{display:flex;gap:20px;align-items:end;flex-wrap:wrap}.overview-controls .field{min-width:190px}.overview-reading{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(340px,1fr);gap:40px;padding:28px 0 30px;border-bottom:1px solid var(--line)}.overview-reading h2{font:600 24px/1.28 var(--sans);letter-spacing:-.01em;max-width:36ch;text-wrap:balance;margin:6px 0 18px}.reading-list{display:grid;margin:0;border-top:1px solid var(--line)}.reading-list>div{display:grid;grid-template-columns:118px 46px minmax(0,1fr);gap:14px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line-soft,var(--line))}.reading-list dt{font:600 11.5px/1.3 var(--cond);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}.reading-list dd{margin:0}.reading-number{font:500 20px/1 var(--mono);text-align:center;padding:5px 0;border-radius:5px;background:var(--well);border:1px solid var(--line)}.resident-plate{display:flex;flex-direction:column;gap:14px;padding:16px 18px;background:transparent}.resident-plate-top{display:flex;justify-content:space-between;gap:12px}.resident-plate dl{margin:0;padding:4px 12px}.resident-plate dl>div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}.resident-plate dl>div:last-child{border:0}.resident-plate dt{font:600 11px/1.3 var(--cond);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}.resident-plate dd{margin:0;font:13px/1.45 var(--mono);color:var(--ink2)}.section-heading{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:34px 0 12px;flex-wrap:wrap}.section-heading h2{font:600 18px/1.3 var(--sans);margin:0}.section-heading p{margin:0;color:var(--muted);font-size:13.5px}.overview-table-shell{border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow-x:auto;box-shadow:inset 0 1px 0 var(--highlight)}.overview-a-table{width:100%;min-width:1180px;border-collapse:separate;border-spacing:0;font-size:13px}.overview-a-table thead th{background:var(--raise);padding:12px 14px 10px;border-bottom:1px solid var(--line);font:600 11.5px/1.3 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap;text-align:left;vertical-align:bottom}.overview-a-table td{padding:9px 14px;border-bottom:1px solid var(--line);vertical-align:top}.overview-a-table .setup-column{position:sticky;left:0;z-index:1;width:250px;background:var(--surface);box-shadow:inset -1px 0 0 var(--line)}.overview-a-table thead .setup-column{z-index:2;background:var(--raise)}.overview-a-table .resident-overview-row td,.overview-a-table .resident-overview-row .setup-column{background:var(--resident-row)}.overview-a-table tbody tr:last-child td{border-bottom:0}.overview-a-table .group-row th{background:var(--bg);padding:9px 14px 8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);text-transform:none;font:inherit}.group-copy{display:flex;gap:10px;align-items:baseline;position:sticky;left:14px}.group-copy .label{color:var(--ink)}.group-copy span:not(.label){font:12px var(--mono);color:var(--muted)}.setup-cell{display:flex;gap:9px;min-height:48px}.setup-kind{flex:none;width:9px;height:9px;margin-top:6px;background:var(--local)}.setup-kind.frontier{background:var(--frontier);transform:rotate(45deg)}.setup-kind.hybrid{background:transparent;border:1px dashed var(--hybrid);border-radius:50%}.setup-name-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.setup-name-row a{font-weight:600}.setup-chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.chip-compact{font:500 11.5px/17px var(--mono);padding:0 6px;border-radius:4px;background:var(--chip);color:var(--ink2);white-space:nowrap}.chip-compact.differs{background:transparent;box-shadow:inset 0 0 0 1px var(--local);color:var(--ink)}.setup-meta{font:12px/1.4 var(--mono);color:var(--muted);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}.rate-line{font-family:var(--mono);white-space:nowrap}.rate-line strong{font-size:17px;font-weight:500}.rate-interval{font:12px/1.4 var(--mono);color:var(--muted);white-space:nowrap}.paired-column{width:350px}.paired-axis{position:relative;height:18px;margin:5px 0 7px;background:linear-gradient(var(--graticule),var(--graticule)) 0 50%/100% 1px no-repeat,repeating-linear-gradient(90deg,var(--graticule) 0 1px,transparent 1px 16.667%) 0 0/100% 100%}.paired-zero{position:absolute;left:66.667%;top:-14px;bottom:-14px;width:1px;background:var(--ink2);opacity:.65}.paired-band{position:absolute;top:3px;bottom:3px;background:var(--local-pale);border:1px solid var(--local);border-radius:2px}.paired-band.one-attempt{border-style:dashed}.paired-band.separated{border-width:2px}.paired-point{position:absolute;top:4px;width:10px;height:10px;margin-left:-5px;background:var(--local);box-shadow:0 0 0 2px var(--surface)}.paired-reference{position:absolute;top:2px;width:14px;height:14px;margin-left:-7px;border:2px solid var(--ink);background:var(--resident-row)}.paired-copy{font:13px/1.4 var(--mono);white-space:nowrap}.paired-word{font:500 12.5px/1.4 var(--sans);color:var(--ink2);display:block}.paired-word strong{color:var(--ink)}.speed-value{font:13px/1.45 var(--mono);white-space:nowrap}.speed-note{font-size:12.5px;color:var(--muted);margin-top:2px}.speed-note strong{color:var(--pass)}.token-total,.failure-cell{font:12.5px/1.45 var(--mono)}.overview-legend{display:flex;justify-content:space-between;gap:14px 22px;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-size:12.5px}.overview-legend-group{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center}.axis-phone{display:none}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.interval-zero{left:66.667%}.overview-a-table .setup-column{width:290px}.overview-a-table td{padding-top:6px;padding-bottom:6px}.setup-chips{gap:3px}.chip-compact{font-size:10.8px;line-height:16px}.setup-meta{font-size:11.5px;line-height:1.25;gap:6px}.no-comparison{padding:4px 0;color:var(--muted)}.index-list{display:grid;gap:12px}.index-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(180px,1fr) minmax(150px,auto);gap:16px;align-items:center;padding:16px 18px}.index-row h2{font-size:17px;margin:0 0 5px}.index-row p{margin:0}.index-meta{font-family:var(--mono);color:var(--muted)}
+.overview-head{display:flex;flex-direction:column;gap:20px;padding-bottom:22px;border-bottom:1px solid var(--line)}.overview-head .crumb{margin:0 0 8px}.overview-head h1{margin:0;font:600 28px/1.15 var(--sans)}.overview-head h1 .on{color:var(--muted);font-weight:400}.overview-controls{display:flex;gap:20px;align-items:end;flex-wrap:wrap}.overview-controls .field{min-width:190px}.overview-reading{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(340px,1fr);gap:40px;padding:28px 0 30px;border-bottom:1px solid var(--line)}.overview-reading h2{font:600 24px/1.28 var(--sans);letter-spacing:-.01em;max-width:36ch;text-wrap:balance;margin:6px 0 18px}.reading-list{display:grid;margin:0;border-top:1px solid var(--line)}.reading-list>div{display:grid;grid-template-columns:118px 46px minmax(0,1fr);gap:14px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line-soft,var(--line))}.reading-list dt{font:600 11.5px/1.3 var(--cond);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}.reading-list dd{margin:0}.reading-number{font:500 20px/1 var(--mono);text-align:center;padding:5px 0;border-radius:5px;background:var(--well);border:1px solid var(--line)}.resident-plate{display:flex;flex-direction:column;gap:14px;padding:16px 18px;background:transparent}.resident-plate-top{display:flex;justify-content:space-between;gap:12px}.resident-plate dl{margin:0;padding:4px 12px}.resident-plate dl>div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}.resident-plate dl>div:last-child{border:0}.resident-plate dt{font:600 11px/1.3 var(--cond);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}.resident-plate dd{margin:0;font:13px/1.45 var(--mono);color:var(--ink2)}.section-heading{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:34px 0 12px;flex-wrap:wrap}.section-heading h2{font:600 18px/1.3 var(--sans);margin:0}.section-heading p{margin:0;color:var(--muted);font-size:13.5px}.overview-table-shell{border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow-x:auto;box-shadow:inset 0 1px 0 var(--highlight)}.overview-a-table{width:100%;min-width:1180px;border-collapse:separate;border-spacing:0;font-size:13px}.overview-a-table thead th{background:var(--raise);padding:12px 14px 10px;border-bottom:1px solid var(--line);font:600 11.5px/1.3 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap;text-align:left;vertical-align:bottom}.overview-a-table td{padding:9px 14px;border-bottom:1px solid var(--line);vertical-align:top}.overview-a-table .setup-column{position:sticky;left:0;z-index:1;width:250px;background:var(--surface);box-shadow:inset -1px 0 0 var(--line)}.overview-a-table thead .setup-column{z-index:2;background:var(--raise)}.overview-a-table .resident-overview-row td,.overview-a-table .resident-overview-row .setup-column{background:var(--resident-row)}.overview-a-table tbody tr:last-child td{border-bottom:0}.overview-a-table .group-row th{background:var(--bg);padding:9px 14px 8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);text-transform:none;font:inherit}.group-copy{display:flex;gap:10px;align-items:baseline;position:sticky;left:14px}.group-copy .label{color:var(--ink)}.group-copy span:not(.label){font:12px var(--mono);color:var(--muted)}.setup-cell{display:flex;gap:9px;min-height:48px}.setup-kind{flex:none;width:9px;height:9px;margin-top:6px;background:var(--local)}.setup-kind.frontier{background:var(--frontier);transform:rotate(45deg)}.setup-kind.hybrid{background:transparent;border:1px dashed var(--hybrid);border-radius:50%}.setup-name-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.setup-name-row a{font-weight:600}.setup-chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.chip-compact{font:500 11.5px/17px var(--mono);padding:0 6px;border-radius:4px;background:var(--chip);color:var(--ink2);white-space:nowrap}.chip-compact.differs{background:transparent;box-shadow:inset 0 0 0 1px var(--local);color:var(--ink)}.setup-meta{font:12px/1.4 var(--mono);color:var(--muted);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}.rate-line{font-family:var(--mono);white-space:nowrap}.rate-line strong{font-size:17px;font-weight:500}.rate-interval{font:12px/1.4 var(--mono);color:var(--muted);white-space:nowrap}.paired-column{width:350px}.paired-axis{position:relative;height:18px;margin:5px 0 7px;background:linear-gradient(var(--graticule),var(--graticule)) 0 50%/100% 1px no-repeat,repeating-linear-gradient(90deg,var(--graticule) 0 1px,transparent 1px 16.667%) 0 0/100% 100%}.paired-zero{position:absolute;left:66.667%;top:-4px;bottom:-4px;width:1px;background:var(--ink2);opacity:.65}.paired-band{position:absolute;top:3px;bottom:3px;background:var(--local-pale);border:1px solid var(--local);border-radius:2px}.paired-band.one-attempt{border-style:dashed}.paired-band.separated{border-width:2px}.paired-point{position:absolute;top:4px;width:10px;height:10px;margin-left:-5px;background:var(--local);box-shadow:0 0 0 2px var(--surface)}.paired-reference{position:absolute;top:2px;width:14px;height:14px;margin-left:-7px;border:2px solid var(--ink);background:var(--resident-row)}.paired-copy{font:13px/1.4 var(--mono);white-space:nowrap}.paired-word{font:500 12.5px/1.4 var(--sans);color:var(--ink2);display:block}.paired-word strong{color:var(--ink)}.speed-value{font:13px/1.45 var(--mono);white-space:nowrap}.speed-note{font-size:12.5px;color:var(--muted);margin-top:2px}.speed-note strong{color:var(--pass)}.token-total,.failure-cell{font:12.5px/1.45 var(--mono)}.overview-legend{display:flex;justify-content:space-between;gap:14px 22px;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-size:12.5px}.overview-legend-group{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center}.axis-phone{display:none}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.interval-zero{left:66.667%}.overview-a-table .setup-column{width:290px}.overview-a-table td{padding-top:6px;padding-bottom:6px}.setup-chips{gap:3px}.chip-compact{font-size:10.8px;line-height:16px}.setup-meta{font-size:11.5px;line-height:1.25;gap:6px}.no-comparison{padding:4px 0;color:var(--muted)}.index-list{display:grid;gap:12px}.index-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(180px,1fr) minmax(150px,auto);gap:16px;align-items:center;padding:16px 18px}.index-row h2{font-size:17px;margin:0 0 5px}.index-row p{margin:0}.index-meta{font-family:var(--mono);color:var(--muted)}
 @media(max-width:1100px){.overview-reading{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.shell-header>div{padding:0 14px;gap:10px 12px;height:auto;min-height:52px;flex-wrap:wrap}.brand{margin-top:9px}.nav{order:3;width:100%;height:40px;overflow-x:auto}.header-meta{margin-left:auto}.resident-chip{display:none}main{padding:22px 14px 56px}.tag{max-width:100%;white-space:normal;overflow-wrap:anywhere}.overview-head h1{font-size:23px}.overview-reading h2{font-size:20px}.reading-list>div{grid-template-columns:48px minmax(0,1fr);gap:5px 12px}.reading-list dt{grid-column:1/-1}.overview-a-table,.overview-a-table tbody,.overview-a-table tr,.overview-a-table td,.overview-a-table th{display:block;min-width:0;width:auto}.overview-a-table{min-width:0}.overview-a-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.overview-a-table tbody tr:not(.group-row){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 14px;padding:14px;border-bottom:1px solid var(--line)}.overview-a-table tbody tr:not(.group-row) td{padding:0;border:0;background:transparent!important}.overview-a-table .setup-column{position:static;box-shadow:none;width:auto;grid-column:1}.overview-a-table .rate-column{grid-column:2;grid-row:1;text-align:right}.overview-a-table .paired-column,.overview-a-table .speed-column,.overview-a-table .tokens-column,.overview-a-table .failures-column{grid-column:1/-1;width:auto;padding-top:4px!important}.overview-a-table .speed-column,.overview-a-table .tokens-column,.overview-a-table .failures-column{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px}.overview-a-table .speed-column>*,.overview-a-table .failures-column>*{grid-column:2}.overview-a-table td[data-mobile-label]::before{content:attr(data-mobile-label);font:600 11px/1.6 var(--cond);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}.overview-a-table .paired-column::before{display:block;margin-bottom:3px}.axis-phone{display:block;position:relative;height:13px;font:500 10.5px/1 var(--mono);color:var(--muted)}.axis-phone span{position:absolute;transform:translateX(-50%)}.axis-phone span:first-child{transform:none}.axis-phone span:last-child{transform:translateX(-100%)}.overview-table-shell{overflow:visible}.group-row th{padding:10px 14px}.index-row{grid-template-columns:1fr;gap:8px}.theme .moon,.theme .sun{width:16px}.overview-legend{display:block}.overview-legend-group{margin-bottom:7px}}
 @media(prefers-reduced-motion:no-preference){a,.btn,.nav a,.theme{transition:color .15s ease-out,border-color .15s ease-out,background-color .15s ease-out}}
 """
 
 def shell(index: ViewerIndex, page: str, title: str, body: str, *, json_url: str, run_summary: str | None = None) -> str:
-    resident = index.resident_setup_id or "unrecognised setup"
+    resident = index.resident_setup_id or "not recognised"
     if index.resident_setup_id:
         match = next((record.get("setup") for record in index.records if (record.get("setup") or {}).get("id") == index.resident_setup_id), None)
         if match:
-            from evals.viewer import setup_label
-            resident = setup_label(match)
+            context = context_label(match.get("context"))
+            resident = model_title(match) + (f", {context}" if context else "")
     navigation = [
         ("Overview", "/overview", "overview"),
         ("Suites", "/suites", "suite"),
@@ -89,7 +151,7 @@ def shell(index: ViewerIndex, page: str, title: str, body: str, *, json_url: str
     theme_script = """try{document.documentElement.classList.toggle('light',localStorage.getItem('localgauge-theme')==='light')}catch(e){}document.getElementById('theme').addEventListener('click',function(){var on=!document.documentElement.classList.contains('light');document.documentElement.classList.toggle('light',on);try{localStorage.setItem('localgauge-theme',on?'light':'dark')}catch(e){}})"""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)}</title><style>{CSS}</style></head>
-<body><a class="skip-link" href="#main">Skip to results</a><header class="shell-header"><div><a class="brand" href="/overview" aria-label="Localgauge overview">{gauge}Localgauge</a><nav class="nav" aria-label="Main">{nav}</nav><div class="header-meta">{running}<span class="tag resident resident-chip">Resident: {esc(resident)}</span><button class="theme" id="theme" type="button" aria-label="Switch to light or dark theme">{theme_icons}</button></div></div></header>
+<body><a class="skip-link" href="#main">Skip to results</a><header class="shell-header"><div><a class="brand" href="/overview" aria-label="Localgauge overview">{gauge}Localgauge</a><nav class="nav" aria-label="Main">{nav}</nav><div class="header-meta">{running}<span class="tag resident resident-chip">Running now: {esc(resident)}</span><button class="theme" id="theme" type="button" aria-label="Switch to light or dark theme">{theme_icons}</button></div></div></header>
 <main id="main">{body}<p class="hint">As JSON: <a class="mono json-link" href="{esc(json_url)}">{esc(json_url)}</a></p></main>
 <script>{theme_script}</script></body></html>"""
 
@@ -119,16 +181,47 @@ def _interval_strip(interval: Mapping[str, Any], point: object = 0, *, ruler: bo
     band_class = "interval-band one-attempt" if one_attempt else "interval-band"
     labels = '<div class="strip-ruler"><span>−100</span><span>−75</span><span>−50</span><span>−25</span><b>0</b><span>+25</span><span>+50 pts</span></div>' if ruler else ""
     clipped_values = [value for value in (low, high, point) if isinstance(value, (int, float)) and (value < -1 or value > 0.5)]
-    clipping = "" if not clipped_values else f'<span class="hint">chart clipped at +50 pts; values: {", ".join(_signed_points(value) for value in clipped_values)}</span>'
+    clipping = "" if not clipped_values else f'<span class="hint">chart stops at +50 points; full values: {", ".join(_signed_points(value) for value in clipped_values)}</span>'
     return f'<div class="interval{ruler_class}" aria-hidden="true"><span class="interval-zero"></span><span class="{band_class}" style="left:{left:.2f}%;width:{max(1.0, right-left):.2f}%"></span><i class="interval-point" style="left:{point_left:.2f}%"></i></div>{labels}{clipping}'
 
 
 def _plain_direction(direction: object) -> str:
     return {
-        "b_better": "clearly above the resident",
-        "a_better": "clearly below the resident",
-        "indistinguishable": "not yet separated",
+        "b_better": "better",
+        "a_better": "worse",
+        "indistinguishable": "too close to call",
     }.get(str(direction), "not compared")
+
+
+def _whole_points(value: object) -> str:
+    """A point value as a whole number with a real minus sign, without a unit."""
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return "not reported"
+    points = round(value * 100)
+    return f"−{abs(points)}" if points < 0 else f"+{points}" if points > 0 else "0"
+
+
+def _points_with_range(point: object, low: object, high: object) -> str:
+    return f"{_whole_points(point)} points (range {_whole_points(low)} to {_whole_points(high)})"
+
+
+def _b_range_words(low: object, high: object) -> str:
+    """Say where B's pass rate sits against A's, in points, without interval jargon."""
+    if not all(isinstance(value, (int, float)) and not isinstance(value, bool) for value in (low, high)):
+        return "range not reported"
+    low_points, high_points = round(float(low) * 100), round(float(high) * 100)
+    if high_points <= 0:
+        return f"B is {abs(high_points)} to {abs(low_points)} points lower"
+    if low_points >= 0:
+        return f"B is {low_points} to {high_points} points higher"
+    return f"B is between {abs(low_points)} points lower and {high_points} points higher"
+
+
+COMPARISON_REASONS = {
+    "fewer than five shared tasks": "fewer than 5 tasks in common",
+    "different hardware": "different hardware",
+    "resident unavailable": "nothing running to compare with",
+}
 
 
 def _plain_failure(value: object) -> str:
@@ -146,6 +239,19 @@ def _plain_failure(value: object) -> str:
     }.get(str(value), str(value).replace("_", " ").capitalize())
 
 
+CRITERIA_WORDS = {
+    "test_failed": "tests failed",
+    "no_implementation_diff": "no code change",
+}
+
+
+def _ms_seconds(value: object) -> str:
+    """Milliseconds from a server timing, shown as seconds with one decimal."""
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return "not reported"
+    return f"{value / 1000:.1f}"
+
+
 def _failure_text(categories: Mapping[str, Any]) -> str:
     counts: dict[str, int] = {}
     for name, count in categories.items():
@@ -155,17 +261,7 @@ def _failure_text(categories: Mapping[str, Any]) -> str:
 
 
 def _overview_setup_name(row: Mapping[str, Any]) -> str:
-    setup = row.get("setup") or {}
-    model = str(setup.get("model") or "Unknown setup").rsplit("/", 1)[-1]
-    if ":UD-" in model:
-        model = model.split(":UD-", 1)[0]
-    elif "-UD-" in model:
-        model = model.split("-UD-", 1)[0]
-    elif ":" in model:
-        model = model.split(":", 1)[0]
-    model = model.removesuffix("-GGUF")
-    if model.startswith("caveling-"):
-        model = "C" + model[1:]
+    model = short_model_name(row.get("setup") or {})
     label = str(row.get("label") or "")
     for variant in ("standard run", "long run"):
         if variant in label:
@@ -186,14 +282,7 @@ def _overview_chips(row: Mapping[str, Any], *, resident: bool) -> str:
     settings = row.get("display_settings") or (row.get("record") or {}).get("settings") or {}
     max_tokens = sampling.get("max_tokens") or settings.get("max_tokens")
     chips = []
-    quant = setup.get("quant")
-    model = str(setup.get("model") or "")
-    if not quant and ":UD-" in model:
-        quant = f"UD-{model.split(':UD-', 1)[1]}"
-    elif not quant and "-UD-" in model:
-        quant = f"UD-{model.split('-UD-', 1)[1]}"
-    elif not quant and ":" in model:
-        quant = model.rsplit(":", 1)[-1]
+    quant = setup_quant(setup)
     if quant:
         chips.append(esc(quant))
     if isinstance(context, int) and not isinstance(context, bool):
@@ -210,7 +299,7 @@ def _overview_chips(row: Mapping[str, Any], *, resident: bool) -> str:
         budget = int(match.group(1)) if match else None
     if isinstance(budget, int) and not isinstance(budget, bool) and budget > 0:
         differs = resident and not row.get("is_resident")
-        chips.append(f'reason {_compact_count(budget)}<span class="sr-only"> reasoning budget{(" (differs from resident)" if differs else "")}</span>')
+        chips.append(f'reason {_compact_count(budget)}<span class="sr-only"> reasoning budget{(" (differs from the running model)" if differs else "")}</span>')
     launch = ((row.get("record") or {}).get("server") or {}).get("launch") or {}
     slots = launch.get("slots")
     concurrency = (row.get("display_settings") or {}).get("concurrency") or ((row.get("record") or {}).get("settings") or {}).get("concurrency")
@@ -255,10 +344,19 @@ def render_overview(index: ViewerIndex, data: Mapping[str, Any], query: str) -> 
         and (item.get("speed_gap_seconds") or {}).get("high") < 0
     ]
     if resident:
+        resident_name = model_title(resident.get("setup") or {})
         if above:
-            headline = f"{above} setup{'s score' if above != 1 else ' scores'} clearly better than the resident in this view."
+            headline = f"{plural(above, 'model')} beat {resident_name}."
         else:
-            headline = "Nothing scores clearly better than the resident."
+            headline = f"No model beat {resident_name}."
+        counts = []
+        if open_count:
+            counts.append(f"{open_count} {'is' if open_count == 1 else 'are'} too close to call")
+        if below:
+            counts.append(f"{below} did worse")
+        if counts:
+            sentence = " and ".join(counts)
+            headline += f" {sentence[:1].upper()}{sentence[1:]}."
         if faster:
             saved = _half_minutes(abs(sum(float((item["speed_gap_seconds"] or {}).get("estimate") or 0) for item in faster) / len(faster)))
             faster_names = {
@@ -269,19 +367,17 @@ def render_overview(index: ViewerIndex, data: Mapping[str, Any], query: str) -> 
             faster_rows = [row for row in compared_rows if row.get("verdict") in faster]
             qwen_only = len(faster_names) == len(faster) and all(name.startswith("Qwen4") for name in faster_names)
             rates_not_separated = all((row.get("verdict") or {}).get("direction") == "indistinguishable" for row in faster_rows)
-            subject = ("The two Qwen4 setups" if len(faster) == 2 else f"The {len(faster)} Qwen4 setups") if qwen_only else f"{len(faster)} setup{'s' if len(faster) != 1 else ''}"
-            rate_words = "score about the same and " if qwen_only and rates_not_separated else ""
-            headline += f" {subject} {rate_words}finish shared passed tasks about {saved} sooner (median)."
-        elif open_count:
-            headline += f" {open_count} setup{'s remain' if open_count != 1 else ' remains'} not separated yet."
+            subject = ("The two Qwen4 setups" if len(faster) == 2 else f"The {len(faster)} Qwen4 setups") if qwen_only else plural(len(faster), "model")
+            rate_words = "are too close to call on pass rate but " if qwen_only and rates_not_separated else ""
+            headline += f" {subject} {rate_words}finish the tasks both passed about {saved} sooner (median)."
     elif data.get("status") == "resident_ambiguous":
-        headline = "The resident matches more than one setup. Results stay readable, with no comparison."
+        headline = "The model running now matches more than one saved setup, so nothing is compared. Every result is still listed below."
     else:
-        headline = "Resident not recognised or unreachable. Results stay readable, with no comparison."
+        headline = "Can't tell which model is running now (not recognised or the server is unreachable), so nothing is compared. Every result is still listed below."
 
-    missing = "" if data.get("status") == "ok" else f'<p class="panel pad caution">{esc(str(data.get("resident_status") or data.get("status")).replace("_", " "))}</p>'
+    missing = "" if data.get("status") == "ok" else f'<p class="panel pad caution">▲ {esc(str(data.get("resident_status") or data.get("status")).replace("_", " "))}</p>'
     skipped = sum(1 for item in data.get("coverage", {}).get("files", []) if item.get("coverage") == "failed")
-    skipped_html = "" if not skipped else f'<p class="panel pad caution">{skipped} result file(s) could not be read; they are omitted from every number.</p>'
+    skipped_html = "" if not skipped else f'<p class="panel pad caution">▲ {plural(skipped, "result file")} couldn\'t be read and {"is" if skipped == 1 else "are"} left out of every number.</p>'
     resident_record = (resident or {}).get("record") or {}
     resident_tasks = (resident or {}).get("tasks") or []
     resident_median = _median([float(task.get("mean_seconds")) for task in resident_tasks if isinstance(task.get("mean_seconds"), (int, float)) and task.get("passes", 0) > 0])
@@ -289,29 +385,37 @@ def render_overview(index: ViewerIndex, data: Mapping[str, Any], query: str) -> 
         resident_setup = resident.get("setup") or {}
         resident_settings = (resident or {}).get("display_settings") or resident_record.get("settings") or {}
         resident_limits = resident_settings.get("max_tokens") or (resident_setup.get("sampling") or {}).get("max_tokens")
-        resident_limit_label = f"max {int(resident_limits // 1024)}K" if isinstance(resident_limits, int) and resident_limits % 1024 == 0 else f"max {resident_limits}" if resident_limits else "max tokens not reported"
+        resident_limit_label = f"max {int(resident_limits // 1024)}K tokens" if isinstance(resident_limits, int) and resident_limits % 1024 == 0 else f"max {resident_limits} tokens" if resident_limits else "token limit not reported"
+        resident_timeout = resident_settings.get("timeout_seconds")
+        resident_timeout_label = f"{resident_timeout} s per attempt" if resident_timeout else "time limit not reported"
         resident_failures = _failure_text((resident.get("failure_categories") or {}))
         resident_status = str(data.get("resident_status") or "not checked")
         resident_status_class = "good" if resident_status == "recognised" else "caution"
-        resident_panel = f'''<aside class="panel resident-plate" aria-labelledby="resident-title"><div class="resident-plate-top"><div><p class="label">Resident · current comparison reference</p><h2 id="resident-title">{esc(_overview_setup_name(resident))}</h2></div><p class="mono"><span class="{resident_status_class}">●</span> {esc(resident_status)}</p></div><dl class="well"><div><dt>Pass rate</dt><dd><strong>{pct(resident.get("rate"))}</strong> · {int(resident.get("passes") or 0)}/{int(resident.get("attempts") or 0)} · {pct((resident.get("rate_interval") or {}).get("low"))}–{pct((resident.get("rate_interval") or {}).get("high"))} <span class="evidence derived">derived</span></dd></div><div><dt>Task time</dt><dd><strong>{f"{resident_median:.0f} s" if resident_median is not None else "not reported"}</strong> median over passed tasks</dd></div><div><dt>Limits</dt><dd>{esc(resident_limit_label)} · {esc(resident_settings.get("timeout_seconds") or "timeout not reported")} s</dd></div><div><dt>Failures</dt><dd>{esc(resident_failures)}</dd></div></dl><div class="action-buttons"><a class="btn" href="/suites/{path_segment(resident.get("run_id"))}">Open its suite</a><a class="btn" href="/bench">Queue a run</a></div></aside>'''
+        resident_panel = f'''<aside class="panel resident-plate" aria-labelledby="resident-title"><div class="resident-plate-top"><div><p class="label">Running now · everything below is compared with this</p><h2 id="resident-title">{esc(_overview_setup_name(resident))}</h2></div><p class="mono"><span class="{resident_status_class}">●</span> {esc(resident_status)}</p></div><dl class="well"><div><dt>Pass rate</dt><dd{evidence_title("derived")}><strong>{pct(resident.get("rate"))}</strong> · {int(resident.get("passes") or 0)}/{int(resident.get("attempts") or 0)} · {pct((resident.get("rate_interval") or {}).get("low"))}–{pct((resident.get("rate_interval") or {}).get("high"))}</dd></div><div><dt>Typical task</dt><dd><strong>{f"{resident_median:.0f} s" if resident_median is not None else "not reported"}</strong> (median of passes)</dd></div><div><dt>Limits</dt><dd>{esc(resident_limit_label)} · {esc(resident_timeout_label)}</dd></div><div><dt>Failures</dt><dd>{esc(resident_failures)}</dd></div></dl><div class="action-buttons"><a class="btn" href="/suites/{path_segment(resident.get("run_id"))}">See its results</a><a class="btn" href="/bench">Run the benchmark again</a></div></aside>'''
     else:
-        resident_panel = '<aside class="panel resident-plate"><p class="label">Resident</p><h2>Not recognised</h2><p class="hint">Pairing is withheld until the resident is identified. Every measured row remains readable.</p><a class="btn" href="/bench">Open Bench</a></aside>'
+        resident_panel = '<aside class="panel resident-plate"><p class="label">Running now</p><h2>Not recognised</h2><p class="hint">Nothing is compared until the running model is identified. Every result is still listed below.</p><a class="btn" href="/bench">Open Bench</a></aside>'
 
     if resident:
+        resident_failure_counts = resident.get("failure_categories_display") or {}
+        failure_total = sum(int(count) for count in resident_failure_counts.values())
+        if len(resident_failure_counts) == 1 and failure_total:
+            failure_words = f"all {next(iter(resident_failure_counts)).lower()}"
+        else:
+            failure_words = _failure_text(resident.get("failure_categories") or {})
         reading_rows = [
-            ("Above", above, f"{above} setup{'s' if above != 1 else ''} have the whole interval to the right of zero."),
-            ("Not separated", open_count, f"Each interval reaches zero. These results need more paired tasks, not a rank."),
-            ("Below", below, f"{below} setup{' has' if below == 1 else 's have'} the whole interval to the left of zero."),
-            ("Faster", len(faster), f"{len(faster)} setup{'s save' if len(faster) != 1 else ' saves'} time by a clear interval."),
-            ("Resident failures", sum((resident.get("failure_categories") or {}).values()), _failure_text(resident.get("failure_categories") or {})),
+            ("Better", above, "pass more tasks, clearly"),
+            ("Too close to call", open_count, "More tasks would settle these."),
+            ("Worse", below, "pass fewer tasks, clearly"),
+            ("Clearly faster", len(faster), "on the tasks both passed"),
+            ("Its failures", sum((resident.get("failure_categories") or {}).values()), failure_words),
         ]
     else:
-        reading_rows = [("Comparisons", 0, "No resident identity means no paired pass-rate or time claim."), ("Measured rows", len(rows), "Rates, attempts and intervals still come from committed records.")]
+        reading_rows = [("Compared", 0, "Nothing is compared until the running model is identified."), ("Results", len(rows), "Rates, attempts and ranges still come from the saved results.")]
     reading_html = "".join(f'<div><dt>{esc(label)}</dt><dd class="reading-number">{count}</dd><dd class="hint">{esc(text)}</dd></div>' for label, count, text in reading_rows)
 
     group_order = {"resident": 0, "above": 1, "not_separated": 2, "below": 3, "other_machines": 4, "not_compared": 5}
-    headings = {"resident": "Resident", "above": "Above the resident", "not_separated": "Not yet separated", "below": "Below the resident", "other_machines": "Other machines", "not_compared": "Uncompared results"}
-    descriptions = {"resident": "the reference every row is paired with", "above": "whole interval right of zero", "not_separated": "interval reaches zero; more tasks could settle it", "below": "whole interval left of zero", "other_machines": "listed without a cross-hardware verdict", "not_compared": "too few shared tasks or no resident"}
+    headings = {"resident": "Running now", "above": "Better", "not_separated": "Too close to call", "below": "Worse", "other_machines": "Other hardware", "not_compared": "Not compared"}
+    descriptions = {"resident": "everything below is compared with this", "above": "whole range above zero", "not_separated": "range crosses zero; more tasks would settle it", "below": "whole range below zero", "other_machines": "not compared", "not_compared": "too few tasks in common, or nothing running"}
     ordered_rows = sorted(rows, key=lambda row: group_order.get(str(row.get("comparison_group") or "not_compared"), 9))
     grouped: list[str] = []
     present_groups = {str(row.get("comparison_group") or "not_compared") for row in ordered_rows}
@@ -319,7 +423,7 @@ def render_overview(index: ViewerIndex, data: Mapping[str, Any], query: str) -> 
     for row in ordered_rows:
         group = str(row.get("comparison_group") or "not_compared")
         if last_group == "resident" and "above" not in present_groups:
-            grouped.append('<tr class="group-row"><th colspan="6" scope="rowgroup"><div class="group-copy"><span class="label">Above the resident</span><span>0</span><span>none yet</span></div></th></tr>')
+            grouped.append('<tr class="group-row"><th colspan="6" scope="rowgroup"><div class="group-copy"><span class="label">Better</span><span>0</span><span>none</span></div></th></tr>')
             last_group = "above"
         if group != last_group:
             count = sum(1 for item in ordered_rows if item.get("comparison_group") == group)
@@ -331,8 +435,8 @@ def render_overview(index: ViewerIndex, data: Mapping[str, Any], query: str) -> 
         attempts_each = row.get("attempts") // row.get("task_count", 1) if row.get("task_count") else 0
         one_attempt = attempts_each == 1
         if row.get("is_resident"):
-            comparison = f'<div class="paired-axis" aria-hidden="true"><span class="paired-zero"></span><span class="paired-reference" style="left:66.667%"></span></div><span class="paired-copy">the reference</span>'
-            time_html = f'<div class="speed-value">{f"{resident_median:.0f} s" if resident_median is not None else "not reported"}</div><div class="speed-note">median over passed tasks</div>'
+            comparison = f'<div class="paired-axis" aria-hidden="true"><span class="paired-zero"></span><span class="paired-reference" style="left:66.667%"></span></div><span class="paired-copy">running now</span>'
+            time_html = f'<div class="speed-value">{f"{resident_median:.0f} s" if resident_median is not None else "not reported"}</div><div class="speed-note">typical task (median of passes)</div>'
         elif verdict:
             low, high = interval.get("low"), interval.get("high")
             try:
@@ -343,12 +447,18 @@ def render_overview(index: ViewerIndex, data: Mapping[str, Any], query: str) -> 
                 point = max(0.0, min(100.0, (float(verdict.get("point", 0)) + 1) / 1.5 * 100))
                 chart = f'<div class="axis-phone" aria-hidden="true"><span style="left:0">−100</span><span style="left:33.333%">−50</span><span style="left:66.667%">0</span><span style="left:100%">+50</span></div><div class="paired-axis" aria-hidden="true"><span class="paired-zero"></span><span class="paired-band{one_band}{separated}" style="left:{left:.2f}%;width:{width:.2f}%"></span><span class="paired-point" style="left:{point:.2f}%"></span></div>'
                 clipped = float(low) < -1 or float(high) > 0.5 or float(verdict.get("point", 0)) > 0.5
-                clip_note = f'<span class="paired-word">chart clipped at +50 pts; full value {_signed_points(verdict.get("point"))}</span>' if clipped else ""
-                comparison = chart + f'<span class="paired-copy">{_signed_points(verdict.get("point"))} <span class="hint">({_signed_points(low)} to {_signed_points(high)})</span></span><span class="paired-word">{esc(_plain_direction(verdict.get("direction")))}{f" · on {int(verdict.get('shared_tasks') or 0)} shared tasks" if verdict.get("shared_tasks") else ""}</span>{clip_note}'
+                clip_note = f'<span class="paired-word">chart stops at +50 points; full value {_whole_points(verdict.get("point"))} points</span>' if clipped else ""
+                shared_tasks = int(verdict.get("shared_tasks") or 0)
+                comparison = chart + f'<span class="paired-copy">{_whole_points(verdict.get("point"))} points <span class="hint">(range {_whole_points(low)} to {_whole_points(high)})</span></span><span class="paired-word">{esc(_plain_direction(verdict.get("direction")))}{f" · {plural(shared_tasks, 'task')} in common" if shared_tasks else ""}</span>{clip_note}'
             except (TypeError, ValueError):
                 comparison = '<span class="no-comparison">not compared</span>'
             if speed.get("estimate") is None:
-                time_html = f'<div class="speed-value"><span class="tag caution">▲ too few tasks</span></div><div class="speed-note">{esc(speed.get("unknown_reason") or "not reported")} · {int(speed.get("shared_passed_tasks") or 0)} shared passed</div>'
+                both_passed = int(speed.get("shared_passed_tasks") or 0)
+                if speed.get("unknown_reason") == "fewer than five shared passed tasks":
+                    speed_reason = f"only {both_passed} task{'s' if both_passed != 1 else ''} both passed; speed needs 5"
+                else:
+                    speed_reason = f"{speed.get('unknown_reason') or 'not reported'} · {both_passed} both passed"
+                time_html = f'<div class="speed-value"><span class="tag caution">▲ too few tasks</span></div><div class="speed-note">{esc(speed_reason)}</div>'
             else:
                 saved = float(speed.get("estimate") or 0)
                 saved_word = "faster" if saved < 0 else "slower" if saved > 0 else "same time"
@@ -356,29 +466,34 @@ def render_overview(index: ViewerIndex, data: Mapping[str, Any], query: str) -> 
                 separated_speed = isinstance(interval_high, (int, float)) and isinstance(interval_low, (int, float)) and (interval_high < 0 or interval_low > 0)
                 low_bound = float(interval_low or 0)
                 high_bound = float(interval_high or 0)
+                both_passed = int(speed.get("shared_passed_tasks") or 0)
                 if separated_speed:
                     speed_bounds = sorted(abs(bound) for bound in (low_bound, high_bound))
-                    interval_text = f"{speed_bounds[0]:.0f} to {speed_bounds[1]:.0f}"
+                    time_html = f'<div class="speed-value">{abs(saved):.0f} s {saved_word} <span class="hint">({speed_bounds[0]:.0f}–{speed_bounds[1]:.0f})</span></div><div class="speed-note">{plural(both_passed, "task")} both passed</div>'
                 else:
-                    interval_text = f"{low_bound:+.0f} to {high_bound:+.0f}"
-                time_html = f'<div class="speed-value">{abs(saved):.0f} s <span class="hint">({interval_text})</span></div><div class="speed-note"><strong>{saved_word if separated_speed else "no clear gap"}</strong> · {int(speed.get("shared_passed_tasks") or 0)} shared passed</div>'
+                    time_html = f'<div class="speed-value">{saved:+.0f} s <span class="hint">({low_bound:+.0f} to {high_bound:+.0f})</span></div><div class="speed-note">too close to call · {plural(both_passed, "task")} both passed</div>'
         else:
-            reason = f'{esc(row.get("comparison_unknown_reason") or ("different hardware" if resident else "resident unavailable"))}'
+            raw_reason = str(row.get("comparison_unknown_reason") or ("different hardware" if resident else "resident unavailable"))
+            reason = esc(COMPARISON_REASONS.get(raw_reason, raw_reason))
             comparison = f'<div class="no-comparison">not compared · {reason}</div>'
             time_html = '<div class="speed-note">not compared</div>'
         failure_text = ", ".join(f"{name} ×{count}" for name, count in (row.get("failure_categories_display") or {}).items()) or "none"
+        tool_errors = int(row.get("tool_errors") or 0)
         tokens = f"{row['mean_generated_tokens']:,}" if isinstance(row.get("mean_generated_tokens"), int) else "not reported"
         finished = str((row.get("record") or {}).get("finished_at") or "")[:10]
         settings = row.get("display_settings") or (row.get("record") or {}).get("settings") or {}
         timeout = settings.get("timeout_seconds")
         compare_query = query_string({"a": (resident or {}).get("row_id", ""), "b": row.get("row_id", ""), "set": task_set.get("id", ""), "version": task_set.get("version")})
-        compare_label = esc(f"Compare {_overview_setup_name(row)} with resident")
+        compare_label = esc(f"Compare {_overview_setup_name(row)} with the running model")
         compare_link = "" if row.get("is_resident") or not verdict else f'<a class="hint" href="/compare?{esc(compare_query)}" aria-label="{compare_label}">⇄</a>'
-        grouped.append(f'''<tr class="{('resident-overview-row' if row.get('is_resident') else '')}"><th class="setup-column" scope="row"><div class="setup-cell"><span class="setup-kind {esc(row.get('kind'))}" aria-hidden="true"></span><div><div class="setup-name-row"><a href="/suites/{path_segment(row.get('run_id'))}">{esc(_overview_setup_name(row))}</a>{compare_link}</div><div class="setup-chips">{_overview_chips(row, resident=bool(resident))}</div><div class="setup-meta"><span>{esc(row.get('machine_label'))}</span><span>{int(row.get('task_count') or 0)} × {attempts_each}</span>{'<span>1×</span>' if one_attempt else ''}{f'<span>{esc(finished)}</span>' if finished else ''}{f'<span>{esc(timeout)} s limit</span>' if timeout else ''}</div></div></div></th><td class="rate-column"><div class="rate-line"><strong>{pct(row.get('rate'))}</strong> · {int(row.get('passes') or 0)}/{int(row.get('attempts') or 0)}</div><div class="rate-interval">{pct((row.get('rate_interval') or {}).get('low'))}–{pct((row.get('rate_interval') or {}).get('high'))}</div></td><td class="paired-column" data-mobile-label="Paired difference vs resident, pts">{comparison}</td><td class="speed-column" data-mobile-label="Time saved">{time_html}</td><td class="tokens-column" data-mobile-label="Tokens"><span class="token-total">{tokens}</span></td><td class="failures-column" data-mobile-label="Failures"><div class="failure-cell">{esc(failure_text)}</div><div class="speed-note">{int(row.get('tool_errors') or 0)} tool errors</div></td></tr>''')
+        grouped.append(f'''<tr class="{('resident-overview-row' if row.get('is_resident') else '')}"><th class="setup-column" scope="row"><div class="setup-cell"><span class="setup-kind {esc(row.get('kind'))}" aria-hidden="true"></span><div><div class="setup-name-row"><a href="/suites/{path_segment(row.get('run_id'))}">{esc(_overview_setup_name(row))}</a>{compare_link}</div><div class="setup-chips">{_overview_chips(row, resident=bool(resident))}</div><div class="setup-meta"><span>{esc(row.get('machine_label'))}</span><span>{int(row.get('task_count') or 0)} × {attempts_each}</span>{'<span>1×</span>' if one_attempt else ''}{f'<span>{esc(finished)}</span>' if finished else ''}{f'<span>{esc(timeout)} s limit</span>' if timeout else ''}</div></div></div></th><td class="rate-column"><div class="rate-line"><strong>{pct(row.get('rate'))}</strong> · {int(row.get('passes') or 0)}/{int(row.get('attempts') or 0)}</div><div class="rate-interval">{pct((row.get('rate_interval') or {}).get('low'))}–{pct((row.get('rate_interval') or {}).get('high'))}</div></td><td class="paired-column" data-mobile-label="Difference from the running model, in points">{comparison}</td><td class="speed-column" data-mobile-label="Time difference">{time_html}</td><td class="tokens-column" data-mobile-label="Tokens"><span class="token-total">{tokens}</span></td><td class="failures-column" data-mobile-label="Failures"><div class="failure-cell">{esc(failure_text)}</div><div class="speed-note">{plural(tool_errors, 'tool error')}</div></td></tr>''')
 
-    options = "".join(f'<option value="{esc(item.get("id"))}"{(" selected" if item.get("id") == task_set.get("id") else "")}>{esc(item.get("id"))} · {item.get("record_count")} records</option>' for item in index.task_sets() if item.get("id") not in {"speed-probe", "fit-probe"})
+    options = "".join(f'<option value="{esc(item.get("id"))}"{(" selected" if item.get("id") == task_set.get("id") else "")}>{esc(item.get("id"))} · {plural(int(item.get("record_count") or 0), "result")}</option>' for item in index.task_sets() if item.get("id") not in {"speed-probe", "fit-probe"})
     machine_name = (resident or {}).get("machine_label") if resident else "all recorded hardware"
-    body = f'''<header class="overview-head"><div><p class="crumb label">Overview</p><h1>{esc(task_set.get("id") or "Results")} <span class="on">on</span> {esc(machine_name or "recorded hardware")}</h1><p class="sub">Each setup is paired with the resident on tasks both ran, on the same machine. Every rate carries its sample and 95% interval.</p></div><form class="overview-controls" method="get" action="/overview"><label class="field">Task set<select id="overview-set" name="set">{options}</select></label><input id="overview-version" type="hidden" name="version" value="{esc(task_set.get("version") or "")}"><label class="field">Kind<select name="kind"><option value="">All kinds</option><option value="local">Local</option><option value="frontier">Frontier</option><option value="hybrid">Hybrid</option></select></label><label class="field">Sort<select name="sort"><option value="">Comparison group</option><option value="tokens">Mean generated tokens</option></select></label><button class="btn" type="submit">Show</button></form></header>{missing}{skipped_html}<section class="overview-reading" aria-labelledby="reading-title"><div><p class="label">Reading <span class="evidence derived">derived</span></p><h2 id="reading-title">{esc(headline)}</h2><dl class="reading-list">{reading_html}</dl></div>{resident_panel}</section><div class="section-heading"><h2 id="results-title">Each setup against the resident</h2><p>Grouped by paired evidence, not ranked.</p></div><div class="overview-table-shell" role="region" aria-labelledby="results-title"><table class="overview-a-table"><caption class="sr-only">Each setup on {esc(task_set.get("id") or "the selected task set")}, grouped by paired difference</caption><thead><tr><th class="setup-column" scope="col">Setup<span class="hint" style="display:block;text-transform:none;letter-spacing:0">machine · tasks × attempts · run date</span></th><th scope="col">Pass rate <span class="evidence measured">measured</span><span class="hint" style="display:block;text-transform:none;letter-spacing:0">95% by task</span></th><th class="paired-column" scope="col">Paired difference vs resident, pts <span class="evidence derived">derived</span><div class="strip-ruler" aria-hidden="true"><span>−100</span><span>−75</span><span>−50</span><span>−25</span><b>0</b><span>+25</span><span>+50</span></div></th><th scope="col">Time saved vs resident<span class="hint" style="display:block;text-transform:none;letter-spacing:0">median per shared passed task</span></th><th scope="col">Tokens<span class="hint" style="display:block;text-transform:none;letter-spacing:0">per attempt</span></th><th scope="col">Failures<span class="hint" style="display:block;text-transform:none;letter-spacing:0">and tool errors</span></th></tr></thead><tbody>{''.join(grouped) or '<tr><td colspan="6">No results for this task set.</td></tr>'}</tbody></table></div><div class="overview-legend"><div class="overview-legend-group"><span>■ local</span><span>point = paired difference</span><span>solid band = 3 attempts</span><span>dashed band = 1 attempt</span><span>bold zero = same as resident</span></div><span>Not paired here, other hardware: {len(data.get('other_machine_rows') or [])} setup(s)</span></div><details style="margin-top:30px"><summary>How these numbers are made</summary><div class="grid"><p class="note"><b>Pass rate.</b> Repeated-attempt setups resample whole tasks; 1× setups use Wilson intervals. The task is the unit.</p><p class="note"><b>Paired difference.</b> The setup minus the resident on shared tasks and the same hardware. Touching zero remains not separated yet.</p><p class="note"><b>Time.</b> Median B-minus-resident gap on tasks both passed, with fewer than five shared passed tasks marked too few.</p><p class="note"><b>Evidence.</b> <span class="evidence measured">measured</span> from result files, <span class="evidence derived">derived</span> from them, <span class="evidence inferred">inferred</span> under stated assumptions.</p></div></details><script>var overviewSet=document.getElementById('overview-set'),overviewVersion=document.getElementById('overview-version');overviewSet.addEventListener('change',function(){{overviewVersion.value=''}});</script>'''
+    other_count = len(data.get("other_machine_rows") or [])
+    other_verb = "isn't" if other_count == 1 else "aren't"
+    other_hardware_note = "" if not other_count else f"<span>{plural(other_count, 'model')} on other hardware {other_verb} compared</span>"
+    body = f'''<header class="overview-head"><div><p class="crumb label">Overview</p><h1>{esc(task_set.get("id") or "Results")} <span class="on">on</span> {esc(machine_name or "recorded hardware")}</h1><p class="sub">Each model below is compared with the one running now, on the tasks both ran on this machine. Ranges are 95% intervals.</p></div><form class="overview-controls" method="get" action="/overview"><label class="field">Task set<select id="overview-set" name="set">{options}</select></label><input id="overview-version" type="hidden" name="version" value="{esc(task_set.get("version") or "")}"><label class="field">Kind<select name="kind"><option value="">All kinds</option><option value="local">Local</option><option value="frontier">Frontier</option><option value="hybrid">Hybrid</option></select></label><label class="field">Sort<select name="sort"><option value="">How it compares</option><option value="tokens">Mean generated tokens</option></select></label><button class="btn" type="submit">Show</button></form></header>{missing}{skipped_html}<section class="overview-reading" aria-labelledby="reading-title"><div><p class="label"{evidence_title("derived")}>Reading</p><h2 id="reading-title">{esc(headline)}</h2><dl class="reading-list">{reading_html}</dl></div>{resident_panel}</section><div class="section-heading"><h2 id="results-title">Other models compared with the one running now</h2></div><div class="overview-table-shell" role="region" aria-labelledby="results-title"><table class="overview-a-table"><caption class="sr-only">Each model on {esc(task_set.get("id") or "the selected task set")}, grouped by how it compares with the running model</caption><thead><tr><th class="setup-column" scope="col">Model<span class="hint" style="display:block;text-transform:none;letter-spacing:0">machine · tasks × attempts · date</span></th><th scope="col"{evidence_title("measured")}>Pass rate<span class="hint" style="display:block;text-transform:none;letter-spacing:0">range: 95% over tasks</span></th><th class="paired-column" scope="col"{evidence_title("derived")}>Difference from the running model, in points<div class="strip-ruler" aria-hidden="true"><span>−100</span><span>−75</span><span>−50</span><span>−25</span><b>0</b><span>+25</span><span>+50</span></div></th><th scope="col">Time difference<span class="hint" style="display:block;text-transform:none;letter-spacing:0">median, tasks both passed</span></th><th scope="col">Tokens<span class="hint" style="display:block;text-transform:none;letter-spacing:0">per attempt</span></th><th scope="col">Failures<span class="hint" style="display:block;text-transform:none;letter-spacing:0">and tool errors</span></th></tr></thead><tbody>{''.join(grouped) or '<tr><td colspan="6">No results for this task set.</td></tr>'}</tbody></table></div><div class="overview-legend"><div class="overview-legend-group"><span>■ local</span><span>point = difference</span><span>solid band = 3 attempts each</span><span>dashed band = 1 attempt</span><span>zero line = same as the running model</span></div>{other_hardware_note}</div><details style="margin-top:30px"><summary>How these numbers are made</summary><p>Ranges are 95% intervals over tasks. If a range crosses zero, we can't tell the two models apart yet.</p><div class="grid"><p class="note"><b>Pass rate.</b> Results with repeated attempts resample whole tasks; 1× results use Wilson intervals. The task is the unit.</p><p class="note"><b>Difference.</b> The model minus the running model, on the tasks both ran on the same hardware. Better or worse means the whole range is on one side of zero; a range that touches zero is too close to call.</p><p class="note"><b>Time.</b> The median gap on tasks both passed. Fewer than five such tasks is marked too few.</p><p class="note"><b>Evidence.</b> Hover a figure to see how it was made: <span class="evidence measured">measured</span> from result files, <span class="evidence derived">derived</span> from them, <span class="evidence inferred">inferred</span> under stated assumptions.</p></div></details><script>var overviewSet=document.getElementById('overview-set'),overviewVersion=document.getElementById('overview-version');overviewSet.addEventListener('change',function(){{overviewVersion.value=''}});</script>'''
     return shell(index, "overview", "Localgauge overview", body, json_url=f"/overview.json?{query}" if query else "/overview.json")
 
 
@@ -393,24 +508,33 @@ def _attempt_link(index: ViewerIndex, task: Mapping[str, Any], number: int) -> s
 
 def _duration(seconds: object) -> str:
     if not isinstance(seconds, (int, float)) or isinstance(seconds, bool):
-        return "no estimate"
+        return "no time estimate"
+    minutes = max(1, round(float(seconds) / 60))
+    hours, remainder = divmod(minutes, 60)
+    return f"about {hours} h {remainder:02d} min" if hours else f"about {remainder} min"
+
+
+def _elapsed(seconds: object) -> str:
+    if not isinstance(seconds, (int, float)) or isinstance(seconds, bool):
+        return "waiting"
+    if seconds < 60:
+        return f"{seconds:.1f} s"
     minutes = round(float(seconds) / 60)
     hours, remainder = divmod(minutes, 60)
-    return f"~{hours} h {remainder:02d} m" if hours else f"~{remainder} m"
+    return f"{hours} h {remainder:02d} min" if hours else f"{remainder} min"
 
 
 def _bench_queue_rows(
     runs: Sequence[Mapping[str, Any]],
     preset_estimates: Mapping[str, str] | None = None,
-    resident_label: str = "resident",
+    resident_label: str = "the running model",
 ) -> str:
     if not runs:
-        return '<tr><td colspan="5">Nothing queued. Choose a preset above.</td></tr>'
+        return '<tr><td colspan="5">Nothing queued. Pick a benchmark above.</td></tr>'
     rows = []
     for run in runs:
         state = str(run.get("state") or "queued")
-        elapsed = run.get("elapsed_seconds")
-        timing = _duration(elapsed) if isinstance(elapsed, (int, float)) and elapsed >= 60 else f"{elapsed:.1f} s" if isinstance(elapsed, (int, float)) else "waiting"
+        timing = _elapsed(run.get("elapsed_seconds"))
         progress = ""
         if run.get("attempts_total"):
             progress = f" · {int(run.get('attempts_done') or 0)}/{int(run['attempts_total'])}"
@@ -420,12 +544,12 @@ def _bench_queue_rows(
         elif state == "queued":
             run_label = esc(run.get("label") or run.get("preset_id") or "queued run")
             setup_label = esc(run.get("setup_label") or resident_label)
-            estimate = esc((preset_estimates or {}).get(str(run.get("preset_id")), "duration unavailable"))
-            action = f'<button class="btn" type="button" data-remove="{esc(run.get("id"))}">Remove…</button><div class="inline-confirm" hidden><p>Remove {run_label} on {setup_label}, {estimate}, from the queue? It has not started.</p><div class="action-buttons"><button class="btn" type="button" data-cancel>Keep queued</button><button class="btn danger" type="button" data-confirm-remove="{esc(run.get("id"))}">Remove {run_label}</button></div></div>'
+            estimate = esc((preset_estimates or {}).get(str(run.get("preset_id")), "no time estimate"))
+            action = f'<button class="btn" type="button" data-remove="{esc(run.get("id"))}">Remove…</button><div class="inline-confirm" hidden><p>Remove {run_label} on {setup_label} ({estimate}) from the queue? It hasn\'t started.</p><div class="action-buttons"><button class="btn" type="button" data-cancel>Keep queued</button><button class="btn danger" type="button" data-confirm-remove="{esc(run.get("id"))}">Remove {run_label}</button></div></div>'
         elif state in {"failed", "stopped", "done"}:
-            action = f'<a class="btn" href="{esc(run.get("log_url"))}">Log</a>'
-        failure = f'<br><span class="hint bad">{esc(run.get("error"))}</span>' if run.get("error") else ""
-        rows.append(f'<tr data-run-id="{esc(run.get("id"))}"><td>{esc(run.get("label") or run.get("preset_id"))}</td><td>{esc(run.get("setup_label") or "resident")}</td><td><span class="tag">{esc(state)}{esc(progress)}</span>{failure}</td><td class="r mono">{esc(timing)}</td><td class="r">{action}</td></tr>')
+            failure = f'<span class="run-error bad">✕ {esc(run.get("error"))}</span> ' if run.get("error") else ""
+            action = f'{failure}<a class="btn" href="{esc(run.get("log_url"))}">Log</a>'
+        rows.append(f'<tr data-run-id="{esc(run.get("id"))}"><td>{esc(run.get("label") or run.get("preset_id"))}</td><td>{esc(run.get("setup_label") or resident_label)}</td><td><span class="tag">{esc(state)}{esc(progress)}</span></td><td class="r mono">{esc(timing)}</td><td class="r">{action}</td></tr>')
     return "".join(rows)
 
 
@@ -433,12 +557,10 @@ def render_bench(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str
     endpoint = data.get("endpoint") or {}
     resident = data.get("resident") or {}
     settings = resident.get("settings") or {}
-    status = "reachable" if endpoint.get("reachable") else "unreachable"
-    endpoint_text = f"{esc(endpoint.get('display_url') or endpoint.get('base_url') or 'resident endpoint')} · {status}"
-    if endpoint.get("checked_seconds") is not None:
-        endpoint_text += f", checked {int(endpoint['checked_seconds'])} s ago"
+    status = "● up" if endpoint.get("reachable") else "✕ down"
+    endpoint_text = f"Server {esc(endpoint.get('display_url') or endpoint.get('base_url') or 'address not reported')} · {status}"
     if endpoint.get("slots") is not None:
-        endpoint_text += f" · {int(endpoint['slots'])} parallel slot{'s' if endpoint.get('slots') != 1 else ''}"
+        endpoint_text += f" · {plural(int(endpoint['slots']), 'request')} at a time"
     status_class = "good" if endpoint.get("reachable") else "bad"
     retry = '' if endpoint.get("reachable") else '<button class="btn" type="button" data-retry>Retry now</button>'
     chip_items = []
@@ -462,24 +584,28 @@ def render_bench(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str
         task_set = row.get("task_set") or {}
         interval = row.get("rate_interval") or {}
         result_text.append(f'<span class="mono">{esc(task_set.get("id"))} <b>{pct(row.get("rate"))}</b> · {int(row.get("passes") or 0)}/{int(row.get("attempts") or 0)} · {pct(interval.get("low"))}–{pct(interval.get("high"))}</span>')
-    results_html = " &nbsp; ".join(result_text) or '<span class="hint">No results yet for this setup.</span>'
+    results_html = " &nbsp; ".join(result_text) or '<span class="hint">No results yet for this model.</span>'
     enabled = bool(data.get("controls_enabled")) and bool(endpoint.get("reachable")) and endpoint.get("slots") == 1
-    reason = data.get("control_reason") or endpoint.get("reason") or "queue requires a reachable endpoint with exactly one slot"
+    reason = data.get("control_reason") or endpoint.get("reason") or "the server must be up and take 1 request at a time"
     preset_buttons = []
     for preset in data.get("presets") or []:
         duration = _duration(preset.get("estimated_seconds"))
-        estimate = f'<span class="mono hint">{esc(duration)}</span> <span class="tag">inferred</span>' if preset.get("estimated_seconds") is not None else '<span class="hint">estimate unavailable</span>'
+        estimate = f'<span class="mono hint"{evidence_title("inferred")}>{esc(duration)}</span>' if preset.get("estimated_seconds") is not None else '<span class="hint">no time estimate</span>'
         preset_id = esc(preset.get("id"))
         preset_label = esc(preset.get("label"))
-        resident_label = esc(resident.get("label") or "resident")
-        preset_buttons.append(f'<div class="preset-action"><button class="btn" type="button" data-preset="{preset_id}"{(" disabled" if not enabled else "")}>{preset_label} · {estimate}</button><div class="inline-confirm" hidden><p>Queue {preset_label} on {resident_label}, about {esc(duration)} after the current run?</p><div class="action-buttons"><button class="btn" type="button" data-cancel>Cancel</button><button class="btn" type="button" data-confirm-preset="{preset_id}">Queue {preset_label}</button></div></div></div>')
-    control_note = "Localgauge never restarts or swaps the model server." if enabled else f'<span class="bad">Run control disabled:</span> {esc(reason)}.'
+        resident_label = esc(resident.get("label") or "the running model")
+        attempts = int(preset.get("attempts") or 1)
+        tasks = int(preset.get("fixtures_total") or 0)
+        size = f"{plural(tasks, 'task')} × {attempts}" if tasks else f"{attempts}×"
+        when = f"{duration[:1].upper()}{duration[1:]}" if preset.get("estimated_seconds") is not None else "No time estimate"
+        preset_buttons.append(f'<div class="preset-action"><button class="btn" type="button" data-preset="{preset_id}"{(" disabled" if not enabled else "")}>{preset_label} · {esc(size)} · {estimate}</button><div class="inline-confirm" hidden><p>Run {preset_label} on {resident_label}? {esc(when)}, starting after any run already queued.</p><div class="action-buttons"><button class="btn" type="button" data-cancel>Cancel</button><button class="btn" type="button" data-confirm-preset="{preset_id}">Run {preset_label}</button></div></div></div>')
+    control_note = "" if enabled else f'<p class="hint"><span class="bad">✕ Run control is off:</span> {esc(reason)}.</p>'
     other_rows = []
     for row in data.get("other_setups") or []:
         interval = row.get("rate_interval") or {}
         rate = f"{pct(row.get('rate'))} · {int(row.get('passes') or 0)}/{int(row.get('attempts') or 0)} · {pct(interval.get('low'))}–{pct(interval.get('high'))}" if row.get("attempts") else "not run"
         command = row.get("server_command")
-        copy = f'<button class="btn" type="button" data-copy="{esc(command)}">Copy server command</button>' if command else '<span class="hint">command not recorded</span>'
+        copy = f'<button class="btn" type="button" data-copy="{esc(command)}">Copy server command</button>' if command else '<span class="hint">no command saved</span>'
         slots = row.get("slots")
         concurrency = row.get("concurrency")
         execution = "slot count not reported"
@@ -487,8 +613,12 @@ def render_bench(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str
             execution = f"{slots} slot{'s' if slots != 1 else ''}"
         if isinstance(concurrency, int) and concurrency > 1:
             execution += f" · concurrency {concurrency}"
-        setup_detail = f'<br><span class="hint mono">{esc(execution)} · {esc(row.get("machine_label"))}</span>'
-        other_rows.append(f'<tr><td><a href="/suites/{path_segment(row.get("run_id"))}">{esc(row.get("label"))}</a>{setup_detail}</td><td class="mono">{esc(row.get("context") or "not reported")}</td><td class="mono">{esc(row.get("kv_type") or "not reported")}</td><td class="r mono">{esc(row.get("cpu_moe") if row.get("cpu_moe") is not None else "not reported")}</td><td class="mono">{esc(rate)}</td><td>{copy}</td></tr>')
+        suite_record = index.suites.get(str(row.get("run_id"))) or {}
+        machine = str(row.get("machine_label") or "")
+        details = [part for part in label_details(row.get("label")) if part != machine]
+        setup_detail = f'<br><span class="hint mono">{esc(" · ".join([*details, execution, machine]))}</span>'
+        title = model_title(suite_record.get("setup") or {}) if suite_record else str(row.get("label") or "")
+        other_rows.append(f'<tr><td><a href="/suites/{path_segment(row.get("run_id"))}">{esc(title)}</a>{setup_detail}</td><td class="mono">{esc(row.get("context") or "not reported")}</td><td class="mono">{esc(row.get("kv_type") or "not reported")}</td><td class="r mono">{esc(row.get("cpu_moe") if row.get("cpu_moe") is not None else "not reported")}</td><td class="mono">{esc(rate)}</td><td>{copy}</td></tr>')
     recent_rows = []
     for task in sorted(data.get("recent_tasks") or [], key=lambda item: str(item.get("task") or "")):
         attempts = int(task.get("attempts") or 0)
@@ -501,25 +631,26 @@ def render_bench(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str
     token = esc(data.get("control_token") or "")
     preset_estimates = {
         str(preset.get("id")): _duration(preset.get("estimated_seconds"))
-        if preset.get("estimated_seconds") is not None else "duration unavailable"
+        if preset.get("estimated_seconds") is not None else "no time estimate"
         for preset in data.get("presets") or []
     }
-    queue_rows = _bench_queue_rows(data.get("runs") or [], preset_estimates, str(resident.get("label") or "resident"))
+    queue_rows = _bench_queue_rows(data.get("runs") or [], preset_estimates, str(resident.get("label") or "the running model"))
     preset_estimates_json = esc(json.dumps(preset_estimates, separators=(",", ":")))
-    body = f'''<div class="bench" data-control-token="{token}" data-resident-id="{esc(resident.get('setup_id') or '')}" data-resident-label="{esc(resident.get('label') or '')}" data-preset-estimates="{preset_estimates_json}"><header class="bench-head"><div><h1 class="h1">Localgauge bench</h1><p class="sub">Pick a setup, press a preset. Runs use the allow-listed suite action and wait for the endpoint's one slot.</p></div><div class="controls"><p role="status" class="mono {status_class}">{endpoint_text}</p>{retry}</div></header>
-<section class="panel resident-panel" aria-labelledby="resident-title"><div><h2 class="h2" id="resident-title">Resident setup: {esc(resident.get("label") or "unrecognised")}</h2><p class="controls chip-row">{''.join(chip_items) or '<span class="hint">No setup settings reported.</span>'}</p><p>{results_html}</p><p class="hint">Intervals are by task. Unknown values stay unreported.</p></div><div><span class="hint">Queue a preset run · 3 attempts per task</span><div class="controls">{"".join(preset_buttons)}</div><p class="hint">{control_note}</p></div></section>
-<section><div class="controls spread"><h2 class="h2">Other setups</h2><p class="hint">Not loaded, so they cannot be queued. Copy the recorded command and start it yourself.</p></div><div class="panel table-wrap"><table class="data"><caption class="hint">Known local setups with their latest result and recorded launch command.</caption><thead><tr><th>Setup</th><th>Context</th><th>KV</th><th class="r">CPU-MoE</th><th>Latest result</th><th>Action</th></tr></thead><tbody>{''.join(other_rows) or '<tr><td colspan="6">No other local setups with results.</td></tr>'}</tbody></table></div></section>
-<section aria-live="polite"><div class="controls spread"><h2 class="h2">Queue</h2><span class="hint">updates live · <span class="mono">run_status</span></span></div><div class="panel table-wrap" id="queue-region"><table class="data"><thead><tr><th>Run</th><th>Setup</th><th>State</th><th class="r">Elapsed</th><th>Actions</th></tr></thead><tbody id="queue-rows">{queue_rows}</tbody></table></div><p class="note">Stopping ends the agent and sandbox. It never restarts the model server.</p><p id="bench-message" role="status" class="hint"></p></section>
-<section><h2 class="h2">Recent results · {esc(resident.get("label") or "resident setup")}</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>Task</th><th>Attempts</th><th class="r">Mean time</th><th>Failures</th></tr></thead><tbody>{''.join(recent_rows) or '<tr><td colspan="4">No completed suite results for this setup.</td></tr>'}</tbody></table></div></section></div>
+    body = f'''<div class="bench" data-control-token="{token}" data-resident-id="{esc(resident.get('setup_id') or '')}" data-resident-label="{esc(resident.get('label') or '')}" data-preset-estimates="{preset_estimates_json}"><header class="bench-head"><div><h1 class="h1">Localgauge bench</h1><p class="sub">Run a fixed benchmark against the model that's loaded now. Runs queue one at a time.</p></div><div class="controls"><p role="status" class="mono {status_class}">{endpoint_text}</p>{retry}</div></header>
+<section class="panel resident-panel" aria-labelledby="resident-title"><div><h2 class="h2" id="resident-title">Running now: {esc(resident.get("label") or "not recognised")}</h2><p class="controls chip-row">{''.join(chip_items) or '<span class="hint">No server settings reported.</span>'}</p><p>{results_html}</p></div><div><span class="hint">Run a benchmark</span><div class="controls">{"".join(preset_buttons)}</div>{control_note}</div></section>
+<section><div class="controls spread"><h2 class="h2">Other models</h2><p class="hint">To benchmark one, start its server yourself (copy the command where we have it), then come back.</p></div><div class="panel table-wrap"><table class="data"><caption class="hint">Local models with their latest result and saved server command.</caption><thead><tr><th>Model</th><th>Context</th><th>KV</th><th class="r">CPU-MoE</th><th>Latest result</th><th>Action</th></tr></thead><tbody>{''.join(other_rows) or '<tr><td colspan="6">No other local models with results.</td></tr>'}</tbody></table></div></section>
+<section aria-live="polite"><div class="controls spread"><h2 class="h2">Queue</h2><span class="hint">updates live</span></div><div class="panel table-wrap" id="queue-region"><table class="data"><thead><tr><th>Run</th><th>Model</th><th>State</th><th class="r">Time</th><th>Actions</th></tr></thead><tbody id="queue-rows">{queue_rows}</tbody></table></div><p class="note">Stop ends the benchmark only. The model server keeps running.</p><p id="bench-message" role="status" class="hint"></p></section>
+<section><h2 class="h2">Recent results · {esc(resident.get("label") or "running model")}</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>Task</th><th>Attempts</th><th class="r">Mean time</th><th>Failures</th></tr></thead><tbody>{''.join(recent_rows) or '<tr><td colspan="4">No finished benchmark runs for this model yet.</td></tr>'}</tbody></table></div></section></div>
 <script>
 (function(){{
  const root=document.querySelector('.bench');const token=root.dataset.controlToken;const message=document.getElementById('bench-message');const presetEstimates=JSON.parse(root.dataset.presetEstimates||'{{}}');
- function post(path,payload){{message.textContent='Working…';return fetch(path,{{method:'POST',headers:{{'Content-Type':'application/json','X-Localgauge-Token':token}},body:JSON.stringify(payload)}}).then(async r=>{{const data=await r.json();if(!r.ok)throw new Error(data.error||r.statusText);message.textContent='Updated.';return data}}).catch(e=>{{message.textContent=e.message;throw e}})}}
- document.addEventListener('click',function(event){{if(event.target.closest('[data-retry]')){{location.reload();return}}const preset=event.target.closest('[data-preset]');if(preset){{preset.nextElementSibling.hidden=false;return}}const confirmPreset=event.target.closest('[data-confirm-preset]');if(confirmPreset){{confirmPreset.disabled=true;const panel=confirmPreset.closest('.inline-confirm');panel.querySelectorAll('button').forEach(button=>{{button.disabled=true}});fetch('/bench.json').then(r=>r.json()).then(data=>{{const current=data.resident||{{}};if(!data.endpoint||data.endpoint.reachable!==true||data.endpoint.slots!==1||String(current.setup_id||'')!==root.dataset.residentId||String(current.label||'')!==root.dataset.residentLabel)throw new Error('Resident changed or became unavailable; review the Bench page before queueing.');return post('/queue_run',{{preset_id:confirmPreset.dataset.confirmPreset}})}}).then(()=>{{panel.hidden=true;return refresh()}}).catch(e=>{{message.textContent=e.message;panel.hidden=true;return refresh()}}).finally(()=>{{panel.querySelectorAll('button').forEach(button=>{{button.disabled=false}})}});return}}const stop=event.target.closest('[data-stop]');if(stop){{post('/stop_run',{{run_id:stop.dataset.stop}}).then(refresh);return}}const remove=event.target.closest('[data-remove]');if(remove){{remove.nextElementSibling.hidden=false;return}}const confirmRemove=event.target.closest('[data-confirm-remove]');if(confirmRemove){{post('/remove_run',{{run_id:confirmRemove.dataset.confirmRemove}}).then(refresh);return}}const cancel=event.target.closest('[data-cancel]');if(cancel){{cancel.closest('.inline-confirm').hidden=true;return}}const copy=event.target.closest('[data-copy]');if(copy){{navigator.clipboard.writeText(copy.dataset.copy).then(function(){{const old=copy.textContent;copy.textContent='Copied';setTimeout(function(){{copy.textContent=old}},2000)}}).catch(function(){{message.textContent='Copy failed; select the recorded command in the page source.'}})}}}});
+ function post(path,payload){{message.textContent='Working…';return fetch(path,{{method:'POST',headers:{{'Content-Type':'application/json','X-Localgauge-Token':token}},body:JSON.stringify(payload)}}).then(async r=>{{const data=await r.json();if(!r.ok)throw new Error(data.error||r.statusText);message.textContent='Updated.';return data}}).catch(e=>{{message.textContent='✕ '+e.message;throw e}})}}
+ document.addEventListener('click',function(event){{if(event.target.closest('[data-retry]')){{location.reload();return}}const preset=event.target.closest('[data-preset]');if(preset){{preset.nextElementSibling.hidden=false;return}}const confirmPreset=event.target.closest('[data-confirm-preset]');if(confirmPreset){{confirmPreset.disabled=true;const panel=confirmPreset.closest('.inline-confirm');panel.querySelectorAll('button').forEach(button=>{{button.disabled=true}});fetch('/bench.json').then(r=>r.json()).then(data=>{{const current=data.resident||{{}};if(!data.endpoint||data.endpoint.reachable!==true||data.endpoint.slots!==1||String(current.setup_id||'')!==root.dataset.residentId||String(current.label||'')!==root.dataset.residentLabel)throw new Error('The running model changed or the server went away. Check this page before running.');return post('/queue_run',{{preset_id:confirmPreset.dataset.confirmPreset}})}}).then(()=>{{panel.hidden=true;return refresh()}}).catch(e=>{{message.textContent='✕ '+e.message;panel.hidden=true;return refresh()}}).finally(()=>{{panel.querySelectorAll('button').forEach(button=>{{button.disabled=false}})}});return}}const stop=event.target.closest('[data-stop]');if(stop){{post('/stop_run',{{run_id:stop.dataset.stop}}).then(refresh);return}}const remove=event.target.closest('[data-remove]');if(remove){{remove.nextElementSibling.hidden=false;return}}const confirmRemove=event.target.closest('[data-confirm-remove]');if(confirmRemove){{post('/remove_run',{{run_id:confirmRemove.dataset.confirmRemove}}).then(refresh);return}}const cancel=event.target.closest('[data-cancel]');if(cancel){{cancel.closest('.inline-confirm').hidden=true;return}}const copy=event.target.closest('[data-copy]');if(copy){{navigator.clipboard.writeText(copy.dataset.copy).then(function(){{const old=copy.textContent;copy.textContent='Copied';setTimeout(function(){{copy.textContent=old}},2000)}}).catch(function(){{message.textContent='Couldn\\'t copy. The command is in the page source.'}})}}}});
+ function elapsed(seconds){{if(seconds==null)return 'waiting';if(seconds<60)return seconds.toFixed(1)+' s';const minutes=Math.round(seconds/60);const hours=Math.floor(minutes/60);return hours?hours+' h '+String(minutes%60).padStart(2,'0')+' min':minutes+' min'}}
  function textCell(text,className){{const td=document.createElement('td');td.textContent=text;if(className)td.className=className;return td}}
- function renderRun(run){{const tr=document.createElement('tr');tr.append(textCell(run.label||run.preset_id),textCell(run.setup_label||'resident'));const progress=run.attempts_total?' · '+(run.attempts_done||0)+'/'+run.attempts_total:'';const state=textCell((run.state||'queued')+progress+(run.error?': '+run.error:''));tr.append(state);const seconds=run.elapsed_seconds;tr.append(textCell(seconds==null?'waiting':seconds+' s','r mono'));const actions=document.createElement('td');actions.className='r';if(run.state==='queued'){{const b=document.createElement('button');b.className='btn';b.type='button';b.dataset.remove=run.id;b.textContent='Remove…';const c=document.createElement('div');c.className='inline-confirm';c.hidden=true;const p=document.createElement('p');p.textContent='Remove '+(run.label||run.preset_id)+' on '+(run.setup_label||root.dataset.residentLabel||'resident')+', '+(presetEstimates[run.preset_id]||'duration unavailable')+', from the queue? It has not started.';const cancel=document.createElement('button');cancel.className='btn';cancel.type='button';cancel.dataset.cancel='';cancel.textContent='Keep queued';const confirm=document.createElement('button');confirm.className='btn danger';confirm.type='button';confirm.dataset.confirmRemove=run.id;confirm.textContent='Remove '+(run.label||run.preset_id);c.append(p,cancel,confirm);actions.append(b,c)}}else if(run.state==='running'){{const b=document.createElement('button');b.className='btn danger';b.type='button';b.dataset.stop=run.id;b.textContent='Stop';actions.append(b)}}else if(['failed','stopped','done'].includes(run.state)&&run.log_url){{const log=document.createElement('a');log.className='btn';log.href=run.log_url;log.textContent='Log';actions.append(log)}}tr.append(actions);return tr}}
+ function renderRun(run){{const tr=document.createElement('tr');tr.append(textCell(run.label||run.preset_id),textCell(run.setup_label||root.dataset.residentLabel||'the running model'));const progress=run.attempts_total?' · '+(run.attempts_done||0)+'/'+run.attempts_total:'';const state=textCell((run.state||'queued')+progress);tr.append(state);tr.append(textCell(elapsed(run.elapsed_seconds),'r mono'));const actions=document.createElement('td');actions.className='r';if(run.state==='queued'){{const b=document.createElement('button');b.className='btn';b.type='button';b.dataset.remove=run.id;b.textContent='Remove…';const c=document.createElement('div');c.className='inline-confirm';c.hidden=true;const p=document.createElement('p');p.textContent='Remove '+(run.label||run.preset_id)+' on '+(run.setup_label||root.dataset.residentLabel||'the running model')+' ('+(presetEstimates[run.preset_id]||'no time estimate')+') from the queue? It hasn\\'t started.';const cancel=document.createElement('button');cancel.className='btn';cancel.type='button';cancel.dataset.cancel='';cancel.textContent='Keep queued';const confirm=document.createElement('button');confirm.className='btn danger';confirm.type='button';confirm.dataset.confirmRemove=run.id;confirm.textContent='Remove '+(run.label||run.preset_id);c.append(p,cancel,confirm);actions.append(b,c)}}else if(run.state==='running'){{const b=document.createElement('button');b.className='btn danger';b.type='button';b.dataset.stop=run.id;b.textContent='Stop';actions.append(b)}}else if(['failed','stopped','done'].includes(run.state)){{if(run.error){{const error=document.createElement('span');error.className='run-error bad';error.textContent='✕ '+run.error+' ';actions.append(error)}}if(run.log_url){{const log=document.createElement('a');log.className='btn';log.href=run.log_url;log.textContent='Log';actions.append(log)}}}}tr.append(actions);return tr}}
  function queueSignature(runs){{return JSON.stringify((runs||[]).map(run=>[run.id,run.state]))}}
- function refresh(){{return fetch('/run_status').then(r=>r.json()).then(data=>{{const body=document.getElementById('queue-rows');const signature=queueSignature(data.runs);const focused=document.activeElement&&body.contains(document.activeElement);const confirming=body.querySelector('.inline-confirm:not([hidden])');if(!body.dataset.queueSignature&&confirming&&confirming.querySelector('[data-confirm-remove]')){{const runId=confirming.querySelector('[data-confirm-remove]').dataset.confirmRemove;const current=(data.runs||[]).find(run=>run.id===runId);if(current&&current.state==='queued'){{body.dataset.queueSignature=signature;return}}}}if(signature===body.dataset.queueSignature&&(focused||confirming))return;body.dataset.queueSignature=signature;body.replaceChildren();if(!data.runs||!data.runs.length){{const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=5;td.textContent='Nothing queued. Choose a preset above.';tr.append(td);body.append(tr)}}else data.runs.forEach(run=>body.append(renderRun(run)))}})}}
+ function refresh(){{return fetch('/run_status').then(r=>r.json()).then(data=>{{const body=document.getElementById('queue-rows');const signature=queueSignature(data.runs);const focused=document.activeElement&&body.contains(document.activeElement);const confirming=body.querySelector('.inline-confirm:not([hidden])');if(!body.dataset.queueSignature&&confirming&&confirming.querySelector('[data-confirm-remove]')){{const runId=confirming.querySelector('[data-confirm-remove]').dataset.confirmRemove;const current=(data.runs||[]).find(run=>run.id===runId);if(current&&current.state==='queued'){{body.dataset.queueSignature=signature;return}}}}if(signature===body.dataset.queueSignature&&(focused||confirming))return;body.dataset.queueSignature=signature;body.replaceChildren();if(!data.runs||!data.runs.length){{const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=5;td.textContent='Nothing queued. Pick a benchmark above.';tr.append(td);body.append(tr)}}else data.runs.forEach(run=>body.append(renderRun(run)))}})}}
  setInterval(refresh,2000);
 }})();
 </script>'''
@@ -548,7 +679,7 @@ def render_suite(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str
     setup = record.get("setup") or {}
     machine_id = record.get("machine_id")
     machine_link = f'<a href="/machines/{path_segment(machine_id)}">{esc(machine_id)}</a>' if machine_id else "not reported"
-    body = f"""<nav class="hint"><a href="/overview?set={esc((record.get('task_set') or {}).get('id'))}">Overview</a> / Suites / {esc(data['run_id'])}</nav><header><h1 class="h1">Localgauge suite: {esc(data.get('run_id'))}</h1><p class="sub">{esc(setup.get('model'))} · {esc((record.get('task_set') or {}).get('id'))} · {machine_link} · finished evidence in schema 2</p><div><span class="tag">{len(data['tasks'])} tasks</span> <span class="tag">{data.get('attempts')} attempts</span> <span class="tag">run {esc(data['run_id'])}</span></div></header><section class="grid"><div class="panel pad"><span class="hint">Pass rate</span> <span class="evidence derived">derived</span><h2 class="mono">{_rate_text(data)}</h2><p class="hint">Measured passes and attempts; 95% interval derived by task.</p></div><div class="panel pad"><span class="hint">Time</span> <span class="evidence measured">measured</span><h2 class="mono">{seconds((record.get('overall') or {}).get('mean_wall_seconds'))}</h2><p class="hint">Mean wall time per attempt, including failures.</p></div><div class="panel pad"><span class="hint">Failures</span> <span class="evidence measured">measured</span><h2>{esc(failure_text)}</h2></div></section><section><h2 class="h2">By language</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>Language</th><th>Pass rate</th><th class="r">Mean time</th><th class="r">Tool errors</th></tr></thead><tbody>{''.join(languages) or '<tr><td colspan="4">No language summary reported.</td></tr>'}</tbody></table></div></section><section><h2 class="h2">Per task</h2><div class="panel table-wrap"><table class="data"><caption class="hint">Worst pass counts first. Each P/F badge opens that exact attempt.</caption><thead><tr><th>Task</th><th>Language</th><th>Attempts</th><th>Passed</th><th class="r">Mean time</th><th class="r">Generated tokens</th><th class="r">Tool errors</th><th>Failures</th></tr></thead><tbody>{''.join(task_rows)}</tbody></table></div></section><details><summary>Missing attempt state</summary><p class="note">A missing linked record appears as “?” and contributes no attempt evidence; it is not shown as a failure.</p></details>"""
+    body = f"""<nav class="hint"><a href="/overview?set={esc((record.get('task_set') or {}).get('id'))}">Overview</a> / Suites / {esc(data['run_id'])}</nav><header><h1 class="h1">Localgauge suite: {esc(model_title(setup))}</h1><p class="sub">{esc(setup.get('model'))} · {esc((record.get('task_set') or {}).get('id'))} · {machine_link}{(' · ' + esc(str(record.get('finished_at'))[:10])) if record.get('finished_at') else ''}</p><div><span class="tag">{len(data['tasks'])} tasks</span> <span class="tag">{data.get('attempts')} attempts</span> <span class="tag">run {esc(data['run_id'])}</span></div></header><section class="grid"><div class="panel pad"{evidence_title("derived")}><span class="hint">Pass rate</span><h2 class="mono">{_rate_text(data)}</h2><p class="hint">Passes / attempts, then the 95% range over tasks.</p></div><div class="panel pad"{evidence_title("measured")}><span class="hint">Time</span><h2 class="mono">{seconds((record.get('overall') or {}).get('mean_wall_seconds'))}</h2><p class="hint">Average time per attempt, failures included.</p></div><div class="panel pad"{evidence_title("measured")}><span class="hint">Failures</span><h2>{esc(failure_text)}</h2></div></section><section><h2 class="h2">By language</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>Language</th><th>Pass rate</th><th class="r">Mean time</th><th class="r">Tool errors</th></tr></thead><tbody>{''.join(languages) or '<tr><td colspan="4">No language summary reported.</td></tr>'}</tbody></table></div></section><section><h2 class="h2">Per task</h2><div class="panel table-wrap"><table class="data"><caption class="hint">Fewest passes first. Click P or F to open that attempt.</caption><thead><tr><th>Task</th><th>Language</th><th>Attempts</th><th>Passed</th><th class="r">Mean time</th><th class="r">Generated tokens</th><th class="r">Tool errors</th><th>Failures</th></tr></thead><tbody>{''.join(task_rows)}</tbody></table></div></section><details><summary>Missing attempts</summary><p class="note">A “?” means that attempt's record is missing. It isn't counted, and it isn't shown as a failure.</p></details>"""
     return shell(index, "suite", "Localgauge suite", body, json_url=f"/suites/{path_segment(data['run_id'])}.json")
 
 
@@ -561,13 +692,13 @@ def render_attempt(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
     for number, request in enumerate(metrics.get("server_requests", []), 1):
         payload = request.get("payload") or {}
         timings = payload.get("timings") or {}
-        request_rows.append(f"<tr><td>{number}</td><td>{esc(request.get('response_status', request.get('status')))}</td><td class=\"r mono\">{seconds(request.get('wall_seconds'))}</td><td class=\"r mono\">{seconds(request.get('ttft_seconds'))}</td><td class=\"r mono\">{esc(timings.get('prompt_ms'))}</td><td class=\"r mono\">{esc(timings.get('predicted_ms'))}</td></tr>")
+        request_rows.append(f"<tr><td>{number}</td><td>{esc(request.get('response_status', request.get('status')))}</td><td class=\"r mono\">{seconds(request.get('wall_seconds'))}</td><td class=\"r mono\">{seconds(request.get('ttft_seconds'))}</td><td class=\"r mono\">{_ms_seconds(timings.get('prompt_ms'))}</td><td class=\"r mono\">{_ms_seconds(timings.get('predicted_ms'))}</td></tr>")
     if timing.get("reported"):
         wall = float(timing.get("wall_seconds") or 1) or 1.0
         prompt_width = min(100.0, float(timing.get("prompt_seconds") or 0) / wall * 100)
         predicted_width = min(100.0 - prompt_width, float(timing.get("predicted_seconds") or 0) / wall * 100)
         other_width = max(0.0, 100.0 - prompt_width - predicted_width)
-        timing_html = f"""<div class="timing" aria-label="Timing breakdown"><span class="prompt" style="width:{prompt_width:.2f}%"></span><span class="predicted" style="width:{predicted_width:.2f}%"></span><span class="other" style="width:{other_width:.2f}%"></span></div><p class="mono">Prompt reading {seconds(timing['prompt_seconds'])} · answer writing {seconds(timing['predicted_seconds'])} · unexplained remainder {seconds(timing['unexplained_seconds'])}</p><p class="hint">Wall {seconds(timing['wall_seconds'])}. Prompt/predicted values sum local request <span class="mono">prompt_ms</span> and <span class="mono">predicted_ms</span>; the remainder includes tools and harness time.</p>"""
+        timing_html = f"""<div class="timing" aria-label="Timing breakdown"><span class="prompt" style="width:{prompt_width:.2f}%"></span><span class="predicted" style="width:{predicted_width:.2f}%"></span><span class="other" style="width:{other_width:.2f}%"></span></div><p class="mono">Reading prompt {seconds(timing['prompt_seconds'])} · writing {seconds(timing['predicted_seconds'])} · tools and other {seconds(timing['unexplained_seconds'])}</p><p class="hint">Total {seconds(timing['wall_seconds'])}. Reading and writing add up the model server's own timings; the rest is tools and harness time.</p>"""
     else:
         timing_html = f'<p class="panel pad">{esc(timing.get("method"))}</p>'
     test_blocks = []
@@ -581,11 +712,11 @@ def render_attempt(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
         test_blocks.append('<p class="hint">No independent test output was reported for this attempt.</p>')
     criteria = verification.get("failing_criteria") or []
     verdict_items = [
-        ("Recorded outcome", "passed" if attempt.get("pass") else "failed"),
-        ("Failure category", _plain_failure(attempt.get("failure_category")) if attempt.get("failure_category") else "none"),
-        ("Failing criteria", ", ".join(criteria) or "none"),
-        ("Protected test hashes", "mismatch" if verification.get("test_hash_mismatches") else "unchanged"),
-        ("Out-of-scope paths", ", ".join(verification.get("out_of_scope_paths") or ()) or "none"),
+        ("Result", "passed" if attempt.get("pass") else "failed"),
+        ("Why", _plain_failure(attempt.get("failure_category")).lower() if attempt.get("failure_category") else "none"),
+        ("Failed checks", ", ".join(CRITERIA_WORDS.get(str(item), str(item).replace("_", " ")) for item in criteria) or "none"),
+        ("Tests", "modified" if verification.get("test_hash_mismatches") else "not modified"),
+        ("Files changed outside the task", ", ".join(verification.get("out_of_scope_paths") or ()) or "none"),
     ]
     verdict_html = "".join(f"<dt>{esc(label)}</dt><dd>{esc(value)}</dd>" for label, value in verdict_items)
     tool_rows = "".join(f"<tr><td class=\"mono\">{esc(name)}</td><td class=\"r mono\">{esc(count)}</td></tr>" for name, count in sorted((attempt.get("tools_by_name") or {}).items()))
@@ -599,7 +730,7 @@ def render_attempt(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
     if isinstance(generated_tokens, (int, float)) and isinstance(max_tokens, (int, float)):
         token_note = f'<p class="token-note">Tokens generated {int(generated_tokens):,} total; {int(max_tokens):,} max per request</p>'
     failure_chip = _plain_failure(attempt.get("failure_category")) if attempt.get("failure_category") else ""
-    body = f"""<nav class="hint"><a href="{suite_link}">Suite</a> / {esc(record.get('task'))} / attempt {attempt.get('attempt')}</nav><header><div class="controls"><div><h1 class="h1">Localgauge attempt: <span class="mono">{esc(record.get('task'))}</span></h1><p class="sub">{esc(record.get('setup', {}).get('model'))} · attempt {attempt.get('attempt')} of {len(attempts)} · {seconds(attempt.get('elapsed_wall_seconds'))}</p>{token_note}</div><span class="tag {('good' if attempt.get('pass') else 'bad')}">{'✓ pass' if attempt.get('pass') else '✕ fail'}{(' · ' + esc(failure_chip)) if failure_chip else ''}</span></div><nav class="controls" aria-label="Attempts">{attempt_nav}</nav></header><section class="verdict"><div class="panel pad"><h2 class="h2">Evidence and verdict <span class="evidence measured">measured</span></h2><dl class="mono">{verdict_html}</dl><p class="note">The normalized category follows the fixed precedence in the recorded evidence; the 5xx of an interrupted timed-out request remains a timeout.</p></div><div class="panel pad"><h2 class="h2">Per-request timing</h2>{timing_html}</div></section><section><h2 class="h2">Independent verification</h2>{''.join(test_blocks)}</section><section><h2 class="h2">Diff</h2><pre class="panel pad mono">{esc(diff)}</pre></section><section><h2 class="h2">Tool calls</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>Tool</th><th class="r">Calls</th></tr></thead><tbody>{tool_rows or '<tr><td colspan="2">No tool calls reported.</td></tr>'}</tbody></table></div><p class="hint">{attempt.get('tool_errors', 0)} recorded tool errors. Per-call arguments are not inferred when absent.</p></section><section><h2 class="h2">Model requests</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>#</th><th>Status</th><th class="r">Wall</th><th class="r">TTFT</th><th class="r">Prompt ms</th><th class="r">Predicted ms</th></tr></thead><tbody>{''.join(request_rows) or '<tr><td colspan="6">No request timings reported.</td></tr>'}</tbody></table></div></section><aside class="panel pad"><h2 class="h3">Produced on</h2><p class="mono">{esc(machine.get('gpu') or machine.get('name') or record.get('machine_id') or 'not reported')}</p></aside>"""
+    body = f"""<nav class="hint"><a href="{suite_link}">Suite</a> / {esc(record.get('task'))} / attempt {attempt.get('attempt')}</nav><header><div class="controls"><div><h1 class="h1">Localgauge attempt: <span class="mono">{esc(record.get('task'))}</span></h1><p class="sub">{esc(record.get('setup', {}).get('model'))} · attempt {attempt.get('attempt')} of {len(attempts)} · {seconds(attempt.get('elapsed_wall_seconds'))}</p>{token_note}</div><span class="tag {('good' if attempt.get('pass') else 'bad')}">{'✓ pass' if attempt.get('pass') else '✕ fail'}{(' · ' + esc(failure_chip)) if failure_chip else ''}</span></div><nav class="controls" aria-label="Attempts">{attempt_nav}</nav></header><section class="verdict"><div class="panel pad"><h2 class="h2"{evidence_title("measured")}>Result</h2><dl class="mono">{verdict_html}</dl></div><div class="panel pad"><h2 class="h2">Per-request timing</h2>{timing_html}</div></section><section><h2 class="h2">Independent verification</h2>{''.join(test_blocks)}</section><section><h2 class="h2">Diff</h2><pre class="panel pad mono">{esc(diff)}</pre></section><section><h2 class="h2">Tool calls</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>Tool</th><th class="r">Calls</th></tr></thead><tbody>{tool_rows or '<tr><td colspan="2">No tool calls reported.</td></tr>'}</tbody></table></div><p class="hint">{plural(int(attempt.get('tool_errors') or 0), 'tool error')}.</p></section><section><h2 class="h2">Model requests</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>#</th><th>Status</th><th class="r">Time</th><th class="r">First token</th><th class="r">Prompt s</th><th class="r">Writing s</th></tr></thead><tbody>{''.join(request_rows) or '<tr><td colspan="6">No request timings reported.</td></tr>'}</tbody></table></div></section><aside class="panel pad"><h2 class="h3">Ran on</h2><p class="mono">{esc(machine.get('gpu') or machine.get('name') or record.get('machine_id') or 'not reported')}</p></aside>"""
     return shell(index, "suite", "Localgauge attempt", body, json_url=f"/runs/{path_segment(record['run_id'])}/attempts/{attempt.get('attempt')}.json")
 
 
@@ -622,33 +753,34 @@ def render_compare(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
     if data.get("status") == "no_results":
         headline = "No result set is available for comparison"
     elif data.get("status") == "too_few_shared_tasks":
-        headline = f"Too few shared tasks to compare ({len(data.get('tasks', []))}; need at least 5)"
+        headline = f"Too few tasks in common to compare ({len(data.get('tasks', []))}; need 5)"
     elif data.get("status") == "same_setup":
-        headline = "Choose two different setups"
+        headline = "Choose two different models"
     elif data.get("status") == "different_machines":
-        headline = "These results ran on different machines; no pass-rate or speed verdict is shown"
+        headline = "These ran on different machines, so pass rate and speed aren't compared"
     elif data.get("status") == "no_shared_tasks":
-        headline = "These setups have no task in common"
+        headline = "These models have no task in common"
     else:
         comparison_words = {
-            "b_better": "B is clearly above A",
-            "a_better": "B is clearly below A",
-            "indistinguishable": "B is not yet separated from A",
+            "b_better": "B is better",
+            "a_better": "B is worse",
+            "indistinguishable": "too close to call",
         }.get(str(direction), "not compared")
-        headline = f"Pass rate: {comparison_words} ({_signed_points(interval.get('low'))} to {_signed_points(interval.get('high'))})"
+        headline = f"Pass rate: {comparison_words} ({_b_range_words(interval.get('low'), interval.get('high'))})"
     speed = verdict.get("speed_gap_seconds") or {}
     if data.get("status") == "different_machines":
         speed_text = '<b>Speed:</b> not compared across different hardware'
     elif speed.get("estimate") is None:
-        speed_text = f"<b>Speed:</b> <span class=\"tag caution\">not yet enough tasks</span> {esc(speed.get('unknown_reason') or 'not reported')}"
+        speed_reason = "need 5" if speed.get("unknown_reason") == "fewer than five shared passed tasks" else str(speed.get("unknown_reason") or "not reported")
+        speed_text = f"<b>Speed:</b> <span class=\"tag caution\">▲ not enough tasks both passed</span> {esc(speed_reason)}"
     else:
         estimate = float(speed.get("estimate"))
         if estimate < 0:
-            speed_words = f"B is faster, median {abs(estimate):.0f} s less per shared passed task"
+            speed_words = f"B is faster, median {abs(estimate):.0f} s less per task both passed"
         elif estimate > 0:
-            speed_words = f"B is slower, median {estimate:.0f} s more per shared passed task"
+            speed_words = f"B is slower, median {estimate:.0f} s more per task both passed"
         else:
-            speed_words = "B and A have the same median time per shared passed task"
+            speed_words = "B and A have the same median time on tasks both passed"
         speed_low = float(speed.get("low"))
         speed_high = float(speed.get("high"))
         separated = speed_low < 0 and speed_high < 0 or speed_low > 0 and speed_high > 0
@@ -658,8 +790,8 @@ def render_compare(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
             speed_interval = f"{lower:.0f} to {upper:.0f} s {'less' if estimate < 0 else 'more'}"
         else:
             speed_interval = f"{speed_low:+.0f} to {speed_high:+.0f} s"
-            speed_words = f"not yet separated; median difference {estimate:+.0f} s"
-        speed_text = f'<b>Speed:</b> {speed_words} ({speed_interval}; on {speed.get("shared_passed_tasks")} shared tasks)'
+            speed_words = f"too close to call; median difference {estimate:+.0f} s"
+        speed_text = f'<b>Speed:</b> {speed_words} ({speed_interval}; {plural(int(speed.get("shared_passed_tasks") or 0), "task")})'
     left_setup, right_setup = left.get("setup") or {}, right.get("setup") or {}
     differences = [
         ("Model", left_setup.get("model"), right_setup.get("model")),
@@ -672,15 +804,21 @@ def render_compare(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
     settings = "".join(f"<tr><td>{esc(label)}</td><td class=\"mono\">{esc(a)}</td><td class=\"mono\">{esc(b)}</td></tr>" for label, a, b in differences if a != b)
     task_version = (data.get("task_set") or {}).get("version")
     swap = query_string({"a": right.get("row_id", ""), "b": left.get("row_id", ""), "set": task_set_id, "version": task_version})
-    body = f"""<header><h1 class="h1">Localgauge compare</h1><p class="sub">Paired over tasks both setups ran. This is a comparison, never a ranking.</p></header><form class="controls" method="get"><label class="field">Setup A<select name="a">{left_options}</select></label><a class="btn" href="/compare?{esc(swap)}" aria-label="Swap setups">⇄ Swap</a><label class="field">Setup B<select name="b">{right_options}</select></label><label class="field">Task set<select name="set"><option value="{esc(task_set_id)}">{esc(task_set_id)}</option></select></label><input type="hidden" name="version" value="{esc(task_version or '')}"><button class="btn" type="submit"{(' disabled' if left.get('row_id') == right.get('row_id') else '')}>Compare</button></form><section class="verdict"><div><h2 class="h2">{esc(headline)} <span class="evidence derived">derived</span></h2>{_interval_strip(interval, verdict.get('point'), ruler=True) if verdict else ''}<p>{speed_text}</p><p class="hint">Clearly above or below means the whole paired 95% interval is on one side of zero.</p></div><div><p><span class="tag">A · {esc(left.get('kind'))}</span> <b>{esc(left.get('label'))}</b><br>{_rate_text(left)}</p><p><span class="tag">B · {esc(right.get('kind'))}</span> <b>{esc(right.get('label'))}</b><br>{_rate_text(right)}</p></div></section><section><h2 class="h2">Per task</h2><div class="panel table-wrap"><table class="data compare-table"><caption class="hint">Tasks where pass rates differ come first; P/F links open exact attempts.</caption><thead><tr><th>Task</th><th>Source</th><th>A attempts</th><th class="r">A mean</th><th>B attempts</th><th class="r">B mean</th><th>Difference</th></tr></thead><tbody>{''.join(tasks) or '<tr><td colspan="7">No paired task rows.</td></tr>'}</tbody></table></div></section><section><h2 class="h2">Settings that differ</h2><div class="panel table-wrap"><table class="data compare-table"><thead><tr><th>Setting</th><th>A</th><th>B</th></tr></thead><tbody>{settings or '<tr><td colspan="3">No setup fields differ in the normalized record.</td></tr>'}</tbody></table></div></section><details><summary>Comparison states and methods</summary><p class="note">Fewer than five shared tasks shows the rows but no verdict. One-attempt rates use Wilson-based intervals; repeated-attempt paired rates use the fixed-seed task bootstrap. Speed excludes tasks where either setup did not pass and marks fewer than five shared passed tasks too few.</p></details>"""
+    body = f"""<header><h1 class="h1">Localgauge compare</h1><p class="sub">Compared on the tasks both models ran.</p></header><form class="controls" method="get"><label class="field">Model A<select name="a">{left_options}</select></label><a class="btn" href="/compare?{esc(swap)}" aria-label="Swap models">⇄ Swap</a><label class="field">Model B<select name="b">{right_options}</select></label><label class="field">Task set<select name="set"><option value="{esc(task_set_id)}">{esc(task_set_id)}</option></select></label><input type="hidden" name="version" value="{esc(task_version or '')}"><button class="btn" type="submit"{(' disabled' if left.get('row_id') == right.get('row_id') else '')}>Compare</button></form><section class="verdict"><div><h2 class="h2"{evidence_title("derived")}>{esc(headline)}</h2>{_interval_strip(interval, verdict.get('point'), ruler=True) if verdict else ''}<p>{speed_text}</p></div><div><p><span class="tag">A · {esc(left.get('kind'))}</span> <b>{esc(left.get('label'))}</b><br>{_rate_text(left)}</p><p><span class="tag">B · {esc(right.get('kind'))}</span> <b>{esc(right.get('label'))}</b><br>{_rate_text(right)}</p></div></section><section><h2 class="h2">Per task</h2><div class="panel table-wrap"><table class="data compare-table"><caption class="hint">Tasks with different results first. Click P or F to open that attempt.</caption><thead><tr><th>Task</th><th>Source</th><th>A attempts</th><th class="r">A mean</th><th>B attempts</th><th class="r">B mean</th><th>Difference</th></tr></thead><tbody>{''.join(tasks) or '<tr><td colspan="7">No tasks in common.</td></tr>'}</tbody></table></div></section><section><h2 class="h2">Settings that differ</h2><div class="panel table-wrap"><table class="data compare-table"><thead><tr><th>Setting</th><th>A</th><th>B</th></tr></thead><tbody>{settings or '<tr><td colspan="3">No settings differ.</td></tr>'}</tbody></table></div></section><details><summary>How this comparison works</summary><p class="note">Ranges are 95% intervals of B minus A over tasks. Better or worse means the whole range is on one side of zero; a range that touches zero is too close to call. Fewer than five tasks in common shows the rows but no verdict. One-attempt rates use Wilson-based intervals; repeated attempts use a fixed-seed task bootstrap. Speed leaves out tasks either model failed and marks fewer than five tasks both passed as too few.</p></details>"""
     return shell(index, "compare", "Localgauge compare", body, json_url=f"/compare.json?{query}" if query else "/compare.json")
 
 
 def render_suites_index(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str:
     rows = []
     for row in data.get("rows", []):
-        rows.append(f'''<article class="panel index-row"><div><h2><a href="/suites/{path_segment(row.get('run_id'))}">{esc(row.get('label'))}</a></h2><p>{esc(row.get('machine_label'))} · {esc((row.get('task_set') or {}).get('id'))}</p></div><p class="index-meta">{pct(row.get('rate'))} · {int(row.get('passes') or 0)}/{int(row.get('attempts') or 0)}</p><p class="index-meta">{esc(str(row.get('finished_at') or row.get('run_id') or '')[:10])}</p></article>''')
-    body = f'<header><p class="label">Suites</p><h1 class="h1">Committed suite results</h1><p class="sub">Latest and historical normalized suite summaries. Open one suite for exact task and attempt evidence.</p></header><section class="index-list">{"".join(rows) or "<p>No suite results.</p>"}</section>'
+        record = index.suites.get(str(row.get("run_id"))) or {}
+        setup = record.get("setup") or {}
+        title = model_title(setup) if setup else str(row.get("label") or "")
+        machine = str(row.get("machine_label") or "")
+        details = [part for part in [context_label(setup.get("context")) or "", *label_details(row.get("label"))] if part and part != machine]
+        detail_line = " · ".join([*details, machine, str((row.get("task_set") or {}).get("id") or "")])
+        rows.append(f'''<article class="panel index-row"><div><h2><a href="/suites/{path_segment(row.get('run_id'))}">{esc(title)}</a></h2><p>{esc(detail_line)}</p></div><p class="index-meta">{pct(row.get('rate'))} · {int(row.get('passes') or 0)}/{int(row.get('attempts') or 0)}</p><p class="index-meta">{esc(str(row.get('finished_at') or row.get('run_id') or '')[:10])}</p></article>''')
+    body = f'<header><p class="label">Suites</p><h1 class="h1">Benchmark runs</h1><p class="sub">Newest first. Open one to see each task and attempt.</p></header><section class="index-list">{"".join(rows) or "<p>No benchmark runs yet.</p>"}</section>'
     return shell(index, "suite", "Localgauge suites", body, json_url="/suites.json")
 
 
@@ -688,8 +826,8 @@ def render_machines_index(index: ViewerIndex, data: Mapping[str, Any], query: st
     rows = []
     for row in data.get("rows", []):
         machine = row.get("record") or {}
-        rows.append(f'''<article class="panel index-row"><div><h2><a href="/machines/{path_segment(row.get('machine_id'))}">{esc(machine.get('name') or row.get('machine_id'))}</a></h2><p>{esc(machine.get('gpu') or "GPU not reported")}</p></div><p class="index-meta">{esc(machine.get('evidence') or "evidence not reported")}</p><p class="index-meta">{int(row.get('record_count') or 0)} normalized records</p></article>''')
-    body = f'<header><p class="label">Machines</p><h1 class="h1">Hardware behind the results</h1><p class="sub">Measured machine records. Results from different hardware stay visible but are never compared as model evidence.</p></header><section class="index-list">{"".join(rows) or "<p>No machine records.</p>"}</section>'
+        rows.append(f'''<article class="panel index-row"><div><h2><a href="/machines/{path_segment(row.get('machine_id'))}">{esc(machine.get('name') or row.get('machine_id'))}</a></h2><p>{esc(machine.get('gpu') or "GPU not reported")}</p></div><p class="index-meta"{evidence_title("measured") if machine.get("evidence") == "measured" else ""}>{esc(f"{machine.get('vram_mib') / 1024:.0f} GiB VRAM" if isinstance(machine.get("vram_mib"), int) else "VRAM not reported")}</p><p class="index-meta">{plural(int(row.get('record_count') or 0), 'result')}</p></article>''')
+    body = f'<header><p class="label">Machines</p><h1 class="h1">Machines</h1><p class="sub">Where each result ran. Results from different machines aren\'t compared with each other.</p></header><section class="index-list">{"".join(rows) or "<p>No machines recorded.</p>"}</section>'
     return shell(index, "machine", "Localgauge machines", body, json_url="/machines.json")
 
 
@@ -707,7 +845,8 @@ def render_machine(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
     ]
     fact_html = "".join(f"<dt>{esc(label)}</dt><dd class=\"mono\">{esc(value or 'not reported')}</dd>" for label, value in facts)
     unknown = machine.get("unknown_reasons") or {}
-    unknown_html = "".join(f"<li><span class=\"mono\">{esc(key)}</span>: {esc(reason)}</li>" for key, reason in unknown.items()) or "<li>none</li>"
+    unknown_html = "".join(f"<li><span class=\"mono\">{esc(key)}</span>: {esc(reason)}</li>" for key, reason in unknown.items())
+    unknown_section = f'<section class="panel pad"><h2 class="h2">Not reported</h2><ul>{unknown_html}</ul></section>' if unknown_html else ""
     record_count = sum(1 for record in index.records if record.get("machine_id") == data["machine_id"])
-    body = f"""<header><h1 class="h1">Localgauge machine: {esc(machine.get('name') or data['machine_id'])}</h1><p class="sub">Measured facts from the machine probe. These values describe where local results ran; hosted results say when provider hardware is not reported.</p><span class="tag">{esc(machine.get('evidence'))}</span></header><section class="grid"><div class="panel pad"><h2 class="h2">Hardware</h2><dl class="mono">{fact_html}</dl></div><div class="panel pad"><h2 class="h2">Viewer use</h2><p><b class="mono">{record_count}</b> normalized records refer to this machine.</p><p class="hint">Machine values are measured, not inferred from a model name.</p></div></section><section class="panel pad"><h2 class="h2">Unknown reasons</h2><ul>{unknown_html}</ul></section><details><summary>Raw schema-2 machine record</summary><pre class="mono">{json_pretty(machine)}</pre></details>"""
+    body = f"""<header><h1 class="h1">Localgauge machine: {esc(machine.get('name') or data['machine_id'])}</h1><p class="sub">{esc("Measured on this machine." if machine.get("evidence") == "measured" else f"Evidence: {machine.get('evidence') or 'not reported'}.")}</p></header><section class="grid"><div class="panel pad"><h2 class="h2">Hardware</h2><dl class="mono">{fact_html}</dl></div><div class="panel pad"><h2 class="h2">Results</h2><p><b class="mono">{record_count}</b> {"result" if record_count == 1 else "results"} ran here.</p></div></section>{unknown_section}<details><summary>Raw record (JSON)</summary><pre class="mono">{json_pretty(machine)}</pre></details>"""
     return shell(index, "machine", "Localgauge machine", body, json_url=f"/machines/{path_segment(data['machine_id'])}.json")
