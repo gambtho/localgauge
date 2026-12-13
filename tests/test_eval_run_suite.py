@@ -380,8 +380,12 @@ class SuiteRunnerTests(unittest.TestCase):
         """Write results the way run_task does: with home paths redacted."""
 
         def evaluator(args: argparse.Namespace) -> int:
-            if model_on_disk is not None:
-                args = argparse.Namespace(**{**vars(args), "model": model_on_disk})
+            fixture = Path(args.fixture).resolve()
+            args = argparse.Namespace(**{
+                **vars(args),
+                "fixture": str(fixture.relative_to(REPO_ROOT)),
+                **({"model": model_on_disk} if model_on_disk is not None else {}),
+            })
             self._fake_task_result(args)
             path = Path(args.output_dir) / f"{Path(args.fixture).name}.json"
             document = make_result_portable(

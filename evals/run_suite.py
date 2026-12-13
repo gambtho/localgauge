@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from bench.http import validate_api_key, validate_endpoint_transport
-from evals.run_task import RunControl, ensure_slot_available
+from evals.run_task import RunControl, ensure_slot_available, make_result_portable
 from evals.run_task import evaluate as evaluate_task
 from evals.run_task import parser as task_parser
 from evals.schema2 import adapt_result
@@ -224,6 +224,11 @@ def _atomic_write_text(path: Path, content: str) -> None:
     temporary.replace(path)
 
 
+def _portable(value: Any) -> Any:
+    """Redact local paths the same way run_task does before storing a result."""
+    return make_result_portable(value, repo_root=REPO_ROOT)
+
+
 def _matches_settings(
     document: dict[str, Any],
     settings: dict[str, Any],
@@ -237,7 +242,7 @@ def _matches_settings(
     return (
         context_matches
         and document.get("base_url") == settings["base_url"]
-        and document.get("model") == settings["model"]
+        and _portable(document.get("model")) == _portable(settings["model"])
         and saved.get("attempts") == settings["attempts"]
         and saved.get("max_tokens") == settings["max_tokens"]
         and saved.get("timeout_seconds") == settings["timeout_seconds"]
