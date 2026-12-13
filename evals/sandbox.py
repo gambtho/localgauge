@@ -82,13 +82,29 @@ class SandboxPaths:
             location = Path(spec.origin).resolve()
             python_test_packages.append(location.parent if spec.submodule_search_locations is not None else location)
         if python.parent.parent != pytest.parent.parent:
-            raise RuntimeError("python3 and pytest must come from the same install root")
+            raise RuntimeError(
+                f"python3 and pytest must come from the same install root: "
+                f"python3 resolved to {python} and pytest resolved to {pytest}. "
+                "Install pytest into that python3 with `python3 -m pip install pytest`, "
+                "or put the bin directory of a Python that has pytest first on PATH. "
+                "A virtual environment does not work because its python3 resolves to the base install."
+            )
         pi_override = os.environ.get("PI_EVAL_PI_RELEASE")
         if pi_override:
             pi_release = Path(pi_override).resolve()
         else:
             install_root = Path.home() / ".pi" / "agent" / "install"
-            version = (install_root / "current-version").read_text().strip()
+            version_file = install_root / "current-version"
+            try:
+                version = version_file.read_text().strip()
+            except FileNotFoundError:
+                raise RuntimeError(
+                    f"Pi release was not found at {version_file}. "
+                    "An `npm install -g` Pi does not create it: either install Pi with its "
+                    "installer (https://pi.dev/install.sh) or set PI_EVAL_PI_RELEASE to a folder "
+                    "made with `npm install --prefix DIR --ignore-scripts "
+                    "@earendil-works/pi-coding-agent@1.7.0`."
+                ) from None
             pi_release = (install_root / "releases" / version).resolve()
         home = Path.home().resolve()
         tool_roots = (node.parent.parent, go.parent.parent, python.parent.parent)
