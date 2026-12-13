@@ -59,7 +59,7 @@ Choose a model and context size that fit your hardware. The quick start uses Qwe
 
 ```bash
 PLE=$(llama download -hf ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF \
-  -hff ngram/Qwen4-35B-A3B-ngram-BF16.gguf --no-mmproj)
+  -hff ngram/Qwen4-35B-A3B-ngram-BF16.gguf --no-mmproj) &&
 llama serve -hf ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS --ple "$PLE" \
   --ctx-size 65536 --gpu-layers 999 --n-cpu-moe 0 \
   --cache-type-k q8_0 --cache-type-v q8_0 --load-mode mmap --lazy-mode on \
@@ -73,7 +73,7 @@ What this needs:
 - **About 57 GB of disk.** The model is two files from [ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF](https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF): `Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf` (15.54 GB) and the n-gram table `ngram/Qwen4-35B-A3B-ngram-BF16.gguf` (40.96 GB). Both go to the Hugging Face cache, `~/.cache/huggingface/hub` by default. Put that cache on an SSD, because the server reads rows of the table from disk as it runs.
 - **About 15.2 GiB of VRAM.** On the 16 GB reference card, the server peaked at 15,578 MiB at 65,536 tokens, with 802 MiB free.
 
-The n-gram table is required. It is the model's second file. The repository stores it once, in `ngram/`, because every build shares it, so `-hf` does not fetch it. `llama download` fetches it and prints its path, and `--ple` loads it from there. The server keeps the table on disk and reads only the rows each token needs, so it takes no VRAM. `--lazy-mode on` and `-ot per_layer_token_embd=CPU` keep it that way.
+The n-gram table is required. It is the model's second file. The repository stores it once, in `ngram/`, because every build shares it, so `-hf` does not fetch it. `llama download` fetches it and prints its path, which the command saves in `PLE`; `--ple` loads it from there. The server starts only if the download worked. The server keeps the table on disk and reads only the rows each token needs, so it takes no VRAM. `--lazy-mode on` and `-ot per_layer_token_embd=CPU` keep it that way.
 
 The repository also has a Q8_0 table, `ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf` (21.76 GB). It cuts the download to about 37 GB. Use it in place of the BF16 file in the first command. Localgauge has not measured it with this build.
 

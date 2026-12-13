@@ -79,11 +79,11 @@ On Linux with Node, Bubblewrap, Go, Python, pytest and llama.cpp b12969 or newer
 
     Task runs read Pi from `PI_EVAL_PI_RELEASE`, or from Pi's own installer folder when it is unset. A plain `npm install -g` does not create that folder. Keep both `export` lines in the shell you run tasks from.
 
-2. Start a local server with Qwen4-35B-A3B IQ3_XXS. It needs llama.cpp b12969 or newer, a 16 GB GPU and about 57 GB of free disk. The first command downloads the model's 41 GB n-gram table and prints its path. The second downloads the 15.5 GB model file and stays in the foreground:
+2. Start a local server with Qwen4-35B-A3B IQ3_XXS. It needs llama.cpp b12969 or newer, a 16 GB GPU and about 57 GB of free disk. The first command downloads the model's 41 GB n-gram table and saves its path in `PLE`. The second starts only if that worked; it downloads the 15.5 GB model file and stays in the foreground. If a download stops, run the commands again; it resumes:
 
     ```bash
     PLE=$(llama download -hf ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF \
-      -hff ngram/Qwen4-35B-A3B-ngram-BF16.gguf --no-mmproj)
+      -hff ngram/Qwen4-35B-A3B-ngram-BF16.gguf --no-mmproj) &&
     llama serve -hf ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS --ple "$PLE" \
       --ctx-size 65536 --gpu-layers 999 --n-cpu-moe 0 \
       --cache-type-k q8_0 --cache-type-v q8_0 --load-mode mmap --lazy-mode on \
