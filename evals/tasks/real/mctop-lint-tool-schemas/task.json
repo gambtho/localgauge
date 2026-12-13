@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "name": "mctop-lint-tool-schemas",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/aloki-alok/mctop.git",
+    "license": "MIT",
+    "start_commit": "dc2882d1b2a1bef1f9a45a105c109f32a3698bc1",
+    "reference_commit": "c951ce74e0a9d473e38e05a709b09a77dbfe6c83"
+  },
+  "runtime": {
+    "language": "go",
+    "commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^Test(ToolNamesFollowTheSpecFormat|SchemasMustBeValidJSONSchema|ValidSchemasPass|ResultSizeOverWhatClaudeCodeHonors|SchemaEdgeCasesFromReview|ABooleanOutputSchemaIsValid|BrokenInputSchemasWeighMoreThanOutputSchemas|HasLoggingReadsTheServerCapability)$",
+        "./internal/lint",
+        "./mcpclient"
+      ]
+    ],
+    "solver_commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeSmoke$",
+        "./internal/lint"
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "internal/cli/lint.go",
+      "internal/cli/mcp.go",
+      "internal/lint/lint.go",
+      "internal/lint/spec.go",
+      "mcpclient/client.go"
+    ],
+    "protected": [
+      "go.mod",
+      "go.sum",
+      "internal/lint/localgauge_smoke_test.go"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "acceptance": {
+    "kind": "behavioral",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "internal/cli/lint.go": 2,
+      "internal/cli/mcp.go": 4,
+      "internal/lint/lint.go": 5,
+      "internal/lint/spec.go": 159,
+      "mcpclient/client.go": 5
+    }
+  }
+}

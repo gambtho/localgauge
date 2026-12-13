@@ -1,0 +1,240 @@
+diff --git a/cursed_renderer.go b/cursed_renderer.go
+index 9359bbd..3ebbbf4 100644
+--- a/cursed_renderer.go
++++ b/cursed_renderer.go
+@@ -5,9 +5,12 @@ import (
+ 	"fmt"
+ 	"image/color"
+ 	"io"
++	"os"
+ 	"runtime"
++	"slices"
+ 	"strings"
+ 	"sync"
++	"time"
+ 
+ 	"github.com/charmbracelet/colorprofile"
+ 	uv "github.com/charmbracelet/ultraviolet"
+@@ -23,6 +26,7 @@ type cursedRenderer struct {
+ 	lastView      *View
+ 	env           []string
+ 	term          string // the terminal type $TERM
++	resumeToken   string // the Program Resume Protocol token, see [View.ProgramResume]
+ 	width, height int
+ 	mu            sync.Mutex
+ 	profile       colorprofile.Profile
+@@ -46,6 +50,7 @@ func newCursedRenderer(w io.Writer, env []string, width, height int) (s *cursedR
+ 	s.w = w
+ 	s.env = env
+ 	s.term = uv.Environ(env).Getenv("TERM")
++	s.resumeToken = uv.Environ(env).Getenv(ansi.ProgramResumeTokenEnv)
+ 	s.width, s.height = width, height // This needs to happen before [cursedRenderer.reset].
+ 	s.cellbuf = uv.NewScreenBuffer(s.width, s.height)
+ 	reset(s)
+@@ -166,6 +171,10 @@ func (s *cursedRenderer) start() {
+ 	if s.lastView.ProgramStatus != nil {
+ 		setProgramStatus(s, nil, s.lastView.ProgramStatus)
+ 	}
++	if s.lastView.ProgramResume != nil {
++		// Another program may have replaced the record while we were away.
++		setProgramResume(s, s.lastView.ProgramResume)
++	}
+ 	if !s.noInput {
+ 		// Enable modifyOtherKeys and Kitty keyboard protocol.
+ 		// Both can coexist; terminals ignore what they don't support.
+@@ -257,7 +266,9 @@ func (s *cursedRenderer) close() (err error) {
+ 		}
+ 		// Unlike the progress bar, the program status is left in place: done
+ 		// and error reports should outlive the program, and terminals drop
+-		// working and blocked records when the process exits.
++		// working and blocked records when the process exits. So is the
++		// resume command: a closing terminal needs it, and terminals drop it
++		// when the process exits.
+ 	}
+ 
+ 	if s.cellbuf.Method == ansi.GraphemeWidth {
+@@ -553,6 +564,15 @@ func (s *cursedRenderer) flushLocked(closing bool) (bool, error) {
+ 		setProgramStatus(s, lps, view.ProgramStatus)
+ 	}
+ 
++	// Report how to resume the program if it's changed.
++	var lpr *ProgramResume
++	if s.lastView != nil {
++		lpr = s.lastView.ProgramResume
++	}
++	if !programResumeEquals(lpr, view.ProgramResume) {
++		setProgramResume(s, view.ProgramResume)
++	}
++
+ 	// Render and queue changes to the screen buffer.
+ 	s.scr.Render(s.cellbuf.RenderBuffer)
+ 
+@@ -675,6 +695,11 @@ func (s *cursedRenderer) render(v View) {
+ 	s.mu.Lock()
+ 	defer s.mu.Unlock()
+ 
++	// Keep our own copy of the arguments, so a model that reuses its slice
++	// can't change what we last reported.
++	if pr := v.ProgramResume; pr != nil {
++		v.ProgramResume = &ProgramResume{Args: slices.Clone(pr.Args), Dir: pr.Dir}
++	}
+ 	s.view = v
+ 	s.viewStale = false
+ }
+@@ -956,6 +981,38 @@ func setProgramStatus(s *cursedRenderer, prev, cur *ProgramStatus) {
+ 	}
+ }
+ 
++func programResumeEquals(a, b *ProgramResume) bool {
++	if a == nil || b == nil {
++		return a == b
++	}
++	return a.Dir == b.Dir && slices.Equal(a.Args, b.Args)
++}
++
++// setProgramResume reports pr to the terminal. When pr is nil, or can't be
++// reported, the record is cleared so an outdated command isn't resumed.
++// Nothing is sent when the terminal didn't give us a token.
++func setProgramResume(s *cursedRenderer, pr *ProgramResume) {
++	if s.resumeToken == "" {
++		return
++	}
++	pid, now := os.Getpid(), time.Now()
++	var seq string
++	if pr != nil {
++		seq = ansi.SetProgramResume(s.resumeToken, pid, now, *pr)
++	}
++	if seq == "" {
++		seq = ansi.ClearProgramResume(s.resumeToken, pid, now)
++	}
++	_, _ = s.scr.WriteString(seq)
++}
++
++// reportsProgramResume implements renderer.
++func (s *cursedRenderer) reportsProgramResume() bool {
++	s.mu.Lock()
++	defer s.mu.Unlock()
++	return s.resumeToken != "" && s.lastView != nil && s.lastView.ProgramResume != nil
++}
++
+ // colorEqual reports whether two colors are equal. Colors are compared by
+ // their RGBA values, which is all the terminal ever sees, rather than with ==,
+ // which panics on [color.Color] implementations whose dynamic type is
+@@ -975,7 +1032,8 @@ func viewEquals(a, b *View) bool {
+ 		return false
+ 	}
+ 
+-	if !programStatusEquals(a.ProgramStatus, b.ProgramStatus) {
++	if !programStatusEquals(a.ProgramStatus, b.ProgramStatus) ||
++		!programResumeEquals(a.ProgramResume, b.ProgramResume) {
+ 		return false
+ 	}
+ 
+diff --git a/exec.go b/exec.go
+index 0938337..70fe8a4 100644
+--- a/exec.go
++++ b/exec.go
+@@ -4,6 +4,10 @@ import (
+ 	"io"
+ 	"os"
+ 	"os/exec"
++	"slices"
++	"strings"
++
++	"github.com/charmbracelet/x/ansi"
+ )
+ 
+ // execMsg is used internally to run an ExecCommand sent with Exec.
+@@ -121,6 +125,14 @@ func (p *Program) exec(c ExecCommand, fn ExecCallback) {
+ 	c.SetStdout(p.output)
+ 	c.SetStderr(os.Stderr)
+ 
++	// A program that resumes itself brings back what it started, so the
++	// child must not be resumed in its place.
++	if oc, ok := c.(*osExecCommand); ok && p.renderer != nil && p.renderer.reportsProgramResume() {
++		oc.Env = slices.DeleteFunc(oc.Environ(), func(kv string) bool {
++			return strings.HasPrefix(kv, ansi.ProgramResumeTokenEnv+"=")
++		})
++	}
++
+ 	// Execute system command.
+ 	if err := c.Run(); err != nil {
+ 		_ = p.RestoreTerminal() // also try to restore the terminal.
+diff --git a/nil_renderer.go b/nil_renderer.go
+index 477c447..d8200c3 100644
+--- a/nil_renderer.go
++++ b/nil_renderer.go
+@@ -54,3 +54,6 @@ func (n nilRenderer) setWidthMethod(ansi.Method) {}
+ func (n nilRenderer) onMouse(MouseMsg) Cmd {
+ 	return nil
+ }
++
++// reportsProgramResume implements the Renderer interface.
++func (nilRenderer) reportsProgramResume() bool { return false }
+diff --git a/programresume.go b/programresume.go
+new file mode 100644
+index 0000000..e7408d5
+--- /dev/null
++++ b/programresume.go
+@@ -0,0 +1,18 @@
++package tea
++
++import "github.com/charmbracelet/x/ansi"
++
++// ProgramResume tells the terminal how to resume the program after the
++// terminal restarts, using the Program Resume Protocol (OSC 7577). Set it on
++// [View.ProgramResume].
++//
++// Args is the command that brings the program back, program first: a bare
++// command name looked up on PATH, or an absolute path such as the one from
++// [os.Executable]. Dir optionally sets the absolute directory to run it in.
++//
++// The terminal may run the command in a fresh environment, more than once, or
++// not at all, so it should carry everything the program needs to pick up where
++// it left off, such as a session ID or the path of a state file.
++//
++// See: https://www.superlogical.com/rex/docs/build/program-resume
++type ProgramResume = ansi.ProgramResume
+diff --git a/renderer.go b/renderer.go
+index e0e7d42..533acc7 100644
+--- a/renderer.go
++++ b/renderer.go
+@@ -63,6 +63,10 @@ type renderer interface {
+ 
+ 	// onMouse handles a mouse event.
+ 	onMouse(MouseMsg) Cmd
++
++	// reportsProgramResume reports whether the program is telling the
++	// terminal how to resume it. See [View.ProgramResume].
++	reportsProgramResume() bool
+ }
+ 
+ type printLineMessage struct {
+diff --git a/tea.go b/tea.go
+index 5df5ea4..ef75a4c 100644
+--- a/tea.go
++++ b/tea.go
+@@ -160,6 +160,23 @@ type View struct {
+ 	// leaving a working or blocked status behind.
+ 	ProgramStatus *ProgramStatus
+ 
++	// ProgramResume when not nil, tells the terminal how to resume the
++	// program after the terminal restarts, using the Program Resume Protocol
++	// (OSC 7577). Support depends on the terminal: one that supports it sets
++	// the OSC7577_TOKEN environment variable (see [EnvMsg]), and nothing is
++	// reported without it. Resuming is a hint the terminal may ignore.
++	//
++	// Changing it sends a new report, and setting it back to nil, or to a
++	// command that can't be reported, clears the record. It is reported again
++	// when the program gets the terminal back after a suspend or [Exec].
++	// While it is set, programs started with [ExecProcess] don't inherit the
++	// token, so they can't take the program's place.
++	//
++	// It is not cleared when the program exits, because a program that exits
++	// as the terminal closes must keep it. When the user quits, leave it nil
++	// in the last view so the terminal doesn't bring the program back.
++	ProgramResume *ProgramResume
++
+ 	// AltScreen puts the program in the alternate screen buffer
+ 	// (i.e. the program goes into full window mode). Note that the altscreen will
+ 	// be automatically exited when the program quits.

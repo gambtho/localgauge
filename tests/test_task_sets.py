@@ -22,7 +22,11 @@ class TaskSetTests(unittest.TestCase):
             "id": "hosted-calibration", "version": hashlib.sha256(path.read_bytes()).hexdigest(),
         })
         covered = set(calibration.fixtures)
-        for set_id, count in (("real-candidates-2", 5), ("real-candidates-3", 6), ("real-candidates-4", 8)):
+        candidate_sets = (
+            ("real-candidates-2", 5), ("real-candidates-3", 6), ("real-candidates-4", 8),
+            ("hard-candidates-1", 18), ("hard-candidates-2", 6), ("long-pilot-1", 3),
+        )
+        for set_id, count in candidate_sets:
             with self.subTest(set_id=set_id):
                 candidates = load_task_set(tasks / f"{set_id}.json", ROOT)
                 self.assertEqual(candidates.id, set_id)
@@ -31,7 +35,12 @@ class TaskSetTests(unittest.TestCase):
                 self.assertTrue(members <= manifests)
                 self.assertTrue(covered.isdisjoint(members))
                 covered.update(members)
-        self.assertEqual(covered, manifests | fixtures)
+        excluded = {tasks / "real" / slug / "task.json" for slug in (
+            "bubbletea-drain-terminal-replies", "bubbletea-program-status",
+        )}
+        self.assertTrue(excluded <= manifests)
+        self.assertTrue(covered.isdisjoint(excluded))
+        self.assertEqual(covered, (manifests - excluded) | fixtures)
         self.assertEqual(len(calibration.fixtures), 21)
         self.assertEqual(calibration.select("refactor-shared-helpers").name, "task.json")
 

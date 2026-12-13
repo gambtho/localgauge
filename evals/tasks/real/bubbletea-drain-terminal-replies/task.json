@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "name": "bubbletea-drain-terminal-replies",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/charmbracelet/bubbletea.git",
+    "license": "MIT",
+    "start_commit": "b681f235592084b01a4cb2d21847a767970627b8",
+    "reference_commit": "585149e50e7c3f1002db5d0fc3912c44bbc6ef92"
+  },
+  "runtime": {
+    "language": "go",
+    "commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^Test(DrainQueryReplies.*|ReleaseTerminalDeliversQueryReplies|ShutdownDrainsQueryReplies|CursedRendererReportsQueries)$",
+        "."
+      ]
+    ],
+    "solver_commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeSmoke$",
+        "."
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "cursed_renderer.go",
+      "tea.go",
+      "tty.go"
+    ],
+    "protected": [
+      "localgauge_smoke_test.go",
+      "tty_drain_test.go"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "acceptance": {
+    "kind": "behavioral",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "cursed_renderer.go": 21,
+      "tea.go": 31,
+      "tty.go": 73
+    }
+  }
+}

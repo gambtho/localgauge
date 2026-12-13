@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "name": "fiber-deprecation-headers",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/gofiber/fiber.git",
+    "license": "MIT",
+    "start_commit": "bd011a0483985a972d2e08bfef7c1946a49747f1",
+    "reference_commit": "376a017ff44d8497020e1a06dc973d457fe47fa8"
+  },
+  "runtime": {
+    "language": "go",
+    "commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeBehavior$",
+        "./middleware/deprecation"
+      ]
+    ],
+    "solver_commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeSmoke$",
+        "./middleware/deprecation"
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "constants.go",
+      "middleware/deprecation/config.go",
+      "middleware/deprecation/deprecation.go"
+    ],
+    "protected": [
+      "localgauge_smoke_test.go"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "acceptance": {
+    "kind": "behavioral",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "constants.go": 2,
+      "middleware/deprecation/config.go": 125,
+      "middleware/deprecation/deprecation.go": 98
+    }
+  }
+}

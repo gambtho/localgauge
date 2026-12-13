@@ -1,0 +1,510 @@
+diff --git a/internal/transport/v2_drain_test.go b/internal/transport/v2_drain_test.go
+index 406fb45..3ba2f81 100644
+--- a/internal/transport/v2_drain_test.go
++++ b/internal/transport/v2_drain_test.go
+@@ -172,6 +172,26 @@ func TestFetchV2RejectsPackDataAfterPack(t *testing.T) {
+ 	}
+ }
+ 
++// A server answers a fetch without wants with no bytes at all. FetchV2 always
++// sends wants, so a response without a byte was cut short.
++func TestFetchV2ReportsEmptyResponseCutShort(t *testing.T) {
++	t.Parallel()
++
++	round := func(_ *packp.FetchArgs) (*packp.FetchOutput, io.Reader, error) {
++		out := &packp.FetchOutput{}
++		if err := out.Decode(&bytes.Buffer{}); err != nil {
++			return nil, nil, err
++		}
++		return out, &bytes.Buffer{}, nil
++	}
++	req := &FetchRequest{
++		Wants: []plumbing.Hash{plumbing.NewHash("6ecf0ef2c2dffb796033e5a02219af86ec6584e5")},
++	}
++
++	err := FetchV2(context.Background(), memory.NewStorage(), req, round)
++	assert.ErrorIs(t, err, io.ErrUnexpectedEOF)
++}
++
+ // fetchV2Response runs FetchV2 into st with a single round whose response is
+ // the packfile section in resp.
+ func fetchV2Response(st storage.Storer, filter packp.Filter, progress io.Writer, resp io.Reader) error {
+diff --git a/plumbing/format/pktline/pktline_read_test.go b/plumbing/format/pktline/pktline_read_test.go
+index 1a5c202..389c53f 100644
+--- a/plumbing/format/pktline/pktline_read_test.go
++++ b/plumbing/format/pktline/pktline_read_test.go
+@@ -518,3 +518,22 @@ func sectionsExample(nSections, nLines int) (*bytes.Buffer, error) {
+ 
+ 	return &buf, nil
+ }
++
++func (s *SuiteReader) TestReadReportsInputCutInsidePacket() {
++	for _, test := range []struct {
++		input    string
++		expected []error
++	}{
++		{input: "00", expected: []error{io.ErrUnexpectedEOF, pktline.ErrInvalidPktLen}},
++		{input: "000", expected: []error{io.ErrUnexpectedEOF, pktline.ErrInvalidPktLen}},
++		{input: "0009", expected: []error{io.ErrUnexpectedEOF}},
++		{input: "0009ab", expected: []error{io.ErrUnexpectedEOF}},
++	} {
++		s.Run(test.input, func() {
++			_, _, err := pktline.ReadLine(strings.NewReader(test.input))
++			for _, expected := range test.expected {
++				s.ErrorIs(err, expected)
++			}
++		})
++	}
++}
+diff --git a/plumbing/protocol/packp/conformance_test.go b/plumbing/protocol/packp/conformance_test.go
+index 1113d0d..2a1a667 100644
+--- a/plumbing/protocol/packp/conformance_test.go
++++ b/plumbing/protocol/packp/conformance_test.go
+@@ -70,6 +70,10 @@ func TestFetchOutputDecodeConformance(t *testing.T) {
+ 			name:  "metadata section without packfile",
+ 			lines: []string{"shallow-info", "shallow " + oid, "0000"},
+ 		},
++		{
++			name:  "empty response",
++			lines: []string{"0000"},
++		},
+ 		{
+ 			name:  "sections then flush without packfile",
+ 			lines: []string{"acknowledgments", "ACK " + oid, "ready", "0001", "0000"},
+@@ -101,7 +105,6 @@ func TestFetchOutputDecodeConformantShapesAccepted(t *testing.T) {
+ 		{name: "clone packfile only", lines: []string{"packfile", "0000"}},
+ 		{name: "ready then packfile", lines: []string{"acknowledgments", "ACK " + oid, "ready", "0001", "packfile", "0000"}},
+ 		{name: "shallow-info before packfile", lines: []string{"shallow-info", "shallow " + oid, "0001", "packfile", "0000"}},
+-		{name: "empty response", lines: []string{"0000"}},
+ 	}
+ 
+ 	for _, tc := range cases {
+diff --git a/plumbing/protocol/packp/fetch_test.go b/plumbing/protocol/packp/fetch_test.go
+index b34462c..f04acd7 100644
+--- a/plumbing/protocol/packp/fetch_test.go
++++ b/plumbing/protocol/packp/fetch_test.go
+@@ -364,18 +364,6 @@ func TestFetchOutputDecode(t *testing.T) {
+ 		assert.Equal(t, "https://example.com/pack-123.pack", got.PackfileURIs.URIs[0])
+ 	})
+ 
+-	t.Run("empty response", func(t *testing.T) {
+-		t.Parallel()
+-		var buf bytes.Buffer
+-		pktline.WriteFlush(&buf)
+-
+-		got := &FetchOutput{}
+-		require.NoError(t, got.Decode(&buf))
+-		assert.Nil(t, got.Acknowledgments)
+-		assert.Nil(t, got.ShallowInfo)
+-		assert.False(t, got.Packfile)
+-	})
+-
+ 	t.Run("packfile reader is live", func(t *testing.T) {
+ 		t.Parallel()
+ 		var buf bytes.Buffer
+@@ -613,3 +601,292 @@ func TestFetchArgsDecodeRejectsEOFBeforeFlush(t *testing.T) {
+ 	got := &FetchArgs{}
+ 	require.ErrorContains(t, got.Decode(&buf), "expected flush after fetch arguments")
+ }
++
++// The expected lines follow the requests git sends, as GIT_TRACE_PACKET
++// shows them. Each request is one git upload-pack accepts, which refuses
++// "deepen" together with "deepen-since" or "deepen-not".
++func TestFetchArgsEncodeFollowsGitArgumentOrder(t *testing.T) {
++	t.Parallel()
++
++	want := plumbing.NewHash("6ecf0ef2c2dffb796033e5a02219af86ec6584e5")
++	have := plumbing.NewHash("a6930aaee06755d1bdcfd943fbf614e4d92bb0c7")
++	shallow := plumbing.NewHash("1111111111111111111111111111111111111111")
++
++	for name, tc := range map[string]struct {
++		req   *FetchArgs
++		lines []string
++	}{
++		"deepen by depth": {
++			req: &FetchArgs{
++				Wants:          []plumbing.Hash{want},
++				Haves:          []plumbing.Hash{have},
++				Done:           true,
++				ThinPack:       true,
++				NoProgress:     true,
++				IncludeTag:     true,
++				OFSDelta:       true,
++				Shallows:       []plumbing.Hash{shallow},
++				Deepen:         3,
++				DeepenRelative: true,
++				Filter:         FilterBlobNone(),
++			},
++			lines: []string{
++				"thin-pack\n",
++				"no-progress\n",
++				"include-tag\n",
++				"ofs-delta\n",
++				"shallow " + shallow.String() + "\n",
++				"deepen 3\n",
++				"deepen-relative\n",
++				"filter blob:none\n",
++				"want " + want.String() + "\n",
++				"have " + have.String() + "\n",
++				"done\n",
++			},
++		},
++		"deepen by date and ref": {
++			req: &FetchArgs{
++				Wants:       []plumbing.Hash{want},
++				Haves:       []plumbing.Hash{have},
++				OFSDelta:    true,
++				Shallows:    []plumbing.Hash{shallow},
++				DeepenSince: time.Unix(1700000000, 0),
++				DeepenNot:   []string{"refs/heads/old"},
++				WaitForDone: true,
++			},
++			lines: []string{
++				"wait-for-done\n",
++				"ofs-delta\n",
++				"shallow " + shallow.String() + "\n",
++				"deepen-since 1700000000\n",
++				"deepen-not refs/heads/old\n",
++				"want " + want.String() + "\n",
++				"have " + have.String() + "\n",
++			},
++		},
++	} {
++		t.Run(name, func(t *testing.T) {
++			t.Parallel()
++			var buf bytes.Buffer
++			require.NoError(t, tc.req.Encode(&buf))
++
++			var lines []string
++			for {
++				_, line, err := pktline.ReadLine(&buf)
++				if err == io.EOF {
++					break
++				}
++				require.NoError(t, err)
++				lines = append(lines, string(line))
++			}
++			assert.Equal(t, tc.lines, lines)
++		})
++	}
++}
++
++func TestFetchArgsEncodeKeepsWantAndHaveOrder(t *testing.T) {
++	t.Parallel()
++
++	req := &FetchArgs{
++		Wants: []plumbing.Hash{
++			plumbing.NewHash("6ecf0ef2c2dffb796033e5a02219af86ec6584e5"),
++			plumbing.NewHash("1111111111111111111111111111111111111111"),
++		},
++		Haves: []plumbing.Hash{
++			plumbing.NewHash("e8d3ffab552895c19b9fcf7aa264d277cde33881"),
++			plumbing.NewHash("a6930aaee06755d1bdcfd943fbf614e4d92bb0c7"),
++		},
++	}
++
++	var buf bytes.Buffer
++	require.NoError(t, req.Encode(&buf))
++
++	assert.Equal(t,
++		"0032want 6ecf0ef2c2dffb796033e5a02219af86ec6584e5\n"+
++			"0032want 1111111111111111111111111111111111111111\n"+
++			"0032have e8d3ffab552895c19b9fcf7aa264d277cde33881\n"+
++			"0032have a6930aaee06755d1bdcfd943fbf614e4d92bb0c7\n",
++		buf.String())
++}
++
++func TestFetchOutputDecodeReportsResponseCutShortInsideSection(t *testing.T) {
++	t.Parallel()
++
++	for _, section := range []string{"acknowledgments", "shallow-info", "wanted-refs", "packfile-uris"} {
++		t.Run(section, func(t *testing.T) {
++			t.Parallel()
++			var buf bytes.Buffer
++			pktline.WriteString(&buf, section+"\n")
++
++			got := &FetchOutput{}
++			assert.ErrorIs(t, got.Decode(&buf), io.ErrUnexpectedEOF)
++		})
++	}
++}
++
++func TestFetchOutputDecodeReportsResponseCutShortInsidePacket(t *testing.T) {
++	t.Parallel()
++
++	for _, tail := range []string{"00", "003", "0009", "0009AC"} {
++		t.Run(tail, func(t *testing.T) {
++			t.Parallel()
++			var buf bytes.Buffer
++			pktline.WriteString(&buf, "acknowledgments\n")
++			buf.WriteString(tail)
++
++			got := &FetchOutput{}
++			assert.ErrorIs(t, got.Decode(&buf), io.ErrUnexpectedEOF)
++		})
++	}
++}
++
++func TestFetchOutputDecodeReportsMissingPackfile(t *testing.T) {
++	t.Parallel()
++
++	const oid = "6ecf0ef2c2dffb796033e5a02219af86ec6584e5"
++	ends := map[string]func(io.Writer) error{
++		"flush":        pktline.WriteFlush,
++		"response-end": pktline.WriteResponseEnd,
++	}
++	openings := map[string]func(io.Writer){
++		"ready": func(w io.Writer) {
++			pktline.WriteString(w, "acknowledgments\n")
++			pktline.WriteString(w, "ready\n")
++		},
++		"ready and delim": func(w io.Writer) {
++			pktline.WriteString(w, "acknowledgments\n")
++			pktline.WriteString(w, "ready\n")
++			pktline.WriteDelim(w)
++		},
++		"shallow-info": func(w io.Writer) {
++			pktline.WriteString(w, "shallow-info\n")
++			pktline.WriteString(w, "shallow "+oid+"\n")
++		},
++		"shallow-info and delim": func(w io.Writer) {
++			pktline.WriteString(w, "shallow-info\n")
++			pktline.WriteString(w, "shallow "+oid+"\n")
++			pktline.WriteDelim(w)
++		},
++	}
++
++	for opening, open := range openings {
++		for end, write := range ends {
++			t.Run(opening+" then "+end, func(t *testing.T) {
++				t.Parallel()
++				var buf bytes.Buffer
++				open(&buf)
++				require.NoError(t, write(&buf))
++
++				err := (&FetchOutput{}).Decode(&buf)
++				assert.ErrorIs(t, err, ErrNoPackfile)
++				var malformed *MalformedResponseError
++				assert.ErrorAs(t, err, &malformed)
++			})
++		}
++	}
++}
++
++// Once "ready" or a section that only precedes a packfile commits the
++// response to one, a response cut short is missing its packfile as well.
++func TestFetchOutputDecodeReportsMissingPackfileWhenCutShort(t *testing.T) {
++	t.Parallel()
++
++	const oid = "6ecf0ef2c2dffb796033e5a02219af86ec6584e5"
++	for name, lines := range map[string][]string{
++		"after ready":                                    {"acknowledgments", "ready"},
++		"inside a packet after ready":                    {"acknowledgments", "ready", "<00>"},
++		"after ready and delim":                          {"acknowledgments", "ready", "<delim>"},
++		"inside shallow-info":                            {"shallow-info", "shallow " + oid},
++		"after shallow-info and delim":                   {"shallow-info", "shallow " + oid, "<delim>"},
++		"inside the header after ready and delim":        {"acknowledgments", "ready", "<delim>", "<00>"},
++		"inside the header after shallow-info and delim": {"shallow-info", "shallow " + oid, "<delim>", "<00>"},
++		"inside wanted-refs":                             {"wanted-refs"},
++		"inside packfile-uris":                           {"packfile-uris"},
++	} {
++		t.Run(name, func(t *testing.T) {
++			t.Parallel()
++			var buf bytes.Buffer
++			for _, line := range lines {
++				switch line {
++				case "<delim>":
++					require.NoError(t, pktline.WriteDelim(&buf))
++				case "<00>":
++					buf.WriteString("00")
++				default:
++					_, err := pktline.WriteString(&buf, line+"\n")
++					require.NoError(t, err)
++				}
++			}
++
++			err := (&FetchOutput{}).Decode(&buf)
++			assert.ErrorIs(t, err, io.ErrUnexpectedEOF)
++			assert.ErrorIs(t, err, ErrNoPackfile)
++			var malformed *MalformedResponseError
++			assert.ErrorAs(t, err, &malformed)
++		})
++	}
++}
++
++func TestFetchOutputDecodeReportsCutShortWithoutReady(t *testing.T) {
++	t.Parallel()
++
++	var buf bytes.Buffer
++	_, err := pktline.WriteString(&buf, "acknowledgments\n")
++	require.NoError(t, err)
++	_, err = pktline.WriteString(&buf, "NAK\n")
++	require.NoError(t, err)
++
++	err = (&FetchOutput{}).Decode(&buf)
++	assert.ErrorIs(t, err, io.ErrUnexpectedEOF)
++	assert.NotErrorIs(t, err, ErrNoPackfile)
++}
++
++func TestFetchOutputDecodeRejectsResponseWithoutSection(t *testing.T) {
++	t.Parallel()
++
++	for name, end := range map[string]func(io.Writer) error{
++		"flush":        pktline.WriteFlush,
++		"response-end": pktline.WriteResponseEnd,
++	} {
++		t.Run(name, func(t *testing.T) {
++			t.Parallel()
++			var buf bytes.Buffer
++			require.NoError(t, end(&buf))
++
++			err := (&FetchOutput{}).Decode(&buf)
++			var malformed *MalformedResponseError
++			assert.ErrorAs(t, err, &malformed)
++			assert.NotErrorIs(t, err, ErrNoPackfile)
++		})
++	}
++}
++
++// A server answers a fetch without wants with no bytes at all. Only the
++// caller knows whether it sent wants, so Decode leaves the output empty.
++func TestFetchOutputDecodeAcceptsEmptyResponse(t *testing.T) {
++	t.Parallel()
++
++	got := &FetchOutput{}
++	require.NoError(t, got.Decode(&bytes.Buffer{}))
++	assert.Equal(t, &FetchOutput{}, got)
++}
++
++func TestFetchOutputDecodeClearsReusedOutput(t *testing.T) {
++	t.Parallel()
++
++	var buf bytes.Buffer
++	_, err := pktline.WriteString(&buf, "acknowledgments\n")
++	require.NoError(t, err)
++	_, err = pktline.WriteString(&buf, "ready\n")
++	require.NoError(t, err)
++	require.NoError(t, pktline.WriteDelim(&buf))
++	_, err = pktline.WriteString(&buf, "packfile\n")
++	require.NoError(t, err)
++
++	got := &FetchOutput{}
++	require.NoError(t, got.Decode(&buf))
++	require.True(t, got.Packfile)
++
++	require.NoError(t, got.Decode(&bytes.Buffer{}))
++	assert.Equal(t, &FetchOutput{}, got)
++}
+diff --git a/plumbing/protocol/packp/srvresp_test.go b/plumbing/protocol/packp/srvresp_test.go
+index cda3a44..8f1c733 100644
+--- a/plumbing/protocol/packp/srvresp_test.go
++++ b/plumbing/protocol/packp/srvresp_test.go
+@@ -42,12 +42,55 @@ func (s *ServerResponseSuite) TestDecodeNewLine() {
+ 	s.Regexp(regexp.MustCompile("invalid pkt-len found.*"), err.Error())
+ }
+ 
++// An answer that ends before its NAK or its final acknowledgement was cut
++// short.
+ func (s *ServerResponseSuite) TestDecodeEmpty() {
+ 	raw := ""
+ 
+ 	sr := &ServerResponse{}
+ 	err := sr.Decode(bytes.NewBufferString(raw))
+-	s.NoError(err)
++	s.ErrorIs(err, io.ErrUnexpectedEOF)
++}
++
++func (s *ServerResponseSuite) TestDecodeEndsBeforeNAK() {
++	raw := "003aACK 1111111111111111111111111111111111111111 continue\n"
++
++	sr := &ServerResponse{}
++	err := sr.Decode(bytes.NewBufferString(raw))
++	s.ErrorIs(err, io.ErrUnexpectedEOF)
++}
++
++func (s *ServerResponseSuite) TestDecodeEndsInsidePacket() {
++	for _, raw := range []string{
++		"003aACK 1111111111111111111111111111111111111111 continue\n00",
++		"003aACK 1111111111111111111111111111111111111111 continue\n0008",
++		"003aACK 1111111111111111111111111111111111111111 continue\n0008NA",
++	} {
++		sr := &ServerResponse{}
++		err := sr.Decode(bytes.NewBufferString(raw))
++		s.ErrorIs(err, io.ErrUnexpectedEOF, "raw = %q", raw)
++	}
++}
++
++func (s *ServerResponseSuite) TestDecodeMalformedHash() {
++	raw := "0038ACK 6ecf0ef2c2dffb796033e5a02219af86ec6584zz common\n"
++
++	sr := &ServerResponse{}
++	err := sr.Decode(bytes.NewBufferString(raw))
++	s.ErrorContains(err, "malformed ACK")
++}
++
++func (s *ServerResponseSuite) TestDecodeSHA256ACK() {
++	const id = "8c8b1a4e2a1f6c0e9f5d2b7a3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f"
++	raw := fmt.Sprintf("%04xACK %s common\n0008NAK\n", 4+len("ACK  common\n")+len(id), id)
++
++	sr := &ServerResponse{}
++	s.Require().NoError(sr.Decode(bytes.NewBufferString(raw)))
++	s.Require().Len(sr.ACKs, 1)
++	want, ok := plumbing.FromHex(id)
++	s.Require().True(ok)
++	s.Equal(want, sr.ACKs[0].Hash)
++	s.Equal(ACKCommon, sr.ACKs[0].Status)
+ }
+ 
+ func (s *ServerResponseSuite) TestDecodePartial() {
+diff --git a/plumbing/transport/negotiate_test.go b/plumbing/transport/negotiate_test.go
+index ce46fe5..adcf847 100644
+--- a/plumbing/transport/negotiate_test.go
++++ b/plumbing/transport/negotiate_test.go
+@@ -269,30 +269,6 @@ func TestApplyServerACKs(t *testing.T) {
+ 	}
+ }
+ 
+-func TestNegotiatePackStopsImmediatelyOnACKReady(t *testing.T) {
+-	t.Parallel()
+-
+-	haves := makeSyntheticHaves(40)
+-	// Haves are offered from the end of the list.
+-	readyHash := haves[len(haves)-1]
+-	reader := bytes.NewBuffer(nil)
+-	_, err := pktline.WriteString(reader, "ACK "+readyHash.String()+" ready\n")
+-	require.NoError(t, err)
+-
+-	writer := newMockWriteCloser(nil)
+-	req := &FetchRequest{
+-		Wants: []plumbing.Hash{plumbing.NewHash("6ecf0ef2c2dffb796033e5a02219af86ec6584e5")},
+-		Haves: haves,
+-	}
+-
+-	_, err = NegotiatePack(context.TODO(), memory.NewStorage(), capability.List{}, true, reader, writer, req)
+-	require.NoError(t, err)
+-
+-	out := writer.writeBuf.String()
+-	assert.Equal(t, 2, strings.Count(out, "want "), "ACK_ready should send only the terminal done request after the first round")
+-	assert.Equal(t, firstHaveBatch, strings.Count(out, "have "), "ACK_ready should stop after the first batch")
+-}
+-
+ // A fetch traced from git 2.54.0 over smart HTTP with protocol.version=0,
+ // against a server that does not advertise no-done. The server acknowledges
+ // one have of the first request as common and answers "ready" for a later
+@@ -323,11 +299,15 @@ func TestNegotiatePackRepeatsCommonHavesAfterReady(t *testing.T) {
+ 		Haves: haves,
+ 	}
+ 
+-	_, err := NegotiatePack(context.Background(), memory.NewStorage(), capability.List{}, true, reader, writer, req)
++	caps := capability.List{}
++	caps.Set(capability.MultiACKDetailed)
++
++	_, err := NegotiatePack(context.Background(), memory.NewStorage(), caps, true, reader, writer, req)
+ 	require.NoError(t, err)
+ 
+ 	requests := strings.SplitAfter(writer.writeBuf.String(), "0000")
+ 	require.Len(t, requests, 4, "two requests, each a want section and a have section")
++	assert.Equal(t, firstHaveBatch, strings.Count(requests[1], "have "), "ready ends the negotiation after the first batch of haves")
+ 	assert.Equal(t, "0032have "+common.String()+"\n0009done\n", requests[3])
+ }
+ 

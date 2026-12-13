@@ -1,0 +1,23 @@
+diff --git a/localgauge_verify.py b/localgauge_verify.py
+new file mode 100644
+--- /dev/null
++++ b/localgauge_verify.py
+@@ -0,0 +1,18 @@
++import sys
++sys.path.insert(1, 'localgauge_support')
++from unittest.mock import patch
++
++# The exported checkout has no installed distribution metadata.
++with patch('importlib.metadata.version', return_value='0+checkout'):
++    import isort
++
++def names(src, **options):
++    return [str(found) for found in isort.find_imports_in_code(src, **options)]
++
++whole_line = 'import decimal; import fractions; # isort: skip\n'
++assert names(whole_line) == []
++assert isort.code(whole_line) == whole_line
++noqa = 'from os import path; # noqa\n'
++assert names(noqa, honor_noqa=True) == []
++assert names(noqa) == [':1 from os import path']
++assert names('import decimal; import fractions; # note\n') == [':1 import decimal', ':1 import fractions']
