@@ -1,13 +1,14 @@
-diff --git a/internal/transport/v2_negotiate_test.go b/internal/transport/v2_negotiate_test.go
+diff --git a/x/plumbing/transport/localgauge_negotiate_test.go b/x/plumbing/transport/localgauge_negotiate_test.go
 new file mode 100644
-index 0000000..daa5fc3
+index 0000000..9c3e35f
 --- /dev/null
-+++ b/internal/transport/v2_negotiate_test.go
-@@ -0,0 +1,124 @@
-+package transport
++++ b/x/plumbing/transport/localgauge_negotiate_test.go
+@@ -0,0 +1,134 @@
++package transport_test
 +
 +import (
 +	"context"
++	"errors"
 +	"io"
 +	"testing"
 +
@@ -17,6 +18,8 @@ index 0000000..daa5fc3
 +	"example.invalid/go-git/v6/plumbing"
 +	"example.invalid/go-git/v6/plumbing/protocol/packp"
 +	"example.invalid/go-git/v6/storage/memory"
++	transport "example.invalid/go-git/v6/plumbing/transport"
++	xtransport "example.invalid/go-git/v6/x/plumbing/transport"
 +)
 +
 +// NegotiateV2 stops at the packfile section and hands it to the caller with
@@ -34,12 +37,12 @@ index 0000000..daa5fc3
 +		}, body, nil
 +	}
 +	st := memory.NewStorage()
-+	req := &FetchRequest{
++	req := &transport.FetchRequest{
 +		Wants: []plumbing.Hash{plumbing.NewHash("6ecf0ef2c2dffb796033e5a02219af86ec6584e5")},
 +		Depth: 1,
 +	}
 +
-+	shallowInfo, packReader, err := NegotiateV2(context.Background(), st, req, round)
++	shallowInfo, packReader, err := xtransport.NegotiateV2(context.Background(), st, req, round)
 +	require.NoError(t, err)
 +	assert.Same(t, body, packReader)
 +	assert.False(t, body.closed, "pack response closed")
@@ -64,12 +67,12 @@ index 0000000..daa5fc3
 +		}
 +		return &packp.FetchOutput{Acknowledgments: &packp.Acknowledgments{}}, nil, nil
 +	}
-+	req := &FetchRequest{
++	req := &transport.FetchRequest{
 +		Wants: []plumbing.Hash{plumbing.NewHash("6ecf0ef2c2dffb796033e5a02219af86ec6584e5")},
 +		Haves: []plumbing.Hash{plumbing.NewHash("1111111111111111111111111111111111111111")},
 +	}
 +
-+	_, _, err := NegotiateV2(context.Background(), memory.NewStorage(), req, round)
++	_, _, err := xtransport.NegotiateV2(context.Background(), memory.NewStorage(), req, round)
 +	require.ErrorIs(t, err, errStopAfterDone)
 +	assert.Equal(t, []bool{false, false}, thin, "each round starts from the request")
 +}
@@ -95,13 +98,13 @@ index 0000000..daa5fc3
 +		}
 +		return &packp.FetchOutput{Acknowledgments: &packp.Acknowledgments{}}, nil, nil
 +	}
-+	req := &FetchRequest{
++	req := &transport.FetchRequest{
 +		Wants: []plumbing.Hash{want},
 +		Haves: []plumbing.Hash{plumbing.NewHash("1111111111111111111111111111111111111111")},
 +		Depth: 1,
 +	}
 +
-+	_, _, err := NegotiateV2(context.Background(), st, req, round)
++	_, _, err := xtransport.NegotiateV2(context.Background(), st, req, round)
 +	require.ErrorIs(t, err, errStopAfterDone)
 +	assert.Equal(t, []plumbing.Hash{want, want}, wants)
 +	assert.Equal(t, []plumbing.Hash{shallow, shallow}, shallows)
@@ -119,15 +122,22 @@ index 0000000..daa5fc3
 +		args.Filter = packp.FilterBlobNone()
 +		return &packp.FetchOutput{Packfile: true}, body, nil
 +	}
-+	req := &FetchRequest{
++	req := &transport.FetchRequest{
 +		Wants: []plumbing.Hash{plumbing.NewHash("6ecf0ef2c2dffb796033e5a02219af86ec6584e5")},
 +	}
 +
-+	_, packReader, err := NegotiateV2(context.Background(), memory.NewStorage(), req, round)
++	_, packReader, err := xtransport.NegotiateV2(context.Background(), memory.NewStorage(), req, round)
 +	require.ErrorContains(t, err, "changed the filter")
 +	assert.Nil(t, packReader)
 +	assert.True(t, body.closed, "pack response left open")
 +}
++
++var errStopAfterDone = errors.New("stop after done")
++
++type unreadBody struct { t *testing.T; closed bool }
++
++func (b *unreadBody) Read([]byte) (int, error) { b.t.Fatal("pack was read by negotiation"); return 0, io.EOF }
++func (b *unreadBody) Close() error { b.closed = true; return nil }
 diff --git a/internal/transport/v2_pacing_test.go b/internal/transport/v2_pacing_test.go
 index 4b34e73..6170304 100644
 --- a/internal/transport/v2_pacing_test.go
@@ -435,22 +445,20 @@ diff --git a/plumbing/transport/v2_fetch_test.go b/plumbing/transport/v2_fetch_t
 index 2e771fe..68e4f07 100644
 --- a/plumbing/transport/v2_fetch_test.go
 +++ b/plumbing/transport/v2_fetch_test.go
-@@ -4,11 +4,14 @@ import (
+@@ -4,11 +4,12 @@ import (
  	"bufio"
  	"context"
  	"errors"
-+	"io"
  	"net"
 +	"slices"
  	"testing"
  
  	"github.com/stretchr/testify/require"
  
-+	internal "example.invalid/go-git/v6/internal/transport"
  	"example.invalid/go-git/v6/plumbing"
  	"example.invalid/go-git/v6/plumbing/format/packfile"
  	"example.invalid/go-git/v6/plumbing/format/pktline"
-@@ -184,6 +187,63 @@ func TestV2FetchUnsupportedFeatures(t *testing.T) {
+@@ -184,6 +185,63 @@ func TestV2FetchUnsupportedFeatures(t *testing.T) {
  	require.ErrorIs(t, err, ErrShallowNotSupported)
  }
  
@@ -514,37 +522,3 @@ index 2e771fe..68e4f07 100644
  func writeV2PackfileSection(w net.Conn, st storage.Storer, wants, haves []plumbing.Hash) error {
  	if _, err := pktline.WriteString(w, "packfile\n"); err != nil {
  		return err
-@@ -199,3 +259,33 @@ func writeV2PackfileSection(w net.Conn, st storage.Storer, wants, haves []plumbi
- 	}
- 	return pktline.WriteFlush(w)
- }
-+
-+// A caller that drives the negotiation itself with NegotiateV2 and stores the
-+// pack with FetchPackV2, as x/plumbing/transport lets it, ends up where Fetch
-+// does.
-+func TestNegotiateV2ThenFetchPackV2(t *testing.T) {
-+	t.Parallel()
-+	serverSt := basicV2Storage(t)
-+	want := plumbing.NewHash(basicMasterHash)
-+
-+	s := newV2Session(t, serveUploadPackV2Once(serverSt))
-+	round := func(args *packp.FetchArgs) (*packp.FetchOutput, io.Reader, error) {
-+		out := &packp.FetchOutput{}
-+		if err := s.Command(context.TODO(), "fetch", args, out); err != nil {
-+			return nil, nil, err
-+		}
-+		return out, s.r, nil
-+	}
-+
-+	clientSt := memory.NewStorage()
-+	req := &FetchRequest{Wants: []plumbing.Hash{want}}
-+	shallowInfo, packReader, err := internal.NegotiateV2(context.TODO(), clientSt, req, round)
-+	require.NoError(t, err)
-+	_, err = clientSt.EncodedObject(plumbing.CommitObject, want)
-+	require.ErrorIs(t, err, plumbing.ErrObjectNotFound)
-+
-+	require.NoError(t, internal.FetchPackV2(context.TODO(), clientSt, packReader, shallowInfo, req))
-+	obj, err := clientSt.EncodedObject(plumbing.CommitObject, want)
-+	require.NoError(t, err)
-+	require.Equal(t, want, obj.Hash())
-+}

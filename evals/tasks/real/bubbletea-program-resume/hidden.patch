@@ -1,9 +1,9 @@
 diff --git a/programresume_test.go b/programresume_test.go
 new file mode 100644
-index 0000000..095a009
+index 0000000..a72343a
 --- /dev/null
 +++ b/programresume_test.go
-@@ -0,0 +1,182 @@
+@@ -0,0 +1,173 @@
 +package tea
 +
 +import (
@@ -77,9 +77,6 @@ index 0000000..095a009
 +
 +	nvim := ProgramResume{Args: []string{"nvim", "-S", "/state/1.vim"}, Dir: "/src"}
 +	expect("first", step("first", &nvim), resumeKeys(t, nvim))
-+	if !r.reportsProgramResume() {
-+		t.Error("reportsProgramResume = false while reporting")
-+	}
 +
 +	same := ProgramResume{Args: slices.Clone(nvim.Args), Dir: nvim.Dir}
 +	expect("unchanged", step("unchanged", &same))
@@ -94,9 +91,6 @@ index 0000000..095a009
 +
 +	step("set again", &nvim)
 +	expect("removed", step("removed", nil), "clear=1")
-+	if r.reportsProgramResume() {
-+		t.Error("reportsProgramResume = true after removing it")
-+	}
 +
 +	// Closing the renderer, as on exit, suspend, or exec, keeps the record.
 +	step("before close", &nvim)
@@ -129,9 +123,6 @@ index 0000000..095a009
 +	}
 +	if strings.Contains(out.String(), "7577") {
 +		t.Errorf("reported without a token: %q", out.String())
-+	}
-+	if r.reportsProgramResume() {
-+		t.Error("reportsProgramResume = true without a token")
 +	}
 +}
 +

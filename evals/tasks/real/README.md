@@ -21,7 +21,16 @@ To run the corpus integration gate with `python3 -m unittest`, point it at a pre
 MODEL_REAL_TASK_CACHE=/path/to/scratch python3 -m unittest discover
 ```
 
-Without that variable, the network-dependent corpus gate is skipped while manifest, patch, sandbox, and runner unit tests still run.
+Without that variable, the prefetched corpus gate is skipped while manifest, patch, sandbox, and runner unit tests still run.
+
+For candidate preflight, run both checks against the same cache (repeat `--task` for multiple slugs):
+
+```bash
+python3 -m evals.check_real_task_names --cache-dir /path/to/scratch --task <slug>
+python3 -m evals.check_real_task_context --cache-dir /path/to/scratch --task <slug>
+```
+
+The name check compares project references in hidden Go or Python test files against the pinned source. A new public name must have its declaration in `TASK.md` as code; a new internal name or an unresolved reference fails the check. The context check calls the hosted collector on the prepared start without making a model request. Neither check replaces start/reference verification.
 
 ## Manifest contract
 
@@ -113,7 +122,7 @@ The [real-candidates-4](../real-candidates-4.json) set is uncalibrated. Like rea
 
 ### Recent multi-file changes
 
-The `hard-candidates-1` set contains uncalibrated candidates; their difficulty has not been measured.
+The `hard-candidates-1` set contains candidates from recent multi-file changes. `bubbletea-drain-terminal-replies` and `bubbletea-program-status` are listed for attribution but excluded from the set: their hidden checks require new internal or undocumented names.
 
 | Task | Repository | License | Upstream PR | Start | Merge |
 |---|---|---|---|---|---|
@@ -139,3 +148,18 @@ The `hard-candidates-1` set contains uncalibrated candidates; their difficulty h
 | `yq-inplace-symlink` | [mikefarah/yq](https://github.com/mikefarah/yq) | MIT | [PR 2973](https://github.com/mikefarah/yq/pull/2973) | `b8093232caa4be5c005790f6b6915d0d8f617236` | `f48f1de1f14e8cebf113c03a1e7f8001c939766a` |
 
 The AnyIO fixtures include the Python module and PSF license from [typing-extensions 4.16.0](https://pypi.org/project/typing-extensions/4.16.0/). The isort fixture includes the Python module and MIT license from [mypy-extensions 1.1.0](https://pypi.org/project/mypy-extensions/1.1.0/). These dependencies are staged by the setup patches; the offline verifier does not install them.
+
+### Larger multi-package changes
+
+The `hard-candidates-2` set contains uncalibrated candidates from larger recent multi-package public changes; difficulty has not been measured.
+
+| Task | Repository | License | Upstream PR | Start | Merge |
+|---|---|---|---|---|---|
+| `fasthttp-controller-deadlines` | [valyala/fasthttp](https://github.com/valyala/fasthttp) | MIT | [PR 2452](https://github.com/valyala/fasthttp/pull/2452) | `b6793996d7977b7eb8cdea17185c3b851bbb6eda` | `387671815eb331b38578a7ab0521e6342391ea4f` |
+| `fasthttp-response-trailers` | [valyala/fasthttp](https://github.com/valyala/fasthttp) | MIT | [PR 2445](https://github.com/valyala/fasthttp/pull/2445) | `afb24bec5637e4cafbd5069e88ee00b11fd25961` | `8d27d4fe4b778c39504aabaf05214d772f8aa508` |
+| `fiber-deprecation-headers` | [gofiber/fiber](https://github.com/gofiber/fiber) | MIT | [PR 4858](https://github.com/gofiber/fiber/pull/4858) | `bd011a0483985a972d2e08bfef7c1946a49747f1` | `376a017ff44d8497020e1a06dc973d457fe47fa8` |
+| `mctop-lint-tool-schemas` | [aloki-alok/mctop](https://github.com/aloki-alok/mctop) | MIT | [PR 75](https://github.com/aloki-alok/mctop/pull/75) | `dc2882d1b2a1bef1f9a45a105c109f32a3698bc1` | `c951ce74e0a9d473e38e05a709b09a77dbfe6c83` |
+| `werkzeug-cookie-environment` | [pallets/werkzeug](https://github.com/pallets/werkzeug) | BSD-3-Clause | [PR 3337](https://github.com/pallets/werkzeug/pull/3337) | `242a7380abcc325c7f0bc8f44eaf51377d6b5d8f` | `ec95ee993a7975460c2e6468ebeccdd7c67386ba` |
+| `werkzeug-http-exception-responses` | [pallets/werkzeug](https://github.com/pallets/werkzeug) | BSD-3-Clause | [PR 3333](https://github.com/pallets/werkzeug/pull/3333) | `ce52388246d936600a0de36de221eb4e2b8bf232` | `665e760ca6325a348ce03e5cf780b17e4be01848` |
+
+The Werkzeug fixtures stage the pure-Python files and BSD license from [MarkupSafe 3.0.4](https://pypi.org/project/MarkupSafe/3.0.4/).

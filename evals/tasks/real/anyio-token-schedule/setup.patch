@@ -30,9 +30,23 @@ new file mode 100644
 +anyio.run(main)
 diff --git a/localgauge_support/typing_extensions.py b/localgauge_support/typing_extensions.py
 new file mode 100644
+index 0000000..a26ae0e
 --- /dev/null
 +++ b/localgauge_support/typing_extensions.py
-@@ -0,0 +1,4422 @@
+@@ -0,0 +1,7 @@
++# Load the original vendored source from two adjacent text parts.
++from pathlib import Path as _LocalgaugePath
++
++_source = _LocalgaugePath(__file__)
++exec(compile(_source.with_suffix('.part1').read_bytes() +
++             _source.with_suffix('.part2').read_bytes(), __file__, 'exec'))
++del _source, _LocalgaugePath
+diff --git a/localgauge_support/typing_extensions.part1 b/localgauge_support/typing_extensions.part1
+new file mode 100644
+index 0000000..8f75a0b
+--- /dev/null
++++ b/localgauge_support/typing_extensions.part1
+@@ -0,0 +1,2211 @@
 +import abc
 +import builtins
 +import collections
@@ -2244,6 +2258,12 @@ new file mode 100644
 +# <=3.10
 +def _create_concatenate_alias(origin, parameters):
 +    if parameters[-1] is ... and sys.version_info < (3, 9, 2):
+diff --git a/localgauge_support/typing_extensions.part2 b/localgauge_support/typing_extensions.part2
+new file mode 100644
+index 0000000..68c6c3c
+--- /dev/null
++++ b/localgauge_support/typing_extensions.part2
+@@ -0,0 +1,2211 @@
 +        # Hack: Arguments must be types, replace it with one.
 +        parameters = (*parameters[:-1], _EllipsisDummy)
 +    if sys.version_info >= (3, 10, 3):

@@ -137,6 +137,10 @@ def check_hidden_names(fixture: Path, cache: Path, scratch: Path, binary: Path |
     _apply_patch(root, manifest.patches[str(manifest.acceptance.options.get('reference_patch', 'reference'))])
     _apply_patch(root, patch)
     files = hidden_paths(patch)
+    for file in files:
+        path = root / file
+        if path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
+            return {'pass': False, 'error': f'unsafe hidden file: {file}'}
     suffix = '.go' if manifest.runtime.language == 'go' else '.py'
     analysed = [file for file in files if file.endswith(suffix) and (root / file).is_file()]
     if not analysed:

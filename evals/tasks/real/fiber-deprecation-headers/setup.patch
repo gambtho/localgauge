@@ -1,0 +1,24 @@
+diff --git a/localgauge_smoke_test.go b/localgauge_smoke_test.go
+new file mode 100644
+--- /dev/null
++++ b/localgauge_smoke_test.go
+@@ -0,0 +1,19 @@
++package fiber
++
++import (
++	"net/http/httptest"
++	"testing"
++)
++
++func TestLocalgaugeSmoke(t *testing.T) {
++	app := New()
++	app.Get("/", func(c Ctx) error { return c.SendStatus(204) })
++	response, err := app.Test(httptest.NewRequest("GET", "/", nil))
++	if err != nil {
++		t.Fatal(err)
++	}
++	response.Body.Close()
++	if response.StatusCode != 204 {
++		t.Fatalf("status %d", response.StatusCode)
++	}
++}

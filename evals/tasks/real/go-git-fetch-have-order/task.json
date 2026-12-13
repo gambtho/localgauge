@@ -20,7 +20,8 @@
         "^Test(UploadHavesEncodeKeepsOrderAndDropsRepeatsAndZeroID|NegotiateV2.*|FetchV2OffersHavesInTheOrderGiven|NegotiatePackOffersHaves.*|V2FetchSendsHavesInTheOrderGiven)$",
         "./plumbing/protocol/packp",
         "./internal/transport",
-        "./plumbing/transport"
+        "./plumbing/transport",
+        "./x/plumbing/transport"
       ]
     ],
     "solver_commands": [
@@ -44,13 +45,13 @@
       "x/plumbing/transport/negotiate.go"
     ],
     "protected": [
-      "internal/transport/v2_negotiate_test.go",
       "internal/transport/v2_pacing_test.go",
       "plumbing/protocol/packp/localgauge_smoke_test.go",
       "plumbing/protocol/packp/uphav_test.go",
       "plumbing/transport/negotiate_pacing_test.go",
       "plumbing/transport/negotiate_test.go",
-      "plumbing/transport/v2_fetch_test.go"
+      "plumbing/transport/v2_fetch_test.go",
+      "x/plumbing/transport/localgauge_negotiate_test.go"
     ]
   },
   "patches": {

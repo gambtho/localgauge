@@ -47,7 +47,9 @@ class PythonHiddenNamesTests(unittest.TestCase):
         self.assertIn('dynamic getattr attribute input()', report['files']['test_contract.py']['unresolved'][0])
 
     def test_resolves_qualified_return_annotation_and_inherited_property(self):
-        subject = '''import model as m
+        subject = '''import typing as t
+if t.TYPE_CHECKING:
+    import model as m
 class Base:
     @property
     def client(self) -> m.Client[str]:

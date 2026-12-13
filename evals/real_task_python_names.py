@@ -49,8 +49,14 @@ def bindings(statements: list[ast.stmt]) -> dict[str, ast.AST]:
             # TYPE_CHECKING imports are the explicit static API of modules
             # that use lazy runtime imports. For other conditional bindings,
             # report uncertainty instead of picking a branch.
-            if isinstance(node, ast.If) and any(isinstance(n, ast.Name) and n.id == 'TYPE_CHECKING'
-                                               for n in ast.walk(node.test)):
+            if isinstance(node, ast.If) and (
+                isinstance(node.test, ast.Name) and node.test.id == 'TYPE_CHECKING'
+                or isinstance(node.test, ast.Attribute) and node.test.attr == 'TYPE_CHECKING'
+                and isinstance(node.test.value, ast.Name)
+                and isinstance(out.get(node.test.value.id), ast.Import)
+                and any(a.name == 'typing' and (a.asname or a.name) == node.test.value.id
+                        for a in out[node.test.value.id].names)
+            ):
                 out.update(bindings(node.body))
                 continue
             branches = [node.body, node.orelse]
@@ -65,7 +71,7 @@ def bindings(statements: list[ast.stmt]) -> dict[str, ast.AST]:
 
 class Source:
     def __init__(self, root: Path, hidden: set[str]):
-        self.root = root
+        self.root = root.resolve()
         self.hidden = hidden
         self.modules: dict[str, Module | None] = {}
 
@@ -128,7 +134,6 @@ class Source:
             # For an unannotated value, don't invent a type.
             declaration = f'{name} = {ast.unparse(node.value)}'
         return Symbol(module, name, declaration, all(not p.startswith('_') for p in (*module.split('.'), *parts))), node
-
 
     def inherited_member(self, module: str, name: str, attr: str,
                          seen: frozenset[tuple[str, str]] = frozenset()) -> tuple[str, str] | None:
