@@ -773,6 +773,8 @@ def _write_bench_progress(
 
 
 def evaluate(args: argparse.Namespace) -> int:
+    if getattr(args, "base_url", None) is None or getattr(args, "model", None) is None:
+        settings.apply(args)
     repo_root = Path(__file__).resolve().parents[1]
     fixture = Path(args.fixture)
     if not fixture.is_absolute():

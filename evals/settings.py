@@ -128,9 +128,9 @@ def detect_model(
 ) -> str | None:
     """Return the one model id the server lists.
 
-    Returns None when the server doesn't answer or lists no usable id; the run
-    then fails at its usual health check. Raises SettingsError when the server
-    lists several models, because picking one would be a guess.
+    Returns None when the server doesn't answer; the run then fails at its
+    usual health check. Raises SettingsError when the server answers with no
+    usable id or with several, because picking one would be a guess.
     """
     validate_endpoint_transport(base_url, api_key)
     fetch = fetch or get_json
@@ -140,12 +140,14 @@ def detect_model(
     except (HTTPError, URLError, OSError, TimeoutError, ValueError):
         return None
     ids = _model_ids(document)
-    if len(ids) > 1:
-        fix = "pass --model ID"
-        if config_file is not None:
-            fix += f", or set endpoint.model in {config_file}"
-        raise SettingsError(f"the server at {base_url} lists {len(ids)} models ({', '.join(ids)}); {fix}")
-    return ids[0] if ids else None
+    if len(ids) == 1:
+        return ids[0]
+    fix = "pass --model ID"
+    if config_file is not None:
+        fix += f", or set endpoint.model in {config_file}"
+    if not ids:
+        raise SettingsError(f"the server at {base_url} answered {url} without a model id; {fix}")
+    raise SettingsError(f"the server at {base_url} lists {len(ids)} models ({', '.join(ids)}); {fix}")
 
 
 @dataclass(frozen=True)
@@ -200,7 +202,11 @@ def resolve(
     def detected() -> str | None:
         if not detect:
             return None
-        api_key = validate_api_key(environ.get(resolved_key_env)) if resolved_key_env else None
+        api_key = None
+        if resolved_key_env:
+            api_key = validate_api_key(environ.get(resolved_key_env))
+            if not api_key:
+                raise SettingsError(f"API-key environment variable {resolved_key_env} is not set")
         return detect_model(resolved_url, api_key=api_key, config_file=path, fetch=get_json)
 
     resolved_model = choose("model", model, endpoint.get("model"), detected=detected, default=BUILTIN_MODEL)

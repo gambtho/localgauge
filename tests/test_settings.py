@@ -8,7 +8,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 from evals import settings
 from evals.settings import SettingsError
@@ -211,12 +211,20 @@ class ResolveTests(unittest.TestCase):
         self.assertIn("--model", message)
         self.assertIn(str(self.path), message)
 
-    def test_unusable_model_list_falls_back_to_the_built_in_default(self):
+    def test_an_answer_without_a_model_id_stops_with_the_fix(self):
         for document in ({}, {"data": []}, {"data": "x"}, {"data": [{"name": "no-id"}]}, []):
             with self.subTest(document=document):
-                resolved = settings.resolve(environ=self.environ, get_json=lambda url, document=document, **_: document)
-                self.assertEqual(resolved.model, settings.BUILTIN_MODEL)
-                self.assertEqual(resolved.sources["model"], "default")
+                with self.assertRaisesRegex(SettingsError, "without a model id; pass --model"):
+                    settings.resolve(environ=self.environ, get_json=lambda url, document=document, **_: document)
+
+    def test_a_server_without_a_model_list_keeps_the_built_in_default(self):
+        def missing_route(url, **_kwargs):
+            raise HTTPError(url, 404, "Not Found", {}, None)
+
+        resolved = settings.resolve(environ=self.environ, get_json=missing_route)
+
+        self.assertEqual(resolved.model, settings.BUILTIN_MODEL)
+        self.assertEqual(resolved.sources["model"], "default")
 
     def test_detection_can_be_turned_off(self):
         resolved = settings.resolve(environ=self.environ, get_json=lambda url, **_: self.fail("detected"), detect=False)
@@ -256,6 +264,12 @@ class ApiKeyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HTTPS"):
             settings.resolve(environ=self.environ, get_json=lambda url, **_: self.fail("key sent in plaintext"))
 
+    def test_missing_key_variable_stops_before_detection(self):
+        environ = {"LOCALGAUGE_CONFIG": str(self.path)}
+
+        with self.assertRaisesRegex(SettingsError, "MY_ENDPOINT_KEY is not set"):
+            settings.resolve(environ=environ, get_json=lambda url, **_: self.fail("detected without the key"))
+
     def test_key_value_is_never_in_resolved_settings(self):
         output = io.StringIO()
         with redirect_stdout(output), redirect_stderr(output):
@@ -283,6 +297,20 @@ class ApiKeyTests(unittest.TestCase):
 
         self.assertFalse(missing.exists())
         self.assertFalse(missing.parent.exists())
+
+
+class DirectCallerTests(unittest.TestCase):
+    def test_evaluate_and_run_resolve_unset_endpoint_values(self):
+        from evals import run_suite, run_task
+
+        for module, call in ((run_task, "evaluate"), (run_suite, "run")):
+            with self.subTest(module=module.__name__):
+                args = argparse.Namespace(base_url=None, model=None, context_window=None, api_key_env=None, machine_id=None)
+                stop = RuntimeError("resolved")
+                with mock.patch.object(settings, "apply", side_effect=stop) as apply:
+                    with self.assertRaises(RuntimeError):
+                        getattr(module, call)(args)
+                apply.assert_called_once_with(args)
 
 
 class ApplyTests(unittest.TestCase):

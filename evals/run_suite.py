@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from bench.http import validate_api_key, validate_endpoint_transport
-from evals import settings
+from evals import settings as endpoint_settings
 from evals.run_task import RunControl, ensure_slot_available, make_result_portable
 from evals.run_task import evaluate as evaluate_task
 from evals.run_task import parser as task_parser
@@ -475,6 +475,8 @@ def run(
     evaluator: Callable[[argparse.Namespace], int] = evaluate_task,
 ) -> int:
     """Run selected fixtures and return a process-style exit code."""
+    if getattr(args, "base_url", None) is None or getattr(args, "model", None) is None:
+        endpoint_settings.apply(args)
     fixtures = [*args.fixtures] if args.fixtures else discover_fixtures()
     fixtures = [_resolve_fixture(fixture) for fixture in fixtures]
     if not fixtures:
@@ -738,7 +740,7 @@ def main() -> int:
     if args.concurrency < 1:
         parser().error("--concurrency must be positive")
     try:
-        settings.apply(args)
+        endpoint_settings.apply(args)
         return run(args)
     except (OSError, RuntimeError, ValueError, TypeError, json.JSONDecodeError) as error:
         print(f"suite stopped: {type(error).__name__}: {error}")
