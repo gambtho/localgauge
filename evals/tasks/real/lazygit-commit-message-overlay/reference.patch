@@ -1,0 +1,1117 @@
+diff --git a/pkg/cheatsheet/generate.go b/pkg/cheatsheet/generate.go
+index d9bc56c53644c7f985a008bb5dd9d5fcaded35ed..0f189845984591d58806a16d01f06c116d27af09 100644
+--- a/pkg/cheatsheet/generate.go
++++ b/pkg/cheatsheet/generate.go
+@@ -100,34 +100,35 @@ func writeString(file *os.File, str string) {
+ 
+ func localisedTitle(tr *i18n.TranslationSet, str string) string {
+ 	contextTitleMap := map[string]string{
+-		"global":            tr.GlobalTitle,
+-		"navigation":        tr.NavigationTitle,
+-		"branches":          tr.BranchesTitle,
+-		"localBranches":     tr.LocalBranchesTitle,
+-		"files":             tr.FilesTitle,
+-		"status":            tr.StatusTitle,
+-		"submodules":        tr.SubmodulesTitle,
+-		"subCommits":        tr.SubCommitsTitle,
+-		"remoteBranches":    tr.RemoteBranchesTitle,
+-		"remotes":           tr.RemotesTitle,
+-		"reflogCommits":     tr.ReflogCommitsTitle,
+-		"tags":              tr.TagsTitle,
+-		"commitFiles":       tr.CommitFilesTitle,
+-		"commitMessage":     tr.CommitSummaryTitle,
+-		"commitDescription": tr.CommitDescriptionTitle,
+-		"commits":           tr.CommitsTitle,
+-		"confirmation":      tr.ConfirmationTitle,
+-		"prompt":            tr.PromptTitle,
+-		"information":       tr.InformationTitle,
+-		"main":              tr.NormalTitle,
+-		"mergeConflicts":    tr.MergingTitle,
+-		"menu":              tr.MenuTitle,
+-		"search":            tr.SearchTitle,
+-		"secondary":         tr.SecondaryTitle,
+-		"stash":             tr.StashTitle,
+-		"suggestions":       tr.SuggestionsCheatsheetTitle,
+-		"extras":            tr.ExtrasTitle,
+-		"worktrees":         tr.WorktreesTitle,
++		"global":               tr.GlobalTitle,
++		"navigation":           tr.NavigationTitle,
++		"branches":             tr.BranchesTitle,
++		"localBranches":        tr.LocalBranchesTitle,
++		"files":                tr.FilesTitle,
++		"status":               tr.StatusTitle,
++		"submodules":           tr.SubmodulesTitle,
++		"subCommits":           tr.SubCommitsTitle,
++		"remoteBranches":       tr.RemoteBranchesTitle,
++		"remotes":              tr.RemotesTitle,
++		"reflogCommits":        tr.ReflogCommitsTitle,
++		"tags":                 tr.TagsTitle,
++		"commitFiles":          tr.CommitFilesTitle,
++		"commitMessage":        tr.CommitSummaryTitle,
++		"commitDescription":    tr.CommitDescriptionTitle,
++		"commitMessageOverlay": tr.CommitMessageOverlayTitle,
++		"commits":              tr.CommitsTitle,
++		"confirmation":         tr.ConfirmationTitle,
++		"prompt":               tr.PromptTitle,
++		"information":          tr.InformationTitle,
++		"main":                 tr.NormalTitle,
++		"mergeConflicts":       tr.MergingTitle,
++		"menu":                 tr.MenuTitle,
++		"search":               tr.SearchTitle,
++		"secondary":            tr.SecondaryTitle,
++		"stash":                tr.StashTitle,
++		"suggestions":          tr.SuggestionsCheatsheetTitle,
++		"extras":               tr.ExtrasTitle,
++		"worktrees":            tr.WorktreesTitle,
+ 	}
+ 
+ 	title, ok := contextTitleMap[str]
+diff --git a/pkg/commands/git_commands/commit.go b/pkg/commands/git_commands/commit.go
+index c665f81e5c73f9e76abb71a6fb5a97ed6366c6a5..ed97445ef24b60aba4a88cae9b695bbf5d411c87 100644
+--- a/pkg/commands/git_commands/commit.go
++++ b/pkg/commands/git_commands/commit.go
+@@ -251,6 +251,17 @@ func (self *CommitCommands) GetCommitSubject(commitHash string) (string, error)
+ 	return strings.TrimSpace(subject), err
+ }
+ 
++// GetCommitHeaderAndMessage returns the commit's header (hash, refs, author and
++// date) and its message, in color, as they appear at the top of its diff.
++func (self *CommitCommands) GetCommitHeaderAndMessage(commitHash string) (string, error) {
++	cmdArgs := NewGitCmd("show").
++		Arg("--no-patch", "--decorate", "--color=always", commitHash).
++		Dir(self.repoPaths.worktreePath).
++		ToArgv()
++
++	return self.cmd.New(cmdArgs).DontLog().RunWithOutput()
++}
++
+ func (self *CommitCommands) GetCommitDiff(commitHash string) (string, error) {
+ 	cmdArgs := NewGitCmd("show").Arg("--no-color", commitHash).ToArgv()
+ 
+diff --git a/pkg/config/user_config.go b/pkg/config/user_config.go
+index 190be8d445d97ee258735f22a2f311aab3682f45..b7fdc8a2f417f50c82bd7c88f1237474f7116780 100644
+--- a/pkg/config/user_config.go
++++ b/pkg/config/user_config.go
+@@ -584,6 +584,7 @@ type KeybindingUniversalConfig struct {
+ 	DecreaseRenameSimilarityThreshold Keybinding `yaml:"decreaseRenameSimilarityThreshold"`
+ 	OpenDiffTool                      Keybinding `yaml:"openDiffTool"`
+ 	EditConfig                        Keybinding `yaml:"editConfig"`
++	ShowCommitMessage                 Keybinding `yaml:"showCommitMessage"`
+ }
+ 
+ type KeybindingStatusConfig struct {
+@@ -1109,6 +1110,7 @@ func GetDefaultConfigForPlatform(platform string) *UserConfig {
+ 				DecreaseRenameSimilarityThreshold: Keybinding{"("},
+ 				OpenDiffTool:                      Keybinding{"<ctrl+t>"},
+ 				EditConfig:                        Keybinding{"<alt+shift+c>"},
++				ShowCommitMessage:                 Keybinding{"u"},
+ 			},
+ 			Status: KeybindingStatusConfig{
+ 				CheckForUpdate:             Keybinding{"u"},
+diff --git a/pkg/gui/context/commit_files_context.go b/pkg/gui/context/commit_files_context.go
+index 1c478ae784f262f97560c29f0952b9ffe3bbb636..37569320262c9bba2bf4e69cd0bce9be1a7d9878 100644
+--- a/pkg/gui/context/commit_files_context.go
++++ b/pkg/gui/context/commit_files_context.go
+@@ -119,6 +119,13 @@ func FromAndToForDiff(ref models.Ref, refRange *types.RefRange) (string, string)
+ 	return ref.ParentRefName(), ref.RefName()
+ }
+ 
++// GetCommit returns the commit whose files the panel shows, or nil if the panel
++// shows the files of something else, such as a stash entry.
++func (self *CommitFilesContext) GetCommit() *models.Commit {
++	commit, _ := self.GetRef().(*models.Commit)
++	return commit
++}
++
+ func (self *CommitFilesContext) ReInit(ref models.Ref, refRange *types.RefRange) {
+ 	self.SetRef(ref)
+ 	self.SetRefRange(refRange)
+diff --git a/pkg/gui/context/context.go b/pkg/gui/context/context.go
+index fbbb0c8cc275bbbe7f719b0183f0bee46ba58c49..2cf626597bfe21f21f07b4454b85f90a33ecaeec 100644
+--- a/pkg/gui/context/context.go
++++ b/pkg/gui/context/context.go
+@@ -35,15 +35,16 @@ const (
+ 	STATUS_SPACER1_CONTEXT_KEY types.ContextKey = "statusSpacer1"
+ 	STATUS_SPACER2_CONTEXT_KEY types.ContextKey = "statusSpacer2"
+ 
+-	MENU_CONTEXT_KEY               types.ContextKey = "menu"
+-	CONFIRMATION_CONTEXT_KEY       types.ContextKey = "confirmation"
+-	PROMPT_CONTEXT_KEY             types.ContextKey = "prompt"
+-	SEARCH_CONTEXT_KEY             types.ContextKey = "search"
+-	COMMIT_MESSAGE_CONTEXT_KEY     types.ContextKey = "commitMessage"
+-	COMMIT_DESCRIPTION_CONTEXT_KEY types.ContextKey = "commitDescription"
+-	SUBMODULES_CONTEXT_KEY         types.ContextKey = "submodules"
+-	SUGGESTIONS_CONTEXT_KEY        types.ContextKey = "suggestions"
+-	COMMAND_LOG_CONTEXT_KEY        types.ContextKey = "cmdLog"
++	MENU_CONTEXT_KEY                   types.ContextKey = "menu"
++	CONFIRMATION_CONTEXT_KEY           types.ContextKey = "confirmation"
++	PROMPT_CONTEXT_KEY                 types.ContextKey = "prompt"
++	SEARCH_CONTEXT_KEY                 types.ContextKey = "search"
++	COMMIT_MESSAGE_CONTEXT_KEY         types.ContextKey = "commitMessage"
++	COMMIT_DESCRIPTION_CONTEXT_KEY     types.ContextKey = "commitDescription"
++	SUBMODULES_CONTEXT_KEY             types.ContextKey = "submodules"
++	SUGGESTIONS_CONTEXT_KEY            types.ContextKey = "suggestions"
++	COMMAND_LOG_CONTEXT_KEY            types.ContextKey = "cmdLog"
++	COMMIT_MESSAGE_OVERLAY_CONTEXT_KEY types.ContextKey = "commitMessageOverlay"
+ )
+ 
+ var AllContextKeys = []types.ContextKey{
+@@ -75,31 +76,32 @@ var AllContextKeys = []types.ContextKey{
+ }
+ 
+ type ContextTree struct {
+-	Global            types.Context
+-	Status            types.Context
+-	Snake             types.Context
+-	Files             *WorkingTreeContext
+-	Menu              *MenuContext
+-	Branches          *BranchesContext
+-	Tags              *TagsContext
+-	LocalCommits      *LocalCommitsContext
+-	CommitFiles       *CommitFilesContext
+-	Remotes           *RemotesContext
+-	Worktrees         *WorktreesContext
+-	Submodules        *SubmodulesContext
+-	RemoteBranches    *RemoteBranchesContext
+-	ReflogCommits     *ReflogCommitsContext
+-	SubCommits        *SubCommitsContext
+-	Stash             *StashContext
+-	Suggestions       *SuggestionsContext
+-	Normal            *MainContext
+-	NormalSecondary   *MainContext
+-	MergeConflicts    *MergeConflictsContext
+-	Confirmation      *ConfirmationContext
+-	Prompt            *PromptContext
+-	CommitMessage     *CommitMessageContext
+-	CommitDescription types.Context
+-	CommandLog        types.Context
++	Global               types.Context
++	Status               types.Context
++	Snake                types.Context
++	Files                *WorkingTreeContext
++	Menu                 *MenuContext
++	Branches             *BranchesContext
++	Tags                 *TagsContext
++	LocalCommits         *LocalCommitsContext
++	CommitFiles          *CommitFilesContext
++	Remotes              *RemotesContext
++	Worktrees            *WorktreesContext
++	Submodules           *SubmodulesContext
++	RemoteBranches       *RemoteBranchesContext
++	ReflogCommits        *ReflogCommitsContext
++	SubCommits           *SubCommitsContext
++	Stash                *StashContext
++	Suggestions          *SuggestionsContext
++	Normal               *MainContext
++	NormalSecondary      *MainContext
++	MergeConflicts       *MergeConflictsContext
++	Confirmation         *ConfirmationContext
++	Prompt               *PromptContext
++	CommitMessage        *CommitMessageContext
++	CommitDescription    types.Context
++	CommandLog           types.Context
++	CommitMessageOverlay types.Context
+ 
+ 	// display contexts
+ 	AppStatus     types.Context
+@@ -135,6 +137,7 @@ func (self *ContextTree) Flatten() []types.Context {
+ 		self.Prompt,
+ 		self.CommitMessage,
+ 		self.CommitDescription,
++		self.CommitMessageOverlay,
+ 
+ 		self.MergeConflicts,
+ 		self.NormalSecondary,
+diff --git a/pkg/gui/context/setup.go b/pkg/gui/context/setup.go
+index b99ce9f2d065190ea6cda7d9739baf8d191e1f37..4a71919a693645e139555b582cb0ee3aa3ed1ed1 100644
+--- a/pkg/gui/context/setup.go
++++ b/pkg/gui/context/setup.go
+@@ -57,6 +57,16 @@ func NewContextTree(c *ContextCommon) *ContextTree {
+ 				HasUncontrolledBounds: true,
+ 			}),
+ 		),
++		CommitMessageOverlay: NewSimpleContext(
++			NewBaseContext(NewBaseContextOpts{
++				Kind:                  types.TEMPORARY_POPUP,
++				View:                  c.Views().CommitMessageOverlay,
++				WindowName:            "commitMessageOverlay",
++				Key:                   COMMIT_MESSAGE_OVERLAY_CONTEXT_KEY,
++				Focusable:             true,
++				HasUncontrolledBounds: true,
++			}),
++		),
+ 		Search: NewSimpleContext(
+ 			NewBaseContext(NewBaseContextOpts{
+ 				Kind:       types.PERSISTENT_POPUP,
+diff --git a/pkg/gui/controllers.go b/pkg/gui/controllers.go
+index 31db7c17895b30ddb6b7244045dd2a46fd56778a..8e181f85f51e2431d56955f0ec91eecbeeecdcf5 100644
+--- a/pkg/gui/controllers.go
++++ b/pkg/gui/controllers.go
+@@ -141,9 +141,10 @@ func (gui *Gui) resetHelpersAndControllers() {
+ 			modeHelper,
+ 			appStatusHelper,
+ 		),
+-		Search:     searchHelper,
+-		Worktree:   worktreeHelper,
+-		SubCommits: helpers.NewSubCommitsHelper(helperCommon, refreshHelper),
++		Search:               searchHelper,
++		Worktree:             worktreeHelper,
++		SubCommits:           helpers.NewSubCommitsHelper(helperCommon, refreshHelper),
++		CommitMessageOverlay: helpers.NewCommitMessageOverlayHelper(helperCommon),
+ 	}
+ 
+ 	gui.CustomCommandsClient = custom_commands.NewClient(
+@@ -203,6 +204,7 @@ func (gui *Gui) resetHelpersAndControllers() {
+ 	statusController := controllers.NewStatusController(common)
+ 	commandLogController := controllers.NewCommandLogController(common)
+ 	confirmationController := controllers.NewConfirmationController(common)
++	commitMessageOverlayController := controllers.NewCommitMessageOverlayController(common)
+ 	promptController := controllers.NewPromptController(common)
+ 	suggestionsController := controllers.NewSuggestionsController(common)
+ 	jumpToSideWindowController := controllers.NewJumpToSideWindowController(common, gui.handleNextTab)
+@@ -399,6 +401,11 @@ func (gui *Gui) resetHelpersAndControllers() {
+ 		confirmationController,
+ 	)
+ 
++	controllers.AttachControllers(gui.State.Contexts.CommitMessageOverlay,
++		commitMessageOverlayController,
++		horizontalScrollControllerFactory.Create(gui.State.Contexts.CommitMessageOverlay),
++	)
++
+ 	controllers.AttachControllers(gui.State.Contexts.Prompt,
+ 		promptController,
+ 	)
+diff --git a/pkg/gui/controllers/basic_commits_controller.go b/pkg/gui/controllers/basic_commits_controller.go
+index a476353f1c06d134e47c66ef4e5bb02f358e3a93..72d4f79c9bb7d3b8736b285494669d342bf1375d 100644
+--- a/pkg/gui/controllers/basic_commits_controller.go
++++ b/pkg/gui/controllers/basic_commits_controller.go
+@@ -128,6 +128,12 @@ func (self *BasicCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
+ 			GetDisabledReason: self.require(self.singleItemSelected()),
+ 			Description:       self.c.Tr.OpenDiffTool,
+ 		},
++		{
++			Keys:        opts.GetKeys(opts.Config.Universal.ShowCommitMessage),
++			Handler:     self.withItem(self.c.Helpers().CommitMessageOverlay.Show),
++			Description: self.c.Tr.ShowCommitMessage(),
++			Tooltip:     self.c.Tr.ShowCommitMessageTooltip(),
++		},
+ 		{
+ 			Keys:              opts.GetKeys(opts.Config.Commits.SelectCommitsOfCurrentBranch),
+ 			Handler:           self.selectCommitsOfCurrentBranch,
+diff --git a/pkg/gui/controllers/commit_message_overlay_controller.go b/pkg/gui/controllers/commit_message_overlay_controller.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..74b8e2c317bfec5d97547c6a69c437269d1a85ae
+--- /dev/null
++++ b/pkg/gui/controllers/commit_message_overlay_controller.go
+@@ -0,0 +1,141 @@
++package controllers
++
++import (
++	"example.invalid/lazygit/pkg/gocui"
++	"example.invalid/lazygit/pkg/gui/types"
++)
++
++// CommitMessageOverlayController handles the keys of the popup that shows a
++// commit's message over the main view: closing it, and scrolling a message that
++// is taller or wider than the popup.
++type CommitMessageOverlayController struct {
++	baseController
++	c *ControllerCommon
++}
++
++var _ types.IController = &CommitMessageOverlayController{}
++
++func NewCommitMessageOverlayController(c *ControllerCommon) *CommitMessageOverlayController {
++	return &CommitMessageOverlayController{
++		baseController: baseController{},
++		c:              c,
++	}
++}
++
++func (self *CommitMessageOverlayController) GetKeybindings(opts types.KeybindingsOpts) []*types.Binding {
++	close := self.c.Helpers().CommitMessageOverlay.Close
++	return []*types.Binding{
++		{
++			Keys:            opts.GetKeys(opts.Config.Universal.Return),
++			Handler:         close,
++			Description:     self.c.Tr.Close,
++			DisplayOnScreen: true,
++		},
++		{
++			Keys:        opts.GetKeys(opts.Config.Universal.ShowCommitMessage),
++			Handler:     close,
++			Description: self.c.Tr.Close,
++		},
++		{
++			Keys:        opts.GetKeys(opts.Config.Universal.PrevItem),
++			Handler:     func() error { return self.scrollUp(1) },
++			Description: self.c.Tr.ScrollUp,
++		},
++		{
++			Keys:        opts.GetKeys(opts.Config.Universal.NextItem),
++			Handler:     func() error { return self.scrollDown(1) },
++			Description: self.c.Tr.ScrollDown,
++		},
++		{
++			Keys:    opts.GetKeys(opts.Config.Universal.PrevPage),
++			Handler: self.pageUp,
++		},
++		{
++			Keys:    opts.GetKeys(opts.Config.Universal.NextPage),
++			Handler: self.pageDown,
++		},
++		{
++			Keys:    opts.GetKeys(opts.Config.Universal.ScrollUpMain),
++			Handler: self.pageUp,
++		},
++		{
++			Keys:    opts.GetKeys(opts.Config.Universal.ScrollDownMain),
++			Handler: self.pageDown,
++		},
++		{
++			Keys:        opts.GetKeys(opts.Config.Universal.ScrollLeft),
++			Handler:     self.scrollLeft,
++			Description: self.c.Tr.ScrollLeft,
++		},
++		{
++			Keys:        opts.GetKeys(opts.Config.Universal.ScrollRight),
++			Handler:     self.scrollRight,
++			Description: self.c.Tr.ScrollRight,
++		},
++		{
++			Keys:    opts.GetKeys(opts.Config.Universal.GotoTop),
++			Handler: func() error { return self.scrollUp(self.view().ViewLinesHeight()) },
++		},
++		{
++			Keys:    opts.GetKeys(opts.Config.Universal.GotoBottom),
++			Handler: func() error { return self.scrollDown(self.view().ViewLinesHeight()) },
++		},
++	}
++}
++
++func (self *CommitMessageOverlayController) GetMouseKeybindings(opts types.KeybindingsOpts) []*gocui.ViewMouseBinding {
++	return []*gocui.ViewMouseBinding{
++		{
++			ViewName: self.view().Name(),
++			Key:      gocui.MouseWheelUp,
++			Handler: func(gocui.ViewMouseBindingOpts) error {
++				return self.scrollUp(self.c.UserConfig().Gui.ScrollHeight)
++			},
++		},
++		{
++			ViewName: self.view().Name(),
++			Key:      gocui.MouseWheelDown,
++			Handler: func(gocui.ViewMouseBindingOpts) error {
++				return self.scrollDown(self.c.UserConfig().Gui.ScrollHeight)
++			},
++		},
++	}
++}
++
++func (self *CommitMessageOverlayController) Context() types.Context {
++	return self.c.Contexts().CommitMessageOverlay
++}
++
++func (self *CommitMessageOverlayController) view() *gocui.View {
++	return self.c.Views().CommitMessageOverlay
++}
++
++func (self *CommitMessageOverlayController) scrollUp(lines int) error {
++	self.view().ScrollUp(lines)
++	return nil
++}
++
++func (self *CommitMessageOverlayController) scrollDown(lines int) error {
++	self.view().ScrollDown(lines)
++	return nil
++}
++
++func (self *CommitMessageOverlayController) scrollLeft() error {
++	self.Context().GetViewTrait().ScrollLeft()
++	afterScrollingSideways(self.Context())
++	return nil
++}
++
++func (self *CommitMessageOverlayController) scrollRight() error {
++	self.Context().GetViewTrait().ScrollRight()
++	afterScrollingSideways(self.Context())
++	return nil
++}
++
++func (self *CommitMessageOverlayController) pageUp() error {
++	return self.scrollUp(self.view().InnerHeight())
++}
++
++func (self *CommitMessageOverlayController) pageDown() error {
++	return self.scrollDown(self.view().InnerHeight())
++}
+diff --git a/pkg/gui/controllers/commits_files_controller.go b/pkg/gui/controllers/commits_files_controller.go
+index 7916d4f914c2c6ade8d3044fce695153e5705442..946d1b8254a90f97db83b72534f9ac1abb45b522 100644
+--- a/pkg/gui/controllers/commits_files_controller.go
++++ b/pkg/gui/controllers/commits_files_controller.go
+@@ -126,6 +126,14 @@ func (self *CommitFilesController) GetKeybindings(opts types.KeybindingsOpts) []
+ 			Description:       self.c.Tr.FocusCommitFileDiff,
+ 			Tooltip:           self.c.Tr.FocusCommitFileDiffTooltip,
+ 		},
++		{
++			Keys:              opts.GetKeys(opts.Config.Universal.ShowCommitMessage),
++			Handler:           self.showCommitMessage,
++			Description:       self.c.Tr.ShowCommitMessage(),
++			DescriptionFunc:   self.showCommitMessageDescription,
++			GetDisabledReason: self.showCommitMessageDisabledReason,
++			Tooltip:           self.c.Tr.ShowCommitMessageTooltip(),
++		},
+ 		{
+ 			Keys:        opts.GetKeys(opts.Config.Files.ToggleTreeView),
+ 			Handler:     self.toggleTreeView,
+@@ -151,6 +159,31 @@ func (self *CommitFilesController) GetKeybindings(opts types.KeybindingsOpts) []
+ 	return bindings
+ }
+ 
++func (self *CommitFilesController) showCommitMessage() error {
++	commit := self.context().GetCommit()
++	if commit == nil {
++		return nil
++	}
++	return self.c.Helpers().CommitMessageOverlay.Show(commit)
++}
++
++// showCommitMessageDescription describes showing the commit message as nothing
++// over the files of a stash entry; this keeps it out of the keybindings menu
++// there.
++func (self *CommitFilesController) showCommitMessageDescription() string {
++	if self.context().GetCommit() == nil {
++		return ""
++	}
++	return self.c.Tr.ShowCommitMessage()
++}
++
++func (self *CommitFilesController) showCommitMessageDisabledReason() *types.DisabledReason {
++	if self.context().GetCommit() == nil {
++		return &types.DisabledReason{Text: self.c.Tr.OnlyAvailableForCommits()}
++	}
++	return nil
++}
++
+ func (self *CommitFilesController) context() *context.CommitFilesContext {
+ 	return self.c.Contexts().CommitFiles
+ }
+diff --git a/pkg/gui/controllers/helpers/commit_message_overlay_helper.go b/pkg/gui/controllers/helpers/commit_message_overlay_helper.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..caa8ad9822bb5c2850ffa4e6a5b0276d405b2f35
+--- /dev/null
++++ b/pkg/gui/controllers/helpers/commit_message_overlay_helper.go
+@@ -0,0 +1,191 @@
++package helpers
++
++import (
++	"strings"
++	"time"
++
++	"example.invalid/lazygit/pkg/commands/models"
++	"example.invalid/lazygit/pkg/gocui"
++	"example.invalid/lazygit/pkg/gui/types"
++	"example.invalid/lazygit/pkg/utils"
++)
++
++// CommitMessageOverlayHelper shows the message of a commit in a popup over the
++// main view. The popup leaves the diff and the panel beneath it alone, so that
++// closing it returns to them as they were.
++//
++// While the popup is open, moving the mouse over a commit in a list of commits
++// shows that commit's message instead.
++type CommitMessageOverlayHelper struct {
++	c *HelperCommon
++
++	// The commit whose message the popup shows, or is about to show once git
++	// has output it
++	hash string
++
++	// Counts the messages that the popup was asked to show, so that a message
++	// that git outputs after a later one was asked for is dropped
++	generation int
++
++	// Where the mouse has been while the popup is open
++	mouseTrail mouseTrail
++
++	// Counts the movements of the mouse, so that a switch to another commit
++	// that waits for the mouse to rest knows whether it has moved since
++	mouseMoves int
++}
++
++// While the mouse may be heading for the popup, the time that it has to rest on
++// a commit before the popup shows that commit's message
++const mouseRestDuration = 100 * time.Millisecond
++
++func NewCommitMessageOverlayHelper(c *HelperCommon) *CommitMessageOverlayHelper {
++	return &CommitMessageOverlayHelper{
++		c: c,
++	}
++}
++
++func (self *CommitMessageOverlayHelper) Show(commit *models.Commit) error {
++	text, err := self.c.Git().Commit.GetCommitHeaderAndMessage(commit.Hash())
++	if err != nil {
++		return err
++	}
++
++	self.hash = commit.Hash()
++	self.generation++
++	self.mouseTrail.reset()
++	self.mouseMoves++
++	self.setContent(text)
++	self.c.Context().Push(self.c.Contexts().CommitMessageOverlay, types.OnFocusOpts{})
++	return nil
++}
++
++func (self *CommitMessageOverlayHelper) Close() error {
++	self.c.Context().Pop()
++	return nil
++}
++
++// OnMouseMove shows the message of the commit under the mouse pointer while the
++// popup is open. It does nothing when the pointer is anywhere but on a commit,
++// so the popup keeps the message of the commit that the pointer was on last.
++//
++// While the mouse may be heading for the popup, the popup waits for it to rest
++// on a commit before it shows that commit's message, so that the user can go to
++// the popup, or to the diff below it, to scroll them. Moving on cancels the wait.
++// It must be called on the UI thread.
++func (self *CommitMessageOverlayHelper) OnMouseMove(x, y int) {
++	if !self.c.Context().IsCurrent(self.c.Contexts().CommitMessageOverlay) {
++		return
++	}
++	self.mouseTrail.add(x, y, time.Now())
++	self.mouseMoves++
++	commit, list := self.commitAt(x, y)
++	if commit == nil || commit.Hash() == "" || commit.Hash() == self.hash {
++		return
++	}
++
++	if self.mayBeHeadingForPopup(list) {
++		self.switchToWhenMouseRests(commit)
++		return
++	}
++	self.switchTo(commit)
++}
++
++func (self *CommitMessageOverlayHelper) switchToWhenMouseRests(commit *models.Commit) {
++	mouseMoves := self.mouseMoves
++	repoGeneration := self.c.State().GetRepoGeneration()
++	time.AfterFunc(mouseRestDuration, utils.SafeFunc(func() {
++		self.c.OnUIThread(func() error {
++			if self.c.State().GetRepoGeneration() == repoGeneration &&
++				self.mouseMoves == mouseMoves &&
++				self.c.Context().IsCurrent(self.c.Contexts().CommitMessageOverlay) {
++				self.switchTo(commit)
++			}
++			return nil
++		})
++	}))
++}
++
++func (self *CommitMessageOverlayHelper) switchTo(commit *models.Commit) {
++	self.hash = commit.Hash()
++	self.generation++
++	generation := self.generation
++	repoGeneration := self.c.State().GetRepoGeneration()
++	git := self.c.Git()
++	hash := commit.Hash()
++	self.c.OnWorker(func(gocui.Task) error {
++		text, err := git.Commit.GetCommitHeaderAndMessage(hash)
++		if err != nil {
++			self.c.Log.Error(err)
++			return nil
++		}
++		self.c.OnUIThread(func() error {
++			if self.c.State().GetRepoGeneration() != repoGeneration ||
++				self.generation != generation ||
++				!self.c.Context().IsCurrent(self.c.Contexts().CommitMessageOverlay) {
++				return nil
++			}
++			self.setContent(text)
++			return nil
++		})
++		return nil
++	})
++}
++
++// A panel that lists commits, one per row, apart from rows such as section
++// headers that the panel maps away
++type hoverableCommitList interface {
++	GetView() *gocui.View
++	ViewIndexToModelIndex(int) int
++	GetCommits() []*models.Commit
++}
++
++// mayBeHeadingForPopup reports whether the mouse may be moving from the view of
++// list towards the popup, which is to the right of it.
++//
++// If the side panels are above the main view, or a side panel takes the whole
++// screen and the popup sits over it, the popup isn't to the right of the list.
++// The way to it then has the same direction as the way from one commit to the
++// next, so the mouse is never taken to be heading for it.
++func (self *CommitMessageOverlayHelper) mayBeHeadingForPopup(list *gocui.View) bool {
++	popupX0, _, _, _ := self.c.Views().CommitMessageOverlay.Dimensions()
++	_, _, listX1, _ := list.Dimensions()
++	return popupX0 > listX1 && !self.mouseTrail.isClearlyNotHeadingRight()
++}
++
++// commitAt returns the commit in the row of a list of commits at the given
++// screen position and the view of that list, or nil if there is none.
++func (self *CommitMessageOverlayHelper) commitAt(x, y int) (*models.Commit, *gocui.View) {
++	view, err := self.c.GocuiGui().VisibleViewByPosition(x, y)
++	if err != nil {
++		return nil, nil
++	}
++	for _, list := range []hoverableCommitList{
++		self.c.Contexts().LocalCommits,
++		self.c.Contexts().SubCommits,
++		self.c.Contexts().ReflogCommits,
++	} {
++		if list.GetView() != view {
++			continue
++		}
++		x0, y0, x1, y1 := view.Dimensions()
++		if x <= x0 || x >= x1 || y <= y0 || y >= y1 {
++			// On the frame
++			return nil, nil
++		}
++		index := list.ViewIndexToModelIndex(view.OriginY() + y - y0 - 1)
++		commits := list.GetCommits()
++		if index < 0 || index >= len(commits) {
++			return nil, nil
++		}
++		return commits[index], view
++	}
++	return nil, nil
++}
++
++func (self *CommitMessageOverlayHelper) setContent(text string) {
++	view := self.c.Views().CommitMessageOverlay
++	view.Title = self.c.Tr.CommitMessageOverlayTitle()
++	self.c.SetViewContent(view, strings.TrimRight(text, "\n"))
++	view.SetOrigin(0, 0)
++}
+diff --git a/pkg/gui/controllers/helpers/confirmation_helper.go b/pkg/gui/controllers/helpers/confirmation_helper.go
+index 0dd9e92b585ff160eac0c9b25cc85d823199e5e2..8417503c26a21d0fdb53e0523be1a52005e86c76 100644
+--- a/pkg/gui/controllers/helpers/confirmation_helper.go
++++ b/pkg/gui/controllers/helpers/confirmation_helper.go
+@@ -319,6 +319,8 @@ func (self *ConfirmationHelper) ResizeCurrentPopupPanels() {
+ 			self.resizePromptPanel(parentPopupContext)
+ 		case self.c.Contexts().CommitMessage, self.c.Contexts().CommitDescription:
+ 			self.ResizeCommitMessagePanels(parentPopupContext)
++		case self.c.Contexts().CommitMessageOverlay:
++			self.resizeCommitMessageOverlay()
+ 		}
+ 
+ 		parentPopupContext = c
+@@ -441,6 +443,45 @@ func (self *ConfirmationHelper) resizeConfirmationPanel(parentPopupContext types
+ 	_, _ = self.c.GocuiGui().SetView(confirmationView.Name(), x0, y0, x1, y1, 0)
+ }
+ 
++// The narrowest content that the commit message popup takes over the main view.
++// If the main view is narrower, or hidden behind a side panel that takes the
++// whole screen, the popup sits in the middle of the screen like other popups.
++const commitMessageOverlayMinContentWidth = 40
++
++// resizeCommitMessageOverlay places the commit message popup over the top of the
++// main view. It is inset from the main view's frame, so that the frame stays
++// visible around it. It is as wide as the message's longest line and as tall as
++// the message, up to the size of the main view.
++func (self *ConfirmationHelper) resizeCommitMessageOverlay() {
++	view := self.c.Views().CommitMessageOverlay
++	message := view.Buffer()
++	widestLine := widestLineWidth(message)
++	contentHeight := getMessageHeight(false, false, message, widestLine, view.TabWidth)
++	mainX0, mainY0, mainX1, mainY1 := self.c.Views().Main.Dimensions()
++	x0, y0, maxX1 := mainX0+2, mainY0+1, mainX1-2
++	if maxX1-x0-1 < commitMessageOverlayMinContentWidth {
++		contentWidth := min(widestLine, self.getPopupPanelWidth(widestLine+2)-2)
++		x0, y0, x1, y1 := self.getPopupPanelDimensionsAux(contentWidth, contentHeight, nil)
++		_, _ = self.c.GocuiGui().SetView(view.Name(), x0, y0, x1, y1, 0)
++		return
++	}
++	x1 := min(x0+widestLine+1, maxX1)
++	y1 := min(y0+contentHeight+1, mainY1-1)
++	_, _ = self.c.GocuiGui().SetView(view.Name(), x0, y0, x1, y1, 0)
++}
++
++func widestLineWidth(text string) int {
++	header, message, _ := strings.Cut(text, "\n\n")
++	getWidth := func(text string) int {
++		return lo.Max(lo.Map(strings.Split(text, "\n"), func(line string, _ int) int {
++			return utils.StringWidth(line)
++		}))
++	}
++	// Since the message is indented by 4 spaces, add four more so that there's the
++	// same margin on the right (unless the header is wider)
++	return max(getWidth(header), getWidth(message)+4)
++}
++
+ func (self *ConfirmationHelper) resizePromptPanel(parentPopupContext types.Context) {
+ 	suggestionsViewHeight := 0
+ 	if self.c.Views().Suggestions.Visible {
+diff --git a/pkg/gui/controllers/helpers/helpers.go b/pkg/gui/controllers/helpers/helpers.go
+index 6308c4e72089aa890b816ec75f59f01a1d4f6cf9..97a8fe9c1e14748eed97ed1d78e260581a044775 100644
+--- a/pkg/gui/controllers/helpers/helpers.go
++++ b/pkg/gui/controllers/helpers/helpers.go
+@@ -37,66 +37,68 @@ type Helpers struct {
+ 	SuspendResume  *SuspendResumeHelper
+ 	Snake          *SnakeHelper
+ 	// lives in context package because our contexts need it to render to main
+-	Diff              *DiffHelper
+-	DiffLine          *DiffLineHelper
+-	CommitJump        *CommitJumpHelper
+-	LineOrigin        *LineOriginHelper
+-	Requests          *RequestsHelper
+-	Repos             *ReposHelper
+-	RecordDirectory   *RecordDirectoryHelper
+-	Update            *UpdateHelper
+-	Window            *WindowHelper
+-	View              *ViewHelper
+-	Refresh           *RefreshHelper
+-	Confirmation      *ConfirmationHelper
+-	Mode              *ModeHelper
+-	AppStatus         *AppStatusHelper
+-	InlineStatus      *InlineStatusHelper
+-	WindowArrangement *WindowArrangementHelper
+-	SidePanelResize   *SidePanelResizeHelper
+-	Search            *SearchHelper
+-	Worktree          *WorktreeHelper
+-	SubCommits        *SubCommitsHelper
++	Diff                 *DiffHelper
++	DiffLine             *DiffLineHelper
++	CommitJump           *CommitJumpHelper
++	LineOrigin           *LineOriginHelper
++	Requests             *RequestsHelper
++	Repos                *ReposHelper
++	RecordDirectory      *RecordDirectoryHelper
++	Update               *UpdateHelper
++	Window               *WindowHelper
++	View                 *ViewHelper
++	Refresh              *RefreshHelper
++	Confirmation         *ConfirmationHelper
++	Mode                 *ModeHelper
++	AppStatus            *AppStatusHelper
++	InlineStatus         *InlineStatusHelper
++	WindowArrangement    *WindowArrangementHelper
++	SidePanelResize      *SidePanelResizeHelper
++	Search               *SearchHelper
++	Worktree             *WorktreeHelper
++	SubCommits           *SubCommitsHelper
++	CommitMessageOverlay *CommitMessageOverlayHelper
+ }
+ 
+ func NewStubHelpers() *Helpers {
+ 	return &Helpers{
+-		Refs:              &RefsHelper{},
+-		Bisect:            &BisectHelper{},
+-		Suggestions:       &SuggestionsHelper{},
+-		Files:             &FilesHelper{},
+-		WorkingTree:       &WorkingTreeHelper{},
+-		Tags:              &TagsHelper{},
+-		MergeAndRebase:    &MergeAndRebaseHelper{},
+-		MergeConflicts:    &MergeConflictsHelper{},
+-		CherryPick:        &CherryPickHelper{},
+-		Host:              &HostHelper{},
+-		CustomPatch:       &CustomPatchHelper{},
+-		GPG:               &GpgHelper{},
+-		Upstream:          &UpstreamHelper{},
+-		AmendHelper:       &AmendHelper{},
+-		FixupHelper:       &FixupHelper{},
+-		Commits:           &CommitsHelper{},
+-		Snake:             &SnakeHelper{},
+-		Diff:              &DiffHelper{},
+-		DiffLine:          &DiffLineHelper{},
+-		CommitJump:        &CommitJumpHelper{},
+-		LineOrigin:        &LineOriginHelper{},
+-		Requests:          &RequestsHelper{},
+-		Repos:             &ReposHelper{},
+-		RecordDirectory:   &RecordDirectoryHelper{},
+-		Update:            &UpdateHelper{},
+-		Window:            &WindowHelper{},
+-		View:              &ViewHelper{},
+-		Refresh:           &RefreshHelper{},
+-		Confirmation:      &ConfirmationHelper{},
+-		Mode:              &ModeHelper{},
+-		AppStatus:         &AppStatusHelper{},
+-		InlineStatus:      &InlineStatusHelper{},
+-		WindowArrangement: &WindowArrangementHelper{},
+-		SidePanelResize:   &SidePanelResizeHelper{},
+-		Search:            &SearchHelper{},
+-		Worktree:          &WorktreeHelper{},
+-		SubCommits:        &SubCommitsHelper{},
++		Refs:                 &RefsHelper{},
++		Bisect:               &BisectHelper{},
++		Suggestions:          &SuggestionsHelper{},
++		Files:                &FilesHelper{},
++		WorkingTree:          &WorkingTreeHelper{},
++		Tags:                 &TagsHelper{},
++		MergeAndRebase:       &MergeAndRebaseHelper{},
++		MergeConflicts:       &MergeConflictsHelper{},
++		CherryPick:           &CherryPickHelper{},
++		Host:                 &HostHelper{},
++		CustomPatch:          &CustomPatchHelper{},
++		GPG:                  &GpgHelper{},
++		Upstream:             &UpstreamHelper{},
++		AmendHelper:          &AmendHelper{},
++		FixupHelper:          &FixupHelper{},
++		Commits:              &CommitsHelper{},
++		Snake:                &SnakeHelper{},
++		Diff:                 &DiffHelper{},
++		DiffLine:             &DiffLineHelper{},
++		CommitJump:           &CommitJumpHelper{},
++		LineOrigin:           &LineOriginHelper{},
++		Requests:             &RequestsHelper{},
++		Repos:                &ReposHelper{},
++		RecordDirectory:      &RecordDirectoryHelper{},
++		Update:               &UpdateHelper{},
++		Window:               &WindowHelper{},
++		View:                 &ViewHelper{},
++		Refresh:              &RefreshHelper{},
++		Confirmation:         &ConfirmationHelper{},
++		Mode:                 &ModeHelper{},
++		AppStatus:            &AppStatusHelper{},
++		InlineStatus:         &InlineStatusHelper{},
++		WindowArrangement:    &WindowArrangementHelper{},
++		SidePanelResize:      &SidePanelResizeHelper{},
++		Search:               &SearchHelper{},
++		Worktree:             &WorktreeHelper{},
++		SubCommits:           &SubCommitsHelper{},
++		CommitMessageOverlay: &CommitMessageOverlayHelper{},
+ 	}
+ }
+diff --git a/pkg/gui/controllers/helpers/mouse_trail.go b/pkg/gui/controllers/helpers/mouse_trail.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..a9c9739ff58d7ff78fc3f08c01f4b70cfcac77a3
+--- /dev/null
++++ b/pkg/gui/controllers/helpers/mouse_trail.go
+@@ -0,0 +1,62 @@
++package helpers
++
++import "time"
++
++// The pause after which a movement of the mouse is a new gesture: the same as
++// the pause that ends a scroll gesture of the mouse wheel.
++const mouseGestureTimeout = 300 * time.Millisecond
++
++// The number of positions of the mouse that tell where it is heading. A
++// terminal reports the mouse once for every cell that it enters, so a movement
++// to the right that drifts down arrives as steps to the right, with a step
++// straight down wherever the pointer crosses into the next row. These steps come
++// unevenly, so a few of them don't tell where the mouse is going.
++const mouseHeadingPositions = 6
++
++// mouseTrail remembers the last few positions of the mouse in its current
++// gesture, to tell where it is heading.
++type mouseTrail struct {
++	// The oldest first. Unless the gesture has gone on for longer than this
++	// keeps, the first is where the mouse rested before the gesture.
++	positions []mousePosition
++}
++
++type mousePosition struct {
++	x, y int
++	time time.Time
++}
++
++// add records the position of the mouse at the given time. If the mouse hasn't
++// moved for mouseGestureTimeout, a new gesture begins where it rested. Otherwise,
++// the movement that brought the mouse to a commit would make the first steps of
++// the next movement look as if they went the same way.
++func (self *mouseTrail) add(x, y int, now time.Time) {
++	if n := len(self.positions); n > 0 && now.Sub(self.positions[n-1].time) > mouseGestureTimeout {
++		self.positions = self.positions[n-1:]
++	}
++	positions := append(self.positions, mousePosition{x: x, y: y, time: now})
++	self.positions = positions[max(0, len(positions)-mouseHeadingPositions):]
++}
++
++func (self *mouseTrail) reset() {
++	self.positions = nil
++}
++
++// isClearlyNotHeadingRight reports whether the mouse clearly goes another way
++// than to the right in its current gesture: to the left, or up or down at more
++// than about 53° on screen, where a cell is about twice as tall as it is wide.
++//
++// The steps up or down of a movement at a smaller angle come unevenly, so it may
++// have one step up or down more than its angle implies; it still doesn't go
++// clearly up or down then. For the same reason, a single step doesn't go
++// clearly anywhere, so neither does the first step of a gesture.
++func (self *mouseTrail) isClearlyNotHeadingRight() bool {
++	if len(self.positions) < 3 {
++		return false
++	}
++
++	from := self.positions[0]
++	to := self.positions[len(self.positions)-1]
++	dx, dy := to.x-from.x, to.y-from.y
++	return dx < 0 || 3*(max(dy, -dy)-1) > 2*dx
++}
+diff --git a/pkg/gui/controllers/main_view_controller.go b/pkg/gui/controllers/main_view_controller.go
+index 80f339e739f9d5e3bdc0d36270be3f7a61e92092..3ac8d84cbc450edc7a3b69ff86d31c81e6bf88d8 100644
+--- a/pkg/gui/controllers/main_view_controller.go
++++ b/pkg/gui/controllers/main_view_controller.go
+@@ -250,6 +250,14 @@ func (self *MainViewController) GetKeybindings(opts types.KeybindingsOpts) []*ty
+ 		{Tag: "navigation", Keys: opts.GetKeys(opts.Config.Universal.GotoBottom), Handler: self.handleGotoBottom, Description: self.c.Tr.GotoBottom},
+ 		{Tag: "navigation", Keys: opts.GetKeys(opts.Config.Universal.ScrollLeft), Handler: self.handleScrollLeft, Description: self.c.Tr.ScrollLeft},
+ 		{Tag: "navigation", Keys: opts.GetKeys(opts.Config.Universal.ScrollRight), Handler: self.handleScrollRight, Description: self.c.Tr.ScrollRight},
++		{
++			Keys:              opts.GetKeys(opts.Config.Universal.ShowCommitMessage),
++			Handler:           self.showCommitMessage,
++			Description:       self.c.Tr.ShowCommitMessage(),
++			DescriptionFunc:   self.showCommitMessageDescription,
++			GetDisabledReason: self.showCommitMessageDisabledReason,
++			Tooltip:           self.c.Tr.ShowCommitMessageTooltip(),
++		},
+ 	}
+ }
+ 
+@@ -1203,6 +1211,44 @@ func (self *MainViewController) showOriginOfLine() error {
+ 	}, self.c.ErrorToast)
+ }
+ 
++func (self *MainViewController) showCommitMessage() error {
++	commit := self.commitOfDiff()
++	if commit == nil {
++		return nil
++	}
++	return self.c.Helpers().CommitMessageOverlay.Show(commit)
++}
++
++// showCommitMessageDescription describes showing the commit message as nothing over
++// a diff that isn't a commit's, such as a stash entry's; this keeps it out of the
++// keybindings menu there.
++func (self *MainViewController) showCommitMessageDescription() string {
++	if self.commitOfDiff() == nil {
++		return ""
++	}
++	return self.c.Tr.ShowCommitMessage()
++}
++
++func (self *MainViewController) showCommitMessageDisabledReason() *types.DisabledReason {
++	if self.commitOfDiff() == nil {
++		return &types.DisabledReason{Text: self.c.Tr.OnlyAvailableForCommits()}
++	}
++	return nil
++}
++
++// commitOfDiff returns the commit whose diff the pane shows: the selected commit of
++// the list of commits beneath it, or the commit whose files the commit files panel
++// beneath it shows. It returns nil for any other diff.
++func (self *MainViewController) commitOfDiff() *models.Commit {
++	switch sidePanel := self.sidePanelBeneath().(type) {
++	case ContainsCommits:
++		return sidePanel.GetSelected()
++	case *context.CommitFilesContext:
++		return sidePanel.GetCommit()
++	}
++	return nil
++}
++
+ // firstSelectedDiffLine returns the identity of the first line of the selection.
+ func (self *MainViewController) firstSelectedDiffLine() (types.DiffLineInfo, bool) {
+ 	view := self.context.GetView()
+diff --git a/pkg/gui/gui.go b/pkg/gui/gui.go
+index 5ead5dd61825c446de53e4964a942db09da18ffe..be9f4cd403be067dfd1855c9b69c716231a3978b 100644
+--- a/pkg/gui/gui.go
++++ b/pkg/gui/gui.go
+@@ -1065,6 +1065,7 @@ func (gui *Gui) Run(startArgs appTypes.StartArgs) error {
+ 
+ 	gui.g.OnMouseMove = func(x, y int) {
+ 		gui.helpers.SidePanelResize.OnMouseMove(x, y)
++		gui.helpers.CommitMessageOverlay.OnMouseMove(x, y)
+ 	}
+ 	gui.g.InterceptMouse = func(ev gocui.MouseEvent) bool {
+ 		return gui.helpers.SidePanelResize.InterceptMouse(ev)
+diff --git a/pkg/gui/types/views.go b/pkg/gui/types/views.go
+index b82bd30b73350c6c224521d969490a76078eb9ec..bc74d636c6d17f3aef7964ee8fb5fa8d2cd59ad5 100644
+--- a/pkg/gui/types/views.go
++++ b/pkg/gui/types/views.go
+@@ -19,26 +19,27 @@ type Views struct {
+ 	Secondary      *gocui.View
+ 	MergeConflicts *gocui.View
+ 
+-	Options           *gocui.View
+-	Confirmation      *gocui.View
+-	Prompt            *gocui.View
+-	Menu              *gocui.View
+-	MenuFilterFrame   *gocui.View
+-	MenuFilter        *gocui.View
+-	CommitMessage     *gocui.View
+-	CommitDescription *gocui.View
+-	CommitFiles       *gocui.View
+-	SubCommits        *gocui.View
+-	Information       *gocui.View
+-	AppStatus         *gocui.View
+-	Search            *gocui.View
+-	SearchPrefix      *gocui.View
+-	StatusSpacer1     *gocui.View
+-	StatusSpacer2     *gocui.View
+-	Limit             *gocui.View
+-	Suggestions       *gocui.View
+-	Tooltip           *gocui.View
+-	Extras            *gocui.View
++	Options              *gocui.View
++	Confirmation         *gocui.View
++	Prompt               *gocui.View
++	Menu                 *gocui.View
++	MenuFilterFrame      *gocui.View
++	MenuFilter           *gocui.View
++	CommitMessage        *gocui.View
++	CommitDescription    *gocui.View
++	CommitFiles          *gocui.View
++	SubCommits           *gocui.View
++	Information          *gocui.View
++	AppStatus            *gocui.View
++	Search               *gocui.View
++	SearchPrefix         *gocui.View
++	StatusSpacer1        *gocui.View
++	StatusSpacer2        *gocui.View
++	Limit                *gocui.View
++	Suggestions          *gocui.View
++	Tooltip              *gocui.View
++	CommitMessageOverlay *gocui.View
++	Extras               *gocui.View
+ 
+ 	// for playing the easter egg snake game
+ 	Snake *gocui.View
+diff --git a/pkg/gui/views.go b/pkg/gui/views.go
+index 1bc7cb707a04722121264a3bf170f8d26062828e..b83f65b2f84183d830c9236521340a17b48b2a36 100644
+--- a/pkg/gui/views.go
++++ b/pkg/gui/views.go
+@@ -59,6 +59,7 @@ func (gui *Gui) orderedViewNameMappings() []viewNameMapping {
+ 		{viewPtr: &gui.Views.StatusSpacer2, name: "statusSpacer2"},
+ 
+ 		// popups.
++		{viewPtr: &gui.Views.CommitMessageOverlay, name: "commitMessageOverlay"},
+ 		{viewPtr: &gui.Views.CommitMessage, name: "commitMessage"},
+ 		{viewPtr: &gui.Views.CommitDescription, name: "commitDescription"},
+ 		{viewPtr: &gui.Views.Menu, name: "menu"},
+@@ -136,6 +137,9 @@ func (gui *Gui) createAllViews() error {
+ 		return nil
+ 	}
+ 
++	gui.Views.CommitMessageOverlay.Visible = false
++	gui.Views.CommitMessageOverlay.AutoRenderHyperLinks = true
++
+ 	gui.Views.Confirmation.Visible = false
+ 	gui.Views.Confirmation.Wrap = true
+ 	gui.Views.Confirmation.AutoRenderHyperLinks = true
+diff --git a/pkg/i18n/commit_message_overlay.go b/pkg/i18n/commit_message_overlay.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..d397d8db3dde4528a5088dd39afaf13c31500418
+--- /dev/null
++++ b/pkg/i18n/commit_message_overlay.go
+@@ -0,0 +1,9 @@
++package i18n
++
++// English fallbacks for the commit message overlay.
++func (*TranslationSet) ShowCommitMessage() string { return "Show commit message" }
++func (*TranslationSet) ShowCommitMessageTooltip() string {
++	return "Show the whole message of the commit in a popup over the diff, without scrolling the diff or changing its selection. While the popup is open, move the mouse over a commit in a list of commits to show that commit's message instead."
++}
++func (*TranslationSet) CommitMessageOverlayTitle() string { return "Commit message" }
++func (*TranslationSet) OnlyAvailableForCommits() string   { return "Only available for commits" }

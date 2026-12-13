@@ -24,7 +24,7 @@ class TaskSetTests(unittest.TestCase):
         covered = set(calibration.fixtures)
         candidate_sets = (
             ("real-candidates-2", 5), ("real-candidates-3", 6), ("real-candidates-4", 8),
-            ("hard-candidates-1", 18), ("hard-candidates-2", 6),
+            ("hard-candidates-1", 18), ("hard-candidates-2", 6), ("long-pilot-1", 3),
         )
         for set_id, count in candidate_sets:
             with self.subTest(set_id=set_id):

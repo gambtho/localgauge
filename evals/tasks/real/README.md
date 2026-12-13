@@ -163,3 +163,15 @@ The `hard-candidates-2` set contains uncalibrated candidates from larger recent 
 | `werkzeug-http-exception-responses` | [pallets/werkzeug](https://github.com/pallets/werkzeug) | BSD-3-Clause | [PR 3333](https://github.com/pallets/werkzeug/pull/3333) | `ce52388246d936600a0de36de221eb4e2b8bf232` | `665e760ca6325a348ce03e5cf780b17e4be01848` |
 
 The Werkzeug fixtures stage the pure-Python files and BSD license from [MarkupSafe 3.0.4](https://pypi.org/project/MarkupSafe/3.0.4/).
+
+### Long pilot tasks
+
+The `long-pilot-1` set contains uncalibrated long tasks from recent multi-package public features; difficulty has not been measured.
+
+| Task | Repository | License | Upstream PR | Start | Merge |
+|---|---|---|---|---|---|
+| `lazygit-commit-message-overlay` | [jesseduffield/lazygit](https://github.com/jesseduffield/lazygit) | MIT | [PR 6332](https://github.com/jesseduffield/lazygit/pull/6332) | `aa9d893321abbbbd5ef1d99ed748b4d42c3345ad` | `fe2993991a0f98e13cddf3c07fa8c1a5a3341bf0` |
+| `opa-lucene-solr-filters` | [open-policy-agent/opa](https://github.com/open-policy-agent/opa) | Apache-2.0 | [PR 9376](https://github.com/open-policy-agent/opa/pull/9376) | `9a7cfff0d7f8a86d36289bf2585110322f103d5f` | `d284c26d2736a9132a3daeea06e9167712b7ccf6` |
+| `protobom-cyclonedx-license-roundtrip` | [protobom/protobom](https://github.com/protobom/protobom) | Apache-2.0 | [PR 496](https://github.com/protobom/protobom/pull/496) | `eee1cd9d123e469f29f1a92bff93bb76c6cfef0f` | `17f0b446bf961f7f0792c7008fa00373c3f97980` |
+
+The Protobom fixture supplies the identifier and deprecation fields from [SPDX License List 3.29.0](https://github.com/spdx/license-list-data/tree/v3.29.0) as offline input data. It does not include license texts.
