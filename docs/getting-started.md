@@ -15,17 +15,21 @@ These are the measured and tested versions. Other versions are unverified:
 - Bubblewrap (`bwrap`) 0.9.0
 - Bash and Git on Linux with unprivileged user namespaces
 
-Install the current Pi profile with:
+Install the current Pi profile into a folder of its own and point Localgauge at it:
 
 ```bash
-npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.7.0
+npm install --prefix ~/.local/share/localgauge-pi --ignore-scripts @earendil-works/pi-coding-agent@1.7.0
+export PI_EVAL_PI_RELEASE=~/.local/share/localgauge-pi
+export PATH="$PI_EVAL_PI_RELEASE/node_modules/.bin:$PATH"
 ```
+
+Task runs read Pi from `PI_EVAL_PI_RELEASE`. When it is unset they use the folder that Pi's own installer (`https://pi.dev/install.sh`) creates under `~/.pi/agent/install`; a plain `npm install -g` does not create it. Keep both `export` lines in every shell that runs tasks or the `./localgauge serve` result viewer.
 
 This workflow is tested on Linux, including the documented WSL2 host. Other operating systems are unverified. Install Node/npm, Bubblewrap, Go, Python, pytest and the `llama` CLI with Linux packages or the [llama.cpp build instructions](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md).
 
 Check the tools with `python3 --version`, `node --version`, `go version`, `pytest --version`, `bwrap --version` and `llama --version`.
 
-`python3` and `pytest` must come from the same install, and that install must be the first one on `PATH`. The sandbox mounts the install it finds there, so a `python3` without pytest stops every run at start with `pytest package pytest was not found`. `python3 -m pytest --version` should work and print the same version as `pytest --version`. If you use a version manager, put the real install's `bin` directory on `PATH` (for `python3`, `node` and `go`), not its shims, and start `./localgauge serve` from that same shell.
+`python3` and `pytest` must come from the same install, and that install must be the first one on `PATH`. The sandbox mounts the install it finds there, so a `python3` without pytest stops every run at start with `pytest package pytest was not found`. `python3 -m pytest --version` should work and print the same version as `pytest --version`. A virtual environment does not work: its `python3` resolves to the base install while `pytest` stays in the environment. Install pytest into the base Python with `python3 -m pip install pytest`, or with your distribution's package. If you use a version manager, put the real install's `bin` directory on `PATH` (for `python3`, `node` and `go`), not its shims, and start `./localgauge serve` from that same shell.
 
 Test the Linux sandbox once:
 
@@ -61,7 +65,7 @@ llama serve -hf caveman-so/caveling-2-mini-GGUF:Q4_K_M --ctx-size 65536 \
 
 If the model does not fit, choose a smaller quantization or context (`--ctx-size`) and offload fewer layers (`--gpu-layers`); a hardware-specific replacement cannot be inferred here. The reference machine is an RTX 4060 Ti 16 GB. An unauthenticated OpenAI-compatible endpoint also works.
 
-The runners expect the API at `http://127.0.0.1:8080/v1`. Metadata helpers are `http://127.0.0.1:8080/health` and `http://127.0.0.1:8080/props`. For another endpoint, set `--base-url` to its API root and `--model` to its model name. If either helper route is absent, pass `--context-window N`, where `N` is the configured context capacity rather than the model's advertised maximum.
+The runners expect the API at `http://127.0.0.1:8080/v1`. Metadata helpers are `http://127.0.0.1:8080/health` and `http://127.0.0.1:8080/props`. For another endpoint, set `--base-url` to its API root and `--model` to its model name. Read the name from the server with `curl -s http://127.0.0.1:8080/v1/models`; pass the `id` it lists. If either helper route is absent, pass `--context-window N`, where `N` is the configured context capacity rather than the model's advertised maximum.
 
 ## 2. Run one quick task
 
@@ -75,7 +79,7 @@ python3 -m evals.run_task \
   --timeout-seconds 900
 ```
 
-Each attempt uses a new attempt directory. The fixture's `acceptance.json` protects tests and allowed implementation paths; an out-of-scope change fails acceptance. The model's final text is not proof. The command writes timestamped JSON and Markdown under `results/` and prints both paths when it finishes.
+Replace the `--model` value with the `id` your server reports if you started a different model. Each attempt uses a new attempt directory. The fixture's `acceptance.json` protects tests and allowed implementation paths; an out-of-scope change fails acceptance. The model's final text is not proof. The command writes timestamped JSON and Markdown under `results/` and prints both paths when it finishes.
 
 ## 3. Run the full Polyglot suite
 

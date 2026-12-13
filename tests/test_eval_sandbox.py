@@ -5,6 +5,7 @@ import shutil
 import socket
 import subprocess
 import tempfile
+import types
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -87,6 +88,12 @@ def missing_sandbox_integration_requirements() -> list[str]:
 SANDBOX_INTEGRATION_MISSING = missing_sandbox_integration_requirements()
 
 
+def fake_pytest_spec(name: str):
+    """Stand in for an installed pytest so path checks run where pytest is absent, as in CI."""
+    return types.SimpleNamespace(origin=f"/opt/test-packages/{name}/__init__.py",
+                                 submodule_search_locations=[f"/opt/test-packages/{name}"])
+
+
 class SandboxCommandTests(unittest.TestCase):
     def test_unreadable_pi_release_metadata_is_reported_as_missing(self):
         with mock.patch.dict(os.environ, {"PI_EVAL_PI_RELEASE": ""}), \
@@ -104,6 +111,56 @@ class SandboxCommandTests(unittest.TestCase):
         with mock.patch("evals.sandbox.shutil.which", side_effect=missing_go_or_node):
             with self.assertRaisesRegex(RuntimeError, "node executable"):
                 SandboxPaths.from_repo(Path(__file__).resolve().parents[1])
+
+    def test_mismatched_python_and_pytest_roots_explain_the_fix(self):
+        def tools(name: str):
+            return {
+                "bwrap": "/usr/bin/bwrap",
+                "node": "/usr/bin/node",
+                "go": "/usr/bin/go",
+                "python3": "/opt/base/bin/python3",
+                "pytest": "/opt/other/bin/pytest",
+            }.get(name)
+
+        with mock.patch("evals.sandbox.shutil.which", side_effect=tools), \
+             mock.patch("evals.sandbox.importlib.util.find_spec", side_effect=fake_pytest_spec):
+            with self.assertRaises(RuntimeError) as raised:
+                SandboxPaths.from_repo(Path(__file__).resolve().parents[1])
+
+        message = str(raised.exception)
+        self.assertIn("python3 and pytest must come from the same install root", message)
+        self.assertIn("/opt/base/bin/python3", message)
+        self.assertIn("/opt/other/bin/pytest", message)
+        self.assertIn("python3 -m pip install pytest", message)
+        self.assertIn("first on PATH", message)
+        self.assertIn("virtual environment", message)
+
+    def test_missing_pi_release_metadata_explains_the_fix(self):
+        def tools(name: str):
+            return {
+                "bwrap": "/usr/bin/bwrap",
+                "node": "/usr/bin/node",
+                "go": "/usr/bin/go",
+                "python3": "/usr/bin/python3",
+                "pytest": "/usr/bin/pytest",
+            }.get(name)
+
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            home = Path(temporary_dir)
+            with mock.patch("evals.sandbox.shutil.which", side_effect=tools), \
+                 mock.patch("evals.sandbox.importlib.util.find_spec", side_effect=fake_pytest_spec), \
+                 mock.patch("evals.sandbox.Path.home", return_value=home), \
+                 mock.patch.dict(os.environ, {}, clear=True):
+                with self.assertRaises(RuntimeError) as raised:
+                    SandboxPaths.from_repo(Path(__file__).resolve().parents[1])
+
+        message = str(raised.exception)
+        self.assertIn("Pi release was not found at", message)
+        self.assertIn(str(home / ".pi" / "agent" / "install" / "current-version"), message)
+        self.assertIn("npm install -g", message)
+        self.assertIn("https://pi.dev/install.sh", message)
+        self.assertIn("PI_EVAL_PI_RELEASE", message)
+        self.assertIn("npm install --prefix DIR --ignore-scripts @earendil-works/pi-coding-agent@1.7.0", message)
 
     def test_adds_network_and_read_only_dependency_cache_mounts(self):
         with tempfile.TemporaryDirectory() as temporary_dir:
