@@ -727,6 +727,49 @@ class RecordingProxyTests(unittest.TestCase):
         self.assertEqual(len(body) - body.index(b"data: not json"), TAIL_CAPTURE_BYTES)
         self.assertEqual(self.serve_once(body), (40, 0))
 
+    def test_proxy_exit_waits_for_a_handler_that_is_still_counting(self):
+        from evals import capture_proxy
+
+        entered, release = threading.Event(), threading.Event()
+        original = capture_proxy.RecordingProxy._count_tokens
+
+        def slow_count(proxy, tail):
+            entered.set()
+            release.wait(5)
+            original(proxy, tail)
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                body = b'data: {"usage":{"prompt_tokens":3,"completion_tokens":1}}\n\n'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format, *args):
+                pass
+
+        upstream = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temporary_dir, \
+                    mock.patch.object(capture_proxy.RecordingProxy, "_count_tokens", slow_count):
+                proxy = RecordingProxy(f"http://127.0.0.1:{upstream.server_port}/v1", Path(temporary_dir) / "c.jsonl")
+                with proxy:
+                    request = Request(proxy.base_url + "/chat/completions", data=b"{}", method="POST")
+                    with urlopen(request, timeout=10) as response:
+                        # Take the whole reply without waiting for the proxy to close the connection.
+                        response.read(len(b'data: {"usage":{"prompt_tokens":3,"completion_tokens":1}}\n\n'))
+                        self.assertTrue(entered.wait(5))
+                        threading.Timer(1.5, release.set).start()
+                self.assertEqual(proxy.tokens_used, 4)
+        finally:
+            upstream.shutdown()
+            upstream.server_close()
+            thread.join(timeout=2)
+
     def test_response_without_usage_is_reported_as_uncounted(self):
         self.assertEqual(self.serve_once(b'data: {"choices":[]}\n\ndata: [DONE]\n\n'), (0, 1))
 

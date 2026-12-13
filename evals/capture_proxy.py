@@ -22,6 +22,7 @@ from bench.metrics import final_server_payload, parse_sse_events
 
 MAX_CAPTURE_BYTES = 4 * 1024 * 1024
 TAIL_CAPTURE_BYTES = 256 * 1024
+HANDLER_DRAIN_SECONDS = 5
 
 
 class ClientDisconnected(OSError):
@@ -55,6 +56,8 @@ class RecordingProxy:
         self.refused_requests = 0
         self.cap_reached = threading.Event()
         self._lock = threading.Lock()
+        self._handlers_done = threading.Condition(self._lock)
+        self._active_handlers = 0
         self._thread: threading.Thread | None = None
         self._server: ThreadingHTTPServer | socketserver.UnixStreamServer | None = None
         self.base_url = ""
@@ -68,6 +71,16 @@ class RecordingProxy:
             protocol_version = "HTTP/1.1"
 
             def do_POST(self) -> None:  # noqa: N802
+                with recorder._lock:
+                    recorder._active_handlers += 1
+                try:
+                    self._handle_post()
+                finally:
+                    with recorder._lock:
+                        recorder._active_handlers -= 1
+                        recorder._handlers_done.notify_all()
+
+            def _handle_post(self) -> None:
                 if recorder.expected_token and self.headers.get("Authorization") != f"Bearer {recorder.expected_token}":
                     self._reply(401, "application/json", b'{"error":"invalid proxy token"}')
                     return
@@ -284,6 +297,9 @@ class RecordingProxy:
     def __exit__(self, exc_type, exc_value, traceback) -> None:
         if self._server is not None:
             self._server.shutdown()
+            # Let handlers that are finishing a response record it and count its usage.
+            with self._lock:
+                self._handlers_done.wait_for(lambda: self._active_handlers == 0, timeout=HANDLER_DRAIN_SECONDS)
             self._server.server_close()
         if self._thread is not None:
             self._thread.join(timeout=2)
