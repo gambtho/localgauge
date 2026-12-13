@@ -13,6 +13,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from bench.capture import parse_capture
@@ -631,6 +632,187 @@ class RecordingProxyTests(unittest.TestCase):
         self.assertEqual(received, [b'{"messages":[]}'])
         self.assertEqual(records[0]["response_status"], 200)
         self.assertIn('"prompt_tokens":3', records[0]["response_text"])
+
+    def test_counts_usage_in_process_and_refuses_requests_past_the_token_cap(self):
+        forwarded = []
+        # The usage frame comes after more than the capture limit, so counting must not rely on the capture.
+        padding = b'data: {"choices":[{"delta":{"content":"' + b"x" * (5 * 1024 * 1024) + b'"}}]}\n\n'
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                forwarded.append(1)
+                body = padding + b'data: {"usage":{"prompt_tokens":30,"completion_tokens":10}}\n\ndata: [DONE]\n\n'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format, *args):
+                pass
+
+        upstream = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        thread.start()
+
+        def post(proxy):
+            request = Request(
+                proxy.base_url + "/chat/completions", data=b"{}",
+                headers={"Content-Type": "application/json"}, method="POST",
+            )
+            try:
+                with urlopen(request, timeout=10) as response:
+                    response.read()
+                    return response.status
+            except HTTPError as error:
+                return error.code
+
+        try:
+            with tempfile.TemporaryDirectory() as temporary_dir, RecordingProxy(
+                f"http://127.0.0.1:{upstream.server_port}/v1",
+                Path(temporary_dir) / "capture.jsonl",
+                token_cap=70,
+            ) as proxy:
+                self.assertEqual(post(proxy), 200)
+                self.assertEqual(proxy.tokens_used, 40)
+                self.assertFalse(proxy.cap_reached.is_set())
+                self.assertEqual(post(proxy), 200)
+                self.assertEqual(proxy.tokens_used, 80)
+                self.assertTrue(proxy.cap_reached.is_set())
+                self.assertEqual(post(proxy), 429)
+                self.assertEqual((proxy.refused_requests, proxy.uncounted_responses), (1, 0))
+                # A refusal closes the connection, so a retry starts on a clean one.
+                port = int(proxy.base_url.rsplit(":", 1)[1].split("/")[0])
+                connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+                try:
+                    connection.request("POST", "/v1/chat/completions", body=b'{"messages":[]}')
+                    refused = connection.getresponse()
+                    refused.read()
+                    self.assertEqual(refused.status, 429)
+                    self.assertTrue(refused.will_close)
+                finally:
+                    connection.close()
+        finally:
+            upstream.shutdown()
+            upstream.server_close()
+            thread.join(timeout=2)
+
+        self.assertEqual(len(forwarded), 2)
+
+    def serve_once(self, body):
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format, *args):
+                pass
+
+        upstream = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temporary_dir, RecordingProxy(
+                f"http://127.0.0.1:{upstream.server_port}/v1", Path(temporary_dir) / "capture.jsonl",
+            ) as proxy:
+                request = Request(proxy.base_url + "/chat/completions", data=b"{}", method="POST")
+                with urlopen(request, timeout=10) as response:
+                    response.read()
+                return proxy.tokens_used, proxy.uncounted_responses
+        finally:
+            upstream.shutdown()
+            upstream.server_close()
+            thread.join(timeout=2)
+
+    def test_usage_count_survives_a_tail_cut_inside_a_frame_that_looks_like_data(self):
+        from evals.capture_proxy import TAIL_CAPTURE_BYTES
+
+        final = b'data: {"usage":{"prompt_tokens":30,"completion_tokens":10}}\n\ndata: [DONE]\n\n'
+        closing = b'"}}]}\n\n'
+        # The kept tail starts exactly at a `data:` that sits inside generated text.
+        inside = b"data: not json " + b"b" * (TAIL_CAPTURE_BYTES - len(b"data: not json ") - len(closing) - len(final))
+        body = b'data: {"choices":[{"delta":{"content":"' + b"a" * 1000 + inside + closing + final
+        self.assertEqual(len(body) - body.index(b"data: not json"), TAIL_CAPTURE_BYTES)
+        self.assertEqual(self.serve_once(body), (40, 0))
+
+    def test_proxy_exit_waits_for_a_handler_that_is_still_counting(self):
+        from evals import capture_proxy
+
+        entered, release = threading.Event(), threading.Event()
+        original = capture_proxy.RecordingProxy._count_tokens
+
+        def slow_count(proxy, tail):
+            entered.set()
+            release.wait(5)
+            original(proxy, tail)
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                body = b'data: {"usage":{"prompt_tokens":3,"completion_tokens":1}}\n\n'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format, *args):
+                pass
+
+        upstream = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temporary_dir, \
+                    mock.patch.object(capture_proxy.RecordingProxy, "_count_tokens", slow_count):
+                proxy = RecordingProxy(f"http://127.0.0.1:{upstream.server_port}/v1", Path(temporary_dir) / "c.jsonl")
+                with proxy:
+                    request = Request(proxy.base_url + "/chat/completions", data=b"{}", method="POST")
+                    with urlopen(request, timeout=10) as response:
+                        # Take the whole reply without waiting for the proxy to close the connection.
+                        response.read(len(b'data: {"usage":{"prompt_tokens":3,"completion_tokens":1}}\n\n'))
+                        self.assertTrue(entered.wait(5))
+                        threading.Timer(1.5, release.set).start()
+                self.assertEqual(proxy.tokens_used, 4)
+        finally:
+            upstream.shutdown()
+            upstream.server_close()
+            thread.join(timeout=2)
+
+    def test_response_without_usage_is_reported_as_uncounted(self):
+        self.assertEqual(self.serve_once(b'data: {"choices":[]}\n\ndata: [DONE]\n\n'), (0, 1))
+
+    def test_proxy_without_a_token_cap_still_counts_usage(self):
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                body = b'data: {"usage":{"prompt_tokens":3,"completion_tokens":1}}\n\n'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format, *args):
+                pass
+
+        upstream = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temporary_dir, RecordingProxy(
+                f"http://127.0.0.1:{upstream.server_port}/v1", Path(temporary_dir) / "capture.jsonl",
+            ) as proxy:
+                request = Request(proxy.base_url + "/chat/completions", data=b"{}", method="POST")
+                with urlopen(request, timeout=10) as response:
+                    response.read()
+                self.assertEqual(proxy.tokens_used, 4)
+                self.assertFalse(proxy.cap_reached.is_set())
+        finally:
+            upstream.shutdown()
+            upstream.server_close()
+            thread.join(timeout=2)
 
     def test_closes_upstream_when_proxy_client_disconnects_during_stream(self):
         disconnected = threading.Event()

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import http.client
+import io
 import json
 import os
 import select
@@ -17,8 +18,11 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from bench.http import validate_api_key, validate_endpoint_transport
+from bench.metrics import final_server_payload, parse_sse_events
 
 MAX_CAPTURE_BYTES = 4 * 1024 * 1024
+TAIL_CAPTURE_BYTES = 256 * 1024
+HANDLER_DRAIN_SECONDS = 5
 
 
 class ClientDisconnected(OSError):
@@ -36,6 +40,7 @@ class RecordingProxy:
         expected_token: str | None = None,
         upstream_api_key: str | None = None,
         socket_path: Path | None = None,
+        token_cap: int | None = None,
     ):
         self.upstream_base_url = upstream_base_url.rstrip("/") + "/chat/completions"
         self.upstream_api_key = validate_api_key(upstream_api_key)
@@ -43,7 +48,16 @@ class RecordingProxy:
         self.capture_path = capture_path
         self.expected_token = expected_token
         self.socket_path = socket_path
+        self.token_cap = token_cap
+        self.tokens_used = 0
+        # Successful responses whose usage could not be read, so the count may be low.
+        self.uncounted_responses = 0
+        # Requests refused because the token cap was already reached.
+        self.refused_requests = 0
+        self.cap_reached = threading.Event()
         self._lock = threading.Lock()
+        self._handlers_done = threading.Condition(self._lock)
+        self._active_handlers = 0
         self._thread: threading.Thread | None = None
         self._server: ThreadingHTTPServer | socketserver.UnixStreamServer | None = None
         self.base_url = ""
@@ -57,8 +71,26 @@ class RecordingProxy:
             protocol_version = "HTTP/1.1"
 
             def do_POST(self) -> None:  # noqa: N802
+                with recorder._lock:
+                    recorder._active_handlers += 1
+                try:
+                    self._handle_post()
+                finally:
+                    with recorder._lock:
+                        recorder._active_handlers -= 1
+                        recorder._handlers_done.notify_all()
+
+            def _handle_post(self) -> None:
                 if recorder.expected_token and self.headers.get("Authorization") != f"Bearer {recorder.expected_token}":
                     self._reply(401, "application/json", b'{"error":"invalid proxy token"}')
+                    return
+                if recorder.cap_reached.is_set():
+                    with recorder._lock:
+                        recorder.refused_requests += 1
+                    # Read the body and close, so a retry never reads it as the next request.
+                    self.rfile.read(int(self.headers.get("Content-Length", "0")))
+                    self.close_connection = True
+                    self._reply(429, "application/json", b'{"error":"local token cap reached"}')
                     return
                 length = int(self.headers.get("Content-Length", "0"))
                 body = self.rfile.read(length)
@@ -124,12 +156,14 @@ class RecordingProxy:
                         error = ClientDisconnected("proxy client disconnected")
                         error.body = b""
                         raise error
-                    response_body = self._stream_reply(
+                    response_body, tail = self._stream_reply(
                         response,
                         response.status,
                         response.getheader("Content-Type"),
                         disconnected,
                     )
+                    if response.status < 400:
+                        recorder._count_tokens(tail)
                     recorder._record(response.status, response_body, started, started_at=started_at)
                 except ClientDisconnected as error:
                     recorder._record(200, error.body, started, started_at=started_at, error="proxy client disconnected")
@@ -163,6 +197,7 @@ class RecordingProxy:
                 self.send_header("Connection", "close")
                 self.end_headers()
                 captured = bytearray()
+                tail = bytearray()
                 try:
                     reader = getattr(stream, "read1", stream.read)
                     while chunk := reader(65536):
@@ -170,6 +205,9 @@ class RecordingProxy:
                             raise ConnectionResetError("proxy client closed")
                         if len(captured) < MAX_CAPTURE_BYTES:
                             captured.extend(chunk[:MAX_CAPTURE_BYTES - len(captured)])
+                        tail.extend(chunk)
+                        if len(tail) > TAIL_CAPTURE_BYTES:
+                            del tail[:len(tail) - TAIL_CAPTURE_BYTES]
                         self.wfile.write(chunk)
                         self.wfile.flush()
                     if disconnected.is_set():
@@ -181,12 +219,14 @@ class RecordingProxy:
                 finally:
                     stream.close()
                     self.close_connection = True
-                return bytes(captured)
+                return bytes(captured), bytes(tail)
 
             def _reply(self, status: int, content_type: str | None, body: bytes) -> None:
                 self.send_response(status)
                 self.send_header("Content-Type", content_type or "application/octet-stream")
                 self.send_header("Content-Length", str(len(body)))
+                if self.close_connection:
+                    self.send_header("Connection", "close")
                 self.end_headers()
                 self.wfile.write(body)
 
@@ -208,6 +248,31 @@ class RecordingProxy:
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
         self._thread.start()
         return self
+
+    def _count_tokens(self, tail: bytes) -> None:
+        """Add usage reported at the end of a streamed response to tokens_used."""
+        text = tail.decode("utf-8", errors="replace")
+        if len(tail) >= TAIL_CAPTURE_BYTES:
+            # A full tail may start inside a frame; drop that fragment before parsing.
+            ends = [(index, len(mark)) for mark in ("\r\n\r\n", "\n\n", "\r\r") if (index := text.find(mark)) >= 0]
+            if ends:
+                index, length = min(ends)
+                text = text[index + length:]
+        usage = None
+        try:
+            usage = final_server_payload(parse_sse_events(io.StringIO(text))).get("usage")
+        except (ValueError, json.JSONDecodeError):
+            pass
+        prompt_tokens = usage.get("prompt_tokens") if isinstance(usage, dict) else None
+        completion_tokens = usage.get("completion_tokens") if isinstance(usage, dict) else None
+        if not isinstance(prompt_tokens, int) or not isinstance(completion_tokens, int):
+            with self._lock:
+                self.uncounted_responses += 1
+            return
+        with self._lock:
+            self.tokens_used += prompt_tokens + completion_tokens
+            if self.token_cap is not None and self.tokens_used >= self.token_cap:
+                self.cap_reached.set()
 
     def _record(
         self,
@@ -237,6 +302,9 @@ class RecordingProxy:
     def __exit__(self, exc_type, exc_value, traceback) -> None:
         if self._server is not None:
             self._server.shutdown()
+            # Let handlers that are finishing a response record it and count its usage.
+            with self._lock:
+                self._handlers_done.wait_for(lambda: self._active_handlers == 0, timeout=HANDLER_DRAIN_SECONDS)
             self._server.server_close()
         if self._thread is not None:
             self._thread.join(timeout=2)

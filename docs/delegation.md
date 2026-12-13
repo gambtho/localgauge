@@ -14,6 +14,19 @@ Use `localgauge delegate` when an orchestrator needs a worker result it can pars
 
 A local path uses committed `HEAD` unless `--ref` selects another commit. Caller working-tree edits are not copied. A Git URL must use public HTTPS and include `--ref`. `--profile` defaults to `pi-local`, and `--model` defaults to `ggml-org/Qwen4-35B-A3B-GGUF:IQ3_XXS`, the [Qwen4 IQ3_XXS](qwen4-35b-a3b.md#qwen4-real-repository-run) model on the standard local server. Pass `--model` to use another server model. The context window comes from the server unless `--context-window` sets it. Pass `--module-cache /path/to/cache` when an offline test command needs a caller-owned Go module cache.
 
+### Local caps
+
+The local worker has two caps:
+
+- `--local-cap-seconds` (default 450) stops it after that many seconds.
+- `--local-cap-tokens` (default 1,000,000) stops it once its prompt plus completion tokens add up to that total.
+
+When a cap stops the worker, the command still grades what it left: the same rerun and scope check as any other attempt. A passing diff gives `status: passed`, and the record says which cap stopped it in `capped` (`time` or `tokens`). `local_caps` records both limits. Cap stops also appear in `intervention_reasons` as `cap_time` or `cap_tokens`.
+
+`--timeout-seconds` keeps its old meaning. It is a separate limit, and a worker stopped by it fails (`worker_timed_out: true`) whatever its diff does. When the timeout is not longer than the time cap, the timeout applies.
+
+Tokens are counted as the worker runs, from the usage each finished response reports. A response counts only once it has finished, so a run can pass the token cap by a response or two. Once the cap is reached, further requests from the worker are refused. `tokens.counted_for_cap` holds the count, and `tokens.uncounted_responses` counts finished responses that reported no usage, so a nonzero value means the count is low. The caps apply only to the local worker; a hosted record has `local_caps: null`. They are defaults of the command: code that builds a delegation request itself, such as the hybrid runner, runs uncapped unless it sets them.
+
 The command prints one JSON object:
 
 | Field | Meaning |
@@ -29,6 +42,7 @@ The command prints one JSON object:
 | `scope.within_allowed_paths` | Whether every change stayed inside `--allowed-path`; `scope.out_of_scope_paths` lists exceptions |
 | `tool_errors`, `tokens` | Worker tool errors and token counts |
 | `wall_time_seconds` | Total wall time; `worker_wall_time_seconds` covers the worker alone |
+| `capped`, `local_caps` | Which local cap stopped the worker (`time`, `tokens` or null), and the caps in force |
 
 Apply a diff only when `independent_tests.passed` and `scope.within_allowed_paths` are both true. Real-task manifests still own hidden patches, mutant checks, structured reviews and recovery-event checks. A generic test command does not replace that stronger acceptance.
 

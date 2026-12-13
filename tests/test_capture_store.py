@@ -368,6 +368,23 @@ class CaptureStoreTests(unittest.TestCase):
         self.assertEqual(rows[1]["verdict"]["error"], 1)
         self.assertEqual([row["week"] for row in count_runs(self.store, "2026-W51")], ["2026-W51"])
 
+    def test_capped_run_keeps_its_cap_without_the_diff_and_counts_like_any_run(self):
+        repo = self.root / "local"
+        make_repo(repo)
+        capped = {**delegate_record("delegate-1"), "capped": "time", "local_caps": {"seconds": 450, "tokens": 1_000_000}}
+        capped["attempts"] = [{"attempt": 1, "pass": True, "capped": "time"}]
+        self.capture(repo, capped)
+        run = json.loads(next((self.store_path / "runs").rglob("delegate-1.json")).read_text())
+        self.assertEqual(run["capped"], "time")
+        self.assertEqual(run["local_caps"], {"seconds": 450, "tokens": 1_000_000})
+        self.assertEqual(run["attempts"][0]["capped"], "time")
+        self.assertNotIn("diff", run)
+        # A record written before caps existed counts the same way.
+        self.capture(repo, delegate_record("delegate-2"), started_at="2026-12-09T12:05:00Z")
+        [row] = count_runs(self.store)
+        self.assertEqual(row["verdict"], {"passed": 2, "unverified": 0, "failed": 0, "error": 0})
+        self.assertEqual(row["endpoint"], {"local": 2, "hosted": 0})
+
     def test_task_text_strips_task_and_appends_plan_under_heading(self):
         self.assertEqual(capture_store.task_text("  Fix x.  ", None), "Fix x.\n")
         self.assertEqual(capture_store.task_text("\n\nFix x.\n\n", "   \t \n"), "Fix x.\n")
