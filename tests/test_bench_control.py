@@ -64,6 +64,7 @@ class BenchControlTests(unittest.TestCase):
             repo_root=Path("."),
             presets=load_presets(Path(".")),
             output_root=Path("results/runs/bench-test"),
+            tool_check=lambda: None,
         )
 
     def probe(self):
@@ -220,6 +221,7 @@ class BenchControlTests(unittest.TestCase):
             repo_root=Path("."),
             presets=load_presets(Path(".")),
             output_root=Path("results/runs/bench-race-test"),
+            tool_check=lambda: None,
         )
         controller.queue("polyglot-10")
         self.assertTrue(entered.wait(1))
@@ -281,6 +283,27 @@ class BenchControlTests(unittest.TestCase):
 
         self.assertEqual(self.launcher.processes, [])
 
+    def test_queue_refuses_when_tool_check_fails(self):
+        def missing_pytest():
+            raise RuntimeError("pytest package pytest was not found")
+
+        controller = BenchRunController(
+            self.probe,
+            self.launcher,
+            repo_root=Path("."),
+            presets=load_presets(Path(".")),
+            output_root=Path("results/runs/bench-toolcheck-test"),
+            tool_check=missing_pytest,
+        )
+
+        with self.assertRaises(BenchRefusal) as caught:
+            controller.queue("polyglot-10")
+
+        self.assertIn("pytest package pytest was not found", str(caught.exception))
+        self.assertEqual(controller.status()["runs"], [])
+        self.assertEqual(self.launcher.processes, [])
+        self.assertEqual(self.endpoint_calls, 0)
+
     def test_queue_survives_status_reads_but_not_controller_restart(self):
         run = self.controller.queue("polyglot-10")
         self.wait_for_runs(lambda: len(self.launcher.processes) == 1)
@@ -294,6 +317,7 @@ class BenchControlTests(unittest.TestCase):
             repo_root=Path("."),
             presets=load_presets(Path(".")),
             output_root=Path("results/runs/bench-test"),
+            tool_check=lambda: None,
         )
         self.assertEqual(restarted.status()["runs"], [])
 

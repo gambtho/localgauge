@@ -14,6 +14,8 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
+from evals.sandbox import SandboxPaths
+
 
 class BenchRefusal(ValueError):
     """A requested Bench action is outside the allowed queue contract."""
@@ -92,8 +94,13 @@ class BenchRunController:
         repo_root: str | Path,
         presets: Mapping[str, Mapping[str, Any]] | None = None,
         output_root: str | Path | None = None,
+        tool_check: Callable[[], object] | None = None,
     ) -> None:
         self.probe = probe
+        if tool_check is None:
+            def tool_check() -> object:
+                return SandboxPaths.from_repo(self.repo_root)
+        self.tool_check = tool_check
         self.repo_root = Path(repo_root).resolve()
         self.launcher = launcher or ProcessLauncher(self.repo_root)
         self.presets = dict(presets or load_presets(self.repo_root))
@@ -177,6 +184,12 @@ class BenchRunController:
         preset = self.presets.get(preset_id)
         if preset is None:
             raise BenchRefusal(f"unknown preset: {preset_id}")
+        try:
+            self.tool_check()
+        except (RuntimeError, FileNotFoundError, OSError) as error:
+            raise BenchRefusal(
+                f"Can't run {preset['label']}: {error}. Fix the tool setup, then restart localgauge serve."
+            ) from error
         endpoint = dict(self.probe())
         if not endpoint.get("reachable"):
             raise BenchRefusal(str(endpoint.get("reason") or "endpoint unreachable"))
