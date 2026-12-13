@@ -87,6 +87,9 @@ class RecordingProxy:
                 if recorder.cap_reached.is_set():
                     with recorder._lock:
                         recorder.refused_requests += 1
+                    # Read the body and close, so a retry never reads it as the next request.
+                    self.rfile.read(int(self.headers.get("Content-Length", "0")))
+                    self.close_connection = True
                     self._reply(429, "application/json", b'{"error":"local token cap reached"}')
                     return
                 length = int(self.headers.get("Content-Length", "0"))
@@ -222,6 +225,8 @@ class RecordingProxy:
                 self.send_response(status)
                 self.send_header("Content-Type", content_type or "application/octet-stream")
                 self.send_header("Content-Length", str(len(body)))
+                if self.close_connection:
+                    self.send_header("Connection", "close")
                 self.end_headers()
                 self.wfile.write(body)
 

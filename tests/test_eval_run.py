@@ -681,6 +681,17 @@ class RecordingProxyTests(unittest.TestCase):
                 self.assertTrue(proxy.cap_reached.is_set())
                 self.assertEqual(post(proxy), 429)
                 self.assertEqual((proxy.refused_requests, proxy.uncounted_responses), (1, 0))
+                # A refusal closes the connection, so a retry starts on a clean one.
+                port = int(proxy.base_url.rsplit(":", 1)[1].split("/")[0])
+                connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+                try:
+                    connection.request("POST", "/v1/chat/completions", body=b'{"messages":[]}')
+                    refused = connection.getresponse()
+                    refused.read()
+                    self.assertEqual(refused.status, 429)
+                    self.assertTrue(refused.will_close)
+                finally:
+                    connection.close()
         finally:
             upstream.shutdown()
             upstream.server_close()
