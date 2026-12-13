@@ -556,7 +556,7 @@ def write_command(args: argparse.Namespace | None) -> str:
     for name in ("base_url", "model", "context_window", "api_key_env", "machine_id"):
         value = getattr(args, name, None) if args is not None else None
         if value is not None:
-            words.extend(("--" + name.replace("_", "-"), shlex.quote(str(value))))
+            words.append(shlex.quote(f"--{name.replace('_', '-')}={value}"))
     return " ".join([*words, "--write"])
 
 

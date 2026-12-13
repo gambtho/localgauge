@@ -124,14 +124,23 @@ class WriteTests(DoctorWriteTestCase):
 
         self.assertEqual(code, 0, stdout)
         self.assertTrue(stdout.strip().splitlines()[-1].endswith(
-            f"./localgauge doctor --model {MODEL} --machine-id lab-gpu-1 --write"), stdout)
+            f"./localgauge doctor --model={MODEL} --machine-id=lab-gpu-1 --write"), stdout)
+
+    def test_the_save_hint_keeps_a_model_id_that_looks_like_an_option(self):
+        args = doctor.parser().parse_args(["--model=--odd id"])
+
+        command = doctor.write_command(args)
+
+        self.assertEqual(command, "./localgauge doctor '--model=--odd id' --write")
+        import shlex
+        self.assertEqual(doctor.parser().parse_args(shlex.split(command)[2:]).model, "--odd id")
 
     def test_a_failed_write_run_repeats_the_checked_options(self):
         self.server.models_answer = URLError("Connection refused")
 
         _code, stdout, _stderr = self.main("--write", "--base-url", "http://127.0.0.1:9000/v1")
 
-        self.assertIn("run ./localgauge doctor --base-url http://127.0.0.1:9000/v1 --write again", stdout)
+        self.assertIn("run ./localgauge doctor --base-url=http://127.0.0.1:9000/v1 --write again", stdout)
 
     def test_json_reports_whether_the_file_was_written(self):
         code, stdout, _stderr = self.main("--write", "--json")
