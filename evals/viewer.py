@@ -689,21 +689,26 @@ class ViewerIndex:
 
         preset_rows = []
         for preset in presets.values():
-            fixture_sets = {str(path).split("/")[2] for path in preset.get("fixtures", [])}
+            fixtures = preset.get("fixtures") or []
             estimate_seconds = 0.0
-            estimated_parts = 0
-            for set_name, suite_id in (("polyglot", "polyglot-10"), ("real", "real-tasks")):
-                if set_name not in fixture_sets or suite_id not in result_rows:
-                    continue
-                tasks = result_rows[suite_id].get("tasks") or []
-                means = [float(task["mean_seconds"]) for task in tasks if isinstance(task.get("mean_seconds"), (int, float))]
-                if means and len(means) == len(tasks):
-                    estimate_seconds += sum(means) * int(preset.get("attempts") or 1)
-                    estimated_parts += 1
+            all_estimated = True
+            for path in fixtures:
+                parts = str(path).split("/")
+                set_name = parts[2]
+                task_name = parts[-1]
+                suite_id = "polyglot-10" if set_name == "polyglot" else "real-tasks"
+                row = result_rows.get(suite_id)
+                tasks = (row.get("tasks") or []) if row else []
+                match = next((task for task in tasks if task.get("task") == task_name), None)
+                mean = match.get("mean_seconds") if match else None
+                if isinstance(mean, (int, float)):
+                    estimate_seconds += float(mean)
+                else:
+                    all_estimated = False
             preset_rows.append({
                 **{key: preset[key] for key in ("id", "label", "attempts", "max_tokens", "timeout_seconds")},
-                "estimated_seconds": round(estimate_seconds) if estimated_parts == len(fixture_sets) else None,
-                "fixtures_total": len(preset.get("fixtures") or []),
+                "estimated_seconds": round(estimate_seconds * int(preset.get("attempts") or 1)) if all_estimated else None,
+                "fixtures_total": len(fixtures),
             })
 
         resident = {

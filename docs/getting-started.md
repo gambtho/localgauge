@@ -23,7 +23,11 @@ npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.7.0
 
 This workflow is tested on Linux, including the documented WSL2 host. Other operating systems are unverified. Install Node/npm, Bubblewrap, Go, Python, pytest and the `llama` CLI with Linux packages or the [llama.cpp build instructions](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md).
 
-Check the tools with `python3 --version`, `node --version`, `go version`, `pytest --version`, `bwrap --version` and `llama --version`. Test the Linux sandbox once:
+Check the tools with `python3 --version`, `node --version`, `go version`, `pytest --version`, `bwrap --version` and `llama --version`.
+
+`python3` and `pytest` must come from the same install, and that install must be the first one on `PATH`. The sandbox mounts the install it finds there, so a `python3` without pytest stops every run at start with `pytest package pytest was not found`. `python3 -m pytest --version` should work and print the same version as `pytest --version`. If you use a version manager, put the real install's `bin` directory on `PATH` (for `python3`, `node` and `go`), not its shims, and start `./localgauge serve` from that same shell.
+
+Test the Linux sandbox once:
 
 ```bash
 bwrap --ro-bind / / true

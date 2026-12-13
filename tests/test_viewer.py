@@ -1,9 +1,11 @@
 import copy
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
 
+from evals.bench_control import load_presets
 from evals.schema2 import adapt_result
 from evals.verdicts import detect_resident_setup
 from evals.viewer import ViewerIndex, ViewerLookupError, timing_breakdown
@@ -451,7 +453,7 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertIn("CPU-MoE 5", html)
         self.assertIn("no draft model", html)
         self.assertIn("llama.cpp b1", html)
-        self.assertIn("Polyglot 10 · <span", html)
+        self.assertIn("Polyglot 10 · 1 task × 3 · <span", html)
 
     def test_latest_suite_uses_completion_time_instead_of_run_id_lexical_order(self):
         records = []
@@ -503,19 +505,24 @@ class ViewerIndexTests(unittest.TestCase):
 
         html = render_overview(self.index, page, "set=polyglot-10")
 
-        self.assertIn("Above the resident", html)
-        self.assertIn("Not yet separated", html)
-        self.assertIn("Below the resident", html)
-        self.assertIn("Other machines", html)
-        self.assertIn("shared tasks", html)
-        self.assertIn("Paired difference vs resident", html)
+        for label in ("Running now", "Better", "Too close to call", "Worse", "Other hardware"):
+            self.assertIn(f'<span class="label">{label}</span>', html)
+        self.assertIn("tasks in common", html)
+        self.assertIn("Difference from the running model, in points", html)
         self.assertIn(
-            "Nothing scores clearly better than the resident. 4 setups finish shared passed tasks about 3 minutes sooner (median).",
+            "No model beat Caveling-2-mini Q4_K_M. 8 are too close to call and 1 did worse. 4 models finish the tasks both passed about 3 minutes sooner (median).",
             html,
         )
+        self.assertIn("Running now: Caveling-2-mini Q4_K_M, 64K", html)
         self.assertNotIn("finish median task-time savings", html)
         self.assertIn("Reading", html)
-        self.assertIn('class="evidence derived"', html)
+        self.assertIn('title="Derived: calculated from the result files."', html)
+        main_text = html.split('<main id="main">')[1].split("How these numbers are made")[0]
+        visible = re.sub(r"<[^>]+>", " ", main_text).lower()
+        for old_term in ("resident", "not separated", "setup(s)", "derived", "measured"):
+            self.assertNotIn(old_term, visible)
+        self.assertNotRegex(visible, r"(?<!\d)1 tool errors")
+        self.assertNotIn('class="evidence', main_text)
         self.assertIn('class="paired-axis"', html)
         self.assertIn('class="paired-point"', html)
         self.assertNotIn("a better", html)
@@ -544,7 +551,7 @@ class ViewerIndexTests(unittest.TestCase):
 
         self.assertEqual(page["status"], "resident_missing")
         html = render_overview(index, page, "set=polyglot-10")
-        self.assertIn("Resident not recognised", html)
+        self.assertIn("Can&#x27;t tell which model is running now", html)
         self.assertIn("endpoint unreachable", html)
         self.assertNotIn("No setup is clearly above the resident", html)
         self.assertNotIn("differs from resident", html)
@@ -558,8 +565,9 @@ class ViewerIndexTests(unittest.TestCase):
 
         for row in page["rows"]:
             self.assertIn(row["label"], html)
-        self.assertIn("Pass rate: B is", html)
-        self.assertIn('class="evidence derived"', html)
+        self.assertRegex(html, r"Pass rate: (too close to call|B is better|B is worse) \(B is ")
+        self.assertIn('title="Derived: calculated from the result files."', html)
+        self.assertNotIn("never a ranking", html)
         self.assertIn("Speed:", html)
         self.assertNotIn("indistinguishable", html)
         self.assertNotIn("a_better", html)
@@ -597,9 +605,13 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertIn('data-resident-id="', html)
         self.assertIn('data-remove="queued-run"', html)
         self.assertIn('data-confirm-remove="queued-run"', html)
-        self.assertIn("Queue Polyglot 10", html)
+        self.assertIn("Run Polyglot 10", html)
+        self.assertIn("starting after any run already queued", html)
         self.assertIn("Remove Polyglot 10 on Resident", html)
-        self.assertIn("~3 h 39 m", html)
+        self.assertIn("about 9 min", html)
+        self.assertNotIn("about ~", html)
+        self.assertEqual(html.count("The model server keeps running."), 1)
+        self.assertNotIn("never restarts", html)
         self.assertNotIn("if(preset){{post('/queue_run'", html)
         self.assertNotIn("if(remove){{post('/remove_run'", html)
         self.assertNotIn('data-confirm-stop=', html)
@@ -611,6 +623,29 @@ class ViewerIndexTests(unittest.TestCase):
         self.assertIn("body.dataset.queueSignature=signature", html)
         self.assertIn("panel.hidden=true;return refresh()", html)
 
+    def test_bench_estimates_count_only_preset_tasks(self):
+        page = self.index.bench(
+            {
+                "reachable": True,
+                "setup_id": self.index.resident_setup_id,
+                "setup_label": "Resident",
+                "status": "recognised",
+                "slots": 1,
+            },
+            {"runs": [], "queue_depth": 0},
+            load_presets(Path(".")),
+            control_token="token",
+            control_reason=None,
+        )
+
+        estimates = {preset["id"]: preset["estimated_seconds"] for preset in page["presets"]}
+        resident_rows = self.index._rows_for_set("polyglot-10")
+        resident_row = next(row for row in resident_rows if row["setup_id"] == self.index.resident_setup_id)
+        go_octal = next(task for task in resident_row["tasks"] if task["task"] == "go-octal")
+
+        self.assertEqual(estimates["smoke"], round(float(go_octal["mean_seconds"])))
+        self.assertLess(estimates["smoke"], estimates["polyglot-10"])
+
     def test_overview_escapes_compare_aria_labels(self):
         page = copy.deepcopy(self.index.overview("polyglot-10"))
         row = next(row for row in page["rows"] if row.get("verdict"))
@@ -618,7 +653,7 @@ class ViewerIndexTests(unittest.TestCase):
 
         html = render_overview(self.index, page, "set=polyglot-10")
 
-        self.assertIn('aria-label="Compare Qwen&quot; onfocus=&quot;alert(1) with resident"', html)
+        self.assertIn('aria-label="Compare Qwen&quot; onfocus=&quot;alert(1) with the running model"', html)
         self.assertNotIn('aria-label="Compare Qwen" onfocus=', html)
 
     def test_overview_preserves_speed_interval_signs_and_marks_clipping(self):
@@ -628,7 +663,7 @@ class ViewerIndexTests(unittest.TestCase):
 
         self.assertIn("(-158 to +123)", html)
         strip = _interval_strip({"low": 0.5, "high": 1.0}, 1.0, ruler=True)
-        self.assertIn("chart clipped at +50 pts", strip)
+        self.assertIn("chart stops at +50 points", strip)
         self.assertIn("+100 pts", strip)
 
     def test_index_links_encode_ids_and_overview_handles_unknown_version(self):
@@ -685,7 +720,7 @@ class ViewerIndexTests(unittest.TestCase):
         dirk = next(row for row in page["rows"] if "Dirk-Qwen3.8" in row["label"])
 
         self.assertEqual(dirk["verdict"]["shared_tasks"], 5)
-        self.assertIn("on 5 shared tasks", render_overview(self.index, page, "set=polyglot-10"))
+        self.assertIn("5 tasks in common", render_overview(self.index, page, "set=polyglot-10"))
 
     def test_interval_strip_covers_full_paired_range_and_zero(self):
         strip = _interval_strip({"low": -1, "high": 1}, 1, ruler=True)

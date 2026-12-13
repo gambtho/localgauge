@@ -64,6 +64,7 @@ class BenchControlTests(unittest.TestCase):
             repo_root=Path("."),
             presets=load_presets(Path(".")),
             output_root=Path("results/runs/bench-test"),
+            tool_check=lambda: None,
         )
 
     def probe(self):
@@ -100,13 +101,17 @@ class BenchControlTests(unittest.TestCase):
     def test_repo_presets_are_fixed_suite_runs(self):
         presets = load_presets(Path("."))
 
-        self.assertEqual(set(presets), {"polyglot-10", "real-repo-10", "both"})
+        self.assertEqual(set(presets), {"smoke", "polyglot-10", "real-repo-10", "both"})
         for preset in presets.values():
-            self.assertEqual(preset["attempts"], 3)
             self.assertEqual(preset["max_tokens"], 8192)
             self.assertEqual(preset["timeout_seconds"], 900)
             self.assertTrue(preset["fixtures"])
             self.assertTrue(all("/" in fixture for fixture in preset["fixtures"]))
+
+        self.assertEqual(presets["smoke"]["attempts"], 1)
+        self.assertEqual(len(presets["smoke"]["fixtures"]), 1)
+        for preset_id in ("polyglot-10", "real-repo-10", "both"):
+            self.assertEqual(presets[preset_id]["attempts"], 3)
 
         self.assertEqual(len(presets["polyglot-10"]["fixtures"]), 10)
         self.assertEqual(len(presets["real-repo-10"]["fixtures"]), 10)
@@ -220,6 +225,7 @@ class BenchControlTests(unittest.TestCase):
             repo_root=Path("."),
             presets=load_presets(Path(".")),
             output_root=Path("results/runs/bench-race-test"),
+            tool_check=lambda: None,
         )
         controller.queue("polyglot-10")
         self.assertTrue(entered.wait(1))
@@ -267,6 +273,50 @@ class BenchControlTests(unittest.TestCase):
         self.assertEqual(self.controller.status()["runs"][1]["state"], "running")
         self.launcher.processes[1][1].finish()
 
+    def test_queue_records_start_failure_from_log(self):
+        import tempfile
+
+        launcher = _FakeLauncher()
+        with tempfile.TemporaryDirectory() as temporary:
+            controller = BenchRunController(
+                self.probe,
+                launcher,
+                repo_root=Path("."),
+                presets=load_presets(Path(".")),
+                output_root=Path(temporary),
+                tool_check=lambda: None,
+            )
+            controller.queue("polyglot-10")
+            self.wait_for_runs(lambda: len(launcher.processes) == 1)
+            spec, process = launcher.processes[0]
+            output_dir = Path(spec["output_dir"])
+            (output_dir.parent / f"{output_dir.name}.log").write_text(
+                "\n".join(
+                    [
+                        "Traceback (most recent call last):",
+                        '  File "x.py", line 1',
+                        "RuntimeError: pytest package pytest was not found",
+                        "suite stopped: RuntimeError: pytest package pytest was not found",
+                        "",
+                    ]
+                )
+            )
+            process.finish(2)
+            self.wait_for_runs(lambda: controller.status()["runs"][0]["state"] == "failed")
+            self.assertEqual(
+                controller.status()["runs"][0]["error"],
+                "RuntimeError: pytest package pytest was not found",
+            )
+
+    def test_start_failure_reads_log_lines(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "run.log"
+            path.write_text("starting\nValueError: bad input\n")
+            self.assertEqual(BenchRunController._start_failure(path), "ValueError: bad input")
+            self.assertIsNone(BenchRunController._start_failure(Path(temporary) / "missing.log"))
+
     def test_queue_refuses_unreachable_endpoint_unknown_preset_and_non_single_slot(self):
         with self.assertRaisesRegex(BenchRefusal, "unknown preset"):
             self.controller.queue("../anything")
@@ -281,6 +331,27 @@ class BenchControlTests(unittest.TestCase):
 
         self.assertEqual(self.launcher.processes, [])
 
+    def test_queue_refuses_when_tool_check_fails(self):
+        def missing_pytest():
+            raise RuntimeError("pytest package pytest was not found")
+
+        controller = BenchRunController(
+            self.probe,
+            self.launcher,
+            repo_root=Path("."),
+            presets=load_presets(Path(".")),
+            output_root=Path("results/runs/bench-toolcheck-test"),
+            tool_check=missing_pytest,
+        )
+
+        with self.assertRaises(BenchRefusal) as caught:
+            controller.queue("polyglot-10")
+
+        self.assertIn("pytest package pytest was not found", str(caught.exception))
+        self.assertEqual(controller.status()["runs"], [])
+        self.assertEqual(self.launcher.processes, [])
+        self.assertEqual(self.endpoint_calls, 0)
+
     def test_queue_survives_status_reads_but_not_controller_restart(self):
         run = self.controller.queue("polyglot-10")
         self.wait_for_runs(lambda: len(self.launcher.processes) == 1)
@@ -294,6 +365,7 @@ class BenchControlTests(unittest.TestCase):
             repo_root=Path("."),
             presets=load_presets(Path(".")),
             output_root=Path("results/runs/bench-test"),
+            tool_check=lambda: None,
         )
         self.assertEqual(restarted.status()["runs"], [])
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -13,6 +14,8 @@ import uuid
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
+
+from evals.sandbox import SandboxPaths
 
 
 class BenchRefusal(ValueError):
@@ -92,8 +95,13 @@ class BenchRunController:
         repo_root: str | Path,
         presets: Mapping[str, Mapping[str, Any]] | None = None,
         output_root: str | Path | None = None,
+        tool_check: Callable[[], object] | None = None,
     ) -> None:
         self.probe = probe
+        if tool_check is None:
+            def tool_check() -> object:
+                return SandboxPaths.from_repo(self.repo_root)
+        self.tool_check = tool_check
         self.repo_root = Path(repo_root).resolve()
         self.launcher = launcher or ProcessLauncher(self.repo_root)
         self.presets = dict(presets or load_presets(self.repo_root))
@@ -177,14 +185,20 @@ class BenchRunController:
         preset = self.presets.get(preset_id)
         if preset is None:
             raise BenchRefusal(f"unknown preset: {preset_id}")
+        try:
+            self.tool_check()
+        except (RuntimeError, FileNotFoundError, OSError) as error:
+            raise BenchRefusal(
+                f"Can't run {preset['label']}: {error}. Fix the tool setup, then restart localgauge serve."
+            ) from error
         endpoint = dict(self.probe())
         if not endpoint.get("reachable"):
-            raise BenchRefusal(str(endpoint.get("reason") or "endpoint unreachable"))
+            raise BenchRefusal(str(endpoint.get("reason") or "the server didn't answer"))
         if endpoint.get("slots") != 1:
-            raise BenchRefusal(str(endpoint.get("reason") or "resident endpoint must expose exactly 1 slot"))
+            raise BenchRefusal(str(endpoint.get("reason") or "the server must take exactly 1 request at a time"))
         model = endpoint.get("model") or endpoint.get("alias")
         if not isinstance(model, str) or not model:
-            raise BenchRefusal("resident endpoint did not report a model")
+            raise BenchRefusal("the server didn't say which model is loaded")
         run_id = uuid.uuid4().hex
         output_dir = self.output_root / run_id
         argv = [
@@ -266,6 +280,33 @@ class BenchRunController:
         for process in processes:
             self.launcher.cancel(process)
 
+    @staticmethod
+    def _start_failure(log_path: Path) -> str | None:
+        """Extract the first failure line from a run log, if the log is readable."""
+        try:
+            data = log_path.read_text(encoding="utf-8", errors="replace")
+        except (FileNotFoundError, OSError):
+            return None
+        lines = data.splitlines()
+        prefix = "suite stopped: "
+        message = None
+        for line in lines:
+            if line.startswith(prefix):
+                message = line[len(prefix):]
+        if message is None:
+            pattern = re.compile(r"^[A-Za-z_][\w.]*(Error|Exception): ")
+            for line in lines:
+                if pattern.match(line):
+                    message = line
+        if message is None:
+            for line in reversed(lines):
+                if line.strip():
+                    message = line
+                    break
+        if message is None:
+            return None
+        return message.strip()[:300]
+
     def log_text(self, run_id: str) -> str:
         with self._lock:
             run = next((item for item in self._runs if item["id"] == run_id), None)
@@ -324,4 +365,11 @@ class BenchRunController:
                         run["state"] = "done"
                     else:
                         run["state"] = "failed"
+                    if (
+                        run["state"] == "failed"
+                        and not run.get("error")
+                        and self._progress(Path(run["output_dir"]))["attempts_done"] == 0
+                    ):
+                        output_dir = Path(run["output_dir"])
+                        run["error"] = self._start_failure(output_dir.parent / f"{output_dir.name}.log")
                     self._processes.pop(run["id"], None)

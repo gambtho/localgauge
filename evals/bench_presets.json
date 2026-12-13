@@ -2,6 +2,16 @@
   "schema_version": 1,
   "presets": [
     {
+      "id": "smoke",
+      "label": "Smoke test",
+      "fixtures": [
+        "evals/tasks/polyglot/go-octal"
+      ],
+      "attempts": 1,
+      "max_tokens": 8192,
+      "timeout_seconds": 900
+    },
+    {
       "id": "polyglot-10",
       "label": "Polyglot 10",
       "fixtures": [

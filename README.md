@@ -44,24 +44,24 @@ Open `http://127.0.0.1:8000`. The viewer gives every page a `.json` twin for age
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png">
-  <img alt="Viewer overview: a plain-words reading, resident settings, and grouped setup rows with paired-difference charts." src="docs/screenshots/overview-light.png">
+  <img alt="Viewer overview: a plain-words reading, the model running now, and model rows grouped as better, too close to call or worse, each with a difference chart." src="docs/screenshots/overview-light.png">
 </picture>
 
-*Overview: a plain-words reading and grouped, same-hardware paired differences, with sample sizes and failure causes.*
+*Overview: which models beat the one running now on the same hardware, with sample sizes, ranges and failure causes.*
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/bench-dark.png">
-  <img alt="Bench page: resident setup and settings, fixed presets, distinguishable setup and machine rows, live queue, and recent results." src="docs/screenshots/bench-light.png">
+  <img alt="Bench page: the model running now and its settings, fixed benchmarks with time estimates, other models, the live queue and recent results." src="docs/screenshots/bench-light.png">
 </picture>
 
-*Bench: queue fixed suite presets against the resident setup, watch progress, and stop a run without touching the model server.*
+*Bench: run a fixed benchmark against the model running now, watch progress, and stop it. The model server keeps running.*
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/attempt-dark.png">
-  <img alt="Viewer attempt page: a failed timeout verdict, a per-request timing bar and the independent test output." src="docs/screenshots/attempt-light.png">
+  <img alt="Viewer attempt page: a failed result and why, a timing bar split into reading, writing and tools, and the independent test output." src="docs/screenshots/attempt-light.png">
 </picture>
 
-*Attempt: the verdict, the independent test output, and where the wall time went.*
+*Attempt: the result, the independent test output, and where the time went.*
 
 ## Quick start
 
