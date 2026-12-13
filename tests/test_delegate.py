@@ -3,6 +3,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -15,6 +16,7 @@ from evals.delegate import (
     _git_environment,
     _public_clone_arguments,
     _safe_diff,
+    _supervise_worker,
     _validate_tree_path,
     _worker_test_runs,
     delegate,
@@ -413,6 +415,116 @@ class DelegateTests(unittest.TestCase):
         after = set(os.listdir("/proc/self/fd"))
 
         self.assertEqual(after, before)
+
+    def worker_stopped(self, *, capped=None, timed_out=False):
+        def run(attempt, prompt, request):
+            (attempt / "calc.py").write_text("def answer():\n    return 2\n")
+            result = self.worker_with(lambda _attempt: None)(attempt, prompt, request)
+            result.update({"timed_out": timed_out, "capped": capped, "pi_returncode": None, "agent_settled": False})
+            return result
+        return run
+
+    def test_capped_attempt_with_passing_diff_is_graded_and_passes(self):
+        with mock.patch("evals.delegate._independent_tests", return_value={"passed": True}):
+            result = delegate(self.request, worker_runner=self.worker_stopped(capped="time"))
+
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(result["pass_kind"], "verified")
+        self.assertEqual(result["capped"], "time")
+        self.assertFalse(result["worker_timed_out"])
+        self.assertEqual(result["attempts"][0]["capped"], "time")
+        self.assertIs(result["attempts"][0]["pass"], True)
+        self.assertEqual(result["local_caps"], {"seconds": 450, "tokens": 1_000_000})
+
+    def test_capped_attempt_with_failing_diff_fails(self):
+        with mock.patch("evals.delegate._independent_tests", return_value={"passed": False}):
+            result = delegate(self.request, worker_runner=self.worker_stopped(capped="time"))
+
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["capped"], "time")
+        self.assertIn("calc.py", result["diff"])
+
+    def test_token_cap_kill_is_recorded_as_tokens(self):
+        request = replace(self.request, local_cap_tokens=5000)
+        with mock.patch("evals.delegate._independent_tests", return_value={"passed": True}):
+            result = delegate(request, worker_runner=self.worker_stopped(capped="tokens"))
+
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(result["capped"], "tokens")
+        self.assertEqual(result["local_caps"], {"seconds": 450, "tokens": 5000})
+
+    def test_outer_timeout_still_fails_a_passing_diff(self):
+        with mock.patch("evals.delegate._independent_tests", return_value={"passed": True}):
+            result = delegate(self.request, worker_runner=self.worker_stopped(timed_out=True))
+
+        self.assertEqual(result["status"], "failed")
+        self.assertTrue(result["worker_timed_out"])
+        self.assertIsNone(result["capped"])
+        self.assertIsNone(result["attempts"][0]["capped"])
+
+    def test_uncapped_attempt_records_no_cap(self):
+        with mock.patch("evals.delegate._independent_tests", return_value={"passed": True}):
+            result = delegate(self.request, worker_runner=self.worker_with(
+                lambda attempt: (attempt / "calc.py").write_text("def answer():\n    return 2\n")
+            ))
+
+        self.assertEqual(result["status"], "passed")
+        self.assertIsNone(result["capped"])
+
+    def test_local_caps_default_and_parse(self):
+        base = ["--repo", str(self.repo), "--task", "fix", "--allowed-path", "calc.py", "--test-command", "true"]
+        args = parser().parse_args(base)
+        self.assertEqual((args.local_cap_seconds, args.local_cap_tokens), (450, 1_000_000))
+        args = parser().parse_args([*base, "--local-cap-seconds", "20", "--local-cap-tokens", "300"])
+        self.assertEqual((args.local_cap_seconds, args.local_cap_tokens), (20, 300))
+
+    def test_rejects_non_positive_local_caps(self):
+        for field in ("local_cap_seconds", "local_cap_tokens"):
+            with self.subTest(field=field):
+                result = delegate(replace(self.request, **{field: 0}), worker_runner=self.worker_with(lambda _: None))
+                self.assertEqual(result["status"], "error")
+                self.assertIn("cap", result["error"])
+
+    def test_hosted_record_has_no_local_caps(self):
+        result = _delegation_result(
+            replace(self.request, profile="pi-hosted-executor"),
+            {"status": "error", "independent_tests": {"passed": False}}, "delegate-test",
+        )
+        self.assertIsNone(result["local_caps"])
+
+    def supervise(self, command, **limits):
+        process = subprocess.Popen(
+            command, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True,
+        )
+        options = {"timeout_seconds": 30, "cap_seconds": 30, "cap_reached": lambda: False, "poll_seconds": 0.05}
+        options.update(limits)
+        try:
+            return _supervise_worker(process, **options)
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+
+    def test_supervisor_kills_at_the_time_cap(self):
+        started = time.monotonic()
+        outcome = self.supervise(["sleep", "30"], cap_seconds=0.3)
+        self.assertLess(time.monotonic() - started, 10)
+        self.assertEqual((outcome.capped, outcome.timed_out, outcome.returncode), ("time", False, None))
+
+    def test_supervisor_kills_when_the_token_cap_is_reached(self):
+        outcome = self.supervise(["sleep", "30"], cap_reached=lambda: True)
+        self.assertEqual((outcome.capped, outcome.timed_out), ("tokens", False))
+
+    def test_supervisor_outer_timeout_wins_when_not_longer_than_the_cap(self):
+        outcome = self.supervise(["sleep", "30"], timeout_seconds=0.3, cap_seconds=0.3)
+        self.assertEqual((outcome.capped, outcome.timed_out), (None, True))
+
+    def test_supervisor_returns_output_of_a_finished_worker(self):
+        outcome = self.supervise(["sh", "-c", "echo out; echo err >&2; exit 3"])
+        self.assertEqual(
+            (outcome.returncode, outcome.stdout, outcome.stderr, outcome.capped, outcome.timed_out),
+            (3, "out\n", "err\n", None, False),
+        )
 
     def test_reports_added_path_outside_allowed_scope(self):
         def worker_action(attempt):

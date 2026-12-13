@@ -51,6 +51,8 @@ from evals.task import snapshot_tree
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_LOCAL_MODEL = "ggml-org/Qwen4-35B-A3B-GGUF:IQ3_XXS"
+DEFAULT_LOCAL_CAP_SECONDS = 450
+DEFAULT_LOCAL_CAP_TOKENS = 1_000_000
 
 
 @dataclass(frozen=True)
@@ -73,6 +75,8 @@ class DelegationRequest:
     machine_id: str | None = None
     solver_commands: tuple[tuple[str, ...], ...] | None = None
     solver_dependency_root: Path | None = None
+    local_cap_seconds: int = DEFAULT_LOCAL_CAP_SECONDS
+    local_cap_tokens: int = DEFAULT_LOCAL_CAP_TOKENS
 
 
 @dataclass(frozen=True)
@@ -446,6 +450,45 @@ def _stop_process(process: subprocess.Popen[str] | None) -> tuple[str, str]:
         return "", ""
 
 
+@dataclass(frozen=True)
+class WorkerOutcome:
+    returncode: int | None
+    stdout: str
+    stderr: str
+    timed_out: bool
+    capped: str | None
+
+
+def _supervise_worker(
+    process: subprocess.Popen[str], *, timeout_seconds: float, cap_seconds: float,
+    cap_reached: Callable[[], bool], poll_seconds: float = 1.0,
+) -> WorkerOutcome:
+    """Wait for the worker; stop it at the outer timeout or at a local cap.
+
+    The outer timeout wins when it is not longer than the time cap, so `timed_out`
+    keeps its meaning. A cap stop is reported separately, so the attempt can be graded.
+    """
+    started = time.monotonic()
+    while True:
+        elapsed = time.monotonic() - started
+        stop = None
+        if elapsed >= timeout_seconds:
+            stop = "timeout"
+        elif elapsed >= cap_seconds:
+            stop = "time"
+        elif cap_reached():
+            stop = "tokens"
+        if stop is not None:
+            stdout, stderr = _stop_process(process)
+            return WorkerOutcome(None, stdout, stderr, stop == "timeout", None if stop == "timeout" else stop)
+        wait = min(poll_seconds, max(0.0, min(timeout_seconds, cap_seconds) - elapsed))
+        try:
+            stdout, stderr = process.communicate(timeout=max(wait, 0.01))
+            return WorkerOutcome(process.returncode, stdout, stderr, False, None)
+        except subprocess.TimeoutExpired:
+            continue
+
+
 def _run_bounded_process(command: list[str], *, cwd: Path, timeout_seconds: int) -> tuple[int | None, str, str, bool]:
     process: subprocess.Popen[str] | None = None
     try:
@@ -530,12 +573,17 @@ def _run_local_worker(attempt: Path, prompt: str, request: DelegationRequest) ->
     }
     started = time.monotonic()
     timed_out = False
+    capped: str | None = None
     returncode: int | None = None
     stdout = ""
     stderr = ""
     process: subprocess.Popen[str] | None = None
+    tokens_used: int | None = None
     try:
-        with RecordingProxy(request.base_url, artifacts["capture"], expected_token=proxy_token, socket_path=socket_path) as proxy:
+        with RecordingProxy(
+            request.base_url, artifacts["capture"], expected_token=proxy_token, socket_path=socket_path,
+            token_cap=request.local_cap_tokens,
+        ) as proxy:
             for name, value in tuple(environment.items()):
                 if value == "{proxy}":
                     environment[name] = proxy.base_url
@@ -561,18 +609,22 @@ def _run_local_worker(attempt: Path, prompt: str, request: DelegationRequest) ->
                 stderr=subprocess.PIPE,
                 start_new_session=True,
             )
-            try:
-                stdout, stderr = process.communicate(timeout=request.timeout_seconds)
-                returncode = process.returncode
-            except subprocess.TimeoutExpired:
-                timed_out = True
-                stdout, stderr = _stop_process(process)
+            outcome = _supervise_worker(
+                process, timeout_seconds=request.timeout_seconds, cap_seconds=request.local_cap_seconds,
+                cap_reached=proxy.cap_reached.is_set,
+            )
+            returncode, stdout, stderr = outcome.returncode, outcome.stdout, outcome.stderr
+            timed_out, capped = outcome.timed_out, outcome.capped
+            if capped is None and not timed_out and proxy.cap_reached.is_set():
+                # The worker may exit on its own after the proxy refuses a request past the cap.
+                capped = "tokens"
+            tokens_used = proxy.tokens_used
     finally:
         _stop_process(process)
         _cleanup_proxy_socket(socket_path, attempt.parent)
     elapsed = time.monotonic() - started
     slot_recovery_error = None
-    if timed_out:
+    if timed_out or capped:
         try:
             wait_for_slot_idle(request.base_url)
         except (
@@ -583,6 +635,9 @@ def _run_local_worker(attempt: Path, prompt: str, request: DelegationRequest) ->
     events = parse_pi_events(stdout.splitlines())
     if timed_out:
         events["intervention_reasons"].append("timeout")
+        events["needed_intervention"] = True
+    if capped:
+        events["intervention_reasons"].append(f"cap_{capped}")
         events["needed_intervention"] = True
     if returncode not in (0, None):
         events["intervention_reasons"].append(f"pi_exit_{returncode}")
@@ -595,10 +650,12 @@ def _run_local_worker(attempt: Path, prompt: str, request: DelegationRequest) ->
             "cached_prompt": None, "new_prompt": None, "generated": None,
             "wall_seconds": round(elapsed, 3),
         }
+    tokens["counted_for_cap"] = tokens_used
     return {
         "elapsed_wall_seconds": round(elapsed, 3),
         "pi_returncode": returncode,
         "timed_out": timed_out,
+        "capped": capped,
         "tool_calls": events["tool_calls"],
         "tool_errors": events["tool_errors"],
         "tool_executions": events["tool_executions"],
@@ -677,6 +734,10 @@ def _validate_request(request: DelegationRequest) -> DelegationRequest:
         raise ValueError("timeout must be positive")
     if request.max_tokens < 1:
         raise ValueError("max tokens must be positive")
+    if request.local_cap_seconds < 1:
+        raise ValueError("local time cap must be positive")
+    if request.local_cap_tokens < 1:
+        raise ValueError("local token cap must be positive")
     if request.module_cache is not None and not request.module_cache.resolve().is_dir():
         raise ValueError("module cache must be an existing directory")
     return replace(request, allowed_paths=allowed)
@@ -706,11 +767,17 @@ def _delegation_result(
             "pass_kind": document.get("pass_kind"),
             "elapsed_wall_seconds": document.get("worker_wall_time_seconds"),
             "timed_out": document.get("worker_timed_out", False),
+            "capped": document.get("capped"),
             "metrics": metrics,
             "failure_category": "out_of_scope" if not (document.get("scope") or {}).get("within_allowed_paths", True) else None,
         })
     record_hosted = hosted if request.profile == HOSTED_EXECUTOR_PROFILE else None
+    local_caps = None if request.profile == HOSTED_EXECUTOR_PROFILE else {
+        "seconds": request.local_cap_seconds, "tokens": request.local_cap_tokens,
+    }
     source = {
+        "capped": None,
+        "local_caps": local_caps,
         **document,
         "schema_version": 2,
         "attempts": attempts,
@@ -859,6 +926,9 @@ def delegate(
             "wall_time_seconds": round(time.monotonic() - started, 3),
             "worker_wall_time_seconds": worker.get("elapsed_wall_seconds"),
             "worker_timed_out": bool(worker.get("timed_out")),
+            # A cap stop is graded as it stands; only the outer timeout fails the attempt.
+            "capped": worker.get("capped"),
+            "slot_recovery_error": worker.get("slot_recovery_error"),
             "agent_settled": bool(worker.get("agent_settled")),
             "intervention_reasons": list(worker.get("intervention_reasons") or ()),
             "server": worker.get("server") or {},
@@ -911,6 +981,14 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--allowed-path", action="append", required=True, dest="allowed_paths")
     result.add_argument("--test-command", required=True, help="Shell-style command parsed without a shell")
     result.add_argument("--timeout-seconds", type=int, default=900)
+    result.add_argument(
+        "--local-cap-seconds", type=int, default=DEFAULT_LOCAL_CAP_SECONDS,
+        help="Stop the local worker after this many seconds and grade what it left",
+    )
+    result.add_argument(
+        "--local-cap-tokens", type=int, default=DEFAULT_LOCAL_CAP_TOKENS,
+        help="Stop the local worker once its prompt plus completion tokens reach this total, and grade what it left",
+    )
     result.add_argument("--profile", default="pi-local", help="Supported value: pi-local")
     result.add_argument("--base-url", default="http://127.0.0.1:8080/v1")
     result.add_argument("--model", default=DEFAULT_LOCAL_MODEL)
@@ -941,6 +1019,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
         allowed_paths=tuple(args.allowed_paths),
         test_command=tuple(shlex.split(args.test_command)),
         timeout_seconds=args.timeout_seconds,
+        local_cap_seconds=args.local_cap_seconds,
+        local_cap_tokens=args.local_cap_tokens,
         profile=args.profile,
         base_url=args.base_url,
         model=args.model,
