@@ -134,7 +134,7 @@ New runs under `results/` are ignored by Git. Committed measurements live in `re
 
 ## Settings
 
-`run_task`, `run_suite` and `serve` can read their endpoint from a settings file, so you don't have to repeat the same flags. The file is `$XDG_CONFIG_HOME/localgauge/config.json` when `XDG_CONFIG_HOME` is set, else `~/.config/localgauge/config.json`. To use another file, set `LOCALGAUGE_CONFIG` to its full path. The file is optional: without it, every value comes from flags, the server and the built-in defaults, as before. Localgauge only reads the file; write it yourself for now.
+`run_task`, `run_suite`, `delegate` and `serve` can read their endpoint from a settings file, so you don't have to repeat the same flags. The file is `$XDG_CONFIG_HOME/localgauge/config.json` when `XDG_CONFIG_HOME` is set, else `~/.config/localgauge/config.json`. To use another file, set `LOCALGAUGE_CONFIG` to its full path. The file is optional: without it, every value comes from flags, the server and the built-in defaults, as before. Localgauge only reads the file; write it yourself for now.
 
 ```json
 {
