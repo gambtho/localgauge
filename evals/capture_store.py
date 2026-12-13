@@ -528,11 +528,16 @@ def record_delegate_run(
     run = copy.deepcopy(dict(record))
     diff = run.pop("diff", "") or ""
     diff_encoding = run.pop("diff_encoding", None)
+    # An escalated run carries the diff of each attempt; those go to the transcript too.
+    attempt_diffs = run.pop("attempt_diffs", None)
     executions = run.pop("worker_tool_executions", [])
     independent = dict(run.get("independent_tests") or {})
     test_output = {key: independent.pop(key) for key in ("stdout", "stderr") if key in independent}
     run["independent_tests"] = independent
     hosted = (((run.get("setup") or {}).get("roles") or {}).get("executor") or {}).get("endpoint_class") == "hosted"
+    # A run that sent any hosted request is not local, even when the local attempt's diff is the result.
+    escalation = run.get("escalation") if isinstance(run.get("escalation"), Mapping) else {}
+    hosted = hosted or run.get("route") == "local_then_hosted" or int(escalation.get("requests") or 0) > 0
     run.update({
         "canary": store.canary,
         "capture_schema_version": CAPTURE_SCHEMA_VERSION,
@@ -555,6 +560,7 @@ def record_delegate_run(
         "task_id": identifier,
         "training": TRAINING,
         "worker_tool_executions": executions,
+        **({"attempt_diffs": attempt_diffs} if attempt_diffs is not None else {}),
     }
     documents: dict[str, str | Mapping[str, Any]] = {run_path: run, transcript_path: transcript}
 
@@ -589,9 +595,14 @@ def record_delegate_run(
                 "visibility": source.visibility,
             }
         extra: dict[str, str] = {}
-        if diff.startswith(BASE64_DIFF_PREFIX):
-            # Scan the decoded bytes too, so non-UTF-8 diffs cannot hide text from the scan.
-            extra[transcript_path] = base64.b64decode(diff[len(BASE64_DIFF_PREFIX):]).decode("utf-8", errors="replace")
+        # Scan the decoded bytes too, so non-UTF-8 diffs cannot hide text from the scan.
+        decoded = [
+            base64.b64decode(value[len(BASE64_DIFF_PREFIX):]).decode("utf-8", errors="replace")
+            for value in (diff, *(attempt_diffs or {}).values())
+            if isinstance(value, str) and value.startswith(BASE64_DIFF_PREFIX)
+        ]
+        if decoded:
+            extra[transcript_path] = "\n".join(decoded)
         write_documents(
             store, documents, terms=terms, quarantine_id=run_id, message=f"capture: run {run_id}",
             extra_scans=extra,

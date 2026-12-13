@@ -43,6 +43,7 @@ The command prints one JSON object:
 | `tool_errors`, `tokens` | Worker tool errors and token counts |
 | `wall_time_seconds` | Total wall time; `worker_wall_time_seconds` covers the worker alone |
 | `capped`, `local_caps` | Which local cap stopped the worker (`time`, `tokens` or null), and the caps in force |
+| `route`, `escalation`, `attempt_diffs` | Only with `--escalate`; see [Escalation](#escalation) |
 
 Apply a diff only when `independent_tests.passed` and `scope.within_allowed_paths` are both true. Real-task manifests still own hidden patches, mutant checks, structured reviews and recovery-event checks. A generic test command does not replace that stronger acceptance.
 
@@ -65,6 +66,73 @@ An orchestrator can:
 </details>
 
 The command never publishes, merges, deploys or accepts an unbounded path scope.
+
+## Escalation
+
+`--escalate` gives a failed local attempt one more try by a hosted model. It is off unless you pass it.
+
+```bash
+./localgauge delegate \
+  --repo /path/to/committed/repository \
+  --task 'Fix the parser so malformed records are rejected.' \
+  --allowed-path src/parser.py \
+  --test-command 'python3 -m unittest' \
+  --escalate /path/outside/checkout/implement.json \
+  --budget-file /path/outside/checkout/budget.json
+```
+
+The local worker runs first, with its caps, and is graded as usual. Only a graded failure escalates: a failed check, a change outside the allowed paths, no change, or a cap or timeout that left a failing change. A run that passes, stops with `status: error`, or has no check, does not escalate. A run has no check when its solver commands are an explicit empty list, or when the check could not start.
+
+The hosted attempt starts in a fresh copy of the same commit. The local worker's changes to the allowed paths are copied in first, and changes to other files are left out. The hosted model gets the same task and a short note: an earlier attempt did not pass the host check, its change is already applied, and which files were left out. The note shows that change as a diff. The limit applies to the whole copied change, measured as the bytes of its patch. If that patch is larger than 200,000 bytes, or any file in it is binary, nothing is copied, and the hosted attempt starts from the original files. `--handoff-check-output` also sends the last 40 lines of the failed check's output. It is off by default.
+
+The hosted attempt is graded the same way: the same rerun, the same allowed paths. Your checkout is never changed.
+
+### Set it up
+
+`--escalate` takes a route manifest with the `implement` shape: copy the [single-executor route](../evals/routes/implement.json) outside the checkout, keep its file name, and set the executor's model, caps and `credential_ref` to your approved target. The hosted executor uses the resolver, approval list and budget ledger described in [Hybrid route manifests](route-manifests.md#hosted-executor):
+
+- `LOCALGAUGE_HOSTED_RESOLVER` names the program that returns the endpoint and token.
+- `LOCALGAUGE_APPROVED_TARGETS` names the list of approved models, if the model is not the built-in example.
+- `--denylist` names a file of terms, one per line, that must not reach the hosted model. Requests, tool output and the hosted record are checked against it, as in the hybrid runner. Without it, only the binding checks apply.
+- `--budget-file` names the request ledger. It counts requests already sent; the manifest's `hosted_request_budget` (all roles) and the executor's `max_requests` set the limits. A fresh ledger is `{"requests":0,"blocked_attempts":0,"connection_failures":0,"connection_failure":false,"roles":{"executor":0}}`.
+
+Before any model call, the command checks the source and resolves the hosted binding. If that fails, the local attempt still runs, and the record says why the hosted attempt could not run.
+
+### Which sources can escalate
+
+A source can escalate only if it is public, or if you list it. Everything else is refused, and the run stays local.
+
+- **Public:** a `--repo` URL counts as public, with `--capture`, when the capture store would label its runs public: the URL is listed in the store's `config/public-remotes.txt` and answers an anonymous `git ls-remote`. A local checkout never counts as public this way, because it can hold commits its remote does not have. List it instead. Without `--capture`, no source counts as public.
+- **Listed:** set `LOCALGAUGE_HOSTED_OK_REPOS` to a text file outside this checkout and outside the source repository. Each line is an absolute repository path or a public HTTPS URL. Lines that start with `#` are comments. A path matches the repository's top folder exactly, not a folder inside it. A URL matches only when `--repo` is that URL; case in the host name, a trailing `/` and a trailing `.git` are ignored. A local repository's remotes are not checked against URLs.
+
+Keep the file itself private, like the approval list. Listing a repository means you agree that its task, its allowed paths, the local change and anything the hosted worker's tools can read may go to the hosted model.
+
+### The record
+
+The printed record keeps both attempts.
+
+- The top level is the hosted attempt if it passed. Otherwise it is the local attempt, so the top-level `diff` is the local change when both fail.
+- `attempt_diffs` holds both diffs, `local` and `escalation`, when the hosted attempt ran.
+- `attempts` has one entry per attempt, each with `route_step` (`local` or `escalation`), its `status`, `files_changed`, `capped` and token counts.
+- `route` is `local`, `local_then_hosted`, or `local_only_hosted_unavailable`.
+
+`escalation` describes the hosted step:
+
+| Field | Meaning |
+|---|---|
+| `status` | `passed` or `failed` when the hosted attempt ran. `skipped` when it should not run. `unavailable` when it could not run. |
+| `reason` | For `skipped`: `local_passed`, `no_check`, `check_error` (the check could not start), `local_error`, or `private_source` (the source may not escalate, decided before any model call). For `unavailable`: `preflight`, `rate_limited`, `auth_rejected`, `budget`, `provider_error`, `connection_failure`, `protocol_error`, `privacy_refusal` (the hosted executor's privacy check stopped a request or result during the hosted attempt) or `hosted_error`. |
+| `detail` | A short explanation, such as why the preflight failed |
+| `requests`, `tokens` | Hosted requests sent and their token counts |
+| `retryable_later` | `true` only for `rate_limited` |
+| `handoff` | What was copied in: `status` (`applied`, `empty`, `dropped_too_large` or `dropped_binary`), `bytes`, and `dropped_out_of_scope`, the files left out |
+| `local_diff_fate` | How much of the copied change is still in the hosted attempt's final change: `used_as_is` (the hosted attempt changed nothing), `kept`, `discarded`, or `not_handed_over`. `kept_share` is the fraction, from 0 to 1, of the copied change's added lines (its removed lines, if it adds none) that also appear in the final change, for example `0.75`. |
+| `model`, `route_sha256` | The hosted model as recorded (its public alias if it has one) and the manifest's hash |
+| `policy_version` | A hash of the caps, the manifest, the model, the note and the hand-over limits |
+
+The command still exits 0 only when the final `status` is `passed`. When the hosted attempt times out, it counts as failed, and its change is graded like any other. A rate limit, a rejected login or a spent budget makes it `unavailable`, and the local result stands. Nothing is retried, and no other hosted model is tried.
+
+With `--capture`, the run record keeps the `escalation` block and `attempts` but no diffs: `attempt_diffs` goes to the transcript with the top-level diff. A run that sent any hosted request counts as hosted, not local, even when the local change is the result, so it never counts toward N3.
 
 ## Capture runs in a private store
 

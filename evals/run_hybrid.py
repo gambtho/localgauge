@@ -865,6 +865,28 @@ def _durable_write_json(path: Path, document: Mapping[str, Any]) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def prepare_route_bindings(
+    route: Route, *, budget_file: Path, budget_limit: int, denylist: Path | None,
+    shared_markers: set[str] | None = None, private_model_names: tuple[str, ...] = (),
+    timeout_seconds: int | None = None,
+) -> dict[str, HostedExecutor]:
+    """Resolve every Responses role of a route before any task work. Shared with `delegate --escalate`."""
+    responses = {}
+    for role, target in route.roles.items():
+        if target.profile in RESPONSES_PROFILES:
+            responses[role] = prepare_hosted_executor(
+                model=target.model, credential_ref=target.credential_ref, max_requests=target.max_requests,
+                budget_file=budget_file, budget_limit=budget_limit, denylist=denylist,
+                approval=route.external_approvals.get(role), role=role, shared_markers=shared_markers,
+                private_model_names=private_model_names,
+            )
+            if shared_markers is not None:
+                # Reject a binding that cannot fit the worker pipe before any phase runs.
+                assert target.max_tokens is not None
+                binding_envelope(responses[role], timeout_seconds or target.timeout_seconds, target.max_tokens)
+    return responses
+
+
 def run(args: argparse.Namespace) -> int:
     manifest = getattr(args, "route", None)
     route = load_route(manifest) if manifest is not None else load_builtin_route(args.mode)
@@ -907,7 +929,6 @@ def run(args: argparse.Namespace) -> int:
         initial_requests = strict_budget(budget_file, *capped)["requests"]
     else:
         initial_requests, _ = _budget_requests(budget_file)
-    responses = {}
     shared_markers = None
     private_model_names = ()
     if phase_role and phase_role.profile == HOSTED_TEXT_PROFILE:
@@ -916,18 +937,10 @@ def run(args: argparse.Namespace) -> int:
                                     for approval in route.external_approvals.values() if approval.target.public_alias)
         if args.timeout_seconds is not None and not 1 <= args.timeout_seconds <= MAX_TEXT_TIMEOUT:
             raise ValueError("--timeout-seconds is out of range for a hosted text role")
-    for role, target in route.roles.items():
-        if target.profile in RESPONSES_PROFILES:
-            responses[role] = prepare_hosted_executor(
-                model=target.model, credential_ref=target.credential_ref, max_requests=target.max_requests,
-                budget_file=budget_file, budget_limit=budget_limit, denylist=args.denylist,
-                approval=route.external_approvals.get(role), role=role, shared_markers=shared_markers,
-                private_model_names=private_model_names,
-            )
-            if shared_markers is not None:
-                # Reject a binding that cannot fit the worker pipe before any phase runs.
-                assert target.max_tokens is not None
-                binding_envelope(responses[role], args.timeout_seconds or target.timeout_seconds, target.max_tokens)
+    responses = prepare_route_bindings(
+        route, budget_file=budget_file, budget_limit=budget_limit, denylist=args.denylist,
+        shared_markers=shared_markers, private_model_names=private_model_names, timeout_seconds=args.timeout_seconds,
+    )
     hosted_executor = responses.get("executor")
     roles = {name: {"endpoint_class": target.endpoint_class,
                     "model": responses[name].record_model if name in responses else target.model}

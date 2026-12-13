@@ -29,9 +29,12 @@ from urllib.parse import urlparse
 
 from bench.capture import parse_capture
 from bench.profile import extract_max_tokens
-from evals import capture_store
+from evals import capture_store, escalation as escalation_policy
 from evals.capture_proxy import RecordingProxy
-from evals.hosted_executor import TOKEN_FIELDS, HostedExecutor, HostedProviderFailure, HostedWorkerStop, run_hosted_worker
+from evals.escalation import Escalation
+from evals.hosted_executor import (
+    TOKEN_FIELDS, HostedExecutor, HostedProviderFailure, HostedWorkerStop, run_hosted_worker, strict_budget,
+)
 from evals.hosted_privacy import PrivacyRefusal
 from evals.routes import HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE
 from evals.run_task import (
@@ -391,6 +394,8 @@ def _safe_diff(baseline: Path, submission: Path, destination: Path) -> str:
     subprocess.run(stage, cwd=destination, env=env, check=True)
     base_tree = subprocess.check_output([*git, "write-tree"], cwd=destination, env=env, text=True, timeout=30).strip()
     _copy_submission_overlay(submission, destination, baseline, None)
+    # Hash every file again: a same-size edit within the same second can match the cached stat data.
+    subprocess.run([*git, "read-tree", "--empty"], cwd=destination, env=env, check=True)
     subprocess.run(stage, cwd=destination, env=env, check=True)
     completed = subprocess.run(
         [*git, "diff", "--cached", "--no-ext-diff", "--no-textconv", "--binary", base_tree, "--"],
@@ -824,14 +829,239 @@ def _delegation_result(
     return result
 
 
+def _grade_attempt(
+    request: DelegationRequest, *, prepared: PreparedRepository, run_root: Path, attempt_root: Path,
+    baseline_root: Path, worker: dict[str, Any], hosted_executor: HostedExecutor | None, started: float,
+    prefix: str = "",
+) -> dict[str, Any]:
+    """Diff the attempt against the baseline, rerun the check on the in-scope tree and give a verdict."""
+    changed = _changed_paths(prepared.snapshot, attempt_root)
+    out_of_scope = sorted(path for path in changed if not _path_allowed(path, request.allowed_paths))
+    diff = _safe_diff(baseline_root, attempt_root, run_root / f"{prefix}diff-tree")
+    if hosted_executor is not None and _opaque_diff(diff):
+        raise PrivacyRefusal("binary diff refused for hosted privacy review")
+
+    verification_root = run_root / f"{prefix}verification-tree"
+    shutil.copytree(baseline_root, verification_root, symlinks=True)
+    try:
+        _copy_submission_overlay(attempt_root, verification_root, baseline_root, request.allowed_paths)
+        if request.solver_commands == ():
+            independent = {"passed": None, "skipped": True}
+        else:
+            independent = _independent_tests(verification_root, run_root / f"{prefix}verification-state", request)
+    except PrivacyRefusal:
+        raise
+    except (OSError, RuntimeError, TimeoutError, ValueError, subprocess.SubprocessError) as error:
+        independent = {
+            "passed": False,
+            "command": list(request.test_command),
+            "returncode": None,
+            "timed_out": False,
+            "stdout": "",
+            "stderr": f"{type(error).__name__}: {error}",
+            # The check could not start; this is not a verdict on the change.
+            "check_error": True,
+        }
+    scope_ok = not out_of_scope
+    checks_ok = independent.get("skipped") or independent["passed"]
+    finished = bool(checks_ok) and scope_ok and not bool(worker.get("timed_out"))
+    if finished and not independent.get("skipped"):
+        status, pass_kind = "passed", "verified"
+    elif finished:
+        status, pass_kind = "unverified", "unverified"
+    else:
+        status, pass_kind = "failed", None
+    return {
+        "schema_version": 2,
+        "status": status,
+        "pass_kind": pass_kind,
+        # Hosted records describe the selected checkout, not its host location.
+        "repo": f"git:{prepared.ref}" if hosted_executor is not None else str(request.repo),
+        "ref": prepared.ref,
+        "profile": request.profile,
+        "files_changed": changed,
+        "diff": diff,
+        "diff_encoding": "base64" if diff.startswith("localgauge-diff-base64-v1:") else "utf-8",
+        "worker_test_runs": _worker_test_runs(worker.get("tool_executions") or (), request.test_command),
+        "worker_tool_executions": list(worker.get("tool_executions") or ()),
+        "independent_tests": independent,
+        "tool_errors": int(worker.get("tool_errors", 0)),
+        "tokens": worker.get("tokens") or {},
+        "wall_time_seconds": round(time.monotonic() - started, 3),
+        "worker_wall_time_seconds": worker.get("elapsed_wall_seconds"),
+        "worker_timed_out": bool(worker.get("timed_out")),
+        # A cap stop is graded as it stands; only the outer timeout fails the attempt.
+        "capped": worker.get("capped"),
+        "slot_recovery_error": worker.get("slot_recovery_error"),
+        "agent_settled": bool(worker.get("agent_settled")),
+        "intervention_reasons": list(worker.get("intervention_reasons") or ()),
+        "server": worker.get("server") or {},
+        "scope": {
+            "within_allowed_paths": scope_ok,
+            "allowed_paths": list(request.allowed_paths),
+            "out_of_scope_paths": out_of_scope,
+        },
+    }
+
+
+def _local_only(local_result: dict[str, Any], escalation: Escalation, **fields: Any) -> dict[str, Any]:
+    """The record of a run whose hosted leg did not run, with the reason."""
+    caps = local_result.get("local_caps")
+    reason = escalation_policy.skip_reason(local_result["status"], local_result.get("independent_tests"))
+    if reason is not None:
+        extra = {"preflight": escalation.unavailable} if escalation.unavailable else {}
+        block = escalation_policy.escalation_block(escalation, caps, status="skipped", reason=reason, **extra, **fields)
+    else:
+        unavailable = escalation.unavailable or {"status": "unavailable", "reason": "preflight", "detail": None}
+        block = escalation_policy.escalation_block(
+            escalation, caps, status=unavailable["status"], reason=unavailable["reason"],
+            detail=unavailable["detail"], **fields,
+        )
+    return escalation_policy.combine(local_result, None, block)
+
+
+def _hand_over(
+    local_result: dict[str, Any], *, root: Path, attempt_root: Path, baseline_root: Path,
+    allowed_paths: Sequence[str],
+) -> tuple[Path, dict[str, Any], str]:
+    """A fresh workspace from the baseline with the in-scope part of the local change, if it is small text."""
+    workspace = root / "attempt"
+    shutil.copytree(baseline_root, workspace, symlinks=True)
+    _copy_submission_overlay(attempt_root, workspace, baseline_root, allowed_paths)
+    diff = _safe_diff(baseline_root, workspace, root / "handoff-diff-tree")
+    size = len(diff.encode())
+    if not diff:
+        status = "empty"
+    elif _opaque_diff(diff):
+        status = "dropped_binary"
+    elif size > escalation_policy.MAX_HANDOFF_BYTES:
+        status = "dropped_too_large"
+    else:
+        status = "applied"
+    if status.startswith("dropped_"):
+        shutil.rmtree(workspace)
+        shutil.copytree(baseline_root, workspace, symlinks=True)
+    handoff = {
+        "status": status, "bytes": size,
+        "dropped_out_of_scope": list((local_result.get("scope") or {}).get("out_of_scope_paths") or ()),
+    }
+    return workspace, handoff, diff if status == "applied" else ""
+
+
+def _escalate(
+    request: DelegationRequest, local_result: dict[str, Any], escalation: Escalation, *, run_id: str,
+    prepared: PreparedRepository, run_root: Path, attempt_root: Path, baseline_root: Path,
+    solver_cache: Path | None,
+) -> dict[str, Any]:
+    """Give a graded local failure one hosted attempt. The local result is kept whatever happens."""
+    hosted = escalation.hosted
+    if escalation_policy.skip_reason(local_result["status"], local_result.get("independent_tests")) is not None or hosted is None:
+        return _local_only(local_result, escalation)
+    if escalation.repo != str(request.repo):
+        # A prepared escalation approves only the source it checked.
+        refused = replace(escalation, hosted=None, unavailable={
+            "status": "skipped", "reason": "private_source", "detail": "the escalation was prepared for another source",
+        })
+        return _local_only(local_result, refused)
+    assert escalation.timeout_seconds is not None and escalation.max_tokens is not None
+    hosted_request = replace(
+        request, profile=HOSTED_EXECUTOR_PROFILE, model=hosted.model, timeout_seconds=escalation.timeout_seconds,
+        max_tokens=escalation.max_tokens, local_cap_seconds=None, local_cap_tokens=None,
+    )
+    ledger_before = _ledger_requests(hosted)
+    handoff: dict[str, Any] | None = None
+    worker_started = False
+
+    def unavailable(reason: str, tokens: dict[str, Any] | None = None, **fields: Any) -> dict[str, Any]:
+        counted = dict(tokens or {})
+        if counted.get("requests") is None:
+            # Only a started worker can have sent requests. The ledger is shared, so this
+            # count is exact only when no other run uses the ledger at the same time.
+            counted["requests"] = max(0, _ledger_requests(hosted) - ledger_before) if worker_started else 0
+        block = escalation_policy.escalation_block(
+            escalation, local_result.get("local_caps"), status="unavailable", reason=reason, tokens=counted,
+            handoff=handoff, **fields,
+        )
+        return escalation_policy.combine(local_result, None, block)
+
+    try:
+        root = run_root / "escalation"
+        root.mkdir()
+        workspace, handoff, handoff_diff = _hand_over(
+            local_result, root=root, attempt_root=attempt_root, baseline_root=baseline_root,
+            allowed_paths=request.allowed_paths,
+        )
+        tail = (escalation_policy.check_tail(local_result.get("independent_tests") or {})
+                if escalation.include_check_output else None)
+        prompt = _worker_prompt(hosted_request) + escalation_policy.handoff_note(handoff, handoff_diff, tail=tail)
+        before = snapshot_tree(workspace)
+        started = time.monotonic()
+        worker_started = True
+        try:
+            worker = run_hosted_worker(
+                workspace, prompt, hosted=hosted, timeout_seconds=escalation.timeout_seconds,
+                max_tokens=escalation.max_tokens, module_cache=solver_cache,
+                include_pytest=request.solver_dependency_root is None,
+            )
+        except HostedWorkerStop as stop:
+            if stop.kind != "timeout":
+                return unavailable("budget", stop.tokens, detail=stop.kind)
+            # A hosted timeout is a model failure: grade what it left, as a timed-out attempt.
+            worker = {"timed_out": True, "tokens": stop.tokens, "elapsed_wall_seconds": stop.wall_seconds,
+                      "intervention_reasons": ["timeout"]}
+        hosted_changed = snapshot_tree(workspace) != before
+        document = _grade_attempt(
+            hosted_request, prepared=prepared, run_root=root, attempt_root=workspace, baseline_root=baseline_root,
+            worker=worker, hosted_executor=hosted, started=started,
+        )
+        hosted_result = _delegation_result(hosted_request, document, run_id, hosted=hosted)
+    except HostedProviderFailure as failure:
+        fields: dict[str, Any] = {"retryable_later": failure.retryable_later}
+        if failure.http_status is not None:
+            fields["http_status"] = failure.http_status
+        return unavailable(failure.kind, failure.tokens, **fields)
+    except PrivacyRefusal:
+        return unavailable("privacy_refusal")
+    except (OSError, RuntimeError, TimeoutError, ValueError, subprocess.SubprocessError) as error:
+        return unavailable("hosted_error", detail=type(error).__name__)
+    fate = escalation_policy.local_diff_fate(
+        handoff["status"], handoff_diff, hosted_result.get("diff") or "", hosted_changed=hosted_changed,
+    )
+    block = escalation_policy.escalation_block(
+        escalation, local_result.get("local_caps"), status="passed" if hosted_result["status"] == "passed" else "failed",
+        reason=None, tokens=hosted_result.get("tokens"), handoff=handoff, local_diff_fate=fate,
+    )
+    result = escalation_policy.combine(local_result, hosted_result, block)
+    try:
+        hosted.check_record(result)
+    except PrivacyRefusal:
+        # Keep the local result; the refused combined record is not returned.
+        return unavailable("privacy_refusal", hosted_result.get("tokens"))
+    return result
+
+
+def _ledger_requests(hosted: HostedExecutor) -> int:
+    try:
+        return int(strict_budget(hosted.budget_file, hosted.role)["roles"][hosted.role])
+    except ValueError:
+        return 0
+
+
 def delegate(
     request: DelegationRequest, *, worker_runner: WorkerRunner | None = None,
-    hosted_executor: HostedExecutor | None = None,
+    hosted_executor: HostedExecutor | None = None, escalation: Escalation | None = None,
 ) -> dict[str, Any]:
-    """Run one bounded task and return only structured, caller-verifiable evidence."""
+    """Run one bounded task and return only structured, caller-verifiable evidence.
+
+    With `escalation`, a graded local failure gets one attempt by the prepared hosted executor.
+    """
     run_id = f"delegate-{uuid.uuid4().hex}"
+
+    def finish(result: dict[str, Any]) -> dict[str, Any]:
+        return result if escalation is None else _local_only(result, escalation)
+
     if request.profile not in {"pi-local", HOSTED_EXECUTOR_PROFILE}:
-        return _delegation_result(request, {
+        return finish(_delegation_result(request, {
             "status": "error",
             "error": "unsupported_profile",
             "profile": request.profile,
@@ -844,7 +1074,7 @@ def delegate(
             "tokens": {},
             "wall_time_seconds": 0.0,
             "scope": {"within_allowed_paths": False, "out_of_scope_paths": []},
-        }, run_id, hosted=hosted_executor)
+        }, run_id, hosted=hosted_executor))
     try:
         request = _validate_request(request)
         if request.profile == HOSTED_EXECUTOR_PROFILE:
@@ -852,15 +1082,17 @@ def delegate(
                 raise ValueError("hosted executor requires the approved model and a prepared hosted binding")
         elif hosted_executor is not None:
             raise ValueError("hosted binding is only supported by pi-hosted-executor")
+        if escalation is not None and (request.profile != "pi-local"):
+            raise ValueError("escalation starts from the pi-local profile")
     except ValueError as error:
-        return _delegation_result(request, {
+        return finish(_delegation_result(request, {
             "status": "error", "error": str(error), "profile": request.profile,
             "files_changed": [], "diff": "", "worker_test_runs": [],
             "worker_tool_executions": [], "independent_tests": {"passed": False},
             "tool_errors": 0, "tokens": {},
             "wall_time_seconds": 0.0,
             "scope": {"within_allowed_paths": False, "out_of_scope_paths": []},
-        }, run_id, hosted=hosted_executor)
+        }, run_id, hosted=hosted_executor))
 
     started = time.monotonic()
     run_root: Path | None = None
@@ -870,8 +1102,6 @@ def delegate(
         run_root = Path(tempfile.mkdtemp(prefix="delegate-", dir=scratch_parent))
         attempt_root = run_root / "attempt"
         baseline_root = run_root / "baseline"
-        diff_root = run_root / "diff-tree"
-        verification_root = run_root / "verification-tree"
         prepared = prepare_repository(request.repo, request.ref, attempt_root)
         shutil.copytree(attempt_root, baseline_root, symlinks=True)
         solver_cache = None
@@ -888,70 +1118,17 @@ def delegate(
         else:
             worker_request = replace(request, module_cache=solver_cache)
             worker = (worker_runner or _run_local_worker)(attempt_root, _worker_prompt(request), worker_request)
-        changed = _changed_paths(prepared.snapshot, attempt_root)
-        out_of_scope = sorted(path for path in changed if not _path_allowed(path, request.allowed_paths))
-        diff = _safe_diff(baseline_root, attempt_root, diff_root)
-        if hosted_executor is not None and _opaque_diff(diff):
-            raise PrivacyRefusal("binary diff refused for hosted privacy review")
-
-        shutil.copytree(baseline_root, verification_root, symlinks=True)
-        try:
-            _copy_submission_overlay(attempt_root, verification_root, baseline_root, request.allowed_paths)
-            if request.solver_commands == ():
-                independent = {"passed": None, "skipped": True}
-            else:
-                independent = _independent_tests(verification_root, run_root / "verification-state", request)
-        except PrivacyRefusal:
-            raise
-        except (OSError, RuntimeError, TimeoutError, ValueError, subprocess.SubprocessError) as error:
-            independent = {
-                "passed": False,
-                "command": list(request.test_command),
-                "returncode": None,
-                "timed_out": False,
-                "stdout": "",
-                "stderr": f"{type(error).__name__}: {error}",
-            }
-        scope_ok = not out_of_scope
-        checks_ok = independent.get("skipped") or independent["passed"]
-        finished = bool(checks_ok) and scope_ok and not bool(worker.get("timed_out"))
-        if finished and not independent.get("skipped"):
-            status, pass_kind = "passed", "verified"
-        elif finished:
-            status, pass_kind = "unverified", "unverified"
-        else:
-            status, pass_kind = "failed", None
-        return _delegation_result(request, {
-            "schema_version": 2,
-            "status": status,
-            "pass_kind": pass_kind,
-            # Hosted records describe the selected checkout, not its host location.
-            "repo": f"git:{prepared.ref}" if hosted_executor is not None else str(request.repo),
-            "ref": prepared.ref,
-            "profile": request.profile,
-            "files_changed": changed,
-            "diff": diff,
-            "diff_encoding": "base64" if diff.startswith("localgauge-diff-base64-v1:") else "utf-8",
-            "worker_test_runs": _worker_test_runs(worker.get("tool_executions") or (), request.test_command),
-            "worker_tool_executions": list(worker.get("tool_executions") or ()),
-            "independent_tests": independent,
-            "tool_errors": int(worker.get("tool_errors", 0)),
-            "tokens": worker.get("tokens") or {},
-            "wall_time_seconds": round(time.monotonic() - started, 3),
-            "worker_wall_time_seconds": worker.get("elapsed_wall_seconds"),
-            "worker_timed_out": bool(worker.get("timed_out")),
-            # A cap stop is graded as it stands; only the outer timeout fails the attempt.
-            "capped": worker.get("capped"),
-            "slot_recovery_error": worker.get("slot_recovery_error"),
-            "agent_settled": bool(worker.get("agent_settled")),
-            "intervention_reasons": list(worker.get("intervention_reasons") or ()),
-            "server": worker.get("server") or {},
-            "scope": {
-                "within_allowed_paths": scope_ok,
-                "allowed_paths": list(request.allowed_paths),
-                "out_of_scope_paths": out_of_scope,
-            },
-        }, run_id, hosted=hosted_executor)
+        document = _grade_attempt(
+            request, prepared=prepared, run_root=run_root, attempt_root=attempt_root, baseline_root=baseline_root,
+            worker=worker, hosted_executor=hosted_executor, started=started,
+        )
+        local_result = _delegation_result(request, document, run_id, hosted=hosted_executor)
+        if escalation is None:
+            return local_result
+        return _escalate(
+            request, local_result, escalation, run_id=run_id, prepared=prepared, run_root=run_root,
+            attempt_root=attempt_root, baseline_root=baseline_root, solver_cache=solver_cache,
+        )
     except (PrivacyRefusal, HostedProviderFailure):
         raise
     except (
@@ -962,7 +1139,7 @@ def delegate(
         ValueError,
         subprocess.SubprocessError,
     ) as error:
-        return _delegation_result(request, {
+        return finish(_delegation_result(request, {
             "schema_version": 2,
             "status": "error",
             "error": f"{type(error).__name__}: {error}",
@@ -978,7 +1155,7 @@ def delegate(
                 "worker_timed_out": error.kind == "timeout"} if isinstance(error, HostedWorkerStop) else {}),
             "wall_time_seconds": round(time.monotonic() - started, 3),
             "scope": {"within_allowed_paths": False, "out_of_scope_paths": []},
-        }, run_id, hosted=hosted_executor)
+        }, run_id, hosted=hosted_executor))
     finally:
         if run_root is not None:
             shutil.rmtree(run_root, ignore_errors=True)
@@ -1020,11 +1197,31 @@ def parser() -> argparse.ArgumentParser:
         "--produced-by", default="tom",
         help="Who wrote the task text, for the capture record: tom or orchestrator:<name>",
     )
+    result.add_argument(
+        "--escalate", type=Path, metavar="MANIFEST",
+        help="If the local attempt fails its check, give it one try by the hosted executor in this implement route manifest",
+    )
+    result.add_argument("--budget-file", type=Path, help="Hosted request budget ledger for --escalate")
+    result.add_argument(
+        "--denylist", type=Path,
+        help="With --escalate, a file of terms that must not reach the hosted executor, one per line",
+    )
+    result.add_argument(
+        "--handoff-check-output", action="store_true",
+        help="With --escalate, also send the last lines of the failed check to the hosted executor",
+    )
     return result
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
-    args = parser().parse_args(arguments)
+    command = parser()
+    args = command.parse_args(arguments)
+    if args.escalate is not None and args.budget_file is None:
+        command.error("--escalate requires --budget-file")
+    if args.escalate is None and (args.budget_file is not None or args.handoff_check_output or args.denylist):
+        command.error("--budget-file, --denylist and --handoff-check-output need --escalate")
+    if args.escalate is not None and args.profile != "pi-local":
+        command.error("--escalate starts from the pi-local profile")
     request = DelegationRequest(
         repo=args.repo,
         ref=args.ref,
@@ -1064,8 +1261,19 @@ def main(arguments: Sequence[str] | None = None) -> int:
     started_at = capture_store.utc_now()
     # Resolved now, so a run that fails during setup still names its start commit.
     start_commit = capture_store.resolve_start_commit(request.repo, request.ref) if store is not None else None
-    document = delegate(request)
+    escalation = None
+    if args.escalate is not None:
+        # Before any model call, so a missing binding never costs a local run.
+        escalation = escalation_policy.prepare_escalation(
+            args.escalate, args.budget_file, repo=request.repo, store=store,
+            include_check_output=args.handoff_check_output, denylist=args.denylist,
+        )
+    document = delegate(request, escalation=escalation)
     print(json.dumps(document, indent=2, sort_keys=True, allow_nan=False))
+    if escalation is not None:
+        block = document["escalation"]
+        detail = f": {block['detail']}" if block.get("detail") else ""
+        print(f"escalation: {block['status']} ({block['reason'] or document['route']}){detail}", file=sys.stderr)
     status = 0 if document["status"] == "passed" else 1
     if store is None:
         return status
