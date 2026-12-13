@@ -458,7 +458,7 @@ Read-only localhost result pages. Every page has a JSON twin with the same rows 
 - /bench.json
 - GET /run_status
 - GET /run_logs/{run_id}
-- POST /queue_run (body: {"preset_id": "polyglot-10|real-repo-10|both"})
+- POST /queue_run (body: {"preset_id": "smoke|polyglot-10|real-repo-10|both"})
 - POST /stop_run (body: {"run_id": "..."})
 - POST /remove_run (body: {"run_id": "..."})
 - /schema/{record_type}.json
