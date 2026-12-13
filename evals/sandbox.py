@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-import importlib.util
+import json
 import os
 import shutil
-from dataclasses import dataclass
+import subprocess
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from typing import Any
 from pathlib import Path
 
 
@@ -36,6 +39,250 @@ class OfflineSandboxPaths:
         return cls(bwrap=Path(bwrap_name).resolve(), go_root=go_root)
 
 
+PYTEST_PACKAGES = ("pytest", "_pytest", "pluggy", "iniconfig", "packaging", "pygments")
+OPTIONAL_PYTEST_PACKAGES = ("py", "exceptiongroup", "tomli")
+PI_VERSION = "1.7.0"
+PI_INSTALL_FIX = (
+    "An `npm install -g` Pi does not create it: either install Pi with its "
+    "installer (https://pi.dev/install.sh), or run `npm install --prefix DIR --ignore-scripts "
+    f"@earendil-works/pi-coding-agent@{PI_VERSION}` and set PI_EVAL_PI_RELEASE to that DIR."
+)
+# The sandbox mounts each tool's install root and runs <root>/bin/<name>, so the
+# file PATH finds must resolve to a real binary of that tool inside a bin folder.
+_TOOL_BINARY_PREFIX = {"node": "node", "go": "go", "python3": "python"}
+_INSTALL_FIX = {
+    "bwrap": "Install Bubblewrap (Debian/Ubuntu: `sudo apt install bubblewrap`).",
+    "node": "Install Node.js (Debian/Ubuntu: `sudo apt install nodejs`), or put the bin directory of a Node install first on PATH.",
+    "go": "Install Go (Debian/Ubuntu: `sudo apt install golang-go`), or put the bin directory of a Go install first on PATH.",
+    "python3": "Install Python 3 (Debian/Ubuntu: `sudo apt install python3`), or put the bin directory of a Python install first on PATH.",
+}
+_PROBE_SCRIPT = """
+import importlib.util, json, sys
+packages = {}
+for name in sys.argv[1:]:
+    try:
+        spec = importlib.util.find_spec(name)
+    except (ImportError, ValueError):
+        spec = None
+    if spec is None or spec.origin is None:
+        packages[name] = None
+    else:
+        packages[name] = {"origin": spec.origin, "package": spec.submodule_search_locations is not None}
+print(json.dumps({"version": sys.version.split()[0], "packages": packages}))
+"""
+
+
+@dataclass(frozen=True)
+class ToolCheck:
+    """One setup check: ``status`` is ok, warn, fail or skip; every fail has a fix."""
+
+    id: str
+    status: str
+    summary: str
+    fix: str | None = None
+    detail: dict[str, Any] = field(default_factory=dict)
+    error: type[Exception] = field(default=RuntimeError, repr=False, compare=False)
+
+    @property
+    def message(self) -> str:
+        return f"{self.summary}. {self.fix}" if self.fix else self.summary
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"id": self.id, "status": self.status, "summary": self.summary,
+                "fix": self.fix, "detail": dict(self.detail)}
+
+
+def probe_python(python: Path, names: tuple[str, ...], *, timeout: float = 10) -> dict[str, Any]:
+    """Ask ``python`` itself where it finds each package, so the probe matches what the sandbox mounts."""
+    completed = subprocess.run(
+        [str(python), "-c", _PROBE_SCRIPT, *names],
+        capture_output=True, text=True, timeout=timeout, cwd="/", check=False,
+    )
+    if completed.returncode != 0:
+        last = (completed.stderr.strip().splitlines() or ["no output"])[-1]
+        raise RuntimeError(f"exit status {completed.returncode}: {last}")
+    document = json.loads(completed.stdout)
+    if not isinstance(document, dict) or not isinstance(document.get("packages"), dict):
+        raise ValueError("unexpected probe output")
+    return document
+
+
+@dataclass(frozen=True)
+class ToolReport:
+    checks: tuple[ToolCheck, ...]
+    paths: SandboxPaths | None
+    python_version: str | None = None
+
+    @property
+    def failures(self) -> tuple[ToolCheck, ...]:
+        return tuple(check for check in self.checks if check.status == "fail")
+
+    def raise_first_failure(self) -> None:
+        if self.failures:
+            failure = self.failures[0]
+            raise failure.error(failure.message)
+
+
+def check_tools(
+    repo_root: Path,
+    *,
+    which: Callable[[str], str | None] | None = None,
+    probe: Callable[[Path, tuple[str, ...]], Mapping[str, Any]] | None = None,
+    environ: Mapping[str, str] | None = None,
+    home: Path | None = None,
+) -> ToolReport:
+    """Run every sandbox tool check and return all results, not just the first failure.
+
+    ``SandboxPaths.from_repo``, Bench's pre-queue check and ``localgauge doctor``
+    all call this, so they cannot disagree about a setup.
+    """
+    which = which or shutil.which
+    probe = probe or probe_python
+    environ = os.environ if environ is None else environ
+    repo_root = Path(repo_root).resolve()
+    checks: list[ToolCheck] = []
+    found: dict[str, Path] = {}
+
+    def add(check_id: str, status: str, summary: str, fix: str | None = None,
+            error: type[Exception] = RuntimeError, **detail: Any) -> None:
+        checks.append(ToolCheck(check_id, status, summary, fix, detail, error))
+
+    for name in ("bwrap", "node", "go", "python3"):
+        located = which(name)
+        if not located:
+            add(name, "fail", f"{name} executable was not found on PATH", _INSTALL_FIX[name])
+            continue
+        resolved = Path(located).resolve()
+        prefix = _TOOL_BINARY_PREFIX.get(name)
+        if prefix and not (
+            resolved.name.startswith(prefix)
+            and resolved.parent.name == "bin"
+            and (resolved.parent.parent / "bin" / name).exists()
+        ):
+            add(name, "fail",
+                f"{name} on PATH ({located}) resolves to {resolved}, which is not a {name} install's bin folder; "
+                "this is usually a version-manager shim",
+                f"Put the real install's bin directory first on PATH, not the shim (for example "
+                f"`export PATH=\"$(mise where {name.removesuffix('3')})/bin:$PATH\"` with mise), "
+                "or install a system package.",
+                path=located, resolved=str(resolved))
+            continue
+        found[name] = resolved
+        add(name, "ok", str(resolved), path=located, resolved=str(resolved))
+
+    python = found.get("python3")
+    python_version = None
+    test_packages: list[Path] = []
+    if python is None:
+        add("pytest", "skip", "needs python3")
+    else:
+        try:
+            probed = probe(python, PYTEST_PACKAGES + OPTIONAL_PYTEST_PACKAGES)
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+            probed = None
+            add("pytest", "fail", f"couldn't run {python} to look for pytest ({error})",
+                f"Check that `{python} --version` works.")
+        if probed is not None:
+            python_version = probed.get("version") if isinstance(probed.get("version"), str) else None
+            packages = probed.get("packages") or {}
+            missing = []
+            for name in PYTEST_PACKAGES + OPTIONAL_PYTEST_PACKAGES:
+                entry = packages.get(name)
+                if not isinstance(entry, Mapping) or not isinstance(entry.get("origin"), str):
+                    if name in PYTEST_PACKAGES:
+                        missing.append(name)
+                    continue
+                location = Path(entry["origin"]).resolve()
+                test_packages.append(location.parent if entry.get("package") else location)
+            pytest_script = python.parent / "pytest"
+            if pytest_script.exists():
+                pytest_script = pytest_script.resolve()
+            else:
+                on_path = which("pytest")
+                pytest_script = Path(on_path).resolve() if on_path else None
+            if missing:
+                add("pytest", "fail",
+                    f"pytest package {missing[0]} was not found for {python}"
+                    + (f" (also missing: {', '.join(missing[1:])})" if missing[1:] else ""),
+                    f"Install pytest into that python3 with `{python} -m pip install pytest`, "
+                    "or with your distribution's package (Debian/Ubuntu: `sudo apt install python3-pytest`).",
+                    python=str(python), missing=missing)
+            elif pytest_script is None:
+                add("pytest", "fail", f"pytest executable was not found next to {python} or on PATH",
+                    f"Install pytest into that python3 with `{python} -m pip install pytest`.",
+                    python=str(python))
+            elif python.parent.parent != pytest_script.parent.parent:
+                add("pytest", "fail",
+                    f"python3 and pytest must come from the same install root: "
+                    f"python3 resolved to {python} and pytest resolved to {pytest_script}",
+                    "Install pytest into that python3 with `python3 -m pip install pytest`, "
+                    "or put the bin directory of a Python that has pytest first on PATH. "
+                    "A virtual environment does not work because its python3 resolves to the base install.",
+                    python=str(python), pytest=str(pytest_script))
+            else:
+                add("pytest", "ok", f"pytest packages found by {python}",
+                    python=str(python), pytest=str(pytest_script), python_version=python_version)
+
+    pi_release = None
+    pi_override = environ.get("PI_EVAL_PI_RELEASE")
+    if pi_override:
+        pi_release = Path(pi_override).resolve()
+        source = "PI_EVAL_PI_RELEASE"
+    else:
+        install_root = (home or Path.home()) / ".pi" / "agent" / "install"
+        version_file = install_root / "current-version"
+        source = str(version_file)
+        try:
+            version = version_file.read_text().strip()
+        except FileNotFoundError:
+            add("pi", "fail", f"Pi release was not found at {version_file}", PI_INSTALL_FIX)
+        except OSError as error:
+            add("pi", "fail", f"can't read {version_file} ({error.strerror or error})", PI_INSTALL_FIX)
+        else:
+            pi_release = (install_root / "releases" / version).resolve()
+    if pi_release is not None:
+        if not pi_release.is_dir():
+            add("pi", "fail", f"required sandbox pi_release path does not exist: {pi_release}",
+                PI_INSTALL_FIX, error=FileNotFoundError, path=str(pi_release), source=source)
+            pi_release = None
+        elif not (pi_release / "node_modules" / ".bin" / "pi").exists():
+            add("pi", "fail", f"the Pi release {pi_release} has no node_modules/.bin/pi", PI_INSTALL_FIX,
+                path=str(pi_release), source=source)
+            pi_release = None
+        else:
+            add("pi", "ok", str(pi_release), path=str(pi_release), source=source)
+
+    home_dir = (home or Path.home()).resolve()
+    exposed = [name for name in ("node", "go", "python3")
+               if name in found and (found[name].parent.parent == home_dir
+                                     or home_dir.is_relative_to(found[name].parent.parent))]
+    if exposed:
+        add("home", "fail",
+            f"tool install root would expose the host home directory ({', '.join(exposed)})",
+            "Install those tools outside your home directory, or use system packages.")
+
+    profile_dir = (repo_root / "profiles" / "pi-local").resolve()
+    bench_dir = (repo_root / "bench").resolve()
+    for name, path in (("profile_dir", profile_dir), ("bench_dir", bench_dir)):
+        if not path.exists():
+            add("repo", "fail", f"required sandbox {name} path does not exist: {path}",
+                "Run Localgauge from a complete clone of the repository.", error=FileNotFoundError)
+
+    paths = None
+    if not any(check.status == "fail" for check in checks) and python is not None and pi_release is not None:
+        paths = SandboxPaths(
+            bwrap=found["bwrap"],
+            profile_dir=profile_dir,
+            bench_dir=bench_dir,
+            pi_release=pi_release,
+            node_root=found["node"].parent.parent,
+            go_root=found["go"].parent.parent,
+            python_root=python.parent.parent,
+            python_test_packages=tuple(test_packages),
+        )
+    return ToolReport(tuple(checks), paths, python_version)
+
+
 @dataclass(frozen=True)
 class SandboxPaths:
     bwrap: Path
@@ -49,81 +296,14 @@ class SandboxPaths:
 
     @classmethod
     def from_repo(cls, repo_root: Path) -> SandboxPaths:
-        """Resolve the checked-in profile and host toolchain paths without exposing home."""
-        repo_root = repo_root.resolve()
-        bwrap_name = shutil.which("bwrap")
-        node_name = shutil.which("node")
-        go_name = shutil.which("go")
-        python_name = shutil.which("python3")
-        pytest_name = shutil.which("pytest")
-        if not bwrap_name:
-            raise RuntimeError("bwrap executable was not found on PATH")
-        if not node_name:
-            raise RuntimeError("node executable was not found on PATH")
-        if not go_name:
-            raise RuntimeError("go executable was not found on PATH")
-        if not python_name:
-            raise RuntimeError("python3 executable was not found on PATH")
-        if not pytest_name:
-            raise RuntimeError("pytest executable was not found on PATH")
-        bwrap = Path(bwrap_name).resolve()
-        node = Path(node_name).resolve()
-        go = Path(go_name).resolve()
-        python = Path(python_name).resolve()
-        pytest = Path(pytest_name).resolve()
-        python_test_packages = []
-        required = ("pytest", "_pytest", "pluggy", "iniconfig", "packaging", "pygments")
-        for name in (*required, "py", "exceptiongroup", "tomli"):
-            spec = importlib.util.find_spec(name)
-            if spec is None or spec.origin is None:
-                if name in required:
-                    raise RuntimeError(f"pytest package {name} was not found")
-                continue
-            location = Path(spec.origin).resolve()
-            python_test_packages.append(location.parent if spec.submodule_search_locations is not None else location)
-        if python.parent.parent != pytest.parent.parent:
-            raise RuntimeError(
-                f"python3 and pytest must come from the same install root: "
-                f"python3 resolved to {python} and pytest resolved to {pytest}. "
-                "Install pytest into that python3 with `python3 -m pip install pytest`, "
-                "or put the bin directory of a Python that has pytest first on PATH. "
-                "A virtual environment does not work because its python3 resolves to the base install."
-            )
-        pi_override = os.environ.get("PI_EVAL_PI_RELEASE")
-        if pi_override:
-            pi_release = Path(pi_override).resolve()
-        else:
-            install_root = Path.home() / ".pi" / "agent" / "install"
-            version_file = install_root / "current-version"
-            try:
-                version = version_file.read_text().strip()
-            except FileNotFoundError:
-                raise RuntimeError(
-                    f"Pi release was not found at {version_file}. "
-                    "An `npm install -g` Pi does not create it: either install Pi with its "
-                    "installer (https://pi.dev/install.sh) or set PI_EVAL_PI_RELEASE to a folder "
-                    "made with `npm install --prefix DIR --ignore-scripts "
-                    "@earendil-works/pi-coding-agent@1.7.0`."
-                ) from None
-            pi_release = (install_root / "releases" / version).resolve()
-        home = Path.home().resolve()
-        tool_roots = (node.parent.parent, go.parent.parent, python.parent.parent)
-        if any(root == home or home.is_relative_to(root) for root in tool_roots):
-            raise RuntimeError("tool install root would expose the host home directory")
-        result = cls(
-            bwrap=bwrap,
-            profile_dir=(repo_root / "profiles" / "pi-local").resolve(),
-            bench_dir=(repo_root / "bench").resolve(),
-            pi_release=pi_release,
-            node_root=node.parent.parent,
-            go_root=go.parent.parent,
-            python_root=python.parent.parent,
-            python_test_packages=tuple(python_test_packages),
-        )
-        for name, path in result.__dict__.items():
-            if isinstance(path, Path) and not path.exists():
-                raise FileNotFoundError(f"required sandbox {name} path does not exist: {path}")
-        return result
+        """Resolve the checked-in profile and host toolchain paths without exposing home.
+
+        Raises the first failed check from ``check_tools``.
+        """
+        report = check_tools(repo_root)
+        report.raise_first_failure()
+        assert report.paths is not None
+        return report.paths
 
 
 def _toolchain_bind(source: Path | str, target: str) -> list[str]:

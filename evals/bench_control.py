@@ -15,7 +15,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
-from evals.sandbox import SandboxPaths
+from evals.sandbox import check_tools
 
 
 class BenchRefusal(ValueError):
@@ -100,7 +100,7 @@ class BenchRunController:
         self.probe = probe
         if tool_check is None:
             def tool_check() -> object:
-                return SandboxPaths.from_repo(self.repo_root)
+                return check_tools(self.repo_root).raise_first_failure()
         self.tool_check = tool_check
         self.repo_root = Path(repo_root).resolve()
         self.launcher = launcher or ProcessLauncher(self.repo_root)
@@ -189,7 +189,8 @@ class BenchRunController:
             self.tool_check()
         except (RuntimeError, FileNotFoundError, OSError) as error:
             raise BenchRefusal(
-                f"Can't run {preset['label']}: {error}. Fix the tool setup, then restart localgauge serve."
+                f"Can't run {preset['label']}: {str(error).rstrip('.')}. Run ./localgauge doctor to see every "
+                "setup problem, then restart localgauge serve."
             ) from error
         endpoint = dict(self.probe())
         if not endpoint.get("reachable"):

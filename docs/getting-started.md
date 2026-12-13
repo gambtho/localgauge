@@ -53,6 +53,20 @@ git clone https://github.com/gambtho/localgauge.git
 cd localgauge
 ```
 
+## Check your setup
+
+From the repository root, run:
+
+```bash
+./localgauge doctor
+```
+
+It checks the tools from the list above, the Pi release, the settings file and the server. It prints one line per check, marked `ok`, `warn`, `FAIL` or `skip`, and a `fix:` line under each `FAIL` or `warn` that says what to do.
+
+Until you start the server, the `server` check fails and the model, context and slot checks are skipped. That is expected. Fix every other `FAIL` and run doctor again. After you start the server in step 1 below, run it once more: when no line says `FAIL`, runs can start. A `warn` line does not stop a run.
+
+Doctor only reads. It sends GET requests to the server's `/v1/models` and `/props`, never a prompt, and writes no files. Without options it uses the settings file (see [Settings](#settings)) and then the server at `http://127.0.0.1:8080/v1`. It takes the same `--base-url`, `--model`, `--context-window`, `--api-key-env` and `--machine-id` options as `python3 -m evals.run_task`. `--api-key-env` names the environment variable that holds the endpoint key; the key itself is never printed. For scripts, `--json` prints one JSON document. The exit status is 0 when nothing failed, 1 when a check failed and 2 for a usage error.
+
 ## 1. Start an OpenAI-compatible server
 
 Choose a model and context size that fit your hardware. This is the tested reference model and context:
