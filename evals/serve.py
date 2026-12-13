@@ -61,6 +61,14 @@ def parse_serve_args(arguments: list[str] | None = None) -> argparse.Namespace:
     return args
 
 
+def settings_machine_id() -> str | None:
+    """Read the machine label from the settings file when a Bench run is queued."""
+    try:
+        return settings.resolve(detect=False).machine_id
+    except settings.SettingsError:
+        return None
+
+
 def resolve_result_paths(extra: list[str | Path], *, root: str | Path = ".") -> list[Path]:
     repo = Path(root)
     paths = [repo / "results" / "reference"]
@@ -503,6 +511,7 @@ def make_server(
     server.bench_controller = bench_controller or BenchRunController(
         probe,
         repo_root=index.repo_root,
+        machine_id=settings_machine_id,
     )
     if bench_controller is not None and not hasattr(bench_controller, "probe"):
         raise TypeError("bench_controller requires a probe method")

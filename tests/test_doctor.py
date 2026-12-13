@@ -182,7 +182,7 @@ class FailureTextTests(DoctorTestCase):
     def test_untested_tool_and_pi_versions_warn(self):
         other = Path(self._temporary.name) / "other"
         other.mkdir()
-        self.tree = ToolTree(other, pi_version="1.8.0")
+        self.tree = ToolTree(other, pi_version="1.7.0")
         self.environ = self.tree.environ
 
         document, checks = self.doctor(run=runner(versions={"node": "v24.1.0"}))
@@ -192,7 +192,7 @@ class FailureTextTests(DoctorTestCase):
         self.assertIn("24.1.0", checks["node"]["summary"])
         self.assertIn("tested: 22 and 26", checks["node"]["summary"])
         self.assertEqual(checks["pi"]["status"], "warn")
-        self.assertIn("Pi 1.7.0", checks["pi"]["summary"])
+        self.assertIn("Pi 1.8.0", checks["pi"]["summary"])
 
     def test_no_server_skips_the_server_checks(self):
         self.server.models_answer = URLError("Connection refused")
@@ -346,7 +346,7 @@ class OutputAndExitTests(DoctorTestCase):
         self.assertEqual(code, 0)
         self.assertEqual(stderr, "")
         self.assertTrue(stdout.startswith("Localgauge doctor\n"))
-        self.assertIn("No problems; 1 warning. Runs can start.", stdout)
+        self.assertIn("No problems; 1 warning. Save these settings with: ./localgauge doctor --write", stdout)
 
     def test_exit_one_and_every_fail_prints_its_fix(self):
         self.tree.tools["bwrap"] = None
@@ -363,7 +363,7 @@ class OutputAndExitTests(DoctorTestCase):
 
     def test_exit_two_for_usage_errors(self):
         for arguments in (["--no-such-flag"], ["--context-window", "0"], ["--api-key-env", "not a name"],
-                          ["--write"]):
+                          ["--machine-id", "Not Portable"]):
             code, stdout, stderr = self.main(*arguments)
             self.assertEqual(code, 2, arguments)
             self.assertEqual(stdout, "")

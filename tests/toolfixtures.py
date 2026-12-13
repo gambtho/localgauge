@@ -17,7 +17,7 @@ from evals.sandbox import OPTIONAL_PYTEST_PACKAGES, PYTEST_PACKAGES
 class ToolTree:
     """``root/install/bin`` holds bwrap, node, go, python3 and pytest; ``root/pi`` a Pi release."""
 
-    def __init__(self, root: Path, *, pi_version: str = "1.7.0") -> None:
+    def __init__(self, root: Path, *, pi_version: str = "1.8.0") -> None:
         self.root = Path(root)
         self.home = self.root / "home"
         self.home.mkdir()

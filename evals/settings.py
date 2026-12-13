@@ -2,17 +2,19 @@
 
 Each value comes from the first source that has it: the command-line flag, an
 environment variable (where one exists), the user's settings file, what the
-server reports, then the built-in default. The settings file is optional and
-is only read here, never written. The file names the environment variable that
-holds an API key; the key itself is read only to authenticate model detection
-and is never stored or printed.
+server reports, then the built-in default. The settings file is optional. Only
+``localgauge doctor --write`` writes it, through ``update_config``. The file
+names the environment variable that holds an API key; the key itself is read
+only to authenticate model detection and is never stored or printed.
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
+import tempfile
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -237,3 +239,40 @@ def apply(
         if getattr(args, name, None) is None:
             setattr(args, name, getattr(resolved, name))
     return resolved
+
+
+def merge_config(document: Mapping[str, Any], changes: Mapping[str, Any]) -> dict[str, Any]:
+    """Return ``document`` with ``changes`` laid over it; nested objects merge, unknown keys stay."""
+    result = dict(document)
+    for key, value in changes.items():
+        if isinstance(value, Mapping) and isinstance(result.get(key), Mapping):
+            result[key] = merge_config(result[key], value)
+        else:
+            result[key] = dict(value) if isinstance(value, Mapping) else value
+    return result
+
+
+def update_config(path: Path, changes: Mapping[str, Any]) -> dict[str, Any]:
+    """Merge ``changes`` into the settings file and save it atomically with mode 0644.
+
+    The new text goes to a temporary file in the same directory, which then
+    replaces the old file in one rename, so a reader sees the old file or the
+    new one, never part of either. Returns the saved document.
+    """
+    path = Path(os.path.realpath(path))
+    document = merge_config(load_config(path), changes)
+    text = json.dumps(document, indent=2) + "\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(temporary, 0o644)
+        os.replace(temporary, path)
+    except BaseException:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(temporary)
+        raise
+    return document

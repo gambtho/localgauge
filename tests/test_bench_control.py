@@ -137,6 +137,53 @@ class BenchControlTests(unittest.TestCase):
         self.assertIn("--attempts", self.launcher.processes[0][0]["argv"])
         self.assertNotIn("/arbitrary/path", self.launcher.processes[0][0]["argv"])
 
+    def test_the_machine_label_is_passed_to_queued_suites(self):
+        controller = BenchRunController(
+            self.probe,
+            self.launcher,
+            repo_root=Path("."),
+            presets=load_presets(Path(".")),
+            output_root=Path("results/runs/bench-test"),
+            tool_check=lambda: None,
+            machine_id=lambda: "rtx-4060-ti-16gb",
+        )
+        self.addCleanup(controller.shutdown)
+
+        controller.queue("polyglot-10")
+        self.wait_for_runs(lambda: len(self.launcher.processes) == 1)
+
+        argv = self.launcher.processes[0][0]["argv"]
+        self.assertEqual(argv[argv.index("--machine-id") + 1], "rtx-4060-ti-16gb")
+        self.launcher.processes[0][1].finish()
+
+    def test_no_machine_label_adds_no_flag(self):
+        self.controller.queue("polyglot-10")
+        self.wait_for_runs(lambda: len(self.launcher.processes) == 1)
+
+        self.assertNotIn("--machine-id", self.launcher.processes[0][0]["argv"])
+        self.launcher.processes[0][1].finish()
+
+    def test_serve_gives_bench_the_machine_label_from_the_settings_file(self):
+        import os
+        import tempfile
+
+        from evals.serve import make_server
+        from evals.viewer import ViewerIndex
+
+        with tempfile.TemporaryDirectory() as temporary:
+            config = Path(temporary) / "config.json"
+            config.write_text(json.dumps({"schema_version": 1, "machine_id": "lab-box-1"}))
+            index = ViewerIndex.from_paths([], repo_root=Path("."))
+            with mock.patch.dict(os.environ, {"LOCALGAUGE_CONFIG": str(config)}):
+                server = make_server(index, host="127.0.0.1", port=0, no_resident_check=True)
+                try:
+                    self.assertEqual(server.bench_controller.machine_id(), "lab-box-1")
+                    config.write_text(json.dumps({"schema_version": 1}))
+                    self.assertIsNone(server.bench_controller.machine_id())
+                finally:
+                    server.bench_controller.shutdown()
+                    server.server_close()
+
     def test_stop_cancels_suite_without_another_model_server_call(self):
         run = self.controller.queue("polyglot-10")
         self.wait_for_runs(lambda: len(self.launcher.processes) == 1)

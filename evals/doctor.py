@@ -1,9 +1,10 @@
 """Check this machine's Localgauge setup and name the fix for each problem.
 
-``localgauge doctor`` only reads: it runs the sandbox tool checks that every
-task run uses, asks each tool for its version, and sends GET requests to the
-endpoint's ``/v1/models`` and ``/props``. It never sends a completion, never
-touches the server process and writes no files.
+``localgauge doctor`` runs the sandbox tool checks that every task run uses,
+asks each tool for its version, and sends GET requests to the endpoint's
+``/v1/models`` and ``/props``. It never sends a completion and never touches
+the server process. Only ``--write`` changes anything: when no check failed, it
+saves the checked settings and tool paths to the settings file.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import re
 import subprocess
 import sys
 from collections.abc import Callable, Mapping
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -36,6 +38,8 @@ TESTED = {
     "go": ("1.26",),
     "python3": ("3.13", "3.14"),
 }
+WSL_NVIDIA_SMI = "/usr/lib/wsl/lib/nvidia-smi"
+TOOL_IDS = ("bwrap", "node", "go", "python3")
 SERVER_FIX = (
     "Start the server (docs/getting-started.md, step 1), or pass --base-url with your server's API root. "
     "This is expected until you start the server."
@@ -49,14 +53,19 @@ def parser() -> argparse.ArgumentParser:
         prog="localgauge doctor",
         description=(
             "Check the tools, the server and the settings Localgauge will use, and print the fix for each "
-            "problem. Reads only; writes nothing."
+            "problem. Without --write it changes nothing."
         ),
         epilog=(
             "examples:\n"
             "  ./localgauge doctor\n"
+            "  ./localgauge doctor --write\n"
+            "  ./localgauge doctor --write --machine-id lab-gpu-1\n"
             "  ./localgauge doctor --base-url http://127.0.0.1:8081/v1 --model my-model\n"
             "  ./localgauge doctor --api-key-env MY_ENDPOINT_KEY --json\n\n"
-            "exit status: 0 when nothing failed (warnings allowed), 1 when any check failed, 2 for usage errors."
+            "--write saves the settings file (LOCALGAUGE_CONFIG, else ~/.config/localgauge/config.json) only when\n"
+            "no check failed. It keeps fields it doesn't set and stores only the key variable's name.\n\n"
+            "exit status: 0 when nothing failed (warnings allowed), 1 when any check failed or the file could not\n"
+            "be saved, 2 for usage errors."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -68,7 +77,11 @@ def parser() -> argparse.ArgumentParser:
                          help="the server's configured context in tokens, when /props doesn't report it")
     command.add_argument("--api-key-env", type=_env_name, metavar="NAME",
                          help="the environment variable that holds the endpoint key (its value is never printed)")
-    command.add_argument("--machine-id", metavar="ID", help="a label for this machine, as runs take it")
+    command.add_argument("--machine-id", type=_machine_id, metavar="ID",
+                         help="a label for this machine: 3 to 64 lowercase letters, digits, dots, dashes or "
+                         "underscores (default: settings file, then a suggestion from the GPU or CPU)")
+    command.add_argument("--write", action="store_true",
+                         help="save the checked settings and tool paths when no check failed")
     command.add_argument("--json", action="store_true", help="print one JSON document instead of text")
     return command
 
@@ -81,6 +94,14 @@ def _positive_int(text: str) -> int:
     if value < 1:
         raise argparse.ArgumentTypeError("must be at least 1")
     return value
+
+
+def _machine_id(text: str) -> str:
+    if not MACHINE_ID_PATTERN.fullmatch(text):
+        raise argparse.ArgumentTypeError(
+            f"{text!r} is not a portable label; use 3 to 64 lowercase letters, digits, dots, dashes or "
+            "underscores, starting with a letter or digit (for example rtx-4090-24gb)")
+    return text
 
 
 def _env_name(text: str) -> str:
@@ -211,6 +232,9 @@ def _resolve_settings(args: argparse.Namespace, environ: Mapping[str, str]) -> t
         resolved = settings.Settings(**{**resolved.__dict__, "model": None,
                                         "sources": {**resolved.sources, "model": "default"}})
     if settings.CONFIG_ENV in environ and not path.exists():
+        if getattr(args, "write", False):
+            return resolved, _check("config", "ok", f"{path} does not exist yet; --write creates it",
+                                    path=str(path))
         return resolved, _check(
             "config", "fail", f"{settings.CONFIG_ENV} names {path}, which does not exist",
             f"Create the file there, or unset {settings.CONFIG_ENV} to use the default location.", path=str(path),
@@ -372,11 +396,16 @@ def server_checks(
 
 def suggest_machine_id(run: Runner) -> str | None:
     """Propose a label from the GPU name and memory, else the CPU model."""
-    try:
-        completed = run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"])
-        line = completed.stdout.strip().splitlines()[0] if completed.returncode == 0 and completed.stdout else ""
-    except (OSError, subprocess.SubprocessError, IndexError):
-        line = ""
+    line = ""
+    # WSL puts nvidia-smi in its driver folder, which is not on PATH.
+    for command in ("nvidia-smi", WSL_NVIDIA_SMI):
+        try:
+            completed = run([command, "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"])
+            line = completed.stdout.strip().splitlines()[0] if completed.returncode == 0 and completed.stdout else ""
+        except (OSError, subprocess.SubprocessError, IndexError):
+            line = ""
+        if line:
+            break
     if "," in line:
         name, memory = (part.strip() for part in line.split(",", 1))
         name = re.sub(r"^(nvidia\s+)?(geforce\s+)?", "", name, flags=re.IGNORECASE)
@@ -395,15 +424,17 @@ def suggest_machine_id(run: Runner) -> str | None:
     return slug if MACHINE_ID_PATTERN.fullmatch(slug) else None
 
 
-def machine_check(resolved: settings.Settings, run: Runner) -> ToolCheck:
+def machine_check(resolved: settings.Settings, run: Runner, *, write: bool = False) -> ToolCheck:
     machine_id = resolved.machine_id
-    where = (f'set "machine_id" in {resolved.config_path}' if resolved.config_path else 'set "machine_id"') \
-        + " (docs/getting-started.md, Settings)"
     if machine_id is None:
         suggestion = suggest_machine_id(run)
+        if suggestion and write:
+            return _check("machine", "ok", f"{suggestion} (suggested)", suggestion=suggestion)
         hint = f" (suggested: {suggestion})" if suggestion else ""
+        fix = ("Run ./localgauge doctor --write to save the suggested label, or add --machine-id ID to choose "
+               "another." if suggestion else "Run ./localgauge doctor --write --machine-id ID to save one.")
         return _check("machine", "warn", f"no machine label{hint}; results from different machines won't be told apart",
-                      f"Pass --machine-id ID to run_task and run_suite, or {where}.", suggestion=suggestion)
+                      fix, suggestion=suggestion)
     if not MACHINE_ID_PATTERN.fullmatch(machine_id):
         return _check("machine", "warn", f"machine label {machine_id!r} is not a portable id",
                       "Use 3 to 64 lowercase letters, digits, dots, dashes or underscores.")
@@ -433,11 +464,33 @@ def run_doctor(
     checks.append(config)
     endpoint, model = server_checks(resolved, environ, get_json or http_get_json)
     checks.extend(endpoint)
-    checks.append(machine_check(resolved, run))
+    write = bool(getattr(args, "write", False))
+    machine = machine_check(resolved, run, write=write)
+    checks.append(machine)
     sources = dict(resolved.sources)
     if model and resolved.model is None:
         sources["model"] = "detected"
     values = {**{name: getattr(resolved, name) for name in settings.FIELDS}, "model": model or resolved.model}
+    changes = config_changes(args, resolved, checks, machine.detail.get("suggestion"))
+    path = Path(resolved.config_path)
+    written = False
+    matches = False
+    if not any(check.status == "fail" for check in checks):
+        try:
+            current = settings.load_config(path)
+        except settings.SettingsError:
+            current = {}
+        matches = path.exists() and _same(settings.merge_config(current, changes), current)
+        if write:
+            try:
+                settings.update_config(path, {**changes, "written_by": "localgauge doctor",
+                                              "written_at": _now()})
+                written = True
+            except (OSError, settings.SettingsError) as error:
+                reason = getattr(error, "strerror", None) or error
+                checks.append(_check("write", "fail", f"couldn't save {path} ({reason})",
+                                     f"Check that you can write to {path.parent}, or set {settings.CONFIG_ENV} "
+                                     "to a file you can write."))
     return {
         "schema_version": SCHEMA_VERSION,
         "ok": not any(check.status == "fail" for check in checks),
@@ -445,11 +498,58 @@ def run_doctor(
         "settings": {name: {"value": values[name], "source": sources.get(name, "default")}
                      for name in settings.FIELDS},
         "config_path": resolved.config_path,
+        "written": written,
+        "settings_match": matches,
         "launcher_python": sys.executable,
     }
 
 
-def render_text(document: Mapping[str, Any]) -> str:
+def _now() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _same(left: Mapping[str, Any], right: Mapping[str, Any]) -> bool:
+    ignored = ("written_by", "written_at")
+    return ({key: value for key, value in left.items() if key not in ignored}
+            == {key: value for key, value in right.items() if key not in ignored})
+
+
+def config_changes(
+    args: argparse.Namespace,
+    resolved: settings.Settings,
+    checks: list[ToolCheck],
+    suggestion: str | None,
+) -> dict[str, Any]:
+    """The fields ``--write`` sets: what doctor checked or was given. Never a key value.
+
+    The model is saved only when given with --model, so a server that later
+    loads another model is not held to a stale id. The context window is
+    saved only when given, since /props reports it otherwise. A Pi release
+    found through Pi's own installer folder is not saved, so Pi updates keep
+    taking effect.
+    """
+    endpoint: dict[str, Any] = {"base_url": resolved.base_url}
+    for name in ("model", "context_window", "api_key_env"):
+        if getattr(args, name, None) is not None:
+            endpoint[name] = getattr(args, name)
+    changes: dict[str, Any] = {"schema_version": 1, "endpoint": endpoint}
+    machine_id = getattr(args, "machine_id", None) or (None if resolved.machine_id else suggestion)
+    if machine_id:
+        changes["machine_id"] = machine_id
+    tools: dict[str, str] = {}
+    for check in checks:
+        if check.status not in ("ok", "warn"):
+            continue
+        if check.id in TOOL_IDS and check.detail.get("path"):
+            tools[check.id] = os.path.abspath(check.detail["path"])
+        elif check.id == "pi" and check.detail.get("source") in ("PI_EVAL_PI_RELEASE", "config"):
+            tools["pi_release"] = check.detail["path"]
+    if tools:
+        changes["tools"] = tools
+    return changes
+
+
+def render_text(document: Mapping[str, Any], *, write: bool = False) -> str:
     lines = ["Localgauge doctor"]
     width = max(len(check["id"]) for check in document["checks"])
     for check in document["checks"]:
@@ -460,13 +560,24 @@ def render_text(document: Mapping[str, Any]) -> str:
     failures = sum(check["status"] == "fail" for check in document["checks"])
     warnings = sum(check["status"] == "warn" for check in document["checks"])
     lines.append("")
-    if failures:
+    write_failed = any(check["id"] == "write" for check in document["checks"])
+    if failures and not write_failed:
         noun = "problem" if failures == 1 else "problems"
-        lines.append(f"{failures} {noun}. Fix {'it' if failures == 1 else 'them'} and run ./localgauge doctor again.")
-    elif warnings:
-        lines.append(f"No problems; {warnings} warning{'s' if warnings != 1 else ''}. Runs can start.")
+        again = "./localgauge doctor --write" if write else "./localgauge doctor"
+        lines.append(f"{failures} {noun}. Fix {'it' if failures == 1 else 'them'} and run {again} again."
+                     + (" Nothing was saved." if write else ""))
+        return "\n".join(lines)
+    real_warnings = f"No problems; {warnings} warning{'s' if warnings != 1 else ''}." if warnings \
+        else "All checks passed."
+    if write_failed:
+        lines.append("Nothing was saved. Runs can still start with flags.")
+    elif document.get("written"):
+        lines.append(f"{real_warnings} Runs can start.")
+        lines.append(f"Saved {document['config_path']}")
+    elif document.get("settings_match"):
+        lines.append(f"{real_warnings} Settings match {document['config_path']}")
     else:
-        lines.append("All checks passed. Runs can start.")
+        lines.append(f"{real_warnings} Save these settings with: ./localgauge doctor --write")
     return "\n".join(lines)
 
 
@@ -477,7 +588,7 @@ def main(arguments: list[str] | None = None, **checks: Any) -> int:
     if args.json:
         print(json.dumps(document, indent=2))
     else:
-        print(render_text(document))
+        print(render_text(document, write=args.write))
     return 0 if document["ok"] else 1
 
 

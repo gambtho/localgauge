@@ -1,5 +1,6 @@
 """The sandbox tool checks as a list of results, shared by runs, Bench and doctor."""
 
+import json
 import os
 import sys
 import tempfile
@@ -8,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 from evals.bench_control import BenchRefusal, BenchRunController, load_presets
-from evals.sandbox import SandboxPaths, check_tools, probe_python
+from evals.sandbox import PI_INSTALL_FIX, PI_VERSION, OfflineSandboxPaths, SandboxPaths, check_tools, probe_python
 from tests.toolfixtures import PYTEST_PACKAGES, ToolTree
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -228,3 +229,116 @@ class BenchUsesTheListTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ConfiguredToolPathTests(unittest.TestCase):
+    """Absolute tool paths from the settings file come before PATH."""
+
+    def setUp(self):
+        self._temporary = tempfile.TemporaryDirectory()
+        self.tree = ToolTree(Path(self._temporary.name))
+        self.config = self.tree.root / "config.json"
+
+    def tearDown(self):
+        self._temporary.cleanup()
+
+    def write_tools(self, **tools):
+        self.config.write_text(json.dumps({"schema_version": 1, "tools": tools}))
+        environ = {**self.tree.environ, "LOCALGAUGE_CONFIG": str(self.config)}
+        environ.pop("PI_EVAL_PI_RELEASE")
+        return environ
+
+    def all_tools(self):
+        return {name: str(self.tree.bin / name) for name in ("bwrap", "node", "go", "python3")} | {
+            "pi_release": str(self.tree.pi)}
+
+    def test_configured_paths_are_used_when_path_is_bare(self):
+        environ = self.write_tools(**self.all_tools())
+
+        report = check_tools(REPO_ROOT, which=lambda name: None, probe=self.tree.probe,
+                             environ=environ, home=self.tree.home)
+
+        self.assertEqual(report.failures, ())
+        install = self.tree.bin.parent.resolve()
+        self.assertEqual(report.paths.bwrap, (self.tree.bin / "bwrap").resolve())
+        self.assertEqual(report.paths.node_root, install)
+        self.assertEqual(report.paths.go_root, install)
+        self.assertEqual(report.paths.python_root, install)
+        self.assertEqual(report.paths.pi_release, self.tree.pi.resolve())
+        self.assertEqual(by_id(report)["go"].detail["source"], "config")
+
+    def test_from_repo_uses_configured_paths_with_a_bare_path(self):
+        environ = self.write_tools(**self.all_tools())
+        environ["PATH"] = "/usr/bin:/bin"
+        with mock.patch("evals.sandbox.shutil.which", return_value=None), \
+             mock.patch("evals.sandbox.probe_python", side_effect=self.tree.probe), \
+             mock.patch("evals.sandbox.Path.home", return_value=self.tree.home), \
+             mock.patch.dict(os.environ, environ, clear=True):
+            paths = SandboxPaths.from_repo(REPO_ROOT)
+
+        self.assertEqual(paths.go_root, self.tree.bin.parent.resolve())
+        self.assertEqual(paths.pi_release, self.tree.pi.resolve())
+
+    def test_a_configured_path_wins_over_path(self):
+        other = self.tree.root / "other" / "bin"
+        other.mkdir(parents=True)
+        (other / "go").write_text("")
+        environ = self.write_tools(go=str(other / "go"))
+
+        report = check_tools(REPO_ROOT, which=self.tree.which, probe=self.tree.probe,
+                             environ={**environ, "PI_EVAL_PI_RELEASE": str(self.tree.pi)}, home=self.tree.home)
+
+        self.assertEqual(report.paths.go_root, other.parent.resolve())
+        self.assertEqual(report.paths.node_root, self.tree.bin.parent.resolve())
+
+    def test_the_pi_environment_variable_wins_over_the_file(self):
+        environ = self.write_tools(pi_release=str(self.tree.root / "nowhere"))
+        environ["PI_EVAL_PI_RELEASE"] = str(self.tree.pi)
+
+        report = check_tools(REPO_ROOT, which=self.tree.which, probe=self.tree.probe,
+                             environ=environ, home=self.tree.home)
+
+        self.assertEqual(report.paths.pi_release, self.tree.pi.resolve())
+
+    def test_a_configured_path_that_is_gone_fails_and_names_the_file(self):
+        environ = self.write_tools(node=str(self.tree.root / "gone" / "bin" / "node"))
+
+        report = check_tools(REPO_ROOT, which=self.tree.which, probe=self.tree.probe,
+                             environ={**environ, "PI_EVAL_PI_RELEASE": str(self.tree.pi)}, home=self.tree.home)
+
+        node = by_id(report)["node"]
+        self.assertEqual(node.status, "fail")
+        self.assertIn("gone", node.summary)
+        self.assertIn(str(self.config), node.fix)
+        self.assertIsNone(report.paths)
+
+    def test_a_relative_configured_path_fails(self):
+        environ = self.write_tools(go="bin/go")
+
+        report = check_tools(REPO_ROOT, which=self.tree.which, probe=self.tree.probe,
+                             environ={**environ, "PI_EVAL_PI_RELEASE": str(self.tree.pi)}, home=self.tree.home)
+
+        self.assertEqual(by_id(report)["go"].status, "fail")
+        self.assertIn("absolute", by_id(report)["go"].summary)
+
+    def test_offline_verification_uses_configured_paths(self):
+        environ = self.write_tools(**self.all_tools())
+        with mock.patch("evals.sandbox.shutil.which", return_value=None), \
+             mock.patch("evals.sandbox.Path.home", return_value=self.tree.home), \
+             mock.patch.dict(os.environ, environ, clear=True):
+            paths = OfflineSandboxPaths.from_host()
+
+        self.assertEqual(paths.bwrap, (self.tree.bin / "bwrap").resolve())
+        self.assertEqual(paths.go_root, self.tree.bin.parent.resolve())
+
+
+class PiPinTests(unittest.TestCase):
+    def test_current_project_checks_pin_pi_1_8_0(self):
+        self.assertEqual(PI_VERSION, "1.8.0")
+        install = "@earendil-works/pi-coding-agent@1.8.0"
+        self.assertIn(install, PI_INSTALL_FIX)
+        for document in ("README.md", "docs/getting-started.md"):
+            text = (REPO_ROOT / document).read_text()
+            self.assertIn(install, text, document)
+            self.assertNotIn("pi-coding-agent@1.7.0", text, document)
+        self.assertIn("Pi 1.6.1 for committed reference runs", (REPO_ROOT / "docs/getting-started.md").read_text())
