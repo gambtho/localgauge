@@ -4,6 +4,8 @@
 
 The model card's benchmark, footprint and architecture claims are author claims. Measurements below are from this run on `personal-4060ti`, using llama.cpp `b12969-74e7f4465` with CUDA, 65,536 or 262,144 Q8 K/V cells, flash attention, one slot and the Jinja template. The live template defaulted thinking to `high`; that was the card's documented default for agentic work.
 
+To run the GSQ-RCO IQ3_XXS build from public files, use the [quick-start server command](getting-started.md#1-start-an-openai-compatible-server). The results below call that build `ggml-org/Qwen4-35B-A3B-GGUF:IQ3_XXS`. That name was a local server alias. The files are `Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf` and `ngram/Qwen4-35B-A3B-ngram-BF16.gguf` from `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` at revision `44ffdcf79f095f919c39039aec829d7591813fe9`. Later revisions changed only the model card.
+
 ## Smaller quants: fit, throughput and coding
 
 **Measured:** GSQ-RCO IQ3_XXS and Unsloth UD-IQ2_S ran GPU-resident at 65,536 tokens on the 16 GB card. IQ3_XXS also passed all-GPU; Unsloth UD-IQ3_XXS first passed at 65,536 tokens with six CPU expert layers. UD-IQ2_S was selected for the coding run because it had about 1.1 GiB more probe headroom than GSQ-RCO IQ3_XXS at essentially the same 5K and 20K decode rate.
