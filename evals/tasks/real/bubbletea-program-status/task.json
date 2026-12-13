@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "name": "bubbletea-program-status",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/charmbracelet/bubbletea.git",
+    "license": "MIT",
+    "start_commit": "96d69d2f7eb182bb311be08fc56ed2c208239aff",
+    "reference_commit": "41bc6265643a4709ad355581b01e6bb70b2ed8ea"
+  },
+  "runtime": {
+    "language": "go",
+    "commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^Test(CursedRenderer_programStatus|TranslateProgramStatusSupport)$",
+        "."
+      ]
+    ],
+    "solver_commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeSmoke$",
+        "."
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "cursed_renderer.go",
+      "input.go",
+      "programstatus.go",
+      "tea.go"
+    ],
+    "protected": [
+      "go.mod",
+      "go.sum",
+      "localgauge_smoke_test.go",
+      "programstatus_test.go"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "acceptance": {
+    "kind": "behavioral",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "cursed_renderer.go": 37,
+      "input.go": 2,
+      "programstatus.go": 55,
+      "tea.go": 17
+    }
+  }
+}

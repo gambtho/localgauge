@@ -1,0 +1,32 @@
+diff --git a/plumbing/protocol/packp/localgauge_smoke_test.go b/plumbing/protocol/packp/localgauge_smoke_test.go
+new file mode 100644
+--- /dev/null
++++ b/plumbing/protocol/packp/localgauge_smoke_test.go
+@@ -0,0 +1,27 @@
++package packp
++
++import (
++	"bytes"
++	"io"
++	"testing"
++
++	"github.com/stretchr/testify/assert"
++
++	"example.invalid/go-git/v6/plumbing/format/pktline"
++)
++
++func TestLocalgaugeSmoke(t *testing.T) {
++	t.Parallel()
++
++	for _, tail := range []string{"0", "001", "000bNA"} {
++		t.Run(tail, func(t *testing.T) {
++			t.Parallel()
++			var buf bytes.Buffer
++			pktline.WriteString(&buf, "acknowledgments\n")
++			buf.WriteString(tail)
++
++			got := &FetchOutput{}
++			assert.ErrorIs(t, got.Decode(&buf), io.ErrUnexpectedEOF)
++		})
++	}
++}

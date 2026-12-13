@@ -1,0 +1,136 @@
+diff --git a/pkg/yqlib/file_utils.go b/pkg/yqlib/file_utils.go
+index 3aca0ae..71573a3 100644
+--- a/pkg/yqlib/file_utils.go
++++ b/pkg/yqlib/file_utils.go
+@@ -8,13 +8,8 @@ import (
+ 
+ func tryRenameFile(from string, to string) error {
+ 	if info, err := os.Lstat(to); err == nil && info.Mode()&os.ModeSymlink != 0 {
+-		log.Debug("Target file is symlink, skipping rename and attempting to copy contents")
+-
+-		if copyError := copyFileContents(from, to); copyError != nil {
+-			return fmt.Errorf("failed copying from %v to %v: %w", from, to, copyError)
+-		}
+-		tryRemoveTempFile(from)
+-		return nil
++		log.Debug("Target file is symlink, replacing the symlink")
++		return os.Rename(from, to)
+ 	} else if renameError := os.Rename(from, to); renameError != nil {
+ 		log.Debugf("Error renaming from %v to %v, attempting to copy contents", from, to)
+ 		log.Debug(renameError.Error())
+diff --git a/pkg/yqlib/printer_writer_acl_linux.go b/pkg/yqlib/printer_writer_acl_linux.go
+index 5d3fd82..dda8649 100644
+--- a/pkg/yqlib/printer_writer_acl_linux.go
++++ b/pkg/yqlib/printer_writer_acl_linux.go
+@@ -4,6 +4,8 @@ package yqlib
+ 
+ import (
+ 	"errors"
++	"fmt"
++	"math"
+ 	"os"
+ 
+ 	"golang.org/x/sys/unix"
+@@ -16,9 +18,18 @@ func openSplitSource(root *os.Root, name string) (*os.File, error) {
+ func copySplitAccessControl(source, destination *os.File) error {
+ 	const accessACL = "system.posix_acl_access"
+ 
+-	size, err := unix.Fgetxattr(int(source.Fd()), accessACL, nil)
++	sourceFD, err := splitFileDescriptor(source)
++	if err != nil {
++		return err
++	}
++	destinationFD, err := splitFileDescriptor(destination)
++	if err != nil {
++		return err
++	}
++
++	size, err := unix.Fgetxattr(sourceFD, accessACL, nil)
+ 	if errors.Is(err, unix.ENODATA) {
+-		err = unix.Fremovexattr(int(destination.Fd()), accessACL)
++		err = unix.Fremovexattr(destinationFD, accessACL)
+ 		if errors.Is(err, unix.ENODATA) || errors.Is(err, unix.ENOTSUP) || errors.Is(err, unix.EOPNOTSUPP) {
+ 			return nil
+ 		}
+@@ -31,8 +42,16 @@ func copySplitAccessControl(source, destination *os.File) error {
+ 		return err
+ 	}
+ 	acl := make([]byte, size)
+-	if _, err := unix.Fgetxattr(int(source.Fd()), accessACL, acl); err != nil {
++	if _, err := unix.Fgetxattr(sourceFD, accessACL, acl); err != nil {
+ 		return err
+ 	}
+-	return unix.Fsetxattr(int(destination.Fd()), accessACL, acl, 0)
++	return unix.Fsetxattr(destinationFD, accessACL, acl, 0)
++}
++
++func splitFileDescriptor(file *os.File) (int, error) {
++	fd := file.Fd()
++	if fd > math.MaxInt32 {
++		return 0, fmt.Errorf("invalid file descriptor for %q: %w", file.Name(), os.ErrInvalid)
++	}
++	return int(fd), nil
+ }
+diff --git a/pkg/yqlib/write_in_place_handler.go b/pkg/yqlib/write_in_place_handler.go
+index 1ca2d5d..0d3e430 100644
+--- a/pkg/yqlib/write_in_place_handler.go
++++ b/pkg/yqlib/write_in_place_handler.go
+@@ -1,7 +1,9 @@
+ package yqlib
+ 
+ import (
++	"fmt"
+ 	"os"
++	"path/filepath"
+ )
+ 
+ type writeInPlaceHandler interface {
+@@ -20,8 +22,7 @@ func NewWriteInPlaceHandler(inputFile string) writeInPlaceHandler {
+ }
+ 
+ func (w *writeInPlaceHandlerImpl) CreateTempFile() (*os.File, error) {
+-	file, err := createTempFile()
+-
++	entryInfo, err := os.Lstat(w.inputFilename)
+ 	if err != nil {
+ 		return nil, err
+ 	}
+@@ -29,13 +30,25 @@ func (w *writeInPlaceHandlerImpl) CreateTempFile() (*os.File, error) {
+ 	if err != nil {
+ 		return nil, err
+ 	}
++	if entryInfo.Mode()&os.ModeSymlink == 0 && info.Mode().Perm()&0o222 == 0 {
++		return nil, fmt.Errorf("cannot write in place to read-only file %q", w.inputFilename)
++	}
++
++	file, err := os.CreateTemp(filepath.Dir(w.inputFilename), ".yq-inplace-")
++	if err != nil {
++		return nil, err
++	}
+ 	err = os.Chmod(file.Name(), info.Mode())
+ 
+ 	if err != nil {
++		_ = file.Close()
++		_ = os.Remove(file.Name())
+ 		return nil, err
+ 	}
+ 
+ 	if err = changeOwner(info, file); err != nil {
++		_ = file.Close()
++		_ = os.Remove(file.Name())
+ 		return nil, err
+ 	}
+ 	log.Debugf("WriteInPlaceHandler: writing to tempfile: %v", file.Name())
+@@ -48,7 +61,11 @@ func (w *writeInPlaceHandlerImpl) FinishWriteInPlace(evaluatedSuccessfully bool)
+ 	safelyCloseFile(w.tempFile)
+ 	if evaluatedSuccessfully {
+ 		log.Debug("Moving temp file to target")
+-		return tryRenameFile(w.tempFile.Name(), w.inputFilename)
++		if err := tryRenameFile(w.tempFile.Name(), w.inputFilename); err != nil {
++			tryRemoveTempFile(w.tempFile.Name())
++			return err
++		}
++		return nil
+ 	}
+ 	tryRemoveTempFile(w.tempFile.Name())
+ 

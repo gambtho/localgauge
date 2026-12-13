@@ -1,0 +1,34 @@
+diff --git a/localgauge_verify.py b/localgauge_verify.py
+new file mode 100644
+--- /dev/null
++++ b/localgauge_verify.py
+@@ -0,0 +1,29 @@
++from pathlib import Path
++import os
++import subprocess
++import sys
++import tempfile
++
++def pip(*args):
++    env = {**os.environ, 'PYTHONPATH': str(Path('src').resolve()), 'PIP_CONFIG_FILE': os.devnull, 'PIP_BREAK_SYSTEM_PACKAGES': '1'}
++    return subprocess.run([sys.executable, '-B', '-m', 'pip', '--disable-pip-version-check', *map(str, args)],
++                          env=env, capture_output=True, text=True, timeout=15)
++
++from zipfile import ZipFile
++
++def make_wheel(directory, name, extra_metadata=''):
++    stem = f'{name}-1.0'
++    wheel = directory / f'{stem}-py3-none-any.whl'
++    with ZipFile(wheel, 'w') as archive:
++        archive.writestr(f'{stem}.dist-info/WHEEL', 'Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n')
++        archive.writestr(f'{stem}.dist-info/METADATA', f'Metadata-Version: 2.3\nName: {name}\nVersion: 1.0\n{extra_metadata}')
++        archive.writestr(f'{stem}.dist-info/RECORD', '')
++    return wheel
++
++with tempfile.TemporaryDirectory() as folder:
++    wheel = make_wheel(Path(folder), 'plug', 'Provides-Extra: plugin\nRequires-Dist: no-such-lib[tls]>=9; python_version >= "3" and extra == "plugin"\n')
++    good = pip('install', '--no-index', '--dry-run', wheel)
++    assert good.returncode == 0, good.stderr
++    bad = pip('install', '--no-index', '--dry-run', f'{wheel}[plugin]')
++    assert bad.returncode != 0 and 'No matching distribution found for no-such-lib>=9' in bad.stderr and 'plug[plugin]' in bad.stderr, bad.stderr
++    assert 'python_version' not in bad.stderr and 'extra ==' not in bad.stderr, bad.stderr
