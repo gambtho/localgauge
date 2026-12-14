@@ -259,18 +259,18 @@ class KeyBindingTests(DoctorWriteTestCase):
                 self.assertIsNone(settings.resolve(environ=self.environ, detect=False).api_key_env)
                 self.assertEqual(saved["endpoint"]["note"], "keep me")
                 self.assertEqual(saved["future_section"], {"a": [1, 2]})
-                self.assertIn("Cleared endpoint.api_key_env: OLD_KEY is the key for http://127.0.0.1:8080, "
-                              "not http://127.0.0.1:18931.", stdout)
+                self.assertIn("Cleared endpoint.api_key_env: the variable it names holds the key for "
+                              "http://127.0.0.1:8080, not http://127.0.0.1:18931.", stdout)
                 self.assertIn(f"--base-url={self.B} --api-key-env=NAME --write", stdout)
                 self.assert_no_key_value(stdout)
 
-    def test_json_names_the_cleared_variable(self):
+    def test_json_names_the_origin_the_cleared_variable_belonged_to(self):
         self.save({"base_url": self.A, "api_key_env": "OLD_KEY"})
 
         code, stdout, _stderr = self.main("--write", "--json", "--base-url", self.B)
 
         self.assertEqual(code, 0, stdout)
-        self.assertEqual(json.loads(stdout)["api_key_env_cleared"], "OLD_KEY")
+        self.assertEqual(json.loads(stdout)["cleared_binding_origin"], "http://127.0.0.1:8080")
 
     def test_without_write_the_save_hint_says_the_variable_will_be_cleared(self):
         self.save({"base_url": self.A, "api_key_env": "OLD_KEY"})
@@ -280,8 +280,8 @@ class KeyBindingTests(DoctorWriteTestCase):
 
         self.assertEqual(code, 0, stdout)
         self.assertEqual(self.config.read_text(), before)
-        self.assertIn("Saving clears endpoint.api_key_env: OLD_KEY is the key for http://127.0.0.1:8080, "
-                      "not http://127.0.0.1:18931.", stdout)
+        self.assertIn("Saving clears endpoint.api_key_env: the variable it names holds the key for "
+                      "http://127.0.0.1:8080, not http://127.0.0.1:18931.", stdout)
 
     def test_the_same_origin_keeps_the_saved_key_variable(self):
         self.save({"base_url": self.A, "api_key_env": "OLD_KEY"})
@@ -292,7 +292,7 @@ class KeyBindingTests(DoctorWriteTestCase):
         self.assertEqual(self.saved()["endpoint"]["api_key_env"], "OLD_KEY")
         self.assertNotIn("api_key_env", stdout)
         self.assert_no_key_value(stdout)
-        self.assertIsNone(json.loads(self.main("--json")[1])["api_key_env_cleared"])
+        self.assertIsNone(json.loads(self.main("--json")[1])["cleared_binding_origin"])
 
     def test_a_given_key_variable_is_saved_with_the_new_origin(self):
         self.save({"base_url": self.A, "api_key_env": "OLD_KEY"})

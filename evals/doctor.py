@@ -479,14 +479,14 @@ def run_doctor(
         current = {}
     # A saved key variable belongs to the saved endpoint's origin. Saving another
     # origin without --api-key-env clears it, so later runs don't send it there.
-    moved_key = (None if getattr(args, "api_key_env", None) is not None
-                 else settings.key_for_other_origin(current, resolved.base_url))
-    changes = config_changes(args, resolved, checks, machine.detail.get("suggestion"), clear_key_env=bool(moved_key))
+    moved_from = (None if getattr(args, "api_key_env", None) is not None
+                  else settings.other_key_origin(current, resolved.base_url))
+    changes = config_changes(args, resolved, checks, machine.detail.get("suggestion"), clear_key_env=bool(moved_from))
     written = False
     matches = False
     cleared = None
     if not any(check.status == "fail" for check in checks):
-        cleared = moved_key
+        cleared = moved_from
         matches = path.exists() and _same(settings.merge_config(current, changes), current)
         if write:
             try:
@@ -508,8 +508,7 @@ def run_doctor(
         "config_path": resolved.config_path,
         "written": written,
         "settings_match": matches,
-        "api_key_env_cleared": cleared[0] if cleared else None,
-        "api_key_env_origin": cleared[1] if cleared else None,
+        "cleared_binding_origin": cleared,
         "launcher_python": sys.executable,
     }
 
@@ -609,12 +608,12 @@ def render_text(document: Mapping[str, Any], *, write: bool = False, args: argpa
 
 
 def _cleared_key_lines(document: Mapping[str, Any], args: argparse.Namespace | None, verb: str) -> list[str]:
-    name = document.get("api_key_env_cleared")
-    if not name:
+    old_origin = document.get("cleared_binding_origin")
+    if not old_origin:
         return []
     new_origin = settings.origin_text(document["settings"]["base_url"]["value"])
     with_key = argparse.Namespace(**{**(vars(args) if args is not None else {}), "api_key_env": "NAME"})
-    return [f"{verb} endpoint.api_key_env: {name} is the key for {document['api_key_env_origin']}, "
+    return [f"{verb} endpoint.api_key_env: the variable it names holds the key for {old_origin}, "
             f"not {new_origin}.",
             f"If {new_origin} needs a key, save the variable that holds it: {write_command(with_key)}"]
 

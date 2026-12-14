@@ -178,17 +178,16 @@ def origin_text(url: str) -> str:
     return f"{parts.scheme.lower()}://{host}" + (f":{parts.port}" if parts.port else "")
 
 
-def key_for_other_origin(document: Mapping[str, Any], base_url: str) -> tuple[str, str] | None:
-    """Return (variable, origin) when the file's key variable belongs to an origin other than ``base_url``.
+def other_key_origin(document: Mapping[str, Any], base_url: str) -> str | None:
+    """Return the origin of the file's key variable when it differs from ``base_url``'s, else None.
 
     The variable belongs to the file's endpoint, or to the built-in one when
-    the file names none.
+    the file names none. None also means the file names no key variable.
     """
     endpoint = document.get("endpoint") or {}
-    name = endpoint.get("api_key_env")
     configured_url = endpoint.get("base_url") or BUILTIN_BASE_URL
-    if name and not same_origin(base_url, configured_url):
-        return name, origin_text(configured_url)
+    if endpoint.get("api_key_env") and not same_origin(base_url, configured_url):
+        return origin_text(configured_url)
     return None
 
 
@@ -241,8 +240,9 @@ def resolve(
     # The file's key variable belongs to the file's endpoint (the built-in one
     # when the file names none). Another origin gets it only through a flag.
     configured_key_env = endpoint.get("api_key_env")
-    withheld_key = None if api_key_env is not None else key_for_other_origin(config, resolved_url)
-    if withheld_key:
+    withheld_key = None
+    if api_key_env is None and (key_origin := other_key_origin(config, resolved_url)):
+        withheld_key = (configured_key_env, key_origin)
         configured_key_env = None
     resolved_key_env = choose("api_key_env", api_key_env, configured_key_env)
     resolved_machine = choose("machine_id", machine_id, config.get("machine_id"))
