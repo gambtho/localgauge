@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import re
@@ -253,8 +254,13 @@ def attempt_artifact_paths(run_root: Path, number: int) -> dict[str, Path]:
 
 
 KEPT_SCRATCH_ENTRY = re.compile(
-    r"(?:attempt-\d+|host-capture-\d+\.jsonl|pi-events-\d+\.jsonl|pi-stderr-\d+\.log)"
+    r"(?:attempt-\d+|host-capture-\d+\.jsonl|pi-events-\d+\.jsonl|pi-stderr-\d+\.log|run\.lock|keep-scratch)"
 )
+RUN_FOLDER_NAME = re.compile(r"model-go-bugfix-\d{8}T\d{6}Z-[0-9a-f]{8}")
+RUN_LOCK = "run.lock"
+KEEP_MARKER = "keep-scratch"
+SCRATCH_MAX_AGE_SECONDS = 7 * 24 * 3600
+SCRATCH_MAX_BYTES = 5 * 1024**3
 
 
 def default_scratch_parent() -> Path:
@@ -301,6 +307,147 @@ def remove_heavy_scratch(run_root: Path) -> None:
             f"warning: could not remove some of {run_root}: " + "; ".join(failures),
             file=sys.stderr,
         )
+
+
+def lock_run_folder(run_root: Path):
+    """Hold run.lock for the life of this run so a sweep in another run skips the folder.
+
+    The lock is taken before the file gets its final name, so a sweep never finds
+    an unlocked run.lock in a live folder. The kernel drops the lock when the
+    process exits, so a killed run's folder becomes sweepable.
+    """
+    temporary = run_root / f".{RUN_LOCK}.{os.getpid()}"
+    descriptor = os.open(temporary, os.O_RDWR | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        os.replace(temporary, run_root / RUN_LOCK)
+    except BaseException:
+        os.close(descriptor)
+        raise
+    return descriptor
+
+
+def _claim_run_folder(folder: Path) -> int | None:
+    """Return a locked descriptor when no live run holds the folder, else None.
+
+    Raises FileNotFoundError for a folder without run.lock (made by an older
+    run_task, or one so new its lock is not in place yet).
+    """
+    descriptor = os.open(folder / RUN_LOCK, os.O_RDWR | os.O_NOFOLLOW)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(descriptor)
+        return None
+    except BaseException:
+        os.close(descriptor)
+        raise
+    return descriptor
+
+
+def _disk_usage(path: Path) -> int:
+    total = 0
+    for directory, names, files in os.walk(path):
+        for name in (*names, *files):
+            try:
+                info = os.lstat(os.path.join(directory, name))
+            except OSError:
+                continue
+            total += getattr(info, "st_blocks", 0) * 512 or info.st_size
+    return total
+
+
+def sweep_scratch(
+    parent: Path,
+    *,
+    max_age_seconds: float,
+    max_bytes: int,
+    now: float | None = None,
+) -> None:
+    """Remove old run folders from the scratch parent, never one a live run holds.
+
+    First every folder unused for longer than max_age_seconds goes. Then, while
+    all run folders together use more than max_bytes, the least recently used
+    folder goes, except folders without run.lock (an older run_task may still be
+    using them) and folders made with --keep-scratch: those go only by age.
+    Only folders named the way run_task names them are considered.
+    """
+    now = time.time() if now is None else now
+    failures: list[str] = []
+    removed = 0
+    freed = 0
+
+    def remove(folder: Path, size: int) -> bool:
+        nonlocal removed, freed
+        try:
+            _remove_tree(folder)
+        except OSError as error:
+            failures.append(f"{folder.name}: {error.strerror or error}")
+            return False
+        removed += 1
+        freed += size
+        return True
+
+    try:
+        folders = sorted(
+            entry for entry in parent.iterdir()
+            if RUN_FOLDER_NAME.fullmatch(entry.name) and entry.is_dir() and not entry.is_symlink()
+        )
+    except FileNotFoundError:
+        return
+    except OSError as error:
+        print(f"warning: could not sweep {parent}: {error.strerror or error}", file=sys.stderr)
+        return
+
+    total = 0
+    by_size: list[tuple[float, Path, int]] = []
+    for folder in folders:
+        try:
+            last_used = folder.lstat().st_mtime
+            size = _disk_usage(folder)
+            try:
+                descriptor = _claim_run_folder(folder)
+                locked = True
+            except FileNotFoundError:
+                descriptor = None
+                locked = False
+            try:
+                free = descriptor is not None or not locked
+                if free and now - last_used > max_age_seconds and remove(folder, size):
+                    continue
+                if descriptor is not None and not (folder / KEEP_MARKER).exists():
+                    by_size.append((last_used, folder, size))
+            finally:
+                if descriptor is not None:
+                    os.close(descriptor)
+        except OSError as error:
+            failures.append(f"{folder.name}: {error.strerror or error}")
+            continue
+        total += size
+
+    for _last_used, folder, size in sorted(by_size):
+        if total <= max_bytes:
+            break
+        try:
+            descriptor = _claim_run_folder(folder)
+        except OSError:
+            continue
+        if descriptor is None:
+            continue
+        try:
+            if remove(folder, size):
+                total -= size
+        finally:
+            os.close(descriptor)
+
+    if removed:
+        print(
+            f"Removed {removed} old run folder{'s' if removed != 1 else ''} "
+            f"({freed / 1024**2:.0f} MB) from {parent}",
+            file=sys.stderr,
+        )
+    if failures:
+        print(f"warning: could not sweep some of {parent}: " + "; ".join(failures), file=sys.stderr)
 
 
 def summarize_attempts(attempts: Iterable[dict[str, Any]]) -> dict[str, Any]:
@@ -846,8 +993,6 @@ def evaluate(args: argparse.Namespace) -> int:
     run_name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
     paths = SandboxPaths.from_repo(repo_root)
     run_root = (scratch_parent / f"model-go-bugfix-{run_name}").resolve()
-    run_root.parent.mkdir(parents=True, exist_ok=True)
-    run_root.mkdir(mode=0o700, exist_ok=False)
 
     task_spec = load_runner_task(fixture)
     request_sampling = pi_local_sampling_params()
@@ -885,7 +1030,13 @@ def evaluate(args: argparse.Namespace) -> int:
     _write_bench_progress(output_dir, slug, str(args.fixture), 0, "running")
     json_path = output_dir / f"{run_name}-{slug}.json"
     summary_path = output_dir / f"{run_name}-{slug}-summary.md"
+    run_root.parent.mkdir(parents=True, exist_ok=True)
+    sweep_scratch(run_root.parent, max_age_seconds=SCRATCH_MAX_AGE_SECONDS, max_bytes=SCRATCH_MAX_BYTES)
+    run_root.mkdir(mode=0o700, exist_ok=False)
+    run_lock = lock_run_folder(run_root)
     try:
+        if getattr(args, "keep_scratch", False):
+            (run_root / KEEP_MARKER).write_text("")
         for number in range(1, args.attempts + 1):
             if not bool(getattr(args, "_skip_slot_check", False)):
                 ensure_slot_available(args.base_url, args.model, api_key=api_key)
@@ -950,8 +1101,11 @@ def evaluate(args: argparse.Namespace) -> int:
         )
         json_path.write_text(json.dumps(portable, indent=2, sort_keys=True, allow_nan=False) + "\n")
         write_summary(summary_path, portable)
-        if not getattr(args, "keep_scratch", False):
-            remove_heavy_scratch(run_root)
+        try:
+            if not getattr(args, "keep_scratch", False):
+                remove_heavy_scratch(run_root)
+        finally:
+            os.close(run_lock)
 
     print(json_path)
     print(summary_path)
@@ -989,7 +1143,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument(
         "--keep-scratch",
         action="store_true",
-        help="Keep each attempt's sandbox state and module caches after the result is written",
+        help="Keep each attempt's sandbox state and module caches after the result is written (for 7 days)",
     )
     result.add_argument(
         "--cache-dir",

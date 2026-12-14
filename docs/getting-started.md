@@ -230,7 +230,7 @@ It reads only `results/runs/`, never the committed results in `results/reference
 
 ## Where results go
 
-Each attempt works in a folder under `~/.cache/localgauge/scratch` (`$XDG_CACHE_HOME/localgauge/scratch` when that is set, or the folder you pass with `--scratch-dir`), and once its result is written, only the attempt's copy of the task and its logs stay there; the sandbox state and module caches are deleted. To keep them, pass `--keep-scratch`, for example `python3 -m evals.run_task --keep-scratch`; `run_suite` takes the same flag.
+Each attempt works in a folder under `~/.cache/localgauge/scratch` (`$XDG_CACHE_HOME/localgauge/scratch` when that is set, or the folder you pass with `--scratch-dir`), and once its result is written, only the attempt's copy of the task and its logs stay there; the sandbox state and module caches are deleted. To keep them, pass `--keep-scratch`, for example `python3 -m evals.run_task --keep-scratch`; `run_suite` takes the same flag. Each run also deletes run folders there that have not changed for 7 days, then the oldest until they fit in 5 GB, but never the folder of a run that is still going. A folder made with `--keep-scratch` is deleted only after 7 days; to keep one for longer, move it out of the scratch folder.
 
 New runs under `results/` are ignored by Git. Committed measurements live in `results/reference/` and are described in [Evidence files](../results/README.md). Published links point there so a new run is easy to distinguish from reference evidence.
 

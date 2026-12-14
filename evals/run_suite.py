@@ -725,7 +725,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--api-key-env", help="Environment variable holding the upstream Bearer key")
     result.add_argument("--output-dir", type=Path)
     result.add_argument("--scratch-dir", type=Path, help="Folder for attempt working folders (default: ~/.cache/localgauge/scratch)")
-    result.add_argument("--keep-scratch", action="store_true", help="Keep each attempt's sandbox state and module caches after its result is written")
+    result.add_argument("--keep-scratch", action="store_true", help="Keep each attempt's sandbox state and module caches after its result is written (for 7 days)")
     result.add_argument("--resume", action="store_true", help="Skip task results already completed in the output directory")
     return result
 
