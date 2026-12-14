@@ -13,7 +13,7 @@ import tempfile
 import threading
 import time
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
@@ -24,7 +24,7 @@ from evals.hosted_executor import (
     PRELOAD, HostedExecutor, HostedWorkerStop, _host_environment, budget_environment, prepare_hosted_executor, run_hosted_text,
     run_hosted_worker, strict_budget,
 )
-from evals.hosted_privacy import PrivacyRefusal, scan_document
+from evals.hosted_privacy import PrivacyRefusal, PrivacyStage, scan_document
 from evals.real_tasks import RealTaskManifest
 from evals.routes import (
     HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE, HOSTED_TEXT_PROFILE, MAX_REQUESTS, ROUTES_DIR,
@@ -55,6 +55,26 @@ def manifest(mode="plan-implement"):
     value["roles"]["executor"].update(profile=HOSTED_EXECUTOR_PROFILE, model=HOSTED_EXECUTOR_MODEL,
                                      credential_ref="ref:benchmark")
     return value
+
+
+class PrivacyCodeTests(unittest.TestCase):
+    def test_denylist_reports_physical_line_for_each_stage_without_evidence(self):
+        secret = "synthetic-privacy-canary-923641"
+        with tempfile.TemporaryDirectory() as directory:
+            denylist = Path(directory) / "denylist"
+            denylist.write_text(f"# comment\n\n{secret}\n")
+            for stage in PrivacyStage:
+                with self.subTest(stage=stage), self.assertRaises(PrivacyRefusal) as caught:
+                    scan_document({"nested": [secret.upper()]}, denylist, stage=stage)
+                error = caught.exception
+                self.assertEqual(error.codes, {"stage": stage.value, "rule": 3})
+                self.assertEqual(error.diagnostic, f"hosted privacy refusal {stage.value} denylist:3")
+                self.assertNotIn(secret, str(error))
+            guarded = subprocess.run([sys.executable, "-m", "evals.hosted_privacy", str(denylist)], cwd=ROOT,
+                                     input=json.dumps({"type": "input_image", "url": secret}),
+                                     capture_output=True, text=True, check=False)
+            self.assertEqual((guarded.returncode, guarded.stdout, guarded.stderr),
+                             (1, "", "hosted privacy refusal request non_text_context\n"))
 
 
 class HostedRouteTests(unittest.TestCase):
@@ -494,7 +514,8 @@ const request = () => fetch("https://provider.invalid/responses", { method: "POS
         delegate_mock.assert_not_called()
         record = self.read_record()
         self.assertNotIn(phrase, json.dumps(record))
-        self.assertEqual(record["tasks"], [{"mode": "B", "task": "task-1", "pass": False, "aborted": record["aborted"]}])
+        self.assertEqual(record["tasks"], [{"mode": "B", "task": "task-1", "pass": False, "aborted": record["aborted"],
+                                            "privacy_refusal": {"stage": "request", "rule": 1}}])
         self.assertEqual(record["aborted"], "hosted evidence refused by privacy check")
         self.assertEqual(record["hosted_requests_used"], 2)
         self.assertFalse(record["connection_failure_latched"])
@@ -553,7 +574,8 @@ const request = () => fetch("https://provider.invalid/responses", { method: "POS
         record = self.read_record()
         self.assertNotIn("go-octal", json.dumps(record))
         self.assertEqual(record["aborted"], "hosted evidence refused by privacy check")
-        self.assertEqual(record["tasks"], [{"task": "task-1", "mode": "A", "pass": False, "aborted": record["aborted"]}])
+        self.assertEqual(record["tasks"], [{"task": "task-1", "mode": "A", "pass": False, "aborted": record["aborted"],
+                                            "privacy_refusal": {"stage": "saved_record", "rule": 1}}])
         self.assertIsNotNone(record["finished_at"])
         self.assertEqual((record["hosted_requests_before"], record["hosted_requests_after"], record["hosted_requests_used"]),
                          (0, 1, 1))
@@ -1280,15 +1302,54 @@ if (registered[0].id !== model) process.exit(1);
                 self.assertEqual(self.transport([{"clock": 1100}]), ["ok"])
                 self.assertEqual(len(self.received), 2)
 
+    def test_http_body_read_failure_before_bytes_is_distinct(self):
+        self.replies = [(200, b"", {"Content-Length": "100"})]
+        status, record, _ = self.run_implement()
+        self.assertEqual(status, 2)
+        stream = record["tasks"][0]["stop"]["stream"]
+        self.assertEqual(stream["reason"], "read_before_bytes")
+        self.assertIsNone(stream["body_elapsed_ms"])
+        self.assertTrue(record["connection_failure_latched"])
+
     def test_http_body_read_failure_still_latches_and_is_typed(self):
         self.replies = [(200, b": cut short\n\n", {"Content-Length": "100"}), (200, sse())]
         status, record, _ = self.run_implement(turns=2)
         self.assertEqual(status, 2)
         self.assertEqual(len(self.received), 1)
         self.assertEqual(record["transport_failure"], "connection_failure")
+        self.assertEqual(record["tasks"][0]["stop"]["stream"]["reason"], "read_after_bytes")
         self.assertTrue(record["connection_failure_latched"])
         self.assertNotIn("http_status", record)
         self.assertIsNone(record["attempts"][0]["pass"])
+
+    def test_closed_stream_protocol_reasons_are_saved_without_stream_text(self):
+        canary = b"synthetic-stream-canary-28471"
+        terminal = event_stream([{"type": "response.completed", "response": {}}])
+        opened = {"type": "response.output_item.added", "output_index": 0,
+                  "item": {"type": "function_call", "arguments": ""}}
+        item = lambda value: event_stream([{"type": "response.output_item.done", "item": value}])
+        cases = {
+            "utf8": b"data: " + canary + b"\xff\n\n",
+            "frame_limit": b"data: " + canary * 2**20 + b"\n\n",
+            "event_json": b"data: " + canary + b"\n\n",
+            "missing_terminal": b": " + canary + b"\n\n",
+            "undispatched_tail": b"data: " + canary,
+            "duplicate_terminal": terminal * 2,
+            "terminal_shape": event_stream([{"type": "response.completed", "response": []}]),
+            "item_shape": item(None),
+            "delta_shape": event_stream([opened, {"type": "response.function_call_arguments.delta", "output_index": 0}]),
+            "arguments_json": item({"type": "function_call", "arguments": canary.decode()}),
+            "guard_other": item({"type": "message", "content": {"text": canary.decode()}}),
+        }
+        for reason, body in cases.items():
+            with self.subTest(reason=reason):
+                self.replies = [(200, body)]
+                status, record, _ = self.run_implement()
+                self.assertEqual(status, 2)
+                stream = record["tasks"][0]["stop"]["stream"]
+                self.assertEqual(stream["reason"], reason)
+                self.assertIs(stream["terminal_seen"], reason == "duplicate_terminal")
+                self.assertNotIn(canary.decode(), json.dumps(record))
 
     def test_invalid_terminal_frames_stop_locally(self):
         terminal = event_stream([{"type": "response.completed", "response": {}}])
@@ -1415,6 +1476,7 @@ if (registered[0].id !== model) process.exit(1);
                 self.assertEqual(record["connection_failure_latched"], latched)
                 row, = record["tasks"]
                 attempt, = record["attempts"]
+                self.assertEqual(row["stop"]["stream"]["reason"], "fetch_rejected" if code is None else "http_status")
                 for item in (record, row, attempt["comparison"]):
                     self.assertEqual(item["transport_failure"], kind)
                     self.assertIs(item["retryable_later"], kind == "rate_limited")
@@ -1473,6 +1535,12 @@ if (registered[0].id !== model) process.exit(1);
                 attempt, = record["attempts"]
                 self.assertEqual(record["transport_failure"], kind)
                 self.assertEqual(row["transport_failure"], kind)
+                stream = row["stop"]["stream"]
+                self.assertEqual(stream["reason"], "stream_rate_limit" if kind == "rate_limited" else "provider_event")
+                self.assertEqual(stream["request_ordinal"], 1)
+                self.assertLessEqual(0, stream["body_elapsed_ms"])
+                self.assertLessEqual(stream["body_elapsed_ms"], stream["fetch_elapsed_ms"])
+                self.assertLessEqual(stream["fetch_elapsed_ms"], stream["elapsed_ms"])
                 self.assertNotIn("http_status", record)
                 self.assertNotIn("http_status", row)
                 self.assertEqual(record["retryable_later"], kind == "rate_limited")
@@ -1492,6 +1560,18 @@ if (registered[0].id !== model) process.exit(1);
                 self.assertEqual(log, [record["aborted"]] * 2)
                 self.assertEqual(len(self.received), 1)
                 self.assertEqual(strict_budget(self.budget, "executor")["connection_failures"], 0)
+
+    def test_stream_privacy_refusal_persists_only_stage_and_rule(self):
+        self.replies = [(200, sse().replace(b"Done.", TOKENS[0].encode()))]
+        stderr = io.StringIO()
+        with redirect_stderr(stderr):
+            status, record, _ = self.run_implement()
+        self.assertEqual(status, 2)
+        row, = record["tasks"]
+        self.assertEqual(row["privacy_refusal"], {"stage": "stream_event", "rule": "private_binding"})
+        self.assertNotIn("stop", row)
+        self.assertIn("hosted privacy refusal stream_event private_binding", stderr.getvalue())
+        self.assertNotIn(TOKENS[0], stderr.getvalue() + json.dumps(record))
 
     def test_provider_reflection_is_refused_before_it_reaches_pi(self):
         reflected = sse().replace(b"Done.", TOKENS[0].replace("-", r"\u002d").encode())
@@ -1556,8 +1636,9 @@ if (registered[0].id !== model) process.exit(1);
         with mock.patch.dict(os.environ, {"LOCALGAUGE_HOSTED_RESOLVER": str(self.resolver), "NODE_EXTRA_CA_CERTS": str(self.cert)}):
             hosted = prepare_hosted_executor(model=HOSTED_EXECUTOR_MODEL, credential_ref="ref:benchmark", max_requests=4,
                                              budget_file=self.budget, budget_limit=5, denylist=denylist)
-        with self.assertRaisesRegex(RuntimeError, "hosted executor request refused by privacy check"):
+        with self.assertRaises(PrivacyRefusal) as caught:
             run_hosted_worker(attempt, "Run a harmless command.", hosted=hosted, timeout_seconds=20, max_tokens=256)
+        self.assertEqual(caught.exception.codes, {"stage": "request", "rule": 1})
         self.assertEqual(len(self.received), 1)
         self.assertEqual(strict_budget(self.budget, "executor"), {
             **ZERO_BUDGET, "requests": 1, "roles": {**ZERO_BUDGET["roles"], "executor": 1},
@@ -1781,6 +1862,8 @@ print(json.dumps(dict(endpoint={self.endpoint!r}, token=token, expires_at=int(ti
                     self.assertEqual(row["stop"]["kind"], kind)
                     self.assertEqual((row["stop"]["role"], row["stop"]["stage"]), ("planner", "plan"))
                     self.assertGreater(row["stages"]["plan"]["wall_seconds"], 0)
+                    if kind == "timeout":
+                        self.assertEqual(row["stop"]["stream"]["reason"], "deadline")
                 else:
                     self.assertEqual(row["aborted"], "hosted evidence refused by privacy check")
                 _, raw, authorization = self.received[0]
