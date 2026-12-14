@@ -345,8 +345,15 @@ def _claim_run_folder(folder: Path) -> int | None:
     return descriptor
 
 
-def _disk_usage(path: Path) -> int:
+def _tree_usage(path: Path) -> tuple[int, float]:
+    """Return the disk use of a tree and the newest modification time in it.
+
+    Symbolic links are not followed. The newest time, not the folder's own,
+    says when a run last wrote anything: writing a file deep in the tree leaves
+    the top folder's time alone.
+    """
     total = 0
+    newest = os.lstat(path).st_mtime
     for directory, names, files in os.walk(path):
         for name in (*names, *files):
             try:
@@ -354,7 +361,8 @@ def _disk_usage(path: Path) -> int:
             except OSError:
                 continue
             total += getattr(info, "st_blocks", 0) * 512 or info.st_size
-    return total
+            newest = max(newest, info.st_mtime)
+    return total, newest
 
 
 def sweep_scratch(
@@ -366,13 +374,31 @@ def sweep_scratch(
 ) -> None:
     """Remove old run folders from the scratch parent, never one a live run holds.
 
-    First every folder unused for longer than max_age_seconds goes. Then, while
-    all run folders together use more than max_bytes, the least recently used
-    folder goes, except folders without run.lock (an older run_task may still be
-    using them) and folders made with --keep-scratch: those go only by age.
-    Only folders named the way run_task names them are considered.
+    First every folder in which nothing changed for longer than max_age_seconds
+    goes. Then, while all run folders together use more than max_bytes, the
+    least recently changed folder goes, except folders without run.lock (an
+    older run_task may still be using them) and folders made with
+    --keep-scratch: those go only by age. Only folders named the way run_task
+    names them are considered. One sweep runs at a time; a run that finds
+    another sweep in progress skips its own.
     """
     now = time.time() if now is None else now
+    try:
+        sweep_lock = os.open(parent / ".sweep.lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    except OSError as error:
+        print(f"warning: could not sweep {parent}: {error.strerror or error}", file=sys.stderr)
+        return
+    try:
+        try:
+            fcntl.flock(sweep_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        _sweep_locked(parent, max_age_seconds=max_age_seconds, max_bytes=max_bytes, now=now)
+    finally:
+        os.close(sweep_lock)
+
+
+def _sweep_locked(parent: Path, *, max_age_seconds: float, max_bytes: int, now: float) -> None:
     failures: list[str] = []
     removed = 0
     freed = 0
@@ -393,8 +419,6 @@ def sweep_scratch(
             entry for entry in parent.iterdir()
             if RUN_FOLDER_NAME.fullmatch(entry.name) and entry.is_dir() and not entry.is_symlink()
         )
-    except FileNotFoundError:
-        return
     except OSError as error:
         print(f"warning: could not sweep {parent}: {error.strerror or error}", file=sys.stderr)
         return
@@ -403,8 +427,6 @@ def sweep_scratch(
     by_size: list[tuple[float, Path, int]] = []
     for folder in folders:
         try:
-            last_used = folder.lstat().st_mtime
-            size = _disk_usage(folder)
             try:
                 descriptor = _claim_run_folder(folder)
                 locked = True
@@ -412,24 +434,31 @@ def sweep_scratch(
                 descriptor = None
                 locked = False
             try:
+                # Measure under the claim, so a run that ends meanwhile is seen as changed.
+                size, last_changed = _tree_usage(folder)
                 free = descriptor is not None or not locked
-                if free and now - last_used > max_age_seconds and remove(folder, size):
+                if free and now - last_changed > max_age_seconds and remove(folder, size):
                     continue
                 if descriptor is not None and not (folder / KEEP_MARKER).exists():
-                    by_size.append((last_used, folder, size))
+                    by_size.append((last_changed, folder, size))
             finally:
                 if descriptor is not None:
                     os.close(descriptor)
+        except FileNotFoundError:
+            continue
         except OSError as error:
             failures.append(f"{folder.name}: {error.strerror or error}")
             continue
         total += size
 
-    for _last_used, folder, size in sorted(by_size):
+    for _last_changed, folder, size in sorted(by_size):
         if total <= max_bytes:
             break
         try:
             descriptor = _claim_run_folder(folder)
+        except FileNotFoundError:
+            total -= size
+            continue
         except OSError:
             continue
         if descriptor is None:
@@ -1081,28 +1110,31 @@ def evaluate(args: argparse.Namespace) -> int:
         if isinstance(error, KeyboardInterrupt):
             raise
     finally:
-        _write_bench_progress(
-            output_dir,
-            slug,
-            str(args.fixture),
-            len(document["attempts"]),
-            "aborted" if document.get("aborted") else "complete",
-        )
-        document["finished_at"] = datetime.now(timezone.utc).isoformat()
-        document["summary"] = summarize_attempts(document["attempts"])
-        portable = make_result_portable(document, repo_root=repo_root, scratch_root=run_root)
-        portable = adapt_result(
-            portable,
-            json_path,
-            repo_root=repo_root,
-            evidence="measured",
-            server_command=getattr(args, "server_command", None),
-            machine_id=getattr(args, "machine_id", None),
-        )
-        json_path.write_text(json.dumps(portable, indent=2, sort_keys=True, allow_nan=False) + "\n")
-        write_summary(summary_path, portable)
         try:
-            if not getattr(args, "keep_scratch", False):
+            _write_bench_progress(
+                output_dir,
+                slug,
+                str(args.fixture),
+                len(document["attempts"]),
+                "aborted" if document.get("aborted") else "complete",
+            )
+            document["finished_at"] = datetime.now(timezone.utc).isoformat()
+            document["summary"] = summarize_attempts(document["attempts"])
+            portable = make_result_portable(document, repo_root=repo_root, scratch_root=run_root)
+            portable = adapt_result(
+                portable,
+                json_path,
+                repo_root=repo_root,
+                evidence="measured",
+                server_command=getattr(args, "server_command", None),
+                machine_id=getattr(args, "machine_id", None),
+            )
+            json_path.write_text(json.dumps(portable, indent=2, sort_keys=True, allow_nan=False) + "\n")
+            write_summary(summary_path, portable)
+            if getattr(args, "keep_scratch", False):
+                # Kept folders expire 7 days after the run ends, not after it starts.
+                os.utime(run_root / KEEP_MARKER)
+            else:
                 remove_heavy_scratch(run_root)
         finally:
             os.close(run_lock)

@@ -217,9 +217,16 @@ def _old_run(parent: Path, name: str, *, age_days: float, size: int = 1024, lock
         (folder / "run.lock").write_text("")
     if keep:
         (folder / "keep-scratch").write_text("")
-    when = __import__("time").time() - age_days * DAY
-    os.utime(folder, (when, when))
+    _backdate(folder, age_days)
     return folder
+
+
+def _backdate(folder: Path, age_days: float) -> None:
+    when = __import__("time").time() - age_days * DAY
+    for directory, names, files in os.walk(folder):
+        for name in (*names, *files):
+            os.utime(os.path.join(directory, name), (when, when), follow_symlinks=False)
+    os.utime(folder, (when, when))
 
 
 def _hold_lock(folder: Path):
@@ -288,8 +295,7 @@ class ScratchSweepTests(unittest.TestCase):
     def test_old_folder_with_read_only_go_modules_is_removed(self):
         old = _old_run(self.scratch, "20261201T000000Z-00000001", age_days=8)
         _read_only_module_tree(old / "real-module-cache")
-        when = __import__("time").time() - 8 * DAY
-        os.utime(old, (when, when))
+        _backdate(old, 8)
 
         self._evaluate()
 
@@ -393,6 +399,49 @@ class ScratchSweepTests(unittest.TestCase):
         for key in ("attempt_dir", "pi_events", "pi_stderr", "capture"):
             link = result["attempts"][0]["artifacts"][key]
             self.assertTrue((seen[0] / link.removeprefix("<scratch>/")).exists(), key)
+
+    def test_age_counts_from_the_newest_change_anywhere_in_the_folder(self):
+        touched = _old_run(self.scratch, "20261201T000000Z-00000001", age_days=8)
+        (touched / "attempt-1" / "main.go").write_text("changed yesterday\n")
+        os.utime(touched, (0, 0))
+
+        self._evaluate()
+
+        self.assertTrue(touched.exists())
+
+    def test_keep_scratch_folders_count_their_days_from_the_end_of_the_run(self):
+        seen: list[Path] = []
+
+        def long_ago(**kwargs):
+            attempt = _fake_attempt(seen)(**kwargs)
+            _backdate(kwargs["run_root"], 8)
+            return attempt
+
+        self._evaluate(keep_scratch=True, run_attempt=long_ago)
+        self._evaluate()
+
+        self.assertTrue(seen[0].exists())
+
+    def test_the_run_lock_is_released_when_writing_the_result_fails(self):
+        import fcntl
+
+        seen: list[Path] = []
+        with mock.patch("evals.run_task.write_summary", side_effect=OSError(28, "No space left on device")):
+            with self.assertRaises(OSError):
+                self._evaluate(run_attempt=_fake_attempt(seen))
+
+        with open(seen[0] / "run.lock", "r+") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def test_a_run_skips_its_sweep_while_another_sweep_is_going(self):
+        import fcntl
+
+        old = _old_run(self.scratch, "20261201T000000Z-00000001", age_days=8)
+        with open(self.scratch / ".sweep.lock", "a+") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            self._evaluate()
+
+        self.assertTrue(old.exists())
 
     def test_a_sweep_failure_only_warns(self):
         _old_run(self.scratch, "20261201T000000Z-00000001", age_days=8)
