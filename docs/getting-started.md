@@ -207,7 +207,7 @@ New runs under `results/` are ignored by Git. Committed measurements live in `re
 - `base_url`: the server's API root. `serve` uses it as `--resident-url`.
 - `model`: leave it `null` when the server lists one model; the commands then use that model's id. Set it when the server lists more than one.
 - `context_window`: the server's configured context, in tokens. Leave it `null` when the server's `/props` reports `n_ctx`.
-- `api_key_env`: the **name** of the environment variable that holds the endpoint key, never the key itself. If that variable is not set, the command stops and names it.
+- `api_key_env`: the **name** of the environment variable that holds the endpoint key, never the key itself. If that variable is not set, the command stops and names it. The key is sent only to the origin (scheme, host and port) of this file's `base_url`; when `--base-url` names another origin, pass `--api-key-env` to send a key there.
 - `machine_id`: a label for this machine, as `--machine-id` takes it. Bench runs started from the viewer pass it too.
 - `tools`: absolute paths of `bwrap`, `node`, `go` and `python3`, and the Pi folder as `pi_release`. Each one comes before `PATH`; `PI_EVAL_PI_RELEASE` comes before `pi_release`. pytest must be in the same install as the `python3` named here. A path that no longer exists stops runs and names the field to fix.
 

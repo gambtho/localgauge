@@ -613,6 +613,20 @@ class DelegateSettingsTests(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertEqual((request.base_url, request.model), ("http://127.0.0.1:7/v1", "flag/model"))
 
+    def test_the_configured_key_goes_only_to_its_own_origin(self):
+        secret = "sk-test-not-a-real-key-0123456789"
+        for same_origin in (True, False):
+            with self.subTest(same_origin=same_origin), _SingleModelServer("vendor/served-model:Q4") as server, \
+                    mock.patch.dict(os.environ, {"MY_ENDPOINT_KEY": secret}):
+                configured = server.base_url if same_origin else "http://127.0.0.1:9/v1"
+                status, [_request], stderr = self.run_main(
+                    ["--base-url", server.base_url],
+                    {"endpoint": {"base_url": configured, "api_key_env": "MY_ENDPOINT_KEY"}})
+
+                self.assertEqual(status, 0)
+                self.assertEqual(server.authorization, [f"Bearer {secret}"] if same_origin else [None])
+                self.assertNotIn(secret, stderr)
+
     def test_a_multi_model_server_stops_with_the_loader_error(self):
         with _SingleModelServer("a", "b") as server:
             status, requests, stderr = self.run_main(["--base-url", server.base_url])
