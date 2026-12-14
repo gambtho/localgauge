@@ -1,9 +1,9 @@
 diff --git a/localgauge_visible_test.go b/localgauge_visible_test.go
 new file mode 100644
-index 0000000..1a90a05
+index 0000000..b161545
 --- /dev/null
 +++ b/localgauge_visible_test.go
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,72 @@
 +package match
 +
 +import (
@@ -34,5 +34,45 @@ index 0000000..1a90a05
 +	}
 +	if localgaugeVisibleMatch(t, strings.Repeat("hello", 100), `*?*?*?*?*?*?*""`) {
 +		t.Fatal("matched a string without the literal suffix")
++	}
++}
++
++func TestLocalgaugeVisibleEscapedCharacters(t *testing.T) {
++	for _, tc := range []struct {
++		str, pattern string
++		want         bool
++	}{
++		{"why?", `why\?`, true},
++		{"why!", `why\?`, false},
++		{`C:\dir`, `C:\\dir`, true},
++		{`C:\dir`, `C:\\?ir`, true},
++		{`C:dir`, `C:\\dir`, false},
++		{"x*z", `x\*z`, true},
++		{"x*yz", `x\*z`, false},
++	} {
++		if got := localgaugeVisibleMatch(t, tc.str, tc.pattern); got != tc.want {
++			t.Errorf("Match(%q, %q) = %v, want %v", tc.str, tc.pattern, got, tc.want)
++		}
++	}
++}
++
++func TestLocalgaugeVisibleStarBacktracking(t *testing.T) {
++	for _, tc := range []struct {
++		str, pattern string
++		want         bool
++	}{
++		{"banana", "b*na", true},
++		{"bandana", "*an*na", true},
++		{"bandana", "*an*nx", false},
++		{"cocoa", "c**?**a", true},
++		{"cocoa", "c**?**z", false},
++		{"tattletale", "t*tl?*e", true},
++		{"tattletale", "t*tle*lx", false},
++		{strings.Repeat("ab", 50), "a" + strings.Repeat("*b", 30), true},
++		{strings.Repeat("ab", 50), "a" + strings.Repeat("*b", 30) + "a", false},
++	} {
++		if got := localgaugeVisibleMatch(t, tc.str, tc.pattern); got != tc.want {
++			t.Errorf("Match(%.40q, %.40q) = %v, want %v", tc.str, tc.pattern, got, tc.want)
++		}
 +	}
 +}

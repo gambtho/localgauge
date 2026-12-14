@@ -1,0 +1,286 @@
+diff --git a/match.go b/match.go
+index 499321d..c2202ef 100644
+--- a/match.go
++++ b/match.go
+@@ -1,9 +1,7 @@
+ // Package match provides a simple pattern matcher with unicode support.
+ package match
+ 
+-import (
+-	"unicode/utf8"
+-)
++import "unicode/utf8"
+ 
+ // Match returns true if str matches pattern. This is a very
+ // simple wildcard match where '*' matches on any number characters
+@@ -17,125 +15,163 @@ import (
+ // 	c           matches character c (c != '*', '?', '\\')
+ // 	'\\' c      matches character c
+ //
+-func Match(str, pattern string) bool {
+-	if pattern == "*" {
+-		return true
+-	}
+-	return match(str, pattern)
++// token kinds for the parsed pattern.
++const (
++	tokLiteral = iota
++	tokAny     // '?'
++	tokStar    // '*'
++)
++
++type token struct {
++	kind byte
++	r    rune
+ }
+ 
+-func match(str, pat string) bool {
+-	for len(pat) > 0 {
+-		var wild bool
+-		pc, ps := rune(pat[0]), 1
+-		if pc > 0x7f {
+-			pc, ps = utf8.DecodeRuneInString(pat)
+-		}
+-		var sc rune
+-		var ss int
+-		if len(str) > 0 {
+-			sc, ss = rune(str[0]), 1
+-			if sc > 0x7f {
+-				sc, ss = utf8.DecodeRuneInString(str)
+-			}
+-		}
+-		switch pc {
+-		case '?':
+-			if ss == 0 {
+-				return false
+-			}
++// parsePattern decodes the pattern into tokens, resolving escapes
++// ('\*' -> literal '*', '\?' -> literal '?', '\\' -> literal '\\')
++// and collapsing runs of consecutive stars into a single star.
++func parsePattern(pattern string) []token {
++	toks := make([]token, 0, len(pattern))
++	for i := 0; i < len(pattern); {
++		var t token
++		switch pattern[i] {
+ 		case '*':
+-			// Ignore repeating stars.
+-			for len(pat) > 1 && pat[1] == '*' {
+-				pat = pat[1:]
++			t = token{kind: tokStar}
++			if len(toks) > 0 && toks[len(toks)-1].kind == tokStar {
++				i++
++				continue
+ 			}
+-
+-			// If this is the last character then it must be a match.
+-			if len(pat) == 1 {
+-				return true
++		case '?':
++			t = token{kind: tokAny}
++		case '\\':
++			if i+1 < len(pattern) {
++				r, sz := utf8.DecodeRuneInString(pattern[i+1:])
++				toks = append(toks, token{kind: tokLiteral, r: r})
++				i += 1 + sz
++				continue
+ 			}
++			// trailing backslash matches a literal backslash
++			t = token{kind: tokLiteral, r: '\\'}
++		default:
++			r, sz := utf8.DecodeRuneInString(pattern[i:])
++			toks = append(toks, token{kind: tokLiteral, r: r})
++			i += sz
++			continue
++		}
++		toks = append(toks, t)
++		i++
++	}
++	return toks
++}
+ 
+-			// Match and trim any non-wildcard suffix characters.
+-			var ok bool
+-			str, pat, ok = matchTrimSuffix(str, pat)
+-			if !ok {
+-				return false
+-			}
++// Match returns true if str matches pattern. This is a wildcard match
++// where '*' matches any sequence of characters (including none) and
++// '?' matches any single character. A backslash makes the next pattern
++// character literal, so '\*', '\?' and '\\' match '*', '?' and '\'.
++// Characters are UTF-8 runes.
++func Match(str, pattern string) bool {
++	toks := parsePattern(pattern)
+ 
+-			// perform recursive wildcard search
+-			if match(str, pat[1:]) {
+-				return true
+-			}
+-			if len(str) == 0 {
+-				return false
+-			}
+-			wild = true
+-		default:
+-			if ss == 0 {
+-				return false
+-			}
+-			if pc == '\\' {
+-				pat = pat[ps:]
+-				pc, ps = utf8.DecodeRuneInString(pat)
+-				if ps == 0 {
+-					return false
+-				}
++	// Fast rejection: if the text after the last star is fixed (only
++	// literal characters), a string whose end cannot match it is
++	// rejected without searching every way the wildcards could split
++	// the string.
++	lastStar := -1
++	for i, t := range toks {
++		if t.kind == tokStar {
++			lastStar = i
++		}
++	}
++	if lastStar >= 0 {
++		tail := toks[lastStar+1:]
++		fixed := true
++		for _, t := range tail {
++			if t.kind != tokLiteral {
++				fixed = false
++				break
+ 			}
+-			if sc != pc {
++		}
++		if fixed && len(tail) > 0 {
++			if !hasSuffixRunes(str, tail) {
+ 				return false
+ 			}
+ 		}
+-		str = str[ss:]
+-		if !wild {
+-			pat = pat[ps:]
+-		}
+ 	}
+-	return len(str) == 0
+-}
+ 
+-// matchTrimSuffix matches and trims any non-wildcard suffix characters.
+-// Returns the trimed string and pattern.
+-//
+-// This is called because the pattern contains extra data after the wildcard
+-// star. Here we compare any suffix characters in the pattern to the suffix of
+-// the target string. Basically a reverse match that stops when a wildcard
+-// character is reached. This is a little trickier than a forward match because
+-// we need to evaluate an escaped character in reverse.
+-//
+-// Any matched characters will be trimmed from both the target
+-// string and the pattern.
+-func matchTrimSuffix(str, pat string) (string, string, bool) {
+-	// It's expected that the pattern has at least two bytes and the first byte
+-	// is a wildcard star '*'
+-	match := true
+-	for len(str) > 0 && len(pat) > 1 {
+-		pc, ps := utf8.DecodeLastRuneInString(pat)
+-		var esc bool
+-		for i := 0; ; i++ {
+-			if pat[len(pat)-ps-i-1] != '\\' {
+-				if i&1 == 1 {
+-					esc = true
+-					ps++
++	// Iterative backtracking match over runes.
++	sr, srsz := utf8.DecodeRuneInString(str)
++	si := 0
++	pi := 0
++	starP := -1
++	starS := 0
++	for si < len(str) {
++		if pi < len(toks) {
++			t := toks[pi]
++			switch t.kind {
++			case tokLiteral:
++				if sr == t.r {
++					si += srsz
++					pi++
++					if si < len(str) {
++						sr, srsz = utf8.DecodeRuneInString(str[si:])
++					}
++					continue
+ 				}
+-				break
++			case tokAny:
++				si += srsz
++				pi++
++				if si < len(str) {
++					sr, srsz = utf8.DecodeRuneInString(str[si:])
++				}
++				continue
+ 			}
+ 		}
+-		if pc == '*' && !esc {
+-			match = true
+-			break
++		if pi < len(toks) && toks[pi].kind == tokStar {
++			starP = pi
++			pi++
++			starS = si
++			continue
+ 		}
+-		sc, ss := utf8.DecodeLastRuneInString(str)
+-		if !((pc == '?' && !esc) || pc == sc) {
+-			match = false
+-			break
++		if starP >= 0 {
++			// backtracking: let the last star consume one more rune
++			pi = starP + 1
++			if starS < len(str) {
++				sr, srsz = utf8.DecodeRuneInString(str[starS:])
++			}
++			si = starS + 1
++			starS = si
++			continue
+ 		}
+-		str = str[:len(str)-ss]
+-		pat = pat[:len(pat)-ps]
++		return false
++	}
++	// consume trailing stars
++	for pi < len(toks) && toks[pi].kind == tokStar {
++		pi++
+ 	}
+-	return str, pat, match
++	return pi == len(toks)
+ }
+ 
+-var maxRuneBytes = [...]byte{244, 143, 191, 191}
++// hasSuffixRunes reports whether str ends with the runes of tail.
++func hasSuffixRunes(str string, tail []token) bool {
++	off := len(str)
++	var b [utf8.UTFMax]byte
++	for i := len(tail) - 1; i >= 0; i-- {
++		n := utf8.EncodeRune(b[:], tail[i].r)
++		if n > off || string(b[:n]) != str[off-n:off] {
++			return false
++		}
++		off -= n
++	}
++	return true
++}
++
++var maxRuneBytes = func() []byte {
++	b := make([]byte, 4)
++	if utf8.EncodeRune(b, '\U0010FFFF') != 4 {
++		panic("invalid rune encoding")
++	}
++	return b
++}()
+ 
+ // Allowable parses the pattern and determines the minimum and maximum allowable
+ // values that the pattern can represent.
+@@ -156,7 +192,7 @@ func Allowable(pattern string) (min, max string) {
+ 		}
+ 		if pattern[i] == '?' {
+ 			minb = append(minb, 0)
+-			maxb = append(maxb, maxRuneBytes[:]...)
++			maxb = append(maxb, maxRuneBytes...)
+ 		} else {
+ 			minb = append(minb, pattern[i])
+ 			maxb = append(maxb, pattern[i])
