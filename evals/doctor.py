@@ -472,15 +472,21 @@ def run_doctor(
     if model and resolved.model is None:
         sources["model"] = "detected"
     values = {**{name: getattr(resolved, name) for name in settings.FIELDS}, "model": model or resolved.model}
-    changes = config_changes(args, resolved, checks, machine.detail.get("suggestion"))
     path = Path(resolved.config_path)
+    try:
+        current = settings.load_config(path)
+    except settings.SettingsError:
+        current = {}
+    # A saved key variable belongs to the saved endpoint's origin. Saving another
+    # origin without --api-key-env clears it, so later runs don't send it there.
+    moved_from = (None if getattr(args, "api_key_env", None) is not None
+                  else settings.other_key_origin(current, resolved.base_url))
+    changes = config_changes(args, resolved, checks, machine.detail.get("suggestion"), clear_key_env=bool(moved_from))
     written = False
     matches = False
+    cleared = None
     if not any(check.status == "fail" for check in checks):
-        try:
-            current = settings.load_config(path)
-        except settings.SettingsError:
-            current = {}
+        cleared = moved_from
         matches = path.exists() and _same(settings.merge_config(current, changes), current)
         if write:
             try:
@@ -488,6 +494,7 @@ def run_doctor(
                                               "written_at": _now()})
                 written = True
             except (OSError, settings.SettingsError) as error:
+                cleared = None
                 reason = getattr(error, "strerror", None) or error
                 checks.append(_check("write", "fail", f"couldn't save {path} ({reason})",
                                      f"Check that you can write to {path.parent}, or set {settings.CONFIG_ENV} "
@@ -501,6 +508,7 @@ def run_doctor(
         "config_path": resolved.config_path,
         "written": written,
         "settings_match": matches,
+        "cleared_binding_origin": cleared,
         "launcher_python": sys.executable,
     }
 
@@ -520,6 +528,8 @@ def config_changes(
     resolved: settings.Settings,
     checks: list[ToolCheck],
     suggestion: str | None,
+    *,
+    clear_key_env: bool = False,
 ) -> dict[str, Any]:
     """The fields ``--write`` sets: what doctor checked or was given. Never a key value.
 
@@ -527,9 +537,12 @@ def config_changes(
     loads another model is not held to a stale id. The context window is
     saved only when given, since /props reports it otherwise. A Pi release
     found through Pi's own installer folder is not saved, so Pi updates keep
-    taking effect.
+    taking effect. ``clear_key_env`` writes ``api_key_env: null``, for a saved
+    key variable that belongs to another origin than the one being saved.
     """
     endpoint: dict[str, Any] = {"base_url": resolved.base_url}
+    if clear_key_env:
+        endpoint["api_key_env"] = None
     for name in ("model", "context_window", "api_key_env"):
         if getattr(args, name, None) is not None:
             endpoint[name] = getattr(args, name)
@@ -585,11 +598,24 @@ def render_text(document: Mapping[str, Any], *, write: bool = False, args: argpa
     elif document.get("written"):
         lines.append(f"{real_warnings} Runs can start.")
         lines.append(f"Saved {document['config_path']}")
+        lines.extend(_cleared_key_lines(document, args, "Cleared"))
     elif document.get("settings_match"):
         lines.append(f"{real_warnings} Settings match {document['config_path']}")
     else:
         lines.append(f"{real_warnings} Save these settings with: {write_command(args)}")
+        lines.extend(_cleared_key_lines(document, args, "Saving clears"))
     return "\n".join(lines)
+
+
+def _cleared_key_lines(document: Mapping[str, Any], args: argparse.Namespace | None, verb: str) -> list[str]:
+    old_origin = document.get("cleared_binding_origin")
+    if not old_origin:
+        return []
+    new_origin = settings.origin_text(document["settings"]["base_url"]["value"])
+    with_key = argparse.Namespace(**{**(vars(args) if args is not None else {}), "api_key_env": "NAME"})
+    return [f"{verb} endpoint.api_key_env: the variable it names holds the key for {old_origin}, "
+            f"not {new_origin}.",
+            f"If {new_origin} needs a key, save the variable that holds it: {write_command(with_key)}"]
 
 
 def main(arguments: list[str] | None = None, **checks: Any) -> int:
