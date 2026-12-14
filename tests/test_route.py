@@ -239,6 +239,42 @@ class PoolingTests(RouteTestCase):
         self.assertEqual(self.policy()["sources"], ["mine"])
 
 
+class MalformedRunTests(RouteTestCase):
+    def test_malformed_rows_and_fields_are_skipped_not_fatal(self):
+        summary = self.add_run("a", [("evals/tasks/real/bugfix-dhlisting-json", 1, 1),
+                                     ("evals/tasks/real/ci-paths-filter", 0, 1)])
+        summary["tasks"].append(None)
+        summary["tasks"][1]["failure_categories"] = ["wrong_fix"]
+        (self.runs / "bench" / "a" / "summary.json").write_text(json.dumps(summary))
+        result = self.runs / "bench" / "a" / summary["tasks"][0]["result"]
+        result.write_text(json.dumps({"task_set": ["partial"]}))
+
+        document = self.policy()
+
+        self.assertEqual(document["status"], "one_task")
+        self.assertEqual(document["not_counted"][0]["reason"], "no_task_version")
+
+    def test_a_result_outside_the_run_folder_is_not_read(self):
+        summary = self.add_run("a", [("evals/tasks/real/bugfix-dhlisting-json", 1, 1),
+                                     ("evals/tasks/real/ci-paths-filter", 1, 1)])
+        outside = self.results / "elsewhere.json"
+        outside.write_text((self.runs / "bench" / "a" / summary["tasks"][0]["result"]).read_text())
+        summary["tasks"][0]["result"] = "../../../elsewhere.json"
+        (self.runs / "bench" / "a" / "summary.json").write_text(json.dumps(summary))
+
+        document = self.policy()
+
+        self.assertEqual([item["reason"] for item in document["not_counted"]], ["result_missing"])
+
+    def test_an_older_summary_keeps_its_own_machine_label(self):
+        summary = self.add_run("old", [("evals/tasks/real/bugfix-dhlisting-json", 1, 1),
+                                       ("evals/tasks/real/ci-paths-filter", 1, 1)], machine_id="other-box")
+        summary["schema_version"] = 1
+        (self.runs / "bench" / "old" / "summary.json").write_text(json.dumps(summary))
+
+        self.assertEqual(self.policy(machine_id="personal-4060ti")["status"], "other_setup")
+
+
 class RuleTests(RouteTestCase):
     def test_a_tie_counts_as_failed(self):
         self.add_run("a", [

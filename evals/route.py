@@ -84,12 +84,26 @@ def load_suites(results_root: Path, repo_root: Path) -> list[tuple[Path, dict[st
         if not isinstance(source, dict) or source.get("record_type") != "suite_summary":
             continue
         try:
-            record = adapt_result(source, path.name, repo_root=repo_root)
-        except (OSError, TypeError, ValueError):
+            # Keep the run's own machine label; the adapter's default would relabel older
+            # records as the reference machine.
+            label = source.get("machine_id")
+            record = adapt_result(source, path.name, repo_root=repo_root,
+                                  machine_id=label if isinstance(label, str) and label else None)
+        except (OSError, TypeError, ValueError, KeyError, AttributeError):
             continue
         if isinstance((record.get("setup") or {}).get("id"), str) and isinstance(record.get("tasks"), list):
             suites.append((path, record))
     return suites
+
+
+def _read_member(folder: Path, name: Any) -> Any:
+    """Read a task result named by a suite summary, only from inside that run's folder."""
+    if not isinstance(name, str) or not name:
+        return None
+    path = (folder / name).resolve()
+    if path.parent != folder.resolve():
+        return None
+    return _read_json(path)
 
 
 def _task_kind(fixture: str, repo_root: Path) -> str:
@@ -106,14 +120,17 @@ def _corpus(repo_root: Path) -> dict[str, list[tuple[str, str | None]]]:
     corpus: dict[str, list[tuple[str, str | None]]] = {}
     real = repo_root / "evals" / "tasks" / "real"
     for manifest in sorted(real.glob("*/task.json")):
-        document = _read_json(manifest) or {}
+        document = _read_json(manifest)
+        if not isinstance(document, dict):
+            continue
         kind = document.get("category") if isinstance(document.get("category"), str) else EXERCISE
         runtime = document.get("runtime") if isinstance(document.get("runtime"), dict) else {}
         language = runtime.get("language") if isinstance(runtime.get("language"), str) else None
         corpus.setdefault(kind, []).append((manifest.parent.name, language))
     polyglot = repo_root / "evals" / "tasks" / "polyglot"
     for fixture in sorted(polyglot.glob("*/acceptance.json")):
-        language = (_read_json(fixture) or {}).get("language")
+        acceptance = _read_json(fixture)
+        language = acceptance.get("language") if isinstance(acceptance, dict) else None
         corpus.setdefault(EXERCISE, []).append((fixture.parent.name, language if isinstance(language, str) else None))
     return corpus
 
@@ -130,6 +147,8 @@ def pool_tasks(
         run_id = str(suite.get("run_id") or path.parent.name)
         counted_here = False
         for row in suite.get("tasks") or []:
+            if not isinstance(row, Mapping):
+                continue
             name = row.get("task")
             fixture = row.get("fixture")
             passes, attempts = row.get("passes"), row.get("attempts")
@@ -137,8 +156,9 @@ def pool_tasks(
                     and isinstance(passes, int) and isinstance(attempts, int) and 0 <= passes <= attempts and attempts > 0):
                 continue
             reason = None
-            result = _read_json(path.parent / str(row.get("result") or "")) if row.get("result") else None
-            recorded = ((result or {}).get("task_set") or {}).get("version") if isinstance(result, dict) else None
+            result = _read_member(path.parent, row.get("result"))
+            task_set = result.get("task_set") if isinstance(result, dict) else None
+            recorded = task_set.get("version") if isinstance(task_set, Mapping) else None
             current = task_version(fixture, repo_root)
             if not isinstance(result, dict):
                 reason = "result_missing"
@@ -165,7 +185,8 @@ def pool_tasks(
             })
             entry["passes"] += passes
             entry["attempts"] += attempts
-            for category, count in (row.get("failure_categories") or {}).items():
+            categories = row.get("failure_categories")
+            for category, count in (categories.items() if isinstance(categories, Mapping) else ()):
                 if isinstance(count, int):
                     entry["failure_categories"][category] = entry["failure_categories"].get(category, 0) + count
             mean = row.get("mean_wall_seconds")
