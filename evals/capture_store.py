@@ -791,16 +791,16 @@ def _route_of(run: Mapping[str, Any]) -> str:
 
 
 def _hosted_requests(run: Mapping[str, Any]) -> int:
-    """Hosted requests one run sent; missing or non-integer counts are zero."""
+    """Hosted requests one run sent; missing, negative or non-integer counts are zero."""
     escalation = run.get("escalation") if isinstance(run.get("escalation"), Mapping) else None
     if escalation is not None:
         value = escalation.get("requests")
-        return value if isinstance(value, int) and not isinstance(value, bool) else 0
-    if run.get("endpoint_class") == "hosted":
+    elif run.get("endpoint_class") == "hosted":
         tokens = run.get("tokens")
         value = tokens.get("requests") if isinstance(tokens, Mapping) else None
-        return value if isinstance(value, int) and not isinstance(value, bool) else 0
-    return 0
+    else:
+        return 0
+    return value if type(value) is int and value >= 0 else 0
 
 
 def count_runs(store: Store, week: str | None = None) -> list[dict[str, Any]]:

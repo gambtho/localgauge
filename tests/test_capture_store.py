@@ -408,23 +408,27 @@ class CaptureStoreTests(unittest.TestCase):
             escalated("delegate-stopped", "failed", "local_only_hosted_unavailable", "unavailable", 2,
                       reason="budget"),
             escalated("delegate-no-check", "unverified", "local", "skipped", 0, reason="no_check"),
+            # Malformed counts add nothing.
+            escalated("delegate-negative", "failed", "local_then_hosted", "failed", -5),
+            {**escalated("delegate-bool", "failed", "local_then_hosted", "failed", 1),
+             "escalation": {"status": "failed", "requests": True}},
         ]
         for record in records:
             self.capture(repo, record)
         [row] = count_runs(self.store)
         self.assertEqual(row["route_mix"], {
-            "solved_locally": 2, "solved_after_escalation": 1, "escalation_failed": 1,
+            "solved_locally": 2, "solved_after_escalation": 1, "escalation_failed": 3,
             "escalation_skipped_or_unavailable": 3, "hosted": 1, "local_unsolved": 1,
         })
         self.assertEqual(sum(row["route_mix"].values()), row["runs"])
         self.assertEqual(row["hosted_requests"], 11)
         # Existing keys keep their meaning.
-        self.assertEqual(row["endpoint"], {"local": 5, "hosted": 4})
-        self.assertEqual(row["verdict"], {"passed": 4, "unverified": 1, "failed": 4, "error": 0})
+        self.assertEqual(row["endpoint"], {"local": 5, "hosted": 6})
+        self.assertEqual(row["verdict"], {"passed": 4, "unverified": 1, "failed": 6, "error": 0})
         output = io.StringIO()
         with redirect_stdout(output):
             self.assertEqual(capture_store.main(["--store", str(self.store_path), "count"]), 0)
-        self.assertIn("| solved locally 2  after escalation 1  escalation failed 1  skipped or unavailable 3"
+        self.assertIn("| solved locally 2  after escalation 1  escalation failed 3  skipped or unavailable 3"
                       "  hosted 1  local unsolved 1  | hosted requests 11", output.getvalue())
 
     def test_task_text_strips_task_and_appends_plan_under_heading(self):
