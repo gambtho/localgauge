@@ -116,6 +116,14 @@ You need Linux with Node, Bubblewrap, Go, Python, pytest and llama.cpp b12969 or
 
     It runs the task `evals/tasks/go-bugfix-01` three times, which takes a few minutes. It reads the server address and tool paths from the saved settings and asks the server which model it is serving, so it needs no flags. In a new shell, `cd` into the `localgauge` folder first. When it finishes, it prints the paths of a JSON result and a Markdown summary. The summary's `Pass rate` line shows how many attempts passed the independent tests.
 
+6. Get a first routing policy from your own runs. Start the viewer with `./localgauge serve`, open `http://127.0.0.1:8000/bench` and run **Route 10**: ten real-repository tasks, once each. It took about 26 minutes on a 16 GB card with Qwen4 IQ3_XXS. When the queue shows it done, run:
+
+    ```bash
+    ./localgauge route
+    ```
+
+    For each kind of task, it says whether to try your local model first or send the task to a frontier model, and how sure that is. Ten tasks are not enough to settle most kinds, and it says so. [Reading your routing policy](docs/getting-started.md#5-reading-your-routing-policy)
+
 This is a new Qwen4 run, not a reproduction of the committed results above. Next: [the full guide](https://localgauge.dev/getting-started/), [how it measures](https://localgauge.dev/methodology/), [delegating one task](https://localgauge.dev/delegation/).
 
 ## How it measures

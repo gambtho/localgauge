@@ -101,7 +101,7 @@ class BenchControlTests(unittest.TestCase):
     def test_repo_presets_are_fixed_suite_runs(self):
         presets = load_presets(Path("."))
 
-        self.assertEqual(set(presets), {"smoke", "polyglot-10", "real-repo-10", "both"})
+        self.assertEqual(set(presets), {"smoke", "polyglot-10", "real-repo-10", "route-10", "both"})
         for preset in presets.values():
             self.assertEqual(preset["max_tokens"], 8192)
             self.assertEqual(preset["timeout_seconds"], 900)
@@ -110,6 +110,9 @@ class BenchControlTests(unittest.TestCase):
 
         self.assertEqual(presets["smoke"]["attempts"], 1)
         self.assertEqual(len(presets["smoke"]["fixtures"]), 1)
+        # route-10 is the quick start's first policy: the real-repo-10 tasks, once each.
+        self.assertEqual(presets["route-10"]["attempts"], 1)
+        self.assertEqual(presets["route-10"]["fixtures"], presets["real-repo-10"]["fixtures"])
         for preset_id in ("polyglot-10", "real-repo-10", "both"):
             self.assertEqual(presets[preset_id]["attempts"], 3)
 
