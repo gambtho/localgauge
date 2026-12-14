@@ -284,7 +284,12 @@ def remove_heavy_scratch(run_root: Path) -> None:
     module caches) is only working space and can be hundreds of megabytes.
     """
     failures: list[str] = []
-    for entry in sorted(run_root.iterdir()):
+    try:
+        entries = sorted(run_root.iterdir())
+    except OSError as error:
+        entries = []
+        failures.append(str(error.strerror or error))
+    for entry in entries:
         if KEPT_SCRATCH_ENTRY.fullmatch(entry.name):
             continue
         try:
@@ -841,7 +846,8 @@ def evaluate(args: argparse.Namespace) -> int:
     run_name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
     paths = SandboxPaths.from_repo(repo_root)
     run_root = (scratch_parent / f"model-go-bugfix-{run_name}").resolve()
-    run_root.mkdir(parents=True, exist_ok=False)
+    run_root.parent.mkdir(parents=True, exist_ok=True)
+    run_root.mkdir(mode=0o700, exist_ok=False)
 
     task_spec = load_runner_task(fixture)
     request_sampling = pi_local_sampling_params()

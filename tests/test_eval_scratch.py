@@ -114,6 +114,28 @@ class ScratchCleanupTests(unittest.TestCase):
         for name in KEPT:
             self.assertTrue((run_root / name).exists(), name)
 
+    def test_run_folder_is_private_to_its_owner(self):
+        seen: list[Path] = []
+        old_umask = os.umask(0o022)
+        try:
+            self._evaluate(self._args(), _fake_attempt(seen))
+        finally:
+            os.umask(old_umask)
+
+        self.assertEqual(stat.S_IMODE(seen[0].stat().st_mode), 0o700)
+
+    def test_cleanup_of_a_vanished_run_folder_only_warns(self):
+        seen: list[Path] = []
+
+        def vanish(**kwargs):
+            attempt = _fake_attempt(seen)(**kwargs)
+            _make_writable(kwargs["run_root"])
+            __import__("shutil").rmtree(kwargs["run_root"])
+            return attempt
+
+        self.assertEqual(self._evaluate(self._args(), vanish), 0)
+        self.assertEqual(self._result()["summary"]["pass_count"], 1)
+
     def test_keep_scratch_keeps_heavy_folders(self):
         seen: list[Path] = []
         status = self._evaluate(self._args(keep_scratch=True), _fake_attempt(seen))
