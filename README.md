@@ -65,7 +65,7 @@ Open `http://127.0.0.1:8000`. The viewer gives every page a `.json` twin for age
 
 ## Quick start
 
-You need Linux with Node, Bubblewrap, Go, Python, pytest and llama.cpp b12969 or newer ([tested versions](docs/getting-started.md#prerequisites)). Install pytest into the same Python as `python3`; a virtual environment does not work. If you use a version manager, put the real install's `bin` directory on `PATH` for `python3`, `node` and `go`, not its shims.
+You need Linux with Node, Bubblewrap, Go, Python, pytest and llama.cpp b12969 or newer ([how to download it, and tested versions](docs/getting-started.md#prerequisites)). Install pytest into the same Python as `python3`; a virtual environment does not work. If you use a version manager, put the real install's `bin` directory on `PATH` for `python3`, `node` and `go`, not its shims.
 
 1. Install Pi into a folder of its own and clone the repository:
 
@@ -116,7 +116,7 @@ You need Linux with Node, Bubblewrap, Go, Python, pytest and llama.cpp b12969 or
 
     It runs the task `evals/tasks/go-bugfix-01` three times, which takes a few minutes. It reads the server address and tool paths from the saved settings and asks the server which model it is serving, so it needs no flags. In a new shell, `cd` into the `localgauge` folder first. When it finishes, it prints the paths of a JSON result and a Markdown summary. The summary's `Pass rate` line shows how many attempts passed the independent tests.
 
-6. Get a first routing policy from your own runs. Start the viewer with `./localgauge serve`, open `http://127.0.0.1:8000/bench` and run **Route 10**: ten real-repository tasks, once each. It took about 26 minutes on a 16 GB card with Qwen4 IQ3_XXS. When the queue shows it done, run:
+6. Get a first routing policy from your own runs. Start the viewer with `./localgauge serve`, open `http://127.0.0.1:8000/bench` and run **Route 10**: ten real-repository tasks, once each. It took 18–26 minutes on a 16 GB card with Qwen4 IQ3_XXS. When the queue shows it done, run:
 
     ```bash
     ./localgauge route
