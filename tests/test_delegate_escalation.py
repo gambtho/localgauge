@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -485,6 +486,98 @@ class EscalationPreflightTests(EscalationBase):
         self.assertEqual(document["route"], "local_then_hosted")
         models = {attempt["route_step"]: attempt.get("model") for attempt in document["attempts"]}
         self.assertEqual(models, {"local": "cfg/local", "escalation": HOSTED_EXECUTOR_MODEL})
+
+@unittest.skipUnless(shutil.which("node"), "Node is required")
+class SharedLedgerTests(EscalationBase):
+    """Escalating runs that share one ledger, through preflight, the worker check and the ledger hook."""
+
+    def setUp(self):
+        super().setUp()
+        self.manifest = self.root / "implement.json"
+        route = json.loads((ROOT / "evals" / "routes" / "implement.json").read_text())
+        route["roles"]["executor"]["max_requests"] = 12
+        route["hosted_request_budget"] = 150
+        self.manifest.write_text(json.dumps(route))
+        hosted_ok = self.root / "hosted-ok.txt"
+        hosted_ok.write_text(f"{self.repo}\n")
+        resolver = self.root / "resolver"
+        # Build the fixture token at run time; the script holds no token-shaped literal.
+        resolver.write_text(f"""#!{sys.executable}
+import json, sys, time
+json.load(sys.stdin)
+print(json.dumps({{"endpoint": "https://fixture.invalid/responses", "token": "fixture-bearer-" + "a" * 24,
+                  "expires_at": int(time.time()) + 3600}}))
+""")
+        resolver.chmod(0o700)
+        environment = mock.patch.dict(os.environ, {"LOCALGAUGE_HOSTED_RESOLVER": str(resolver),
+                                                   "LOCALGAUGE_HOSTED_OK_REPOS": str(hosted_ok)})
+        environment.start()
+        os.environ.pop("LOCALGAUGE_APPROVED_TARGETS", None)
+
+    def fake_process(self, requests, content=RIGHT):
+        """Stand in for the hosted Pi process: reserve each request through the real ledger hook."""
+        hook = ROOT / "bench" / "pi_frontier_budget.cjs"
+
+        def start(envelope, command, *, env, cwd, **kwargs):
+            reserved = 0
+            for _ in range(requests):
+                done = subprocess.run(["node", "-e", "require(process.argv[1]).reserveRequest()", str(hook)],
+                                      env=env, capture_output=True, text=True, timeout=10, check=False)
+                if done.returncode != 0:
+                    break
+                reserved += 1
+            if reserved == requests:
+                (Path(cwd) / "calc.py").write_text(content)
+            diagnostics = ["hosted Responses request completed"] * reserved
+            if reserved < requests:
+                diagnostics.append("hosted budget reservation failed")
+            script = ("import sys; print(sys.argv[1]); sys.stderr.write(sys.argv[2])")
+            return subprocess.Popen(
+                [sys.executable, "-c", script, json.dumps({"type": "agent_settled"}),
+                 "".join(line + "\n" for line in diagnostics)],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8",
+                start_new_session=True,
+            )
+        return start
+
+    def escalate_once(self, requests):
+        escalation = prepare_escalation(self.manifest, self.budget, repo=self.repo)
+        with mock.patch("evals.hosted_executor._popen_with_proxy_token", side_effect=self.fake_process(requests)):
+            result = delegate(self.request, worker_runner=self.local(WRONG), escalation=escalation)
+        return result["escalation"]
+
+    def ledger(self):
+        return json.loads(self.budget.read_text())
+
+    def test_role_cap_counts_from_each_run_start(self):
+        first = self.escalate_once(7)
+        self.assertEqual(first["status"], "passed", first)
+        second = self.escalate_once(7)
+        self.assertIn(second["status"], {"passed", "failed"}, second)
+        self.assertEqual(self.ledger()["requests"], 14)
+        self.assertEqual(self.ledger()["roles"]["executor"], 14)
+
+    def test_role_cap_still_stops_a_run_that_uses_more_than_its_cap(self):
+        self.budget.write_text(json.dumps({**ZERO_BUDGET, "requests": 20, "roles": {"executor": 20}}))
+        stopped = self.escalate_once(13)
+        self.assertEqual((stopped["status"], stopped["reason"]), ("unavailable", "budget"), stopped)
+        self.assertEqual((self.ledger()["requests"], self.ledger()["blocked_attempts"]), (32, 1))
+
+    def test_total_budget_still_stops_escalation(self):
+        self.budget.write_text(json.dumps({**ZERO_BUDGET, "requests": 145, "roles": {"executor": 145}}))
+        stopped = self.escalate_once(7)
+        self.assertEqual((stopped["status"], stopped["reason"]), ("unavailable", "budget"), stopped)
+        self.assertEqual((self.ledger()["requests"], self.ledger()["blocked_attempts"]), (150, 1))
+        refused = self.escalate_once(1)
+        self.assertEqual((refused["status"], refused["reason"]), ("unavailable", "preflight"), refused)
+        self.assertIn("exhausted or latched", refused["detail"])
+
+    def test_connection_latch_still_stops_escalation(self):
+        self.budget.write_text(json.dumps({**ZERO_BUDGET, "connection_failure": True, "connection_failures": 1}))
+        refused = self.escalate_once(1)
+        self.assertEqual((refused["status"], refused["reason"]), ("unavailable", "preflight"), refused)
+        self.assertEqual(self.ledger()["requests"], 0)
+
 
 class EscalationCaptureTests(EscalationBase):
     def setUp(self):

@@ -385,6 +385,52 @@ class CaptureStoreTests(unittest.TestCase):
         self.assertEqual(row["verdict"], {"passed": 2, "unverified": 0, "failed": 0, "error": 0})
         self.assertEqual(row["endpoint"], {"local": 2, "hosted": 0})
 
+    def test_count_shows_the_weekly_route_mix_and_hosted_requests(self):
+        repo = self.root / "local"
+        make_repo(repo)
+
+        def escalated(run_id, status, route, escalation_status, requests, reason=None):
+            return {**delegate_record(run_id, status=status), "route": route,
+                    "attempts": [{"route_step": "local"}] + ([{"route_step": "escalation"}] if requests else []),
+                    "escalation": {"status": escalation_status, "reason": reason, "requests": requests}}
+
+        records = [
+            # Written before escalation existed: counted by profile and verdict.
+            delegate_record("delegate-old-pass"),
+            delegate_record("delegate-old-fail", status="failed"),
+            {**delegate_record("delegate-old-hosted"), "profile": "pi-hosted-executor", "tokens": {"requests": 2}},
+            escalated("delegate-local-pass", "passed", "local", "skipped", 0, reason="local_passed"),
+            escalated("delegate-escalated-pass", "passed", "local_then_hosted", "passed", 3),
+            escalated("delegate-escalated-fail", "failed", "local_then_hosted", "failed", 4),
+            escalated("delegate-unavailable", "failed", "local_only_hosted_unavailable", "unavailable", 0,
+                      reason="preflight"),
+            # Stopped by the budget after it had sent requests: still unavailable, and the requests count.
+            escalated("delegate-stopped", "failed", "local_only_hosted_unavailable", "unavailable", 2,
+                      reason="budget"),
+            escalated("delegate-no-check", "unverified", "local", "skipped", 0, reason="no_check"),
+            # Malformed counts add nothing.
+            escalated("delegate-negative", "failed", "local_then_hosted", "failed", -5),
+            {**escalated("delegate-bool", "failed", "local_then_hosted", "failed", 1),
+             "escalation": {"status": "failed", "requests": True}},
+        ]
+        for record in records:
+            self.capture(repo, record)
+        [row] = count_runs(self.store)
+        self.assertEqual(row["route_mix"], {
+            "solved_locally": 2, "solved_after_escalation": 1, "escalation_failed": 3,
+            "escalation_skipped_or_unavailable": 3, "hosted": 1, "local_unsolved": 1,
+        })
+        self.assertEqual(sum(row["route_mix"].values()), row["runs"])
+        self.assertEqual(row["hosted_requests"], 11)
+        # Existing keys keep their meaning.
+        self.assertEqual(row["endpoint"], {"local": 5, "hosted": 6})
+        self.assertEqual(row["verdict"], {"passed": 4, "unverified": 1, "failed": 6, "error": 0})
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(capture_store.main(["--store", str(self.store_path), "count"]), 0)
+        self.assertIn("| solved locally 2  after escalation 1  escalation failed 3  skipped or unavailable 3"
+                      "  hosted 1  local unsolved 1  | hosted requests 11", output.getvalue())
+
     def test_task_text_strips_task_and_appends_plan_under_heading(self):
         self.assertEqual(capture_store.task_text("  Fix x.  ", None), "Fix x.\n")
         self.assertEqual(capture_store.task_text("\n\nFix x.\n\n", "   \t \n"), "Fix x.\n")

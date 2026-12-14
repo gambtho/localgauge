@@ -195,12 +195,14 @@ def strict_budget(path: Path, *roles: str) -> dict[str, Any]:
         raise ValueError("hosted budget ledger is missing or invalid") from None
 
 
-def budget_environment(path: Path, total: int, role: str, max_requests: int) -> dict[str, str]:
+def budget_environment(path: Path, total: int, role: str, max_requests: int, role_start: int = 0) -> dict[str, str]:
+    """Ledger settings for the request hook. The role cap counts from `role_start`, the run's start."""
     return {
         "LOCALGAUGE_FRONTIER_BUDGET_FILE": str(path),
         "LOCALGAUGE_FRONTIER_BUDGET_LIMIT": str(total),
         "LOCALGAUGE_HOSTED_BUDGET_ROLE": role,
         "LOCALGAUGE_HOSTED_ROLE_LIMIT": str(max_requests),
+        "LOCALGAUGE_HOSTED_ROLE_START": str(role_start),
     }
 
 
@@ -222,6 +224,13 @@ class HostedExecutor:
     role: str = "executor"
     shared_markers: set[str] | None = field(default=None, repr=False)
     private_model_names: tuple[str, ...] = field(default=(), repr=False)
+    # The role's ledger count when this run was prepared. `max_requests` counts from here, so
+    # runs can share one ledger: its total stays capped by `budget_limit`.
+    role_start: int = 0
+
+    def role_requests(self, state: dict[str, Any]) -> int:
+        """Requests this role sent since the run started."""
+        return state["roles"][self.role] - self.role_start
 
     @property
     def model(self) -> str:
@@ -275,7 +284,8 @@ def prepare_hosted_executor(
         max_requests = min(max_requests, target.max_requests)
     budget_file = budget_file.resolve()
     state = strict_budget(budget_file, role)
-    if state["connection_failure"] or state["requests"] >= budget_limit or state["roles"][role] >= max_requests:
+    # The role cap counts from this run's start; only the shared total and the latch can refuse here.
+    if state["connection_failure"] or state["requests"] >= budget_limit:
         raise ValueError("hosted budget ledger already exhausted or latched")
     resolver_value = os.environ.get("LOCALGAUGE_HOSTED_RESOLVER")
     if not resolver_value:
@@ -299,7 +309,8 @@ def prepare_hosted_executor(
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
         raise ValueError("hosted resolver returned no valid binding") from None
     hosted = HostedExecutor(budget_file, budget_limit, max_requests, denylist.resolve() if denylist else None,
-                            config, environment, approval, role, shared_markers, private_model_names)
+                            config, environment, approval, role, shared_markers, private_model_names,
+                            state["roles"][role])
     if shared_markers is not None:
         shared_markers.update(hosted.binding_markers())
         _encoded_markers(shared_markers)
@@ -357,12 +368,13 @@ def _run_responses_worker(
     tool_free = role != "executor"
     before = strict_budget(hosted.budget_file, role)
     if (before["connection_failure"] or before["requests"] >= hosted.budget_limit or
-            before["roles"][role] >= hosted.max_requests):
+            hosted.role_requests(before) >= hosted.max_requests):
         kind = "connection_latched" if before["connection_failure"] else "request_cap"
         raise HostedWorkerStop(kind, "hosted budget ledger already exhausted or latched",
                                _response_tokens([], 0, partial=True), 0.0)
     model = hosted.model.split("/", 1)[1]
-    environment = {**hosted.environment, **budget_environment(hosted.budget_file, hosted.budget_limit, role, hosted.max_requests)}
+    environment = {**hosted.environment, **budget_environment(
+        hosted.budget_file, hosted.budget_limit, role, hosted.max_requests, hosted.role_start)}
     if not tool_free:
         state_dir = attempt.parent / "worker-state"
         agent_dir = attempt.parent / "hosted-agent"

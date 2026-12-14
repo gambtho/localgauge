@@ -95,6 +95,7 @@ The hosted attempt is graded the same way: the same rerun, the same allowed path
 - `LOCALGAUGE_APPROVED_TARGETS` names the list of approved models, if the model is not the built-in example.
 - `--denylist` names a file of terms, one per line, that must not reach the hosted model. Requests, tool output and the hosted record are checked against it, as in the hybrid runner. Without it, only the binding checks apply.
 - `--budget-file` names the request ledger. It counts requests already sent; the manifest's `hosted_request_budget` (all roles) and the executor's `max_requests` set the limits. A fresh ledger is `{"requests":0,"blocked_attempts":0,"connection_failures":0,"connection_failure":false,"roles":{"executor":0}}`.
+- Several runs can share one ledger. `hosted_request_budget` caps the ledger's total, across every run, until you reset it. `max_requests` caps each run: the command notes the executor's count when the run starts and counts only the requests sent after that. With `max_requests: 12` and a 150-request budget, each run can send up to 12 requests until the ledger reaches 150. A connection failure still stops every later run until you clear the latch. Don't start two runs on one ledger at the same time: each run's count would include the other's requests.
 
 Before any model call, the command checks the source and resolves the hosted binding. If that fails, the local attempt still runs, and the record says why the hosted attempt could not run.
 
@@ -166,6 +167,19 @@ List and count what was captured:
 ```
 
 `count` reports runs by ISO week (UTC start time), by verdict (`passed`, `unverified`, `failed`, `error`), by outcome and by local or hosted endpoint.
+
+It also shows the week's route mix, which puts every run in one group (`route_mix` in `--json`):
+
+| Group | Runs |
+|---|---|
+| `solved_locally` | The local attempt passed. |
+| `solved_after_escalation` | The local attempt failed and the hosted attempt passed. |
+| `escalation_failed` | Both attempts ran and both failed. |
+| `escalation_skipped_or_unavailable` | The local attempt did not pass and the hosted attempt did not run: it was skipped (for example, no check or a private source) or unavailable (for example, preflight, budget or a rate limit). |
+| `hosted` | A hosted-only run. |
+| `local_unsolved` | A local run that did not pass and did not try to escalate. |
+
+`hosted_requests` is the week's total of hosted requests: each run's `escalation.requests`, including requests sent before a hosted attempt stopped. Runs recorded before escalation existed have no `route` or `escalation`. They count by profile: a hosted profile is `hosted` and adds its `tokens.requests`; any other run is `solved_locally` if it passed and `local_unsolved` if not.
 
 ## Reconcile runs with what landed
 

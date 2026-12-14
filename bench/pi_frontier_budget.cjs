@@ -6,6 +6,9 @@ const statePath = process.env.LOCALGAUGE_FRONTIER_BUDGET_FILE;
 const limitText = process.env.LOCALGAUGE_FRONTIER_BUDGET_LIMIT;
 const role = process.env.LOCALGAUGE_HOSTED_BUDGET_ROLE;
 const roleLimitText = process.env.LOCALGAUGE_HOSTED_ROLE_LIMIT;
+// The role's ledger count when the run started. The role limit counts from here, so runs can
+// share one ledger while LOCALGAUGE_FRONTIER_BUDGET_LIMIT caps its total. Unset means 0.
+const roleStartText = process.env.LOCALGAUGE_HOSTED_ROLE_START;
 let passthroughFetch = globalThis.fetch;
 
 function readLimit() {
@@ -136,12 +139,20 @@ function reserveRequest() {
   if (role && (!Number.isSafeInteger(roleLimit) || roleLimit < 1)) {
     throw new Error("hosted role limit must be a positive integer");
   }
+  const roleStart = roleStartText === undefined ? 0 : Number(roleStartText);
+  if (role && (!/^\d+$/.test(roleStartText ?? "0") || !Number.isSafeInteger(roleStart))) {
+    throw new Error("hosted role start must be a non-negative integer");
+  }
   let reservationError = null;
   mutateState((state) => {
+    // A start above the current count means the ledger was reset or replaced during the run.
+    if (role && roleStart > state.roles[role]) {
+      throw new Error("hosted role start is above the ledger's role count");
+    }
     if (state.connection_failure) {
       state.blocked_attempts += 1;
       reservationError = new Error("frontier connection failure latch stopped another request");
-    } else if (state.requests >= readLimit() || (role && state.roles[role] >= roleLimit)) {
+    } else if (state.requests >= readLimit() || (role && state.roles[role] - roleStart >= roleLimit)) {
       state.blocked_attempts += 1;
       reservationError = new Error("frontier request budget exhausted");
     } else {
