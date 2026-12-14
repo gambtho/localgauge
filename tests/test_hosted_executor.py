@@ -155,6 +155,58 @@ class HostedRouteTests(unittest.TestCase):
                     load_route(self.route)
                 self.assertNotIn(value, str(raised.exception))
 
+    def run_timeout_with_record_check(self, refuses):
+        refusal = PrivacyRefusal(PrivacyStage.SAVED_RECORD, 1)
+        checked_stream = []
+
+        def check_record(record, *, writer_timestamps):
+            for row in record["tasks"]:
+                if row.get("hosted"):  # Preflight rows have no hosted phase evidence.
+                    checked_stream.append("stream" in row["stop"])
+                    if refuses(row):
+                        raise refusal
+
+        binding = mock.Mock(record_model=HOSTED_EXECUTOR_MODEL, check_record=check_record)
+        stream = {"request_ordinal": 1, "reason": "deadline", "elapsed_ms": 2000, "fetch_elapsed_ms": 20,
+                  "body_elapsed_ms": None, "terminal_seen": False, "family": None, "match_source": None}
+        phase = run_hybrid.HostedPhase("plan", "", {}, 2.0, 1, "planner timed out", "timeout", stream)
+        output = self.root / "records"
+        args = run_hybrid.parser().parse_args([
+            "--route", str(self.route), "--task", "go-octal", "--cache-dir", str(self.root),
+            "--scratch-dir", str(self.root), "--budget-file", str(self.budget), "--output-dir", str(output),
+        ])
+        with mock.patch.object(run_hybrid, "prepare_route_bindings", return_value={"executor": binding}), \
+             mock.patch.object(run_hybrid, "_run_tool_free", return_value=phase), \
+             mock.patch.object(run_hybrid, "_local_delegate") as execute, \
+             redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as stderr:
+            self.assertEqual(run_hybrid.run(args), 2)
+        execute.assert_not_called()
+        self.assertEqual(checked_stream[:2], [True, False])
+        path, = output.glob("*.json")
+        return json.loads(path.read_text()), stderr.getvalue()
+
+    def test_timeout_save_drops_only_refused_stream_diagnostics(self):
+        record, stderr = self.run_timeout_with_record_check(lambda row: "stream" in row["stop"])
+        row, = record["tasks"]
+        self.assertEqual(record["aborted"], "planner timed out")
+        self.assertEqual(row["task"], "go-octal")
+        self.assertEqual(row["stop"], {"kind": "timeout", "role": "planner", "stage": "plan",
+                                       "connection_failure_latched": False})
+        self.assertEqual(row["stages"]["plan"]["wall_seconds"], 2.0)
+        self.assertEqual(row["hosted"]["requests_used"], 1)
+        self.assertNotIn("privacy_refusal", row)
+        self.assertEqual(stderr, "")
+
+    def test_timeout_save_still_refuses_other_evidence_after_stream_retry(self):
+        record, stderr = self.run_timeout_with_record_check(lambda row: row["hosted"]["wall_seconds"] == 2.0)
+        row, = record["tasks"]
+        self.assertEqual(record["aborted"], "hosted evidence refused by privacy check")
+        self.assertEqual(row["task"], "task-1")
+        self.assertEqual(row["privacy_refusal"], {"stage": "saved_record", "rule": 1})
+        self.assertNotIn("hosted", row)
+        self.assertNotIn("stages", row)
+        self.assertIn("hosted privacy refusal saved_record denylist:1", stderr)
+
     def test_preflight_stops_before_task_preparation_and_scrubs_errors(self):
         args = run_hybrid.parser().parse_args([
             "--route", str(self.route), "--cache-dir", str(self.root), "--scratch-dir", str(self.root),

@@ -1088,7 +1088,13 @@ def run(args: argparse.Namespace) -> int:
                 trace.attach(row, connection_latched=bool(trace.stop and _budget_state(budget_file)["connection_failure"]))
                 row["task"] = task.spec.name
                 document["tasks"].append(row)
-                save()
+                try:
+                    save()
+                except PrivacyRefusal:
+                    if "stream" not in (row.get("stop") or {}):
+                        raise
+                    del row["stop"]["stream"]
+                    save()
             except HostedProviderFailure as error:
                 row = provider_row(row_index, error, trace, latched=_budget_state(budget_file)["connection_failure"])
                 document["tasks"].append(row)
