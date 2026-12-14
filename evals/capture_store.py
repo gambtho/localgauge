@@ -762,16 +762,63 @@ def load_overrides(store: Store) -> dict[str, dict[str, Any]]:
     return {run_id: document for run_id, (_key, document) in latest.items()}
 
 
+ROUTE_MIX_KEYS = (
+    "solved_locally", "solved_after_escalation", "escalation_failed",
+    "escalation_skipped_or_unavailable", "hosted", "local_unsolved",
+)
+
+
+def _route_of(run: Mapping[str, Any]) -> str:
+    """Which route solved (or failed to solve) one run, in exactly one bucket."""
+    escalation = run.get("escalation") if isinstance(run.get("escalation"), Mapping) else {}
+    if "route" not in run and not escalation:
+        # An old record, written before routes and escalation existed.
+        if run.get("endpoint_class") == "hosted":
+            return "hosted"
+        return "solved_locally" if run.get("status") == "passed" else "local_unsolved"
+    if run.get("route") == "hosted":
+        return "hosted"
+    status = escalation.get("status")
+    if status == "passed":
+        return "solved_after_escalation"
+    if status == "failed":
+        return "escalation_failed"
+    if run.get("status") == "passed":
+        return "solved_locally"
+    if status in ("skipped", "unavailable"):
+        return "escalation_skipped_or_unavailable"
+    return "local_unsolved"
+
+
+def _hosted_requests(run: Mapping[str, Any]) -> int:
+    """Hosted requests one run sent; missing or non-integer counts are zero."""
+    escalation = run.get("escalation") if isinstance(run.get("escalation"), Mapping) else None
+    if escalation is not None:
+        value = escalation.get("requests")
+        return value if isinstance(value, int) and not isinstance(value, bool) else 0
+    if run.get("endpoint_class") == "hosted":
+        tokens = run.get("tokens")
+        value = tokens.get("requests") if isinstance(tokens, Mapping) else None
+        return value if isinstance(value, int) and not isinstance(value, bool) else 0
+    return 0
+
+
 def count_runs(store: Store, week: str | None = None) -> list[dict[str, Any]]:
     """Runs per ISO week by verdict, outcome and endpoint, plus the N3 number.
 
     N3 counts distinct tasks with a live, local run that passed and was kept. Overrides
     replace the reconciled outcome. A week is final when no run in it is still pending.
+
+    Each row also carries `route_mix`, putting every run in exactly one of solved_locally,
+    solved_after_escalation, escalation_failed, escalation_skipped_or_unavailable, hosted
+    or local_unsolved, and `hosted_requests`, the week's total hosted requests.
     """
     with store.locked():
         tasks, overrides, runs = load_tasks(store), load_overrides(store), load_runs(store)
     sources = {task["task_id"]: task.get("source") for task in tasks}
     weeks: dict[str, Counter[str]] = {}
+    routes: dict[str, Counter[str]] = {}
+    hosted_requests: Counter[str] = Counter()
     counted: dict[str, set[str]] = {}
     for run in runs:
         year, number = _iso_week(run["started_at"])
@@ -787,6 +834,8 @@ def count_runs(store: Store, week: str | None = None) -> list[dict[str, Any]]:
         counter[f"outcome:{outcome}"] += 1
         counter[f"endpoint:{endpoint}"] += 1
         counter["overrides"] += 1 if override else 0
+        routes.setdefault(label, Counter())[_route_of(run)] += 1
+        hosted_requests[label] += _hosted_requests(run)
         if (outcome == "kept" and run.get("status") == "passed" and endpoint == "local"
                 and sources.get(run.get("task_id")) in LIVE_SOURCES):
             counted.setdefault(label, set()).add(str(run.get("task_id")))
@@ -803,6 +852,8 @@ def count_runs(store: Store, week: str | None = None) -> list[dict[str, Any]]:
             "overrides": counter["overrides"],
             "n3": len(counted.get(label, ())),
             "final": counter["outcome:pending"] == 0,
+            "route_mix": {name: routes[label][name] for name in ROUTE_MIX_KEYS},
+            "hosted_requests": hosted_requests[label],
         })
     return rows
 
@@ -886,8 +937,14 @@ def main(arguments: Sequence[str] | None = None) -> int:
                 endpoint = " ".join(f"{name} {value}" for name, value in row["endpoint"].items())
                 share = f" (local {row['local_share']:.0%})" if row["local_share"] is not None else ""
                 final = "final" if row["final"] else "open"
+                mix = row["route_mix"]
                 print(f"{row['week']}  runs {row['runs']}  | {verdict}  | {outcome}  | {endpoint}{share}"
-                      f"  | overrides {row['overrides']}  | N3 {row['n3']} ({final})")
+                      f"  | overrides {row['overrides']}  | N3 {row['n3']} ({final})"
+                      f"  | solved locally {mix['solved_locally']}  after escalation {mix['solved_after_escalation']}"
+                      f"  escalation failed {mix['escalation_failed']}"
+                      f"  skipped or unavailable {mix['escalation_skipped_or_unavailable']}"
+                      f"  hosted {mix['hosted']}  local unsolved {mix['local_unsolved']}"
+                      f"  | hosted requests {row['hosted_requests']}")
         return 0
     except (CaptureError, OSError, ValueError) as error:
         print(f"capture: {error}", file=sys.stderr)
