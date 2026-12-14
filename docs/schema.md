@@ -73,6 +73,24 @@ Hybrid task rows identify typed stops in `stop`, for example:
 
 `tasks[].stages` separates work by stage, even when `attempts[].metrics.tokens_by_role` adds both executor passes together. Each entry has `role`, `wall_seconds` for the model phase (not replay or verification), and `tokens` in that phase's native format. Only stages entered are listed; a stage stopped before launch takes zero seconds. Unknown time is null. Typed stops keep the preceding and active stage entries, including observed usage from the active stage. The conditional fix is absent if it is not reached. This metadata does not change task verdicts.
 
+When available, `tasks[].stop.stream` adds diagnostics for the stopped Responses request. It is optional and does not change the stop kind, retryability, or verdict.
+
+| Field | Meaning |
+|---|---|
+| `request_ordinal` | One-based request number within the phase. |
+| `reason` | Fixed code for the failure point, such as `http_status`, `provider_event`, `missing_terminal`, `read_after_bytes`, or `deadline`. |
+| `elapsed_ms`, `fetch_elapsed_ms`, `body_elapsed_ms` | Monotonic milliseconds from request reservation, fetch start, and first body byte, respectively, to the stop. The latter two are null if that point was not reached. |
+| `terminal_seen` | Whether a valid terminal event was seen before the stop. |
+| `family`, `match_source` | Fixed event-family and classification-source codes, or null when not applicable. |
+
+These fields never include provider messages, event bodies, or headers.
+
+### Hosted privacy refusals
+
+A hybrid task row refused on privacy grounds can carry `privacy_refusal`, for example `{"stage":"request","rule":3}`. The stage is `request`, `stream_event`, `worker_summary`, `diff`, `delegation`, `verifier_output`, or `saved_record`. The rule is a one-based physical denylist line number or one of `private_binding`, `aliased_id`, `non_text_context`, `binary_diff`, `provider_refusal`, and `scan_failed` (for example, an unreadable denylist). No matched text or denylist entry is copied. A refusal is not a transport failure and does not latch the shared ledger. If the result cannot be recorded safely even with only fixed metadata, the runner may refuse before writing it.
+
+Delegation records that can retain the local result use `escalation.reason: "privacy_refusal"` with `escalation.status: "unavailable"`; executor transport refusals and unreadable denylists during escalation are not reported as `hosted_error`. If a privacy refusal prevents delegation from returning a result, the command prints a fixed diagnostic to stderr and exits 2 instead of printing result JSON.
+
 ### Hosted Responses token usage
 
 Responses roles read usage from terminal SSE events, not from Pi's default usage counters. `executor.tokens` (and `fix.tokens` when present) keeps the ledger request count in `requests`, the totals, and one `usage_by_request` entry per reported stream outcome, in request order. The transport accepts streaming Responses only.

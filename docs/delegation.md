@@ -130,7 +130,7 @@ The printed record keeps both attempts.
 | `model`, `route_sha256` | The hosted model as recorded (its public alias if it has one) and the manifest's hash |
 | `policy_version` | A hash of the caps, the manifest, the model, the note and the hand-over limits |
 
-The command still exits 0 only when the final `status` is `passed`. When the hosted attempt times out, it counts as failed, and its change is graded like any other. A rate limit, a rejected login or a spent budget makes it `unavailable`, and the local result stands. Nothing is retried, and no other hosted model is tried.
+The command exits 0 only when the final `status` is `passed`. If a privacy refusal prevents it from returning a result, it prints a fixed diagnostic to stderr and exits 2. If only the hosted attempt is refused and the local result can still be returned, that result stands with `escalation.reason: "privacy_refusal"`. When the hosted attempt times out, it counts as failed, and its change is graded like any other. A rate limit, a rejected login or a spent budget makes it `unavailable`, and the local result stands. Nothing is retried, and no other hosted model is tried.
 
 With `--capture`, the run record keeps the `escalation` block and `attempts` but no diffs: `attempt_diffs` goes to the transcript with the top-level diff. A run that sent any hosted request counts as hosted, not local, even when the local change is the result, so it never counts toward N3.
 
