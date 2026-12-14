@@ -303,4 +303,13 @@ python3 -m evals.run_task \
   --cache-only
 ```
 
+When authoring a real task, run these offline preflights after populating the cache above:
+
+```bash
+python3 -m evals.check_real_task_context --cache-dir /path/to/scratch --task bugfix-intelligence-json
+python3 -m evals.check_real_task_names --cache-dir /path/to/scratch --task bugfix-intelligence-json
+```
+
+Repeat `--task` to check multiple tasks in one invocation. Both commands report JSON and exit nonzero if a task fails. The context check uses the hosted context collector on the prepared start tree; add `--denylist` to check against the same denylist you would supply for a hosted run. The name check compares Go or Python hidden-test references with the start tree and the prompt: a new public name needs its complete declaration in the prompt, and unresolved references fail the check. The Go check needs Go and Bubblewrap. Neither command contacts a model or replaces acceptance testing.
+
 See `evals/tasks/real/README.md` for the pinned-source, hidden-test, review, recovery and attribution contracts.
