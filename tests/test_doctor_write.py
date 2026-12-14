@@ -220,6 +220,94 @@ class MergeTests(DoctorWriteTestCase):
         self.assertNotIn("pi_release", self.saved()["tools"])
 
 
+class KeyBindingTests(DoctorWriteTestCase):
+    """A saved key variable belongs to the saved endpoint's origin; --write never moves it to another."""
+
+    A = "http://127.0.0.1:8080/v1"
+    B = "http://127.0.0.1:18931/v1"
+    SECRET = "sk-test-dummy-0123456789abcdef"
+
+    def save(self, endpoint):
+        self.config.parent.mkdir(parents=True)
+        self.config.write_text(json.dumps({
+            "schema_version": 1,
+            "endpoint": {**endpoint, "note": "keep me"},
+            "future_section": {"a": [1, 2]},
+        }))
+        self.environ = {**self.environ, "OLD_KEY": self.SECRET, "NEW_KEY": self.SECRET + "-new"}
+
+    def assert_no_key_value(self, stdout):
+        for value in (self.SECRET, self.SECRET + "-new"):
+            self.assertNotIn(value, self.config.read_text())
+            self.assertNotIn(value, stdout)
+
+    def test_a_new_origin_clears_the_saved_key_variable(self):
+        for name, endpoint in (("saved endpoint", {"base_url": self.A, "api_key_env": "OLD_KEY"}),
+                               ("built-in endpoint", {"api_key_env": "OLD_KEY"})):
+            with self.subTest(name):
+                if self.config.exists():
+                    self.config.unlink()
+                    self.config.parent.rmdir()
+                self.save(endpoint)
+
+                code, stdout, _stderr = self.main("--write", "--base-url", self.B)
+
+                self.assertEqual(code, 0, stdout)
+                saved = self.saved()
+                self.assertEqual(saved["endpoint"]["base_url"], self.B)
+                self.assertIsNone(saved["endpoint"]["api_key_env"])
+                self.assertIsNone(settings.resolve(environ=self.environ, detect=False).api_key_env)
+                self.assertEqual(saved["endpoint"]["note"], "keep me")
+                self.assertEqual(saved["future_section"], {"a": [1, 2]})
+                self.assertIn("Cleared endpoint.api_key_env: OLD_KEY is the key for http://127.0.0.1:8080, "
+                              "not http://127.0.0.1:18931.", stdout)
+                self.assertIn(f"--base-url={self.B} --api-key-env=NAME --write", stdout)
+                self.assert_no_key_value(stdout)
+
+    def test_json_names_the_cleared_variable(self):
+        self.save({"base_url": self.A, "api_key_env": "OLD_KEY"})
+
+        code, stdout, _stderr = self.main("--write", "--json", "--base-url", self.B)
+
+        self.assertEqual(code, 0, stdout)
+        self.assertEqual(json.loads(stdout)["api_key_env_cleared"], "OLD_KEY")
+
+    def test_without_write_the_save_hint_says_the_variable_will_be_cleared(self):
+        self.save({"base_url": self.A, "api_key_env": "OLD_KEY"})
+        before = self.config.read_text()
+
+        code, stdout, _stderr = self.main("--base-url", self.B)
+
+        self.assertEqual(code, 0, stdout)
+        self.assertEqual(self.config.read_text(), before)
+        self.assertIn("Saving clears endpoint.api_key_env: OLD_KEY is the key for http://127.0.0.1:8080, "
+                      "not http://127.0.0.1:18931.", stdout)
+
+    def test_the_same_origin_keeps_the_saved_key_variable(self):
+        self.save({"base_url": self.A, "api_key_env": "OLD_KEY"})
+
+        code, stdout, _stderr = self.main("--write", "--base-url", "http://127.0.0.1:8080/other/v1")
+
+        self.assertEqual(code, 0, stdout)
+        self.assertEqual(self.saved()["endpoint"]["api_key_env"], "OLD_KEY")
+        self.assertNotIn("api_key_env", stdout)
+        self.assert_no_key_value(stdout)
+        self.assertIsNone(json.loads(self.main("--json")[1])["api_key_env_cleared"])
+
+    def test_a_given_key_variable_is_saved_with_the_new_origin(self):
+        self.save({"base_url": self.A, "api_key_env": "OLD_KEY"})
+
+        code, stdout, _stderr = self.main("--write", "--base-url", self.B, "--api-key-env", "NEW_KEY")
+
+        self.assertEqual(code, 0, stdout)
+        saved = self.saved()
+        self.assertEqual(saved["endpoint"]["base_url"], self.B)
+        self.assertEqual(saved["endpoint"]["api_key_env"], "NEW_KEY")
+        self.assertEqual(saved["endpoint"]["note"], "keep me")
+        self.assertNotIn("Cleared", stdout)
+        self.assert_no_key_value(stdout)
+
+
 class MachineLabelTests(DoctorWriteTestCase):
     def test_an_invalid_machine_id_is_a_usage_error(self):
         for bad in ("RTX 4090", "ab", "-box", "x" * 65, "box/1"):

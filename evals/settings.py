@@ -169,12 +169,27 @@ def detect_model(
     raise SettingsError(f"the server at {base_url} lists {len(ids)} models ({', '.join(ids)}); {fix}")
 
 
-def _origin_text(url: str) -> str:
+def origin_text(url: str) -> str:
+    """Return scheme://host[:port] for messages; never userinfo or path."""
     parts = urlsplit(url)
     host = parts.hostname or ""
     if ":" in host:
         host = f"[{host}]"
     return f"{parts.scheme.lower()}://{host}" + (f":{parts.port}" if parts.port else "")
+
+
+def key_for_other_origin(document: Mapping[str, Any], base_url: str) -> tuple[str, str] | None:
+    """Return (variable, origin) when the file's key variable belongs to an origin other than ``base_url``.
+
+    The variable belongs to the file's endpoint, or to the built-in one when
+    the file names none.
+    """
+    endpoint = document.get("endpoint") or {}
+    name = endpoint.get("api_key_env")
+    configured_url = endpoint.get("base_url") or BUILTIN_BASE_URL
+    if name and not same_origin(base_url, configured_url):
+        return name, origin_text(configured_url)
+    return None
 
 
 @dataclass(frozen=True)
@@ -226,10 +241,8 @@ def resolve(
     # The file's key variable belongs to the file's endpoint (the built-in one
     # when the file names none). Another origin gets it only through a flag.
     configured_key_env = endpoint.get("api_key_env")
-    withheld_key = None
-    configured_url = endpoint.get("base_url") or BUILTIN_BASE_URL
-    if configured_key_env and api_key_env is None and not same_origin(resolved_url, configured_url):
-        withheld_key = (configured_key_env, _origin_text(configured_url))
+    withheld_key = None if api_key_env is not None else key_for_other_origin(config, resolved_url)
+    if withheld_key:
         configured_key_env = None
     resolved_key_env = choose("api_key_env", api_key_env, configured_key_env)
     resolved_machine = choose("machine_id", machine_id, config.get("machine_id"))
