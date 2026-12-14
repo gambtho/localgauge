@@ -5,7 +5,9 @@ environment variable (where one exists), the user's settings file, what the
 server reports, then the built-in default. The settings file is optional. Only
 ``localgauge doctor --write`` writes it, through ``update_config``. The file
 names the environment variable that holds an API key; the key itself is read
-only to authenticate model detection and is never stored or printed.
+only to authenticate model detection and is never stored or printed. That
+variable belongs to the endpoint the file names: when ``--base-url`` points to
+another origin, the file's key is not used unless ``--api-key-env`` names one.
 """
 
 from __future__ import annotations
@@ -20,8 +22,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 
-from bench.http import get_json, validate_api_key, validate_endpoint_transport
+from bench.http import get_json, same_origin, validate_api_key, validate_endpoint_transport
 from bench.run import DEFAULT_MODEL
 
 CONFIG_ENV = "LOCALGAUGE_CONFIG"
@@ -127,19 +130,33 @@ def detect_model(
     api_key: str | None = None,
     config_file: Path | None = None,
     fetch: Callable[..., Any] | None = None,
+    withheld_key: tuple[str, str] | None = None,
 ) -> str | None:
     """Return the one model id the server lists.
 
     Returns None when the server doesn't answer; the run then fails at its
     usual health check. Raises SettingsError when the server answers with no
     usable id or with several, because picking one would be a guess.
+    ``withheld_key`` is (variable, origin) for a configured key that was not
+    sent because ``base_url`` is on another origin; if the server then refuses
+    the request, the error says so instead of falling back to the default.
     """
     validate_endpoint_transport(base_url, api_key)
     fetch = fetch or get_json
     url = base_url.rstrip("/") + "/models"
     try:
         document = fetch(url, timeout=DETECT_TIMEOUT_SECONDS, api_key=api_key)
-    except (HTTPError, URLError, OSError, TimeoutError, ValueError):
+    except HTTPError as error:
+        error.close()
+        if withheld_key and not api_key and error.code in (401, 403):
+            name, origin = withheld_key
+            raise SettingsError(
+                f"the server at {base_url} refused model detection without a key (HTTP {error.code}); "
+                f"the key in {name} is only sent to {origin}, the endpoint in {config_file}. "
+                f"Pass --api-key-env NAME, where NAME holds this server's key, or pass --model ID"
+            ) from None
+        return None
+    except (URLError, OSError, TimeoutError, ValueError):
         return None
     ids = _model_ids(document)
     if len(ids) == 1:
@@ -150,6 +167,14 @@ def detect_model(
     if not ids:
         raise SettingsError(f"the server at {base_url} answered {url} without a model id; {fix}")
     raise SettingsError(f"the server at {base_url} lists {len(ids)} models ({', '.join(ids)}); {fix}")
+
+
+def _origin_text(url: str) -> str:
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    if ":" in host:
+        host = f"[{host}]"
+    return f"{parts.scheme.lower()}://{host}" + (f":{parts.port}" if parts.port else "")
 
 
 @dataclass(frozen=True)
@@ -198,7 +223,15 @@ def resolve(
 
     resolved_url = choose("base_url", base_url, endpoint.get("base_url"), default=BUILTIN_BASE_URL)
     resolved_window = choose("context_window", context_window, endpoint.get("context_window"))
-    resolved_key_env = choose("api_key_env", api_key_env, endpoint.get("api_key_env"))
+    # The file's key variable belongs to the file's endpoint (the built-in one
+    # when the file names none). Another origin gets it only through a flag.
+    configured_key_env = endpoint.get("api_key_env")
+    withheld_key = None
+    configured_url = endpoint.get("base_url") or BUILTIN_BASE_URL
+    if configured_key_env and api_key_env is None and not same_origin(resolved_url, configured_url):
+        withheld_key = (configured_key_env, _origin_text(configured_url))
+        configured_key_env = None
+    resolved_key_env = choose("api_key_env", api_key_env, configured_key_env)
     resolved_machine = choose("machine_id", machine_id, config.get("machine_id"))
 
     def detected() -> str | None:
@@ -209,7 +242,7 @@ def resolve(
             api_key = validate_api_key(environ.get(resolved_key_env))
             if not api_key:
                 raise SettingsError(f"API-key environment variable {resolved_key_env} is not set")
-        return detect_model(resolved_url, api_key=api_key, config_file=path, fetch=get_json)
+        return detect_model(resolved_url, api_key=api_key, config_file=path, fetch=get_json, withheld_key=withheld_key)
 
     resolved_model = choose("model", model, endpoint.get("model"), detected=detected, default=BUILTIN_MODEL)
     return Settings(

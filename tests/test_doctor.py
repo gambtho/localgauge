@@ -462,6 +462,19 @@ class AuthenticatedEndpointTests(DoctorTestCase):
         self.assertIn("refused the request (HTTP 401)", stdout)
         self.assertIn("pass --api-key-env NAME", stdout)
 
+    def test_the_configured_key_goes_only_to_its_own_origin(self):
+        self.environ = {**self.environ, "ENDPOINT_KEY": self.SECRET}
+        for configured, sent in (("http://127.0.0.1:8080/v1", self.SECRET), ("http://127.0.0.1:9/v1", None)):
+            with self.subTest(configured=configured):
+                self.write_config({"endpoint": {"base_url": configured, "api_key_env": "ENDPOINT_KEY"}})
+                self.server.calls.clear()
+
+                code, stdout, stderr = self.main("--base-url", "http://127.0.0.1:8080/v1")
+
+                self.assertEqual(code, 0, stdout)
+                self.assertEqual({key for _url, key in self.server.calls}, {sent})
+                self.assertNotIn(self.SECRET, stdout + stderr)
+
 
 class LauncherTests(unittest.TestCase):
     def test_launcher_lists_doctor(self):

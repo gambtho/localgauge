@@ -299,6 +299,120 @@ class ApiKeyTests(unittest.TestCase):
         self.assertFalse(missing.parent.exists())
 
 
+class KeyOriginTests(unittest.TestCase):
+    """The configured key goes only to the origin of the endpoint it was configured for."""
+
+    SECRET = "sk-test-not-a-real-key-0123456789"
+    CONFIGURED = "http://127.0.0.1:8080/v1"
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.path = Path(self.temporary.name) / "config.json"
+        self.write({"endpoint": {"base_url": self.CONFIGURED, "api_key_env": "MY_ENDPOINT_KEY"}})
+        self.environ = {"LOCALGAUGE_CONFIG": str(self.path), "MY_ENDPOINT_KEY": self.SECRET, "OTHER_KEY": "sk-other-dummy"}
+        self.sent = []
+
+    def write(self, document):
+        self.path.write_text(json.dumps(document))
+
+    def get_json(self, url, **kwargs):
+        self.sent.append((url, kwargs.get("api_key")))
+        return _models("only")
+
+    def test_another_origin_gets_no_key(self):
+        for other in (
+            "https://127.0.0.1:8080/v1",  # scheme
+            "http://localhost:8080/v1",  # host
+            "http://127.0.0.1:8081/v1",  # port
+        ):
+            with self.subTest(base_url=other):
+                self.sent.clear()
+                resolved = settings.resolve(base_url=other, environ=self.environ, get_json=self.get_json)
+
+                self.assertEqual(self.sent, [(other + "/models", None)])
+                self.assertIsNone(resolved.api_key_env)
+                self.assertEqual(resolved.model, "only")
+
+    def test_a_key_set_for_the_built_in_endpoint_stays_there(self):
+        self.write({"endpoint": {"api_key_env": "MY_ENDPOINT_KEY"}})
+
+        resolved = settings.resolve(base_url="http://127.0.0.1:9000/v1", environ=self.environ, get_json=self.get_json)
+
+        self.assertEqual(self.sent, [("http://127.0.0.1:9000/v1/models", None)])
+        self.assertIsNone(resolved.api_key_env)
+
+    def test_the_same_origin_still_gets_the_key(self):
+        for same in ("http://127.0.0.1:8080/v1", "http://127.0.0.1:8080/v1/", "HTTP://127.0.0.1:8080/other/v1"):
+            with self.subTest(base_url=same):
+                self.sent.clear()
+                resolved = settings.resolve(base_url=same, environ=self.environ, get_json=self.get_json)
+
+                self.assertEqual([key for _url, key in self.sent], [self.SECRET])
+                self.assertEqual(resolved.api_key_env, "MY_ENDPOINT_KEY")
+
+    def test_default_ports_count_as_the_same_origin(self):
+        self.write({"endpoint": {"base_url": "https://api.example.test/v1", "api_key_env": "MY_ENDPOINT_KEY"}})
+
+        resolved = settings.resolve(base_url="https://api.example.test:443/v1", environ=self.environ, get_json=self.get_json)
+
+        self.assertEqual([key for _url, key in self.sent], [self.SECRET])
+        self.assertEqual(resolved.api_key_env, "MY_ENDPOINT_KEY")
+
+    def test_a_key_given_for_the_other_origin_is_sent(self):
+        resolved = settings.resolve(
+            base_url="http://127.0.0.1:8081/v1", api_key_env="OTHER_KEY", environ=self.environ, get_json=self.get_json,
+        )
+
+        self.assertEqual(self.sent, [("http://127.0.0.1:8081/v1/models", "sk-other-dummy")])
+        self.assertEqual(resolved.api_key_env, "OTHER_KEY")
+        self.assertEqual(resolved.sources["api_key_env"], "flag")
+
+    def test_the_flag_may_name_the_configured_variable_for_the_other_origin(self):
+        settings.resolve(
+            base_url="http://127.0.0.1:8081/v1", api_key_env="MY_ENDPOINT_KEY", environ=self.environ, get_json=self.get_json,
+        )
+
+        self.assertEqual([key for _url, key in self.sent], [self.SECRET])
+
+    def test_a_refused_detection_says_why_and_names_the_flag(self):
+        def refuse(url, **kwargs):
+            self.sent.append((url, kwargs.get("api_key")))
+            raise HTTPError(url, 401, "Unauthorized", {}, None)
+
+        output = io.StringIO()
+        with redirect_stdout(output), redirect_stderr(output), self.assertRaises(SettingsError) as caught:
+            settings.resolve(base_url="http://127.0.0.1:8081/v1", environ=self.environ, get_json=refuse)
+
+        message = str(caught.exception)
+        self.assertEqual(self.sent, [("http://127.0.0.1:8081/v1/models", None)])
+        self.assertIn("refused", message)
+        self.assertIn("HTTP 401", message)
+        self.assertIn("MY_ENDPOINT_KEY", message)
+        self.assertIn("http://127.0.0.1:8080", message)
+        self.assertIn("--api-key-env", message)
+        self.assertIn("--model", message)
+        self.assertNotIn(self.SECRET, message)
+        self.assertNotIn(self.SECRET, output.getvalue())
+
+    def test_apply_leaves_the_run_without_the_configured_key(self):
+        args = argparse.Namespace(base_url="http://127.0.0.1:8081/v1", model=None, context_window=None, api_key_env=None, machine_id=None)
+
+        settings.apply(args, environ=self.environ, get_json=self.get_json)
+
+        self.assertIsNone(args.api_key_env)
+
+    def test_the_key_never_appears_in_settings_or_output(self):
+        output = io.StringIO()
+        with redirect_stdout(output), redirect_stderr(output):
+            for base_url in (None, "http://127.0.0.1:8081/v1"):
+                resolved = settings.resolve(base_url=base_url, environ=self.environ, get_json=self.get_json)
+                self.assertNotIn(self.SECRET, repr(resolved))
+                self.assertNotIn(self.SECRET, json.dumps(resolved.as_dict()))
+
+        self.assertNotIn(self.SECRET, output.getvalue())
+
+
 class DirectCallerTests(unittest.TestCase):
     def test_evaluate_and_run_resolve_unset_endpoint_values(self):
         from evals import run_suite, run_task
@@ -335,11 +449,14 @@ class _SingleModelServer:
     def __init__(self, *ids):
         payload = json.dumps(_models(*ids)).encode()
         self.paths = []
+        self.authorization = []
         paths = self.paths
+        authorization = self.authorization
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):  # noqa: N802
                 paths.append(self.path)
+                authorization.append(self.headers.get("Authorization"))
                 if self.path != "/v1/models":
                     self.send_error(404)
                     return
@@ -430,6 +547,32 @@ class CommandDefaultTests(unittest.TestCase):
         self.assertEqual(seen[0].model, "vendor/served-model:Q4")
         self.assertEqual(seen[0].base_url, server.base_url)
         self.assertEqual(seen[0].machine_id, "cfg-machine")
+
+    def test_run_task_and_run_suite_send_the_configured_key_only_to_its_origin(self):
+        from evals import run_suite, run_task
+
+        commands = (
+            (run_task, "evaluate", ["run_task", "--attempts", "1"]),
+            (run_suite, "run", ["run_suite", "evals/tasks/polyglot/go-alphametics"]),
+        )
+        secret = "sk-test-not-a-real-key-0123456789"
+        for module, entry, argv in commands:
+            for same_origin in (True, False):
+                with self.subTest(command=argv[0], same_origin=same_origin):
+                    seen = []
+                    with _SingleModelServer("vendor/served-model:Q4") as server, \
+                            mock.patch.dict("os.environ", {"LOCALGAUGE_CONFIG": str(self.config), "MY_ENDPOINT_KEY": secret}):
+                        configured = server.base_url if same_origin else "http://127.0.0.1:9/v1"
+                        self.config.write_text(json.dumps({"endpoint": {"base_url": configured, "api_key_env": "MY_ENDPOINT_KEY"}}))
+                        output = io.StringIO()
+                        with mock.patch("sys.argv", [*argv, "--base-url", server.base_url]), \
+                                mock.patch.object(module, entry, side_effect=lambda args, seen=seen: seen.append(args) or 0), \
+                                redirect_stdout(output), redirect_stderr(output):
+                            self.assertEqual(module.main(), 0)
+
+                    self.assertEqual(server.authorization, [f"Bearer {secret}"] if same_origin else [None])
+                    self.assertEqual(seen[0].api_key_env, "MY_ENDPOINT_KEY" if same_origin else None)
+                    self.assertNotIn(secret, output.getvalue())
 
     def test_serve_resident_url_comes_from_config(self):
         from evals import serve

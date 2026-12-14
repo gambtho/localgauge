@@ -42,6 +42,11 @@ def _origin(url: str) -> tuple[str, str | None, int | None]:
     return parsed.scheme.lower(), parsed.hostname, port
 
 
+def same_origin(first: str, second: str) -> bool:
+    """Return whether two URLs share scheme, host and port (default ports filled in)."""
+    return _origin(first) == _origin(second)
+
+
 def validate_endpoint_transport(url: str, api_key: str | None) -> None:
     """Reject plaintext credentials outside loopback addresses."""
     if not api_key:
