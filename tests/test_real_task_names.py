@@ -2,14 +2,17 @@ import contextlib
 import io
 import json
 import shutil
+import subprocess
 import tempfile
 import unittest
+from difflib import unified_diff
 from pathlib import Path
 from unittest import mock
 
 from evals import check_real_task_names
-from evals.check_real_task_names import _go_configuration, _go_report, _go_run, build_go_checker, grade_names
+from evals.check_real_task_names import _go_configurations, _go_report, _go_run, build_go_checker, grade_names
 from evals.real_task_python_names import check_python
+from tests.test_eval_real_tasks import VALID_MANIFEST, write_manifest
 
 
 class PythonHiddenNamesTests(unittest.TestCase):
@@ -45,6 +48,70 @@ class PythonHiddenNamesTests(unittest.TestCase):
         self.assertTrue(self.report(source, '`def Client.flush(self, count: int) -> None`')['pass'])
         self.assertFalse(self.report('from package import Client\nClient()._private()\n',
                                      '`def Client._private(self) -> None`')['pass'])
+
+    def test_changed_function_requires_the_new_signature(self):
+        (self.start/'package.py').write_text('def fetch(): ...\n')
+        (self.reference/'package.py').write_text('def fetch(limit, *, strict): ...\n')
+        source = 'from package import fetch\nfetch(2, strict=True)\n'
+        self.assertFalse(self.report(source)['pass'])
+        self.assertFalse(self.report(source, '`def fetch()`')['pass'])
+        self.assertTrue(self.report(source, '`def fetch(limit, *, strict)`')['pass'])
+
+    def test_class_contract_includes_changed_bases(self):
+        common = 'class Base: ...\nclass Other: ...\n'
+        (self.start/'package.py').write_text(common + 'class Client(Base): ...\n')
+        (self.reference/'package.py').write_text(common + 'class Client(Other): ...\n')
+        source = 'from package import Client\nClient()\n'
+        self.assertFalse(self.report(source)['pass'])
+        self.assertFalse(self.report(source, '`class Client`')['pass'])
+        self.assertTrue(self.report(source, '`class Client(Other)`')['pass'])
+
+    def test_builtin_and_stdlib_calls_do_not_erase_local_receivers(self):
+        for root in (self.start, self.reference):
+            with (root/'package.py').open('a') as f:
+                f.write('\ndef clients() -> list[Client]: ...\n'
+                        'async def fetch_client() -> Client: ...\n'
+                        'def bare_list() -> list: ...\n'
+                        'def bare_dict() -> dict: ...\n')
+        prefix = 'from package import clients, fetch_client, bare_list, bare_dict\n'
+        examples = (
+            'next(iter(clients())).flush(2)',
+            'sorted(clients())[0].flush(2)',
+            'for _, client in enumerate(clients()): client.flush(2)',
+            'import copy\ncopy.copy(clients()[0]).flush(2)',
+            'import asyncio\nasyncio.run(fetch_client()).flush(2)',
+            'bare_list()[0].flush(2)',
+            'bare_dict()["client"].flush(2)',
+            'next(iter(clients() if enabled else [])).flush(2)',
+            'next(iter(enabled and clients())).flush(2)',
+            'import copy\ncopy.copy(x=clients()[0]).flush(2)',
+            'dict(**{"client": clients()[0]}, **{})["client"].flush(2)',
+        )
+        for code in examples:
+            with self.subTest(code=code):
+                result = self.report(prefix + code)
+                self.assertFalse(result['pass'])
+                self.assertIn('cannot resolve attribute flush', result['files']['test_contract.py']['unresolved'][0])
+        self.assertTrue(self.report('next(iter(sorted(["b", "a"]))).strip()')['pass'])
+        self.assertTrue(self.report('from pathlib import Path\nPath(__file__).exists()')['pass'])
+
+    def test_lambda_and_getattr_alias_keep_local_references(self):
+        for code in ('identity = lambda x: x\nidentity(Client()).flush(2)',
+                     'lookup = getattr\nlookup(Client(), "flush")(2)'):
+            with self.subTest(code=code):
+                source = 'from package import Client\n' + code
+                result = self.report(source)
+                self.assertFalse(result['pass'])
+                self.assertIn('Client.flush', [r['name'] for r in result['files']['test_contract.py']['references']])
+                self.assertTrue(self.report(source, '`def Client.flush(self, count: int) -> None`')['pass'])
+
+    def test_imported_hidden_helper_does_not_count_as_external(self):
+        (self.reference/'helper.py').write_text('from package import Client\ndef make(): return Client()\n')
+        (self.reference/'test_contract.py').write_text('from helper import make\nmake().flush(2)\n')
+        result = grade_names(check_python(self.reference, self.start, ['test_contract.py', 'helper.py']), '')
+        self.assertFalse(result['pass'])
+        self.assertIn('cannot resolve import from hidden file: helper.make',
+                      result['files']['test_contract.py']['unresolved'][0])
 
     def test_dynamic_attribute_is_listed_not_guessed(self):
         report = self.report('from package import Client\ngetattr(Client(), input())()\n')
@@ -198,6 +265,12 @@ run([sys.executable, '-c', script])
         self.assertEqual(report['unresolved'], [])
         self.assertIn('Client.fetch', [r['name'] for r in report['references']])
 
+    def test_subprocess_argv_in_a_variable_is_unresolved(self):
+        result = self.scripts('''argv = [sys.executable, '-c', 'from package import Client; Client().flush(2)']
+run(args=argv)
+''')
+        self.assertIn('cannot resolve subprocess argv', result['unresolved'][0])
+
     def test_invalid_python_subprocess_code_does_not_abort_analysis(self):
         report = self.scripts('''run([sys.executable, '-c', 'if:'])
 run([sys.executable, '-c', 'from package import Client; Client().fetch()'])
@@ -233,11 +306,137 @@ class NamePreflightTests(unittest.TestCase):
 
     def test_missing_go_tags_reports_configuration_error(self):
         with self.assertRaisesRegex(ValueError, 'missing Go test build tags'):
-            _go_configuration([['go', 'test', '-tags']])
+            _go_configurations([['go', 'test', '-tags']])
 
 
 @unittest.skipUnless(shutil.which('go') and shutil.which('bwrap'), 'Go and bwrap are required')
 class GoHiddenNamesTests(unittest.TestCase):
+    def test_gin_toml_format_uses_the_tree_after_setup(self):
+        # Reproduce the Gin task offline: upstream has TOML support, setup
+        # removes it, and the reference adds it back under both build tags.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            upstream = root/'cache'/'sources'/'sources'/'gin'
+            upstream.mkdir(parents=True)
+            source = '''package gin
+func (*Context) BindTOML(obj any) error { return nil }
+func (*Context) TOML(code int, obj any) {}
+type TOML struct { Data any }
+func (TOML) Render() error { return nil }
+'''
+            (upstream/'go.mod').write_text('module example.invalid/gin\n\ngo 1.23\n')
+            (upstream/'context.go').write_text('package gin\ntype Context struct{}\n')
+            (upstream/'toml.go').write_text(source)
+            git = ['git', '-C', str(upstream), '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid']
+            for args in (['init', '-q'], ['add', '.'], ['commit', '--no-gpg-sign', '-qm', 'upstream']):
+                subprocess.run([*git, *args], check=True)
+            commit = subprocess.check_output([*git, 'rev-parse', 'HEAD'], text=True).strip()
+            commands = [['go', 'test', '.'], ['go', 'test', '-tags', 'nomsgpack', '.']]
+            fixture = write_manifest(root/'fixture', {**VALID_MANIFEST, 'name': 'gin-toml-format',
+                'source': {**VALID_MANIFEST['source'], 'start_commit': commit, 'reference_commit': commit},
+                'runtime': {**VALID_MANIFEST['runtime'], 'commands': commands},
+                'patches': {**VALID_MANIFEST['patches'], 'setup': 'setup.patch'},
+            })
+            hidden = '''package gin
+func check() {
+    _ = (&Context{}).BindTOML(nil)
+    (&Context{}).TOML(200, nil)
+    _ = (TOML{}).Render()
+}
+'''
+            for patch, path, before, after in (
+                ('setup', 'toml.go', source, ''), ('reference', 'toml.go', '', source),
+                ('hidden', 'names_test.go', '', hidden),
+            ):
+                mode = 'deleted' if before else 'new'
+                diff = unified_diff(before.splitlines(keepends=True), after.splitlines(keepends=True),
+                                    f'a/{path}' if before else '/dev/null', f'b/{path}' if after else '/dev/null')
+                fixture.with_name(f'{patch}.patch').write_text(
+                    f'diff --git a/{path} b/{path}\n{mode} file mode 100644\n' + ''.join(diff))
+            (root/'cache'/'go-mod').mkdir()
+            binary = root/'checker'
+            build_go_checker(binary)
+            scratch = root/'scratch'
+            try:
+                result = check_real_task_names.check_hidden_names(fixture, root/'cache', scratch, binary)
+            except ValueError as error:
+                if 'Operation not permitted' in str(error):
+                    self.skipTest(str(error))
+                raise
+            self.assertFalse((scratch/'start'/'.git').exists())
+            self.assertFalse((scratch/'start'/'toml.go').exists())
+            self.assertFalse(result['pass'])
+            self.assertEqual([row['tags'] for row in result['configurations']], ['', 'nomsgpack'])
+            for config in result['configurations']:
+                row = config['files']['names_test.go']
+                self.assertEqual(row['unresolved'], [])
+                self.assertEqual({r['name']: r['status'] for r in row['references']}, {
+                    'Context': 'start', 'Context.BindTOML': 'missing-contract', 'Context.TOML': 'missing-contract',
+                    'TOML': 'missing-contract', 'TOML.Render': 'missing-contract',
+                })
+
+    def test_changed_contracts_and_go_implicit_uses(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory)
+            start, reference = workspace/'start', workspace/'reference'
+            cache = workspace/'go-mod'
+            cache.mkdir()
+            for root in (start, reference):
+                root.mkdir()
+                (root/'go.mod').write_text('module example.invalid/client\n\ngo 1.23\n')
+            (start/'main.go').write_text('package client\ntype Client struct{}\nfunc Fetch() {}\ntype Pair struct { A int }\n')
+            (reference/'main.go').write_text('''package client
+type Client struct{}
+func (*Client) Flush(int) {}
+func (Client) String() string { return "" }
+func Fetch(limit int, strict bool) {}
+type Pair struct { A, B int }
+''')
+            test_files = {
+                'interface_test.go': 'var _ interface{ Flush(int) } = (*Client)(nil)\nvar _ error = nil',
+                'argument_test.go': '''func use(x interface{ Flush(int) }) {}
+func verify() { use(&Client{}) }
+''',
+                'constraint_test.go': '''func generic[T interface{ Flush(int) }](x T) {}
+func verifyGeneric() { generic(&Client{}) }
+''',
+                'format_test.go': 'import "fmt"\nvar _ = fmt.Sprint(Client{})',
+                'reflect_test.go': 'import "reflect"\nvar _ = reflect.ValueOf(Client{}).Method(0)',
+                'changed_test.go': 'func example() { Fetch(2, true); _ = Pair{1, 2} }',
+            }
+            for name, code in test_files.items():
+                (reference/name).write_text(f'package client\n{code}\n')
+            binary = workspace/'checker'
+            build_go_checker(binary)
+            try:
+                report = _go_report(reference, start, workspace/'state', cache, binary, list(test_files))
+            except ValueError as error:
+                if 'Operation not permitted' in str(error):
+                    self.skipTest(str(error))
+                raise
+            result = grade_names(report, '')
+            self.assertFalse(result['pass'])
+            expected = {'interface_test.go': {'Client.Flush'}, 'argument_test.go': {'Client.Flush'},
+                        'constraint_test.go': {'Client.Flush'}, 'format_test.go': {'Client.String'},
+                        'reflect_test.go': set(), 'changed_test.go': {'Fetch', 'Pair'}}
+            for name, missing in expected.items():
+                with self.subTest(file=name):
+                    row = result['files'][name]
+                    self.assertEqual({r['name'] for r in row['references'] if r['status'] == 'missing-contract'}, missing)
+                    if name == 'reflect_test.go':
+                        self.assertIn('reflect.Method', row['unresolved'][0])
+                    else:
+                        self.assertEqual(row['unresolved'], [])
+            result = grade_names(report, '''`func (*Client) Flush(int)` and `func (Client) String() string`
+`func Fetch(limit int, strict bool)`
+```go
+type Pair struct{ A, B int }
+```
+''')
+            for name, row in result['files'].items():
+                self.assertTrue(all(r['status'] in {'start', 'prompt'} for r in row['references']), (name, row))
+            self.assertFalse(result['pass'])  # Reflection remains unresolved.
+
     def test_type_contract_and_field_owner_in_a_dot_test_package(self):
         with tempfile.TemporaryDirectory() as directory:
             workspace = Path(directory)
@@ -270,7 +469,7 @@ func check() {
             binary = workspace/'checker'
             build_go_checker(binary)
             try:
-                report = _go_report(reference, start, workspace/'state', cache, binary, [test.name], ())
+                report = _go_report(reference, start, workspace/'state', cache, binary, [test.name])
             except ValueError as error:
                 if 'Operation not permitted' in str(error):
                     self.skipTest(str(error))
@@ -291,7 +490,7 @@ type Config struct {
             self.assertFalse(grade_names(report, full.replace('Mode int', 'Mode'))['pass'])
             self.assertFalse(grade_names(report, full.replace('Limit int', 'Limit string'))['pass'])
             test.write_text(test.read_text().replace('Config{}', 'Config{}.Options.Limit'))
-            result = grade_names(_go_report(reference, start, workspace/'state2', cache, binary, [test.name], ()), full)
+            result = grade_names(_go_report(reference, start, workspace/'state2', cache, binary, [test.name]), full)
             self.assertFalse(result['pass'])
             self.assertIn('cannot check member Limit', result['files'][test.name]['unresolved'][0])
 
@@ -344,7 +543,7 @@ func check() {
             binary = workspace/'checker'
             build_go_checker(binary)
             try:
-                report = _go_report(reference, start, workspace/'state', cache, binary, ['name_test.go'], ())
+                report = _go_report(reference, start, workspace/'state', cache, binary, ['name_test.go'])
             except ValueError as error:
                 if 'Operation not permitted' in str(error):
                     self.skipTest(str(error))

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import builtins
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -138,7 +139,12 @@ class Source:
         elif isinstance(node, ast.ClassDef):
             init = bindings(node.body).get('__init__')
             declaration = f'class {name}'
-            if isinstance(init, Function):
+            bases = [ast.unparse(base) for base in (*node.bases, *node.keywords)]
+            if bases:
+                declaration += f'({", ".join(bases)})'
+                if isinstance(init, Function):
+                    declaration += f':\n    def __init__({ast.unparse(init.args)})'
+            elif isinstance(init, Function):
                 declaration += f'({ast.unparse(init.args)})'
         elif isinstance(node, ast.AnnAssign):
             declaration = f'{name}: {ast.unparse(node.annotation)}'
@@ -208,6 +214,12 @@ EXTERNAL = Value('external')
 UNKNOWN = Value('unknown')
 
 
+def external(value: Value) -> bool:
+    return value.kind in {'external', 'stdlib', 'builtin'} or (
+        value.kind == 'list' and value.element is not None and external(value.element)
+    )
+
+
 class References:
     def __init__(self, source: Source, path: str):
         self.source = source
@@ -216,6 +228,7 @@ class References:
         self.unresolved: set[str] = set()
         self.env: dict[str, Value] = {}
         self.local_functions: dict[int, tuple[ast.AST, str]] = {}
+        self.lambdas: dict[int, tuple[dict[str, Value], dict[str, str]]] = {}
         self.active_calls: set[int] = set()
         self.visited_functions: set[int] = set()
         self.returns: list[list[Value]] = []
@@ -229,6 +242,16 @@ class References:
         path = '.'.join(filter(None, (module, name)))
         if path in seen:
             return self.unsure(at, f'cyclic import: {path}')
+        # Hidden files are not subject API. Rather than assume a helper in
+        # another test file is external, reject its untracked provenance.
+        for target in (path, module):
+            if not target:
+                continue
+            rel = Path(*target.split('.'))
+            for prefix in (rel, Path('src') / rel, Path(self.path).parent / rel):
+                if (prefix.with_suffix('.py').as_posix() in self.source.hidden or
+                        (prefix / '__init__.py').as_posix() in self.source.hidden):
+                    return self.unsure(at, f'cannot resolve import from hidden file: {path}')
         if name:
             scope = self.source.module(module)
             if scope is not None and isinstance(scope.names.get(name), ast.Pass):
@@ -263,6 +286,8 @@ class References:
         if self.source.module(path):
             return Value('module', path)
         top = path.split('.')[0]
+        if module == 'builtins' and name in vars(builtins):
+            return Value('builtin', name=name)
         if top in sys.stdlib_module_names:
             return Value('stdlib', module, name)
         if self.source.module(top) is None:
@@ -298,7 +323,7 @@ class References:
                 if value.kind == 'class':
                     return Value('instance', value.module, value.name)
                 return value if value.kind in {'instance', 'external', 'stdlib'} else UNKNOWN
-            if node.id in {'int', 'str', 'bool', 'bytes', 'float', 'dict', 'tuple', 'list', 'None', 'set'}:
+            if node.id in {'int', 'str', 'bool', 'bytes', 'float', 'None'}:
                 return EXTERNAL
         if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
             binding = module.names.get(node.value.id)
@@ -338,6 +363,8 @@ class References:
             for param in (function.args.vararg, function.args.kwarg):
                 if param is not None:
                     self.bind(param, UNKNOWN)
+            if isinstance(function, ast.Lambda):
+                return self.expr(function.body)
             self.statements(function.body, package)
             returns = self.returns[-1]
             return self.merge(returns) if returns else EXTERNAL
@@ -351,11 +378,35 @@ class References:
     def merge(values: list[Value]) -> Value:
         return values[0] if values and all(value == values[0] for value in values) else UNKNOWN
 
+    def inspect_lambdas(self) -> None:
+        while pending := self.lambdas.keys() - self.visited_functions:
+            for key in sorted(pending):
+                if key in self.visited_functions:
+                    continue
+                outer, outer_strings = self.env, self.strings
+                self.env, self.strings = self.lambdas[key]
+                try:
+                    self.call_local(key, [])
+                finally:
+                    self.env, self.strings = outer, outer_strings
+
     def analyze_subprocess(self, node: ast.Call) -> None:
-        if not node.args or not isinstance(node.args[0], (ast.List, ast.Tuple)):
+        argv = node.args[0] if node.args else next((kw.value for kw in node.keywords if kw.arg == 'args'), None)
+        if not isinstance(argv, (ast.List, ast.Tuple)):
+            self.unsure(node, 'cannot resolve subprocess argv')
             return
-        args = node.args[0].elts
-        if not args or ast.unparse(args[0]) != 'sys.executable':
+        args = argv.elts
+        if not args:
+            return
+        executable = args[0]
+        if self.expr(executable) != Value('stdlib', 'sys', 'executable'):
+            if not isinstance(executable, ast.Constant) or not isinstance(executable.value, str):
+                self.unsure(executable, 'cannot resolve subprocess executable')
+                return
+            if not Path(executable.value).name.startswith(('python', 'pypy')):
+                return
+        if any(isinstance(arg, ast.Starred) for arg in args):
+            self.unsure(node, 'cannot resolve unpacked subprocess argv')
             return
         for flag, argument in zip(args, args[1:]):
             if isinstance(flag, ast.Constant) and flag.value == '-c':
@@ -392,9 +443,8 @@ class References:
         if isinstance(node, ast.Name):
             if node.id in self.env:
                 return self.env[node.id]
-            if node.id in {'str', 'bytes', 'dict', 'list', 'int', 'tuple', 'set', 'float', 'bool', 'len', 'range',
-                           'sorted', 'enumerate', 'map', 'filter', 'zip', 'type', 'isinstance', 'callable', 'open', 'next'}:
-                return EXTERNAL
+            if node.id in vars(builtins):
+                return Value('builtin', name=node.id)
             return UNKNOWN
         if isinstance(node, ast.Attribute):
             return self.attribute(self.expr(node.value), node.attr, node)
@@ -405,19 +455,25 @@ class References:
         if isinstance(node, ast.Call):
             value = self.expr(node.func)
             args = [self.expr(arg) for arg in node.args]
-            keywords = {kw.arg: self.expr(kw.value) for kw in node.keywords}
-            if isinstance(node.func, ast.Name) and node.func.id in {'getattr', 'hasattr', 'setattr', 'delattr'} and len(args) >= 2:
-                key = node.args[1]
-                if isinstance(key, ast.Constant) and isinstance(key.value, str):
-                    return self.attribute(args[0], key.value, node)
-                return self.unsure(node, f'dynamic {node.func.id} attribute {ast.unparse(key)}')
-            if isinstance(node.func, ast.Name) and node.func.id in {'eval', 'exec', '__import__'}:
-                if node.func.id == '__import__' and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+            keyword_values = [self.expr(kw.value) for kw in node.keywords]
+            if value.kind == 'builtin' and value.name in {'getattr', 'hasattr', 'setattr', 'delattr'}:
+                if len(args) >= 2:
+                    key = node.args[1]
+                    if isinstance(key, ast.Constant) and isinstance(key.value, str):
+                        result = self.attribute(args[0], key.value, node)
+                        if value.name == 'getattr' and len(args) >= 3 and external(result) and not external(args[2]):
+                            return UNKNOWN
+                        return result
+                    return self.unsure(node, f'dynamic {value.name} attribute {ast.unparse(key)}')
+                return self.unsure(node, f'cannot resolve {value.name} arguments')
+            if value.kind == 'builtin' and value.name in {'eval', 'exec', '__import__'}:
+                if value.name == '__import__' and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
                     return self.resolve(node.args[0].value, '', node)
-                return self.unsure(node, f'dynamic {node.func.id}: {ast.unparse(node.args[0]) if args else "?"}')
+                return self.unsure(node, f'dynamic {value.name}: {ast.unparse(node.args[0]) if args else "?"}')
             if value.kind == 'local':
-                if None in keywords or any(isinstance(arg, ast.Starred) for arg in node.args):
+                if any(kw.arg is None for kw in node.keywords) or any(isinstance(arg, ast.Starred) for arg in node.args):
                     return self.unsure(node, 'cannot bind unpacked arguments to local helper')
+                keywords = {kw.arg: arg for kw, arg in zip(node.keywords, keyword_values) if kw.arg is not None}
                 return self.call_local(int(value.name), args, keywords)
             if value.kind == 'stdlib':
                 if value.module == 'importlib' and value.name == 'import_module' and node.args:
@@ -425,7 +481,7 @@ class References:
                     if isinstance(target, ast.Constant) and isinstance(target.value, str) and not target.value.startswith('.'):
                         return self.resolve(target.value, '', target)
                     return self.unsure(target, f'cannot resolve dynamic import: {ast.unparse(target)}')
-                if value.module == 'subprocess':
+                if value.module == 'subprocess' and value.name in {'run', 'call', 'check_call', 'check_output', 'Popen'}:
                     self.analyze_subprocess(node)
                 if value.module == 'unittest.mock' and value.name == 'patch' and node.args:
                     target = node.args[0]
@@ -442,7 +498,8 @@ class References:
                             self.call_local(int(args[2].name), [Value('instance', args[0].module, args[0].name)])
                     else:
                         self.unsure(target, f'cannot resolve mock attribute: {ast.unparse(target)}')
-                return EXTERNAL
+            if value.kind in {'builtin', 'stdlib'}:
+                return EXTERNAL if all(external(arg) for arg in (*args, *keyword_values)) else UNKNOWN
             if value.kind == 'class':
                 return Value('instance', value.module, value.name)
             if value.kind == 'function':
@@ -464,11 +521,12 @@ class References:
                 return result
             return value if value.kind in {'external', 'subject'} else UNKNOWN
         if isinstance(node, ast.Lambda):
-            old = self.env
-            self.env = {**old, **{arg.arg: UNKNOWN for arg in (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs)}}
-            self.expr(node.body)
-            self.env = old
-            return EXTERNAL
+            for default in (*node.args.defaults, *node.args.kw_defaults):
+                self.expr(default)
+            key = id(node)
+            self.local_functions[key] = node, ''
+            self.lambdas[key] = dict(self.env), dict(self.strings)
+            return Value('local', name=str(key))
         if isinstance(node, ast.Await):
             return self.expr(node.value)
         if isinstance(node, ast.IfExp):
@@ -487,20 +545,22 @@ class References:
                     if isinstance(decl, Function):
                         return self.annotation(decl.returns, self.source.module(sym.module), sym.module, node)
             return value if value.kind in {'external', 'subject', 'stdlib'} else UNKNOWN
-        if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.And):
+        if isinstance(node, ast.BoolOp):
             previous = self.env
             self.env = dict(previous)
+            values = []
             try:
                 for test in node.values:
-                    self.expr(test)
-                    if (isinstance(test, ast.Call) and isinstance(test.func, ast.Name) and test.func.id == 'isinstance'
+                    values.append(self.expr(test))
+                    if (isinstance(node.op, ast.And) and isinstance(test, ast.Call) and isinstance(test.func, ast.Name)
+                        and test.func.id == 'isinstance' and test.func.id not in self.env
                         and len(test.args) == 2 and isinstance(test.args[0], ast.Name)):
                         typ = self.expr(test.args[1])
                         if typ.kind in {'class', 'stdlib'}:
                             self.env[test.args[0].id] = Value('instance', typ.module, typ.name) if typ.kind == 'class' else EXTERNAL
             finally:
                 self.env = previous
-            return EXTERNAL
+            return EXTERNAL if all(external(value) for value in values) else self.merge(values)
         if isinstance(node, (ast.GeneratorExp, ast.ListComp, ast.SetComp)):
             previous = self.env
             self.env = dict(previous)
@@ -521,6 +581,8 @@ class References:
 
     def attribute(self, value: Value, attr: str, at: ast.AST) -> Value:
         if value.kind == 'stdlib':
+            if value.module == 'builtins' and not value.name and attr in vars(builtins):
+                return Value('builtin', name=attr)
             return Value('stdlib', value.module, '.'.join(filter(None, (value.name, attr))))
         if value.kind == 'module':
             return self.resolve(value.module, attr, at)
@@ -651,7 +713,9 @@ def check_python(reference: Path, start: Path, files: list[str]) -> dict:
     for path in files:
         package = '.'.join(Path(path).parts[:-1])
         finder = References(new, path)
+        finder.env.update(__file__=EXTERNAL, __name__=EXTERNAL, __package__=EXTERNAL)
         finder.statements(ast.parse((reference / path).read_bytes(), filename=path).body, package)
+        finder.inspect_lambdas()
         references[path] = [vars(sym) for _, sym in sorted(finder.symbols.items())]
         unresolved[path] = sorted(finder.unresolved)
         for sym in finder.symbols.values():

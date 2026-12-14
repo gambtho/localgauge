@@ -9,12 +9,11 @@ import re
 import shutil
 import subprocess
 import tempfile
-from dataclasses import replace
 from pathlib import Path, PurePosixPath
 
 from evals.capture_reconcile import is_test_path
 from evals.real_task_python_names import check_python
-from evals.real_tasks import _apply_patch, _git_environment, prepare_real_attempt
+from evals.real_tasks import _apply_patch, _git_environment
 from evals.run_hybrid import _prepare_task
 from evals.sandbox import OfflineSandboxPaths, build_offline_bwrap_command
 from evals.validate_real_tasks import discover_real_tasks
@@ -69,7 +68,8 @@ def grade_names(report: dict, prompt: str) -> dict:
         refs = [dict(ref) for ref in refs]
         for ref in refs:
             key = f"{ref['module']}.{ref['name']}"
-            if key in report['declarations']:
+            prior = report['declarations'].get(key, {})
+            if prior.get('declaration') == ref['declaration']:
                 ref['status'] = 'start'
             elif not ref['public']:
                 ref['status'] = 'new-internal'
@@ -87,7 +87,7 @@ def grade_names(report: dict, prompt: str) -> dict:
     ), 'files': out}
 
 
-def _go_configuration(commands) -> tuple[dict[str, str], str]:
+def _go_configurations(commands) -> list[tuple[dict[str, str], str]]:
     configs = set()
     for command in commands:
         if 'go' not in command or 'test' not in command:
@@ -102,10 +102,7 @@ def _go_configuration(commands) -> tuple[dict[str, str], str]:
                 raise ValueError('missing Go test build tags')
             tags = command[index]
         configs.add((tuple(tuple(pair) for pair in env), tags))
-    if len(configs) > 1:
-        raise ValueError('different Go test build configurations; names cannot be checked in one pass')
-    env, tags = next(iter(configs), ((), ''))
-    return dict(env), tags
+    return [(dict(env), tags) for env, tags in sorted(configs or {((), '')})]
 
 
 def _go_metadata(root: Path, name: str) -> Path | None:
@@ -150,8 +147,8 @@ def _normalize_go(rows: list[dict]) -> list[dict]:
 
 
 def _go_report(reference: Path, start: Path, state: Path, cache: Path, binary: Path,
-               files: list[str], commands) -> dict:
-    env, tags = _go_configuration(commands)
+               files: list[str], env: dict[str, str] | None = None, tags: str = '') -> dict:
+    env = env or {}
     state.mkdir()
     shutil.copyfile(binary, state/'go-names')
     (state/'go-names').chmod(0o755)
@@ -160,7 +157,8 @@ def _go_report(reference: Path, start: Path, state: Path, cache: Path, binary: P
     packages = {ref['Package'] for refs in current['references'].values() for ref in refs}
     packages.update(directory for directory in directories if (start / directory).is_dir())
     old = _go_run(start, state, cache, [], sorted(packages), env, tags) if packages else {'declarations': {}}
-    current['declarations'] = old['declarations']
+    current['declarations'] = {key: {'declaration': symbol['Declaration']}
+                               for key, symbol in old['declarations'].items()}
     current['references'] = {path: _normalize_go(refs) for path, refs in current['references'].items()}
     return current
 
@@ -171,11 +169,9 @@ def check_hidden_names(fixture: Path, cache: Path, scratch: Path, binary: Path |
     patch = manifest.patches.get('hidden')
     if patch is None:
         return {'pass': False, 'error': 'no hidden patch'}
-    start = prepare_real_attempt(
-        replace(manifest, patches={}), cache / 'sources', scratch / 'start', cache_only=True,
-    ).root
-    root = scratch / 'reference'
-    shutil.copytree(task.root, root, symlinks=True, ignore=shutil.ignore_patterns('.git'))
+    start, root = scratch / 'start', scratch / 'reference'
+    for destination in (start, root):
+        shutil.copytree(task.root, destination, symlinks=True, ignore=shutil.ignore_patterns('.git'))
     _apply_patch(root, manifest.patches[str(manifest.acceptance.options.get('reference_patch', 'reference'))])
     _apply_patch(root, patch)
     files = hidden_paths(patch)
@@ -187,25 +183,27 @@ def check_hidden_names(fixture: Path, cache: Path, scratch: Path, binary: Path |
     analysed = [file for file in files if file.endswith(suffix) and (root / file).is_file()]
     if not analysed:
         return {'pass': False, 'error': 'no analysable hidden tests'}
-    if suffix == '.go':
-        if binary is None:
-            raise ValueError('missing Go name checker binary')
-        # Module metadata in setup can make a pre-module source revision
-        # analysable without treating setup-defined code as start code.
-        if _go_metadata(start, 'go.mod') is None and _go_metadata(task.root, 'go.mod') is not None:
-            for name in ('go.mod', 'go.sum'):
-                if (metadata := _go_metadata(task.root, name)) is not None:
-                    _go_metadata(start, name)
-                    shutil.copyfile(metadata, start/name)
-        report = _go_report(root, start, scratch/'state', cache/'go-mod', binary, analysed, manifest.runtime.commands)
-    else:
-        report = check_python(root, start, analysed)
-    for file in files:
-        if file not in analysed and (root / file).exists() and (
-            not is_test_path(file) or file.endswith(('.sh', '.go', '.py', '.rs', '.js', '.ts'))
-        ):
-            report['unresolved'][file] = ['unrecognised hidden file']
-    return grade_names(report, manifest.prompt)
+    extra = {file: ['unrecognised hidden file'] for file in files
+             if file not in analysed and (root / file).exists() and (
+                 not is_test_path(file) or file.endswith(('.sh', '.go', '.py', '.rs', '.js', '.ts'))
+             )}
+
+    def grade(report: dict) -> dict:
+        report['unresolved'].update(extra)
+        return grade_names(report, manifest.prompt)
+
+    if suffix != '.go':
+        return grade(check_python(root, start, analysed))
+    if binary is None:
+        raise ValueError('missing Go name checker binary')
+    configurations = _go_configurations(manifest.runtime.commands)
+    results = [grade(_go_report(root, start, scratch/f'state-{i}', cache/'go-mod', binary,
+                                analysed, env, tags)) for i, (env, tags) in enumerate(configurations)]
+    if len(results) == 1:
+        return results[0]
+    return {'pass': all(result['pass'] for result in results), 'configurations': [
+        {'env': env, 'tags': tags, **result} for (env, tags), result in zip(configurations, results)
+    ]}
 
 
 def build_go_checker(output: Path) -> None:

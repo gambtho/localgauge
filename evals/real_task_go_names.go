@@ -96,7 +96,10 @@ func (l *loader) load(path string) (*types.Package, error) {
 			selected[file] = relative
 		}
 	}
-	info := &types.Info{Defs: map[*ast.Ident]types.Object{}, Uses: map[*ast.Ident]types.Object{}}
+	info := &types.Info{
+		Defs: map[*ast.Ident]types.Object{}, Uses: map[*ast.Ident]types.Object{},
+		Types: map[ast.Expr]types.TypeAndValue{}, Instances: map[*ast.Ident]types.Instance{},
+	}
 	packagePath := strings.SplitN(path, " [", 2)[0]
 	cfg := types.Config{
 		Importer: imports{l, meta}, FakeImportC: true,
@@ -152,29 +155,296 @@ func (l *loader) load(path string) (*types.Package, error) {
 	for file, name := range selected {
 		l.result.References[name] = []symbol{}
 		seen := map[string]bool{}
-		ast.Inspect(file, func(node ast.Node) bool {
-			id, ok := node.(*ast.Ident)
-			if !ok {
-				return true
-			}
-			obj := info.Uses[id]
+		unresolved := func(pos token.Pos, message string) {
+			l.result.Unresolved[name] = append(l.result.Unresolved[name], fmt.Sprintf("%s: %s", l.files.Position(pos), message))
+		}
+		use := func(pos token.Pos, obj types.Object) {
 			sym, ok := l.describe(obj)
 			if ok && !seen[sym.Package+"."+sym.Name] {
 				l.result.References[name] = append(l.result.References[name], sym)
 				seen[sym.Package+"."+sym.Name] = true
 			} else if !ok && l.unownedMember(obj) {
-				l.result.Unresolved[name] = append(l.result.Unresolved[name], fmt.Sprintf("%s: cannot check member %s without a declaration owner", l.files.Position(id.Pos()), id.Name))
-			} else if obj != nil && obj.Pkg() != nil && obj.Pkg().Path() == "reflect" && (id.Name == "FieldByName" || id.Name == "MethodByName" || id.Name == "FieldByNameFunc") {
-				l.result.Unresolved[name] = append(l.result.Unresolved[name], fmt.Sprintf("%s: reflect.%s", l.files.Position(id.Pos()), id.Name))
+				unresolved(pos, "cannot check member "+obj.Name()+" without a declaration owner")
+			} else if obj != nil && obj.Pkg() != nil && obj.Pkg().Path() == "reflect" {
+				switch obj.Name() {
+				case "FieldByName", "MethodByName", "FieldByNameFunc", "Method":
+					unresolved(pos, "reflect."+obj.Name())
+				}
 			}
-			return true
-		})
+		}
+		ast.Walk(implicitUses{info: info, use: use, unresolved: unresolved, directFmt: map[*ast.Ident]bool{}}, file)
 		sort.Slice(l.result.References[name], func(i, j int) bool {
 			a, b := l.result.References[name][i], l.result.References[name][j]
 			return a.Package+"."+a.Name < b.Package+"."+b.Name
 		})
 	}
 	return pkg, nil
+}
+
+// go/types records source types but not all of their destination types. Walk
+// the contexts that box values in interfaces, and look up each implementation
+// method on the concrete type (including pointer and promoted methods).
+type implicitUses struct {
+	info       *types.Info
+	results    *types.Tuple
+	use        func(token.Pos, types.Object)
+	unresolved func(token.Pos, string)
+	directFmt  map[*ast.Ident]bool
+}
+
+func (v implicitUses) conversion(pos token.Pos, src, dst types.Type) {
+	if src == nil || dst == nil || types.IsInterface(src) {
+		return
+	}
+	if basic, ok := src.(*types.Basic); ok && basic.Kind() == types.UntypedNil {
+		return // nil provides no implementation methods.
+	}
+	if iface, ok := dst.Underlying().(*types.Interface); ok {
+		for method := range iface.Methods() {
+			obj, _, _ := types.LookupFieldOrMethod(src, false, method.Pkg(), method.Name())
+			if obj == nil {
+				v.unresolved(pos, "cannot resolve interface method "+method.Name())
+			} else {
+				v.use(pos, obj)
+			}
+		}
+	}
+}
+
+func (v implicitUses) convert(expr ast.Expr, dst types.Type) {
+	v.conversion(expr.Pos(), v.info.TypeOf(expr), dst)
+}
+
+func (v implicitUses) values(exprs []ast.Expr, dst func(int) types.Type) {
+	if len(exprs) == 1 {
+		if tuple, ok := v.info.TypeOf(exprs[0]).(*types.Tuple); ok {
+			for i := 0; i < tuple.Len(); i++ {
+				v.conversion(exprs[0].Pos(), tuple.At(i).Type(), dst(i))
+			}
+			return
+		}
+	}
+	for i, expr := range exprs {
+		v.convert(expr, dst(i))
+	}
+}
+
+func tupleType(tuple *types.Tuple, i int) types.Type {
+	if i < tuple.Len() {
+		return tuple.At(i).Type()
+	}
+	return nil
+}
+
+func (v implicitUses) call(n *ast.CallExpr) {
+	fun := v.info.Types[n.Fun]
+	if fun.IsType() && len(n.Args) == 1 {
+		v.convert(n.Args[0], fun.Type)
+		return
+	}
+	if fun.Type != nil {
+		if sig, ok := fun.Type.Underlying().(*types.Signature); ok {
+			params := sig.Params()
+			v.values(n.Args, func(i int) types.Type {
+				if sig.Variadic() && i >= params.Len()-1 && !n.Ellipsis.IsValid() {
+					return params.At(params.Len() - 1).Type().(*types.Slice).Elem()
+				}
+				return tupleType(params, i)
+			})
+		}
+	}
+	fn := ast.Unparen(n.Fun)
+	if sel, ok := fn.(*ast.SelectorExpr); ok {
+		fn = sel.Sel
+	}
+	if id, ok := fn.(*ast.Ident); ok {
+		if obj, first := formatFunction(v.info.Uses[id]); first >= 0 {
+			v.directFmt[id] = true
+			v.formatArgs(n, obj.Pkg(), first)
+		}
+	}
+}
+
+func formatFunction(obj types.Object) (*types.Func, int) {
+	fn, ok := obj.(*types.Func)
+	if !ok || fn.Pkg() == nil || fn.Pkg().Path() != "fmt" {
+		return nil, -1
+	}
+	switch fn.Name() {
+	case "Print", "Println", "Sprint", "Sprintln":
+		return fn, 0
+	case "Printf", "Sprintf", "Errorf", "Fprint", "Fprintln", "Append", "Appendln":
+		return fn, 1
+	case "Fprintf", "Appendf":
+		return fn, 2
+	}
+	return nil, -1
+}
+
+func (v implicitUses) formatArgs(call *ast.CallExpr, pkg *types.Package, first int) {
+	seen := map[types.Type]bool{}
+	var inspect func(token.Pos, types.Type)
+	inspect = func(pos token.Pos, t types.Type) {
+		if t == nil || seen[t] {
+			return
+		}
+		seen[t] = true
+		if types.IsInterface(t) {
+			v.unresolved(pos, "cannot resolve fmt dispatch on an interface value")
+			return
+		}
+		// Formatting verbs and flags may come from runtime values. Count
+		// each compatible hook rather than guessing which one runs.
+		for _, name := range []string{"Formatter", "Stringer", "GoStringer"} {
+			iface := pkg.Scope().Lookup(name).Type().Underlying().(*types.Interface)
+			if types.Implements(t, iface) {
+				v.conversion(pos, t, iface)
+			}
+		}
+		errorType := types.Universe.Lookup("error").Type()
+		if types.Implements(t, errorType.Underlying().(*types.Interface)) {
+			v.conversion(pos, t, errorType)
+		}
+		switch u := t.Underlying().(type) {
+		case *types.Pointer:
+			switch u.Elem().Underlying().(type) {
+			case *types.Array, *types.Slice, *types.Map, *types.Struct:
+				inspect(pos, u.Elem())
+			}
+		case *types.Array:
+			inspect(pos, u.Elem())
+		case *types.Slice:
+			inspect(pos, u.Elem())
+		case *types.Map:
+			inspect(pos, u.Key())
+			inspect(pos, u.Elem())
+		case *types.Struct:
+			for field := range u.Fields() {
+				if field.Exported() {
+					inspect(pos, field.Type())
+				}
+			}
+		}
+	}
+	for i, arg := range call.Args {
+		if tuple, ok := v.info.TypeOf(arg).(*types.Tuple); ok {
+			for j := first; j < tuple.Len(); j++ {
+				inspect(arg.Pos(), tuple.At(j).Type())
+			}
+		} else if i >= first {
+			inspect(arg.Pos(), v.info.TypeOf(arg))
+		}
+	}
+}
+
+func (v implicitUses) Visit(node ast.Node) ast.Visitor {
+	switch n := node.(type) {
+	case *ast.Ident:
+		obj := v.info.Uses[n]
+		v.use(n.Pos(), obj)
+		if fn, first := formatFunction(obj); first >= 0 && !v.directFmt[n] {
+			v.unresolved(n.Pos(), "cannot resolve indirect fmt."+fn.Name()+" dispatch")
+		}
+		if inst, ok := v.info.Instances[n]; ok {
+			var params *types.TypeParamList
+			switch t := obj.Type().(type) {
+			case *types.Named:
+				params = t.TypeParams()
+			case *types.Alias:
+				params = t.TypeParams()
+			case *types.Signature:
+				params = t.TypeParams()
+			}
+			for i := 0; i < params.Len(); i++ {
+				v.conversion(n.Pos(), inst.TypeArgs.At(i), params.At(i).Constraint())
+			}
+		}
+	case *ast.FuncDecl:
+		v.results = v.info.Defs[n.Name].Type().(*types.Signature).Results()
+	case *ast.FuncLit:
+		v.results = v.info.TypeOf(n).(*types.Signature).Results()
+	case *ast.AssignStmt:
+		v.values(n.Rhs, func(i int) types.Type { return v.info.TypeOf(n.Lhs[i]) })
+	case *ast.ValueSpec:
+		v.values(n.Values, func(i int) types.Type { return v.info.Defs[n.Names[i]].Type() })
+	case *ast.ReturnStmt:
+		v.values(n.Results, func(i int) types.Type { return tupleType(v.results, i) })
+	case *ast.CallExpr:
+		v.call(n)
+	case *ast.SendStmt:
+		if ch, ok := v.info.TypeOf(n.Chan).Underlying().(*types.Chan); ok {
+			v.convert(n.Value, ch.Elem())
+		} else {
+			v.unresolved(n.Pos(), "cannot resolve send on a type parameter")
+		}
+	case *ast.SwitchStmt:
+		if n.Tag != nil {
+			for _, clause := range n.Body.List {
+				for _, expr := range clause.(*ast.CaseClause).List {
+					v.convert(expr, v.info.TypeOf(n.Tag))
+					v.convert(n.Tag, v.info.TypeOf(expr))
+				}
+			}
+		}
+	case *ast.TypeSwitchStmt:
+		var expr ast.Expr
+		switch assign := n.Assign.(type) {
+		case *ast.ExprStmt:
+			expr = assign.X
+		case *ast.AssignStmt:
+			expr = assign.Rhs[0]
+		}
+		if assertion, ok := ast.Unparen(expr).(*ast.TypeAssertExpr); ok {
+			src := v.info.TypeOf(assertion.X)
+			for _, clause := range n.Body.List {
+				for _, t := range clause.(*ast.CaseClause).List {
+					v.convert(t, src)
+				}
+			}
+		}
+	case *ast.IndexExpr:
+		if t := v.info.TypeOf(n.X); t != nil {
+			if m, ok := t.Underlying().(*types.Map); ok {
+				v.convert(n.Index, m.Key())
+			}
+		}
+	case *ast.BinaryExpr:
+		if n.Op == token.EQL || n.Op == token.NEQ {
+			v.convert(n.X, v.info.TypeOf(n.Y))
+			v.convert(n.Y, v.info.TypeOf(n.X))
+		}
+	case *ast.TypeAssertExpr:
+		if n.Type != nil {
+			v.conversion(n.Pos(), v.info.TypeOf(n.Type), v.info.TypeOf(n.X))
+		}
+	case *ast.CompositeLit:
+		t := v.info.TypeOf(n)
+		if ptr, ok := t.(*types.Pointer); ok {
+			t = ptr.Elem()
+		}
+		for i, item := range n.Elts {
+			keyed, hasKey := item.(*ast.KeyValueExpr)
+			if hasKey {
+				item = keyed.Value
+			}
+			switch u := t.Underlying().(type) {
+			case *types.Array:
+				v.convert(item, u.Elem())
+			case *types.Slice:
+				v.convert(item, u.Elem())
+			case *types.Map:
+				v.convert(keyed.Key, u.Key())
+				v.convert(item, u.Elem())
+			case *types.Struct:
+				if hasKey {
+					v.convert(item, v.info.TypeOf(keyed.Key))
+				} else {
+					v.convert(item, u.Field(i).Type())
+				}
+			}
+		}
+	}
+	return v
 }
 
 func (l *loader) unownedMember(obj types.Object) bool {
