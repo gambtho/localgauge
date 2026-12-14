@@ -455,6 +455,23 @@ def _task_set(source: Mapping[str, Any], record_type: str, repo_root: Path) -> d
     return {"id": "unclassified", "version": None}
 
 
+def task_version(fixture: str, repo_root: str | Path = REPO_ROOT) -> str | None:
+    """Return the version a task result made from ``fixture`` would record today.
+
+    It uses the same rule as the ``task_set`` stamped on each task result, so an old
+    result can be checked against the current checkout. Returns None when the task
+    is not in this checkout.
+    """
+    root = Path(repo_root).resolve()
+    path = root / fixture
+    if path.name == "task.json":
+        path = path.parent
+    if not ((path / "task.json").is_file() or (path / "acceptance.json").is_file()):
+        return None
+    relative = path.relative_to(root).as_posix() if path.is_relative_to(root) else fixture
+    return _task_set({"fixture": relative}, "task_run", root)["version"]
+
+
 def _token_source(source: Mapping[str, Any]) -> str | None:
     setup = source.get("setup")
     server = source.get("server")

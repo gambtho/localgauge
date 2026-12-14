@@ -176,6 +176,56 @@ For a task-for-task score comparison, use the same ten fixtures, `--max-tokens 8
 
 The quick-start command starts Qwen4 IQ3_XXS and produces an independent run. Quantization, accelerator, drivers, KV cache, endpoint and timeout settings can all change the outcome.
 
+## 5. Reading your routing policy
+
+`./localgauge route` turns your own suite runs into advice: for each kind of task, try the local model first, or send it to a frontier model. Run the **Route 10** preset on the Bench page first (`./localgauge serve`, then `http://127.0.0.1:8000/bench`). It runs ten real-repository tasks once each.
+
+Then run `./localgauge route`. This is the output after one Route 10 run of Qwen4 IQ3_XXS on a 16 GB card, which took about 26 minutes:
+
+```text
+Routing policy for Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf 64K on rtx-4060-ti-16gb
+From 1 run: 10 tasks, 10 attempts. Bar: half the tasks pass. A call needs 5 tasks in a group.
+
+kind                          tasks  attempts  range    call               first try
+multi-file-feature            1/1    1/1       21–100%  too few tasks      local, verify
+code-review                   1/1    1/1       21–100%  too few tasks      local, verify
+plan-following                1/1    1/1       21–100%  too few tasks      local, verify
+unit-test-generation          1/1    1/1       21–100%  too few tasks      local, verify
+small-bugfix                  1/2    1/2       9–91%    too few tasks      local, verify
+behavior-preserving-refactor  1/2    1/2       9–91%    too few tasks      local, verify
+diagnose-failing-ci           0/1    0/1       0–79%    too few tasks      frontier
+tool-call-recovery            0/1    0/1       0–79%    too few tasks      frontier
+all                           6/10   6/10      31–83%   too close to call  local, verify
+
+Failed tasks:
+  bugfix-dhlisting-json (small-bugfix): wrong_fix ×1
+  refactor-shared-helpers (behavior-preserving-refactor): tool_error ×1
+  ci-paths-filter (diagnose-failing-ci): out_of_tokens ×1
+  recover-migration-index (tool-call-recovery): out_of_scope ×1
+
+Nothing is settled yet. 6 of 10 tasks passed (31–83%). Try local first, with verification, for features, reviews, plans, tests, bug fixes and refactors. Send CI diagnosis and tool-failure recovery to a frontier model for now. Running all 29 real tasks once could settle features and bug fixes; it adds 13 features and 6 bug fixes.
+  all 29 real tasks: python3 -m evals.run_suite evals/tasks/real/*/ --attempts 1
+
+Save this policy with: ./localgauge route --write
+```
+
+How to read it:
+
+- **It counts tasks, not attempts.** A task passed when most of its attempts passed. A tie counts as failed. Repeated attempts at temperature 0 nearly always agree, so counting attempts would claim more certainty than the runs show.
+- **range** is the Wilson 95% interval for the share of tasks that pass.
+- **call** compares that range with a fixed bar: half the tasks pass.
+    - `local`: the whole range is above the bar.
+    - `frontier`: the whole range is below it.
+    - `too close to call`: the range crosses the bar.
+    - `too few tasks`: the group has fewer than 5 tasks, so it gets no call.
+- **first try** is what to do now. A called group follows its call. Any other group tries local first when at least half its tasks passed, and frontier otherwise. "local, verify" means you accept the local result only after it passes the task's own checks, so a failed local try costs time and is caught. Localgauge sends nothing anywhere: the policy is advice for you, and "frontier" means whichever hosted model you already use.
+- **Failed tasks** lists each failure's category. `out_of_tokens` or `timeout` may pass with a bigger budget (`--max-tokens`, `--timeout-seconds`; see [step 3](#3-run-the-full-polyglot-suite)); `wrong_fix` or `out_of_scope` usually will not.
+- The last lines name a larger run that could settle more groups, with its command. It settles them only if enough of the new tasks go the same way.
+
+It reads only `results/runs/`, never the committed results in `results/reference/`. It reads one setup (a model with its server settings) on one machine: the setup the server is running now, and the machine label that `./localgauge doctor --write` saved. If the server doesn't answer, it uses the only setup in your runs, or lists your setups with their IDs; pick one with `--setup ID`. Results for a task whose files changed since the run are listed as not counted. Later runs of the same setup are pooled task by task, so running all 29 real tasks after Route 10 adds to the same policy.
+
+`--json` prints the same policy as one JSON document, and `--write` also saves it to `results/routing-policy.json`, which Git ignores. The command exits 0 when it prints a policy and 1 when there is nothing to build one from (no runs, only one task counted, or no runs for this setup).
+
 ## Where results go
 
 New runs under `results/` are ignored by Git. Committed measurements live in `results/reference/` and are described in [Evidence files](../results/README.md). Published links point there so a new run is easy to distinguish from reference evidence.
