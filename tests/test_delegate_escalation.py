@@ -14,6 +14,7 @@ from evals.capture_store import Store, count_runs, init_store, record_delegate_r
 from evals.delegate import DelegationRequest, _git_environment, delegate, main, parser
 from evals.escalation import Escalation, prepare_escalation
 from evals.hosted_executor import HostedExecutor, HostedProviderFailure, HostedWorkerStop
+from evals.hosted_privacy import PrivacyRefusal, PrivacyRule, PrivacyStage
 from evals.routes import HOSTED_EXECUTOR_MODEL
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -279,11 +280,26 @@ class EscalationTests(EscalationBase):
         self.assertEqual(result["escalation"]["reason"], "hosted_error")
         self.assertIn("+    return 3", result["diff"])
 
-    def test_refused_combined_record_keeps_the_local_result(self):
-        from evals.hosted_privacy import PrivacyRefusal
+    def test_worker_privacy_refusal_is_not_a_hosted_error(self):
+        for missing_denylist in (False, True):
+            with self.subTest(missing_denylist=missing_denylist):
+                hosted = replace(self.hosted, denylist=self.root / "missing-denylist") if missing_denylist else self.hosted
+                process = mock.Mock(pid=42, returncode=1)
+                process.poll.return_value = 1
+                process.communicate.return_value = ("", "hosted executor request refused by privacy check\n"
+                                                    "hosted privacy refusal request denylist:2\n")
+                with mock.patch("evals.hosted_executor._popen_with_proxy_token", return_value=process) as launch, \
+                     mock.patch("evals.hosted_executor.os.killpg"):
+                    result = delegate(self.request, worker_runner=self.local(WRONG),
+                                      escalation=replace(self.escalation, hosted=hosted))
+                self.assertEqual(launch.call_count, 0 if missing_denylist else 1)
+                self.assertEqual(result["escalation"]["reason"], "privacy_refusal")
+                self.assertEqual(result["escalation"]["status"], "unavailable")
+                self.assertIn("+    return 3", result["diff"])
 
+    def test_refused_combined_record_keeps_the_local_result(self):
         with mock.patch.object(HostedExecutor, "check_record", autospec=True,
-                               side_effect=[None, PrivacyRefusal("private binding data refused")]):
+                               side_effect=[None, PrivacyRefusal(PrivacyStage.SAVED_RECORD, PrivacyRule.PRIVATE_BINDING)]):
             result, hosted = self.run_delegate(self.local(WRONG))
         hosted.assert_called_once()
         self.assertEqual(result["escalation"]["status"], "unavailable")
@@ -410,6 +426,15 @@ class EscalationPreflightTests(EscalationBase):
         self.assertIsNone(parser().parse_args(base).escalate)
         with self.assertRaises(SystemExit), mock.patch("sys.stderr"):
             main([*base, "--escalate", str(self.manifest)])
+
+    def test_cli_exits_two_when_no_record_can_be_returned_after_a_refusal(self):
+        arguments = ["--repo", str(self.repo), "--task", "fix", "--allowed-path", "calc.py",
+                     "--test-command", "true", "--model", "fixture/local"]
+        with mock.patch.dict(os.environ, {capture_store.STORE_ENV: "", "LOCALGAUGE_CONFIG": str(self.root / "no-config")}), \
+             mock.patch("evals.delegate.delegate", side_effect=PrivacyRefusal(PrivacyStage.DELEGATION, 2)), \
+             mock.patch("builtins.print") as output:
+            self.assertEqual(main(arguments), 2)
+        output.assert_called_once_with("hosted privacy refusal delegation denylist:2", file=sys.stderr)
 
     def test_cli_runs_local_only_when_the_resolver_fails(self):
         arguments = ["--repo", str(self.repo), "--task", "fix", "--allowed-path", "calc.py",

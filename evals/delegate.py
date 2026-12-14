@@ -36,7 +36,7 @@ from evals.escalation import Escalation
 from evals.hosted_executor import (
     TOKEN_FIELDS, HostedExecutor, HostedProviderFailure, HostedWorkerStop, run_hosted_worker, strict_budget,
 )
-from evals.hosted_privacy import PrivacyRefusal
+from evals.hosted_privacy import PrivacyRefusal, PrivacyRule, PrivacyStage
 from evals.routes import HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE
 from evals.run_task import (
     _cleanup_proxy_socket,
@@ -826,7 +826,10 @@ def _delegation_result(
         use_reference_launch=not (record_hosted and record_hosted.approval),
     )
     if hosted is not None:
-        hosted.check_record(result)
+        hosted.check_record(result, stage=PrivacyStage.DELEGATION, fields={
+            "diff": PrivacyStage.DIFF, "independent_tests": PrivacyStage.VERIFIER_OUTPUT,
+            "worker_test_runs": PrivacyStage.WORKER_SUMMARY, "worker_tool_executions": PrivacyStage.WORKER_SUMMARY,
+        })
     return result
 
 
@@ -840,7 +843,7 @@ def _grade_attempt(
     out_of_scope = sorted(path for path in changed if not _path_allowed(path, request.allowed_paths))
     diff = _safe_diff(baseline_root, attempt_root, run_root / f"{prefix}diff-tree")
     if hosted_executor is not None and _opaque_diff(diff):
-        raise PrivacyRefusal("binary diff refused for hosted privacy review")
+        raise PrivacyRefusal(PrivacyStage.DIFF, PrivacyRule.BINARY_DIFF)
 
     verification_root = run_root / f"{prefix}verification-tree"
     shutil.copytree(baseline_root, verification_root, symlinks=True)
@@ -1280,7 +1283,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
             args.escalate, args.budget_file, repo=request.repo, store=store,
             include_check_output=args.handoff_check_output, denylist=args.denylist,
         )
-    document = delegate(request, escalation=escalation)
+    try:
+        document = delegate(request, escalation=escalation)
+    except PrivacyRefusal as error:
+        print(error.diagnostic, file=sys.stderr)
+        return 2
     print(json.dumps(document, indent=2, sort_keys=True, allow_nan=False))
     if escalation is not None:
         block = document["escalation"]
