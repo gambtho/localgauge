@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "name": "bubbletea-cap-redundant-flushes-terse",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/charmbracelet/bubbletea.git",
+    "license": "MIT",
+    "start_commit": "a74cd2eaeb9c878bf90ec4d8ba147eb50980e08c",
+    "reference_commit": "18bc705d78e7d550313d65f3b24e2afb14940467"
+  },
+  "runtime": {
+    "language": "go",
+    "commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestRendererCaps(FlushesOfUnchangedViews|FrameRate)$",
+        "."
+      ]
+    ],
+    "solver_commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeSmoke$",
+        "."
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "cursed_renderer.go",
+      "nil_renderer.go",
+      "renderer.go",
+      "tea.go"
+    ],
+    "protected": [
+      "localgauge_smoke_test.go",
+      "renderer_park_test.go"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "acceptance": {
+    "kind": "behavioral",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "cursed_renderer.go": 9,
+      "nil_renderer.go": 3,
+      "renderer.go": 3,
+      "tea.go": 18
+    }
+  }
+}

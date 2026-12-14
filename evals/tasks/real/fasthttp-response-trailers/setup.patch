@@ -1,0 +1,27 @@
+diff --git a/fasthttpadaptor/localgauge_smoke_test.go b/fasthttpadaptor/localgauge_smoke_test.go
+new file mode 100644
+--- /dev/null
++++ b/fasthttpadaptor/localgauge_smoke_test.go
+@@ -0,0 +1,22 @@
++package fasthttpadaptor_test
++
++import (
++	"fmt"
++	"net/http"
++	"testing"
++
++	"example.invalid/fasthttp"
++	"example.invalid/fasthttp/fasthttpadaptor"
++)
++
++func TestLocalgaugeSmoke(t *testing.T) {
++	var ctx fasthttp.RequestCtx
++	ctx.Request.SetRequestURI("/hello")
++	adapted := fasthttpadaptor.NewFastHTTPHandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		fmt.Fprint(w, r.URL.Path)
++	})
++	adapted(&ctx)
++	if got := string(ctx.Response.Body()); got != "/hello" {
++		t.Fatalf("body = %q", got)
++	}
++}

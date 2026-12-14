@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "name": "lipgloss-32bit-style-flags-terse",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/charmbracelet/lipgloss.git",
+    "license": "MIT",
+    "start_commit": "8c6bfaf911d11836048d527855931cb00c067013",
+    "reference_commit": "4b8c6673522d1d85b575676ce8e2dcd0d4f5e818"
+  },
+  "runtime": {
+    "language": "go",
+    "commands": [
+      [
+        "env",
+        "GOARCH=386",
+        "CGO_ENABLED=0",
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestBoolPropsBeyond32Bits$",
+        "."
+      ]
+    ],
+    "solver_commands": [
+      [
+        "env",
+        "GOARCH=386",
+        "CGO_ENABLED=0",
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeSmoke$",
+        "."
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "get.go",
+      "set.go",
+      "style.go"
+    ],
+    "protected": [
+      "attrs_test.go",
+      "localgauge_smoke_test.go"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "acceptance": {
+    "kind": "behavioral",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "get.go": 2,
+      "set.go": 12,
+      "style.go": 2
+    }
+  }
+}

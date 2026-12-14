@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "name": "go-git-short-fetch-response",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/go-git/go-git.git",
+    "license": "Apache-2.0",
+    "start_commit": "888f972252dd98ce5170fdb9692235f03c08d4c0",
+    "reference_commit": "db299f22b08d36c9987b472898807bdfdb79892f"
+  },
+  "runtime": {
+    "language": "go",
+    "commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^Test(FetchArgsEncode.*|FetchOutputDecode.*|FetchV2ReportsEmptyResponseCutShort)$",
+        "./plumbing/protocol/packp",
+        "./internal/transport"
+      ]
+    ],
+    "solver_commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeSmoke$",
+        "./plumbing/protocol/packp"
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "internal/transport/v2.go",
+      "plumbing/format/pktline/pktline.go",
+      "plumbing/protocol/packp/fetch.go",
+      "plumbing/protocol/packp/srvresp.go"
+    ],
+    "protected": [
+      "internal/transport/v2_drain_test.go",
+      "plumbing/format/pktline/pktline_read_test.go",
+      "plumbing/protocol/packp/conformance_test.go",
+      "plumbing/protocol/packp/fetch_test.go",
+      "plumbing/protocol/packp/localgauge_smoke_test.go",
+      "plumbing/protocol/packp/srvresp_test.go",
+      "plumbing/transport/negotiate_test.go"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "acceptance": {
+    "kind": "behavioral",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "internal/transport/v2.go": 7,
+      "plumbing/format/pktline/pktline.go": 16,
+      "plumbing/protocol/packp/fetch.go": 171,
+      "plumbing/protocol/packp/srvresp.go": 16
+    }
+  }
+}

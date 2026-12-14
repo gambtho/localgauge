@@ -1,0 +1,75 @@
+diff --git a/cursed_renderer.go b/cursed_renderer.go
+index c86463a..ca6bd9c 100644
+--- a/cursed_renderer.go
++++ b/cursed_renderer.go
+@@ -705,6 +705,18 @@ func (s *cursedRenderer) clearScreen() {
+ 	s.mu.Unlock()
+ }
+ 
++// clearView implements renderer.
++func (s *cursedRenderer) clearView() {
++	s.mu.Lock()
++	// Blank the view content so the next flush writes nothing to the output.
++	// Terminal mode flags such as AltScreen are preserved so that the screen
++	// mode is restored correctly when the program resumes after the subprocess
++	// exits (see close and start). See issue #431.
++	s.view.Content = ""
++	s.view.Cursor = nil
++	s.mu.Unlock()
++}
++
+ // enableAltScreen sets the alt screen mode.
+ // Note that this writes to the buffer directly if write is true.
+ func enableAltScreen(s *cursedRenderer, enable bool, write bool) {
+diff --git a/exec.go b/exec.go
+index e8af5c4..0938337 100644
+--- a/exec.go
++++ b/exec.go
+@@ -100,6 +100,15 @@ func (c *osExecCommand) SetStderr(w io.Writer) {
+ 
+ // exec runs an ExecCommand and delivers the results to the program as a Msg.
+ func (p *Program) exec(c ExecCommand, fn ExecCallback) {
++	// Blank the current view before releasing the terminal so the renderer's
++	// final flush doesn't write the last View() output to stdout. Without
++	// this, the view content leaks to the terminal and persists after the
++	// subprocess exits. Terminal mode flags such as AltScreen are preserved so
++	// the screen mode is restored correctly when the program resumes. See #431.
++	if p.renderer != nil {
++		p.renderer.clearView()
++	}
++
+ 	if err := p.releaseTerminal(false); err != nil {
+ 		// If we can't release input, abort.
+ 		if fn != nil {
+diff --git a/nil_renderer.go b/nil_renderer.go
+index 5a3333c..477c447 100644
+--- a/nil_renderer.go
++++ b/nil_renderer.go
+@@ -17,6 +17,9 @@ func (n nilRenderer) start() {}
+ // clearScreen implements renderer.
+ func (n nilRenderer) clearScreen() {}
+ 
++// clearView implements renderer.
++func (nilRenderer) clearView() {}
++
+ // insertAbove implements renderer.
+ func (n nilRenderer) insertAbove(string) error { return nil }
+ 
+diff --git a/renderer.go b/renderer.go
+index 2884513..e0e7d42 100644
+--- a/renderer.go
++++ b/renderer.go
+@@ -51,6 +51,13 @@ type renderer interface {
+ 	// clearScreen clears the screen.
+ 	clearScreen()
+ 
++	// clearView blanks the current view's content while preserving terminal
++	// mode flags such as AltScreen, so the next flush writes no View output to
++	// the terminal. It is used before handing the terminal to a subprocess
++	// (see Exec and ExecProcess) so the last View() does not leak to stdout
++	// and persist after the subprocess exits. See issue #431.
++	clearView()
++
+ 	// writeString writes a string to the renderer's output.
+ 	writeString(string) (int, error)
+ 

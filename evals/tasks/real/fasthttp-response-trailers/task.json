@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "name": "fasthttp-response-trailers",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/valyala/fasthttp.git",
+    "license": "MIT",
+    "start_commit": "afb24bec5637e4cafbd5069e88ee00b11fd25961",
+    "reference_commit": "8d27d4fe4b778c39504aabaf05214d772f8aa508"
+  },
+  "runtime": {
+    "language": "go",
+    "commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeBehavior$",
+        "./fasthttpadaptor"
+      ]
+    ],
+    "solver_commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeSmoke$",
+        "./fasthttpadaptor"
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "fasthttpadaptor/adaptor.go",
+      "fasthttpadaptor/request.go",
+      "header.go",
+      "http.go"
+    ],
+    "protected": [
+      "fasthttpadaptor/localgauge_smoke_test.go"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "acceptance": {
+    "kind": "behavioral",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "fasthttpadaptor/adaptor.go": 236,
+      "fasthttpadaptor/request.go": 34,
+      "header.go": 468,
+      "http.go": 4
+    }
+  }
+}
