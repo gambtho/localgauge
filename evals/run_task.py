@@ -321,6 +321,13 @@ def lock_run_folder(run_root: Path):
     try:
         fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
         os.replace(temporary, run_root / RUN_LOCK)
+    except OSError as error:
+        # Some network and FUSE file systems have no flock. Without run.lock
+        # the folder is removed only by age, so the run can go on safely.
+        os.close(descriptor)
+        temporary.unlink(missing_ok=True)
+        print(f"warning: could not lock {run_root}: {error.strerror or error}", file=sys.stderr)
+        return None
     except BaseException:
         os.close(descriptor)
         raise
@@ -365,24 +372,18 @@ def _tree_usage(path: Path) -> tuple[int, float]:
     return total, newest
 
 
-def sweep_scratch(
-    parent: Path,
-    *,
-    max_age_seconds: float,
-    max_bytes: int,
-    now: float | None = None,
-) -> None:
+def sweep_scratch(parent: Path, *, max_age_seconds: float, max_bytes: int) -> None:
     """Remove old run folders from the scratch parent, never one a live run holds.
 
     First every folder in which nothing changed for longer than max_age_seconds
-    goes. Then, while all run folders together use more than max_bytes, the
-    least recently changed folder goes, except folders without run.lock (an
-    older run_task may still be using them) and folders made with
-    --keep-scratch: those go only by age. Only folders named the way run_task
-    names them are considered. One sweep runs at a time; a run that finds
+    goes. Then, while the finished run folders together use more than
+    max_bytes, the least recently changed one goes. Folders without run.lock
+    (an older run_task may still be using them) and folders made with
+    --keep-scratch go only by age and don't count toward max_bytes. Only
+    folders named the way run_task names them are considered. One sweep runs at a time; a run that finds
     another sweep in progress skips its own.
     """
-    now = time.time() if now is None else now
+    now = time.time()
     try:
         sweep_lock = os.open(parent / ".sweep.lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     except OSError as error:
@@ -392,6 +393,9 @@ def sweep_scratch(
         try:
             fcntl.flock(sweep_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
+            return
+        except OSError as error:
+            print(f"warning: could not sweep {parent}: {error.strerror or error}", file=sys.stderr)
             return
         _sweep_locked(parent, max_age_seconds=max_age_seconds, max_bytes=max_bytes, now=now)
     finally:
@@ -429,18 +433,21 @@ def _sweep_locked(parent: Path, *, max_age_seconds: float, max_bytes: int, now: 
         try:
             try:
                 descriptor = _claim_run_folder(folder)
-                locked = True
+                has_lock = True
             except FileNotFoundError:
                 descriptor = None
-                locked = False
+                has_lock = False
             try:
                 # Measure under the claim, so a run that ends meanwhile is seen as changed.
                 size, last_changed = _tree_usage(folder)
-                free = descriptor is not None or not locked
-                if free and now - last_changed > max_age_seconds and remove(folder, size):
+                not_running = descriptor is not None or not has_lock
+                if not_running and now - last_changed > max_age_seconds and remove(folder, size):
                     continue
+                # The size limit covers only folders it may remove: a live run or a
+                # kept folder must not push every other run folder out.
                 if descriptor is not None and not (folder / KEEP_MARKER).exists():
                     by_size.append((last_changed, folder, size))
+                    total += size
             finally:
                 if descriptor is not None:
                     os.close(descriptor)
@@ -448,8 +455,6 @@ def _sweep_locked(parent: Path, *, max_age_seconds: float, max_bytes: int, now: 
             continue
         except OSError as error:
             failures.append(f"{folder.name}: {error.strerror or error}")
-            continue
-        total += size
 
     for _last_changed, folder, size in sorted(by_size):
         if total <= max_bytes:
@@ -1056,7 +1061,6 @@ def evaluate(args: argparse.Namespace) -> int:
         "aborted": None,
     }
     slug = task_spec.name
-    _write_bench_progress(output_dir, slug, str(args.fixture), 0, "running")
     json_path = output_dir / f"{run_name}-{slug}.json"
     summary_path = output_dir / f"{run_name}-{slug}-summary.md"
     run_root.parent.mkdir(parents=True, exist_ok=True)
@@ -1064,6 +1068,7 @@ def evaluate(args: argparse.Namespace) -> int:
     run_root.mkdir(mode=0o700, exist_ok=False)
     run_lock = lock_run_folder(run_root)
     try:
+        _write_bench_progress(output_dir, slug, str(args.fixture), 0, "running")
         if getattr(args, "keep_scratch", False):
             (run_root / KEEP_MARKER).write_text("")
         for number in range(1, args.attempts + 1):
@@ -1137,7 +1142,8 @@ def evaluate(args: argparse.Namespace) -> int:
             else:
                 remove_heavy_scratch(run_root)
         finally:
-            os.close(run_lock)
+            if run_lock is not None:
+                os.close(run_lock)
 
     print(json_path)
     print(summary_path)

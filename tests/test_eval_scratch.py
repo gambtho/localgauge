@@ -1,6 +1,7 @@
 """Where attempt folders go, and what is left of them after a run."""
 
 import argparse
+import io
 import json
 import os
 import stat
@@ -443,10 +444,44 @@ class ScratchSweepTests(unittest.TestCase):
 
         self.assertTrue(old.exists())
 
+    def test_kept_and_running_folders_do_not_push_finished_runs_out(self):
+        megabyte = 1024 * 1024
+        _old_run(self.scratch, "20261210T000000Z-00000001", age_days=3, size=3 * megabyte, keep=True)
+        busy = _old_run(self.scratch, "20261210T000000Z-00000002", age_days=3, size=3 * megabyte)
+        child = _hold_lock(busy)
+        self.addCleanup(child.wait)
+        self.addCleanup(child.kill)
+        finished = _old_run(self.scratch, "20261212T000000Z-00000003", age_days=1, size=megabyte)
+
+        self._evaluate(max_bytes=2 * megabyte)
+
+        self.assertTrue(finished.exists())
+
+    def test_a_file_system_without_flock_still_runs(self):
+        old = _old_run(self.scratch, "20261201T000000Z-00000001", age_days=8)
+        unsupported = OSError(37, "No locks available")
+        stderr = io.StringIO()
+        with mock.patch("evals.run_task.fcntl.flock", side_effect=unsupported), \
+             mock.patch("sys.stderr", stderr):
+            seen = self._evaluate()
+
+        self.assertIn("could not", stderr.getvalue())
+        self.assertTrue(old.exists())
+        self.assertFalse((seen[0] / "run.lock").exists())
+        self.assertEqual(self._progress_state(), "complete")
+
+    def _progress_state(self):
+        status = next((self.root / "results").glob(".bench-progress*"))
+        return json.loads(status.read_text())["state"]
+
     def test_a_sweep_failure_only_warns(self):
         _old_run(self.scratch, "20261201T000000Z-00000001", age_days=8)
-        with mock.patch("evals.run_task._remove_tree", side_effect=PermissionError(13, "Permission denied")):
+        stderr = io.StringIO()
+        with mock.patch("evals.run_task._remove_tree", side_effect=PermissionError(13, "Permission denied")), \
+             mock.patch("sys.stderr", stderr):
             self._evaluate()
+
+        self.assertIn("could not sweep", stderr.getvalue())
 
 
 class DefaultScratchParentTests(unittest.TestCase):
