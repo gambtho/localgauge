@@ -153,7 +153,7 @@ class SandboxCommandTests(unittest.TestCase):
         self.assertIn("npm install -g", message)
         self.assertIn("https://pi.dev/install.sh", message)
         self.assertIn("PI_EVAL_PI_RELEASE", message)
-        self.assertIn("npm install --prefix DIR --ignore-scripts @earendil-works/pi-coding-agent@1.7.0", message)
+        self.assertIn("npm install --prefix DIR --ignore-scripts @earendil-works/pi-coding-agent@1.8.0", message)
 
     def test_adds_network_and_read_only_dependency_cache_mounts(self):
         with tempfile.TemporaryDirectory() as temporary_dir:

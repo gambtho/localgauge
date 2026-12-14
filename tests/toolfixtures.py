@@ -17,7 +17,7 @@ from evals.sandbox import OPTIONAL_PYTEST_PACKAGES, PYTEST_PACKAGES
 class ToolTree:
     """``root/install/bin`` holds bwrap, node, go, python3 and pytest; ``root/pi`` a Pi release."""
 
-    def __init__(self, root: Path, *, pi_version: str = "1.7.0") -> None:
+    def __init__(self, root: Path, *, pi_version: str = "1.8.0") -> None:
         self.root = Path(root)
         self.home = self.root / "home"
         self.home.mkdir()
@@ -25,6 +25,7 @@ class ToolTree:
         self.bin.mkdir(parents=True)
         for name in ("bwrap", "node", "go", "python3.14", "pytest"):
             (self.bin / name).write_text("")
+            (self.bin / name).chmod(0o755)
         (self.bin / "python3").symlink_to("python3.14")
         self.pi = self.root / "pi"
         (self.pi / "node_modules" / ".bin").mkdir(parents=True)

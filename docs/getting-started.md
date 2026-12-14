@@ -10,7 +10,7 @@ These are the measured and tested versions. Other versions are unverified:
 - Node 26.14.0 locally and Node 22 in CI
 - Go 1.26.5
 - pytest 9.0.2 for the Python fixtures
-- Pi 1.6.1 for committed reference runs and Pi 1.7.0 for current project checks
+- Pi 1.6.1 for committed reference runs and Pi 1.8.0 for current project checks
 - llama.cpp build b12969 / commit `74e7f4465` for Qwen4 (build b12652 / commit `212c547fe` for the Caveling and Inkling results)
 - Bubblewrap (`bwrap`) 0.9.0
 - Bash and Git on Linux with unprivileged user namespaces
@@ -18,18 +18,17 @@ These are the measured and tested versions. Other versions are unverified:
 Install the current Pi profile into a folder of its own and point Localgauge at it:
 
 ```bash
-npm install --prefix ~/.local/share/localgauge-pi --ignore-scripts @earendil-works/pi-coding-agent@1.7.0
+npm install --prefix ~/.local/share/localgauge-pi --ignore-scripts @earendil-works/pi-coding-agent@1.8.0
 export PI_EVAL_PI_RELEASE=~/.local/share/localgauge-pi
-export PATH="$PI_EVAL_PI_RELEASE/node_modules/.bin:$PATH"
 ```
 
-Task runs read Pi from `PI_EVAL_PI_RELEASE`. When it is unset they use the folder that Pi's own installer (`https://pi.dev/install.sh`) creates under `~/.pi/agent/install`; a plain `npm install -g` does not create it. Keep both `export` lines in every shell that runs tasks or the `./localgauge serve` result viewer.
+Task runs read Pi from `PI_EVAL_PI_RELEASE`, then from the settings file, then from the folder that Pi's own installer (`https://pi.dev/install.sh`) creates under `~/.pi/agent/install`. A plain `npm install -g` does not create that folder. You need the `export` line only until `./localgauge doctor --write` saves the path (see [Check your setup](#check-your-setup)).
 
 This workflow is tested on Linux, including the documented WSL2 host. Other operating systems are unverified. Install Node/npm, Bubblewrap, Go, Python, pytest and the `llama` CLI with Linux packages or the [llama.cpp build instructions](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md).
 
 Check the tools with `python3 --version`, `node --version`, `go version`, `pytest --version`, `bwrap --version` and `llama --version`.
 
-`python3` and `pytest` must come from the same install, and that install must be the first one on `PATH`. The sandbox mounts the install it finds there, so a `python3` without pytest stops every run at start with `pytest package pytest was not found`. `python3 -m pytest --version` should work and print the same version as `pytest --version`. A virtual environment does not work: its `python3` resolves to the base install while `pytest` stays in the environment. Install pytest into the base Python with `python3 -m pip install pytest`, or with your distribution's package. If you use a version manager, put the real install's `bin` directory on `PATH` (for `python3`, `node` and `go`), not its shims, and start `./localgauge serve` from that same shell.
+`python3` and `pytest` must come from the same install, and that install must be the first one on `PATH` when you run `./localgauge doctor --write`, which saves its path. The sandbox mounts that install, so a `python3` without pytest stops every run at start with `pytest package pytest was not found`. `python3 -m pytest --version` should work and print the same version as `pytest --version`. A virtual environment does not work: its `python3` resolves to the base install while `pytest` stays in the environment. Install pytest into the base Python with `python3 -m pip install pytest`, or with your distribution's package. If you use a version manager, put the real install's `bin` directory on `PATH` (for `python3`, `node` and `go`), not its shims, before you run `./localgauge doctor --write`. After that, runs use the saved paths, whatever `PATH` says.
 
 Test the Linux sandbox once:
 
@@ -63,9 +62,25 @@ From the repository root, run:
 
 It checks the tools from the list above, the Pi release, the settings file and the server. It prints one line per check, marked `ok`, `warn`, `FAIL` or `skip`, and a `fix:` line under each `FAIL` or `warn` that says what to do.
 
-Until you start the server, the `server` check fails and the model, context and slot checks are skipped. That is expected. Fix every other `FAIL` and run doctor again. After you start the server in step 1 below, run it once more: when no line says `FAIL`, runs can start. A `warn` line does not stop a run.
+Until you start the server, the `server` check fails and the model, context and slot checks are skipped. That is expected. Fix every other `FAIL` and run doctor again. A `warn` line does not stop a run.
 
-Doctor only reads. It sends GET requests to the server's `/v1/models` and `/props`, never a prompt, and writes no files. Without options it uses the settings file (see [Settings](#settings)) and then the server at `http://127.0.0.1:8080/v1`. It takes the same `--base-url`, `--model`, `--context-window`, `--api-key-env` and `--machine-id` options as `python3 -m evals.run_task`. `--api-key-env` names the environment variable that holds the endpoint key; the key itself is never printed. For scripts, `--json` prints one JSON document. The exit status is 0 when nothing failed, 1 when a check failed and 2 for a usage error.
+After you start the server in step 1 below, save your settings:
+
+```bash
+./localgauge doctor --write
+```
+
+It runs every check again. When no line says `FAIL`, it saves the server address, a machine label and the paths of `bwrap`, `node`, `go`, `python3` and Pi to the [settings file](#settings), then prints `Saved` and the file's path. When a check fails, it saves nothing. From then on, `run_task`, `run_suite`, `delegate` and `serve` read those values, so you need no endpoint or model flags and no `export` lines.
+
+What `--write` saves:
+
+- The server address it checked. The model only when you pass `--model`, so a server that later loads another model is not held to an old id. The context window only when you pass `--context-window`. The key variable's name only when you pass `--api-key-env`.
+- A machine label. It keeps one the file already has. Otherwise it uses `--machine-id`, or proposes one from the GPU name and memory (`nvidia-smi`, also found in `/usr/lib/wsl/lib` on WSL) or else the CPU model, for example `rtx-4060-ti-16gb`. Results carry the label, so the viewer can compare runs from the same machine. A label is 3 to 64 lowercase letters, digits, dots, dashes or underscores.
+- The absolute paths of the tools it found. It saves the Pi folder only when it came from `PI_EVAL_PI_RELEASE` or the file, not Pi's installer folder, so Pi updates keep working.
+
+It keeps every other field in the file. It writes a temporary file in the same folder and then renames it over the old one, with mode 0644.
+
+Without `--write`, doctor changes nothing. It sends only GET requests to the server's `/v1/models` and `/props`, never a prompt. Without options it uses the settings file and then the server at `http://127.0.0.1:8080/v1`. It takes the same `--base-url`, `--model`, `--context-window`, `--api-key-env` and `--machine-id` options as `python3 -m evals.run_task`. `--api-key-env` names the environment variable that holds the endpoint key; the key itself is never printed or saved. For scripts, `--json` prints one JSON document. The exit status is 0 when nothing failed, 1 when a check failed or the file could not be saved, and 2 for a usage error.
 
 ## 1. Start an OpenAI-compatible server
 
@@ -105,7 +120,7 @@ llama serve -hf caveman-so/caveling-2-mini-GGUF:Q4_K_M --ctx-size 65536 \
   --ubatch-size 64 --host 127.0.0.1 --port 8080 --jinja
 ```
 
-With Caveling, replace the `--model` value in the task commands below with `'caveman-so/caveling-2-mini-GGUF:Q4_K_M'`.
+The task commands below ask the server for its model, so they work with Caveling unchanged.
 
 If neither model fits, choose a smaller quantization or context (`--ctx-size`) and offload fewer layers (`--gpu-layers`). A replacement for other hardware cannot be inferred from these results. The reference machine is an RTX 4060 Ti 16 GB. An unauthenticated OpenAI-compatible endpoint also works.
 
@@ -113,27 +128,18 @@ The runners expect the API at `http://127.0.0.1:8080/v1`. Metadata helpers are `
 
 ## 2. Run one quick task
 
+Run `./localgauge doctor --write` first (see [Check your setup](#check-your-setup)). Then:
+
 ```bash
-python3 -m evals.run_task \
-  --base-url http://127.0.0.1:8080/v1 \
-  --model 'ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS' \
-  --fixture evals/tasks/go-bugfix-01 \
-  --attempts 1 \
-  --max-tokens 8192 \
-  --timeout-seconds 900
+python3 -m evals.run_task --fixture evals/tasks/go-bugfix-01 --attempts 1
 ```
 
-Replace the `--model` value with the `id` your server reports if you started a different model. Each attempt uses a new attempt directory. The fixture's `acceptance.json` protects tests and allowed implementation paths; an out-of-scope change fails acceptance. The model's final text is not proof. The command writes timestamped JSON and Markdown under `results/` and prints both paths when it finishes.
+The command reads the server and the tool paths from the settings file and asks the server for its model. Without `--fixture` it runs `evals/tasks/go-bugfix-01`; without `--attempts` it runs three attempts. `--base-url` and `--model` override the settings for one run. Each attempt uses a new attempt directory. The fixture's `acceptance.json` protects tests and allowed implementation paths; an out-of-scope change fails acceptance. The model's final text is not proof. The command writes timestamped JSON and Markdown under `results/` and prints both paths when it finishes.
 
 ## 3. Run the full Polyglot suite
 
 ```bash
-python3 -m evals.run_suite \
-  --base-url http://127.0.0.1:8080/v1 \
-  --model 'ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS' \
-  --attempts 3 \
-  --max-tokens 8192 \
-  --timeout-seconds 900
+python3 -m evals.run_suite --attempts 3 --max-tokens 8192 --timeout-seconds 900
 ```
 
 Without fixture paths, this runs all ten pinned Go and Python tasks. Add fixture directories to run a subset. `--max-tokens` applies per Pi model response and to the generated Pi profile; `--timeout-seconds` bounds the Pi attempt. Separate acceptance verification still runs after a timeout. Ctrl-C keeps completed task results. Output defaults to `results/runs/<timestamp>-<model-slug>/`.
@@ -146,8 +152,6 @@ Resume the same directory with `--resume`. The fixture list, base URL, model, at
 python3 -m evals.run_suite \
   --resume \
   --output-dir results/runs/DATE-ISTA-DASLab-Qwen4-35B-A3B-GSQ-RCO-GGUF-IQ3_XXS \
-  --base-url http://127.0.0.1:8080/v1 \
-  --model 'ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS' \
   --attempts 3 \
   --max-tokens 8192 \
   --timeout-seconds 900
@@ -178,7 +182,7 @@ New runs under `results/` are ignored by Git. Committed measurements live in `re
 
 ## Settings
 
-`run_task`, `run_suite`, `delegate` and `serve` can read their endpoint from a settings file, so you don't have to repeat the same flags. The file is `$XDG_CONFIG_HOME/localgauge/config.json` when `XDG_CONFIG_HOME` is set, else `~/.config/localgauge/config.json`. To use another file, set `LOCALGAUGE_CONFIG` to its full path. The file is optional: without it, every value comes from flags, the server and the built-in defaults, as before. Localgauge only reads the file; write it yourself for now.
+`run_task`, `run_suite`, `delegate` and `serve` read their endpoint, machine label and tool paths from a settings file, so you don't have to repeat the same flags. The file is `$XDG_CONFIG_HOME/localgauge/config.json` when `XDG_CONFIG_HOME` is set, else `~/.config/localgauge/config.json`. To use another file, set `LOCALGAUGE_CONFIG` to its full path. The file is optional: without it, every value comes from flags, the server, `PATH` and the built-in defaults. `./localgauge doctor --write` writes it (see [Check your setup](#check-your-setup)); you can also edit it by hand.
 
 ```json
 {
@@ -189,7 +193,14 @@ New runs under `results/` are ignored by Git. Committed measurements live in `re
     "context_window": null,
     "api_key_env": null
   },
-  "machine_id": "rtx-4090-24gb"
+  "machine_id": "rtx-4090-24gb",
+  "tools": {
+    "bwrap": "/usr/bin/bwrap",
+    "node": "/usr/bin/node",
+    "go": "/usr/lib/go-1.26/bin/go",
+    "python3": "/usr/bin/python3",
+    "pi_release": "/opt/localgauge-pi"
+  }
 }
 ```
 
@@ -197,7 +208,8 @@ New runs under `results/` are ignored by Git. Committed measurements live in `re
 - `model`: leave it `null` when the server lists one model; the commands then use that model's id. Set it when the server lists more than one.
 - `context_window`: the server's configured context, in tokens. Leave it `null` when the server's `/props` reports `n_ctx`.
 - `api_key_env`: the **name** of the environment variable that holds the endpoint key, never the key itself. If that variable is not set, the command stops and names it.
-- `machine_id`: a label for this machine, as `--machine-id` takes it.
+- `machine_id`: a label for this machine, as `--machine-id` takes it. Bench runs started from the viewer pass it too.
+- `tools`: absolute paths of `bwrap`, `node`, `go` and `python3`, and the Pi folder as `pi_release`. Each one comes before `PATH`; `PI_EVAL_PI_RELEASE` comes before `pi_release`. pytest must be in the same install as the `python3` named here. A path that no longer exists stops runs and names the field to fix.
 
 Every field can be left out, and `null` means the same as leaving it out. For each value, the first source that has it wins:
 

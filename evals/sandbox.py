@@ -26,12 +26,9 @@ class OfflineSandboxPaths:
     @classmethod
     def from_host(cls) -> OfflineSandboxPaths:
         """Resolve only the tools needed for Pi-free offline verification."""
-        bwrap_name = shutil.which("bwrap")
-        go_name = shutil.which("go")
-        if not bwrap_name:
-            raise RuntimeError("bwrap executable was not found on PATH")
-        if not go_name:
-            raise RuntimeError("go executable was not found on PATH")
+        tools, config = configured_tools()
+        bwrap_name = _offline_tool("bwrap", tools, config)
+        go_name = _offline_tool("go", tools, config)
         go_root = Path(go_name).resolve().parent.parent
         home = Path.home().resolve()
         if go_root == home or home.is_relative_to(go_root):
@@ -39,13 +36,59 @@ class OfflineSandboxPaths:
         return cls(bwrap=Path(bwrap_name).resolve(), go_root=go_root)
 
 
+def configured_tools(environ: Mapping[str, str] | None = None) -> tuple[dict[str, Any], str]:
+    """Return the settings file's ``tools`` object and the file's path.
+
+    A broken file reads as no tools here: the run commands stop on it in the
+    settings loader, and ``localgauge doctor`` reports it as its own check.
+    """
+    from evals import settings  # settings imports bench, which this module must not need at import time
+
+    environ = os.environ if environ is None else environ
+    path = settings.config_path(environ)
+    try:
+        document = settings.load_config(path)
+    except settings.SettingsError:
+        return {}, str(path)
+    tools = document.get("tools")
+    return (dict(tools) if isinstance(tools, Mapping) else {}), str(path)
+
+
+def _configured_problem(name: str, value: Any, config: str) -> str | None:
+    if not isinstance(value, str) or not os.path.isabs(value):
+        return f"tools.{name} in {config} must be an absolute path, not {value!r}"
+    if not Path(value).exists():
+        return f"{name} at {value} (tools.{name} in {config}) does not exist"
+    if name != "pi_release" and not (os.path.isfile(value) and os.access(value, os.X_OK)):
+        return f"{name} at {value} (tools.{name} in {config}) is not an executable file"
+    return None
+
+
+def _configured_fix(name: str, config: str) -> str:
+    return (f'Fix tools.{name} in {config}, or remove "{name}" from "tools" there and run '
+            "./localgauge doctor --write to save the one on PATH.")
+
+
+def _offline_tool(name: str, tools: Mapping[str, Any], config: str) -> str:
+    if name in tools and tools[name] is not None:
+        problem = _configured_problem(name, tools[name], config)
+        if problem:
+            raise RuntimeError(f"{problem}. {_configured_fix(name, config)}")
+        return tools[name]
+    located = shutil.which(name)
+    if not located:
+        raise RuntimeError(f"{name} executable was not found on PATH")
+    return located
+
+
 PYTEST_PACKAGES = ("pytest", "_pytest", "pluggy", "iniconfig", "packaging", "pygments")
 OPTIONAL_PYTEST_PACKAGES = ("py", "exceptiongroup", "tomli")
-PI_VERSION = "1.7.0"
+PI_VERSION = "1.8.0"
 PI_INSTALL_FIX = (
     "An `npm install -g` Pi does not create it: either install Pi with its "
     "installer (https://pi.dev/install.sh), or run `npm install --prefix DIR --ignore-scripts "
-    f"@earendil-works/pi-coding-agent@{PI_VERSION}` and set PI_EVAL_PI_RELEASE to that DIR."
+    f"@earendil-works/pi-coding-agent@{PI_VERSION}` and set PI_EVAL_PI_RELEASE to that DIR; "
+    "`./localgauge doctor --write` then saves it."
 )
 # The sandbox mounts each tool's install root and runs <root>/bin/<name>, so the
 # file PATH finds must resolve to a real binary of that tool inside a bin folder.
@@ -130,15 +173,22 @@ def check_tools(
     probe: Callable[[Path, tuple[str, ...]], Mapping[str, Any]] | None = None,
     environ: Mapping[str, str] | None = None,
     home: Path | None = None,
+    tools: Mapping[str, Any] | None = None,
 ) -> ToolReport:
     """Run every sandbox tool check and return all results, not just the first failure.
 
     ``SandboxPaths.from_repo``, Bench's pre-queue check and ``localgauge doctor``
-    all call this, so they cannot disagree about a setup.
+    all call this, so they cannot disagree about a setup. A tool path in the
+    settings file's ``tools`` object comes before PATH; ``PI_EVAL_PI_RELEASE``
+    comes before ``tools.pi_release``. ``tools`` defaults to the file's object.
     """
     which = which or shutil.which
     probe = probe or probe_python
     environ = os.environ if environ is None else environ
+    if tools is None:
+        tools, config = configured_tools(environ)
+    else:
+        config = "the settings file"
     repo_root = Path(repo_root).resolve()
     checks: list[ToolCheck] = []
     found: dict[str, Path] = {}
@@ -148,7 +198,14 @@ def check_tools(
         checks.append(ToolCheck(check_id, status, summary, fix, detail, error))
 
     for name in ("bwrap", "node", "go", "python3"):
-        located = which(name)
+        if tools.get(name) is not None:
+            problem = _configured_problem(name, tools[name], config)
+            if problem:
+                add(name, "fail", problem, _configured_fix(name, config), source="config")
+                continue
+            located, source = tools[name], "config"
+        else:
+            located, source = which(name), "PATH"
         if not located:
             add(name, "fail", f"{name} executable was not found on PATH", _INSTALL_FIX[name])
             continue
@@ -160,15 +217,15 @@ def check_tools(
             and (resolved.parent.parent / "bin" / name).exists()
         ):
             add(name, "fail",
-                f"{name} on PATH ({located}) resolves to {resolved}, which is not a {name} install's bin folder; "
-                "this is usually a version-manager shim",
+                f"{name} {'in ' + config if source == 'config' else 'on PATH'} ({located}) resolves to {resolved}, "
+                f"which is not a {name} install's bin folder; this is usually a version-manager shim",
                 f"Put the real install's bin directory first on PATH, not the shim (for example "
                 f"`export PATH=\"$(mise where {name.removesuffix('3')})/bin:$PATH\"` with mise), "
                 "or install a system package.",
-                path=located, resolved=str(resolved))
+                path=located, resolved=str(resolved), source=source)
             continue
         found[name] = resolved
-        add(name, "ok", str(resolved), path=located, resolved=str(resolved))
+        add(name, "ok", str(resolved), path=located, resolved=str(resolved), source=source)
 
     python = found.get("python3")
     python_version = None
@@ -225,9 +282,17 @@ def check_tools(
 
     pi_release = None
     pi_override = environ.get("PI_EVAL_PI_RELEASE")
+    pi_configured = tools.get("pi_release")
     if pi_override:
         pi_release = Path(pi_override).resolve()
         source = "PI_EVAL_PI_RELEASE"
+    elif pi_configured is not None:
+        source = "config"
+        if not isinstance(pi_configured, str) or not os.path.isabs(pi_configured):
+            add("pi", "fail", f"tools.pi_release in {config} must be an absolute path, not {pi_configured!r}",
+                _configured_fix("pi_release", config), source=source)
+        else:
+            pi_release = Path(pi_configured).resolve()
     else:
         install_root = (home or Path.home()) / ".pi" / "agent" / "install"
         version_file = install_root / "current-version"

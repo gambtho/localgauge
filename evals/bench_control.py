@@ -96,8 +96,10 @@ class BenchRunController:
         presets: Mapping[str, Mapping[str, Any]] | None = None,
         output_root: str | Path | None = None,
         tool_check: Callable[[], object] | None = None,
+        machine_id: Callable[[], str | None] | None = None,
     ) -> None:
         self.probe = probe
+        self.machine_id = machine_id or (lambda: None)
         if tool_check is None:
             def tool_check() -> object:
                 return check_tools(self.repo_root).raise_first_failure()
@@ -220,6 +222,9 @@ class BenchRunController:
             "--output-dir",
             str(output_dir),
         ]
+        machine_id = self.machine_id()
+        if machine_id:
+            argv.extend(("--machine-id", machine_id))
         now = time.time()
         run = {
             "id": run_id,
