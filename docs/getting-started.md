@@ -26,7 +26,7 @@ Task runs read Pi from `PI_EVAL_PI_RELEASE`, then from the settings file, then f
 
 This workflow is tested on Linux, including the documented WSL2 host. Other operating systems are unverified. Install Node/npm, Bubblewrap, Go, Python, pytest and the `llama` CLI with Linux packages or the [llama.cpp build instructions](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md).
 
-On an NVIDIA GPU you can download the `llama` CLI instead of building it. From one [llama.cpp release](https://github.com/ggml-org/llama.cpp/releases), b12969 or newer, download both `llama-<build>-bin-ubuntu-cuda-12.8-x64.tar.gz` and `cudart-llama-<build>-bin-ubuntu-cuda-12.8-x64.tar.gz`. The first has the programs and the second has the CUDA runtime they load. Each unpacks into its own folder. Move the files from the `cudart-llama` folder into the `llama-<build>` folder, then put that folder on `PATH`. The CUDA 12.8 archives need a driver that supports CUDA 12.8 or newer; `nvidia-smi` shows the version.
+On an NVIDIA GPU you can download the `llama` CLI instead of building it. From one [llama.cpp release](https://github.com/ggml-org/llama.cpp/releases), b12969 or newer, download both `llama-<build>-bin-ubuntu-cuda-12.8-x64.tar.gz` and `cudart-llama-<build>-bin-ubuntu-cuda-12.8-x64.tar.gz`. The first has the programs and the second has the CUDA runtime they load. Each unpacks into its own folder. Move the library files from the `cudart-llama` folder into the `llama-<build>` folder, next to `llama`, then put the `llama-<build>` folder on `PATH`. `llama --version` should then print the build number. The CUDA 12.8 archives need the `CUDA Version` that `nvidia-smi` prints to be 12.8 or higher.
 
 Check the tools with `python3 --version`, `node --version`, `go version`, `pytest --version`, `bwrap --version` and `llama --version`.
 
@@ -230,7 +230,7 @@ It reads only `results/runs/`, never the committed results in `results/reference
 
 ## Where results go
 
-Each attempt works in a folder under `~/.cache/localgauge/scratch` (`$XDG_CACHE_HOME/localgauge/scratch` when that is set, or the folder you pass with `--scratch-dir`), and once its result is written only the changed files and logs stay there; pass `--keep-scratch` to `run_task` or `run_suite` to keep the sandbox state and module caches too.
+Each attempt works in a folder under `~/.cache/localgauge/scratch` (`$XDG_CACHE_HOME/localgauge/scratch` when that is set, or the folder you pass with `--scratch-dir`), and once its result is written, only the attempt's copy of the task and its logs stay there; the sandbox state and module caches are deleted. To keep them, pass `--keep-scratch`, for example `python3 -m evals.run_task --keep-scratch`; `run_suite` takes the same flag.
 
 New runs under `results/` are ignored by Git. Committed measurements live in `results/reference/` and are described in [Evidence files](../results/README.md). Published links point there so a new run is easy to distinguish from reference evidence.
 
