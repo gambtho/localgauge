@@ -26,6 +26,8 @@ Task runs read Pi from `PI_EVAL_PI_RELEASE`, then from the settings file, then f
 
 This workflow is tested on Linux, including the documented WSL2 host. Other operating systems are unverified. Install Node/npm, Bubblewrap, Go, Python, pytest and the `llama` CLI with Linux packages or the [llama.cpp build instructions](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md).
 
+On an NVIDIA GPU you can download the `llama` CLI instead of building it. From one [llama.cpp release](https://github.com/ggml-org/llama.cpp/releases), b12969 or newer, download both `llama-<build>-bin-ubuntu-cuda-12.8-x64.tar.gz` and `cudart-llama-<build>-bin-ubuntu-cuda-12.8-x64.tar.gz`. The first has the programs and the second has the CUDA runtime they load. Each unpacks into its own folder. Move the library files from the `cudart-llama` folder into the `llama-<build>` folder, next to `llama`, then put the `llama-<build>` folder on `PATH`. `llama --version` should then print the build number. The CUDA 12.8 archives need the `CUDA Version` that `nvidia-smi` prints to be 12.8 or higher.
+
 Check the tools with `python3 --version`, `node --version`, `go version`, `pytest --version`, `bwrap --version` and `llama --version`.
 
 `python3` and `pytest` must come from the same install, and that install must be the first one on `PATH` when you run `./localgauge doctor --write`, which saves its path. The sandbox mounts that install, so a `python3` without pytest stops every run at start with `pytest package pytest was not found`. `python3 -m pytest --version` should work and print the same version as `pytest --version`. A virtual environment does not work: its `python3` resolves to the base install while `pytest` stays in the environment. Install pytest into the base Python with `python3 -m pip install pytest`, or with your distribution's package. If you use a version manager, put the real install's `bin` directory on `PATH` (for `python3`, `node` and `go`), not its shims, before you run `./localgauge doctor --write`. After that, runs use the saved paths, whatever `PATH` says.
@@ -227,6 +229,8 @@ It reads only `results/runs/`, never the committed results in `results/reference
 `--json` prints the same policy as one JSON document, and `--write` also saves it to `results/routing-policy.json`, which Git ignores. The command exits 0 when it prints a policy and 1 when there is nothing to build one from (no runs, only one task counted, or no runs for this setup).
 
 ## Where results go
+
+Each attempt works in a folder under `~/.cache/localgauge/scratch` (`$XDG_CACHE_HOME/localgauge/scratch` when that is set, or the folder you pass with `--scratch-dir`), and once its result is written, only the attempt's copy of the task and its logs stay there; the sandbox state and module caches are deleted. To keep them, pass `--keep-scratch`, for example `python3 -m evals.run_task --keep-scratch`; `run_suite` takes the same flag.
 
 New runs under `results/` are ignored by Git. Committed measurements live in `results/reference/` and are described in [Evidence files](../results/README.md). Published links point there so a new run is easy to distinguish from reference evidence.
 

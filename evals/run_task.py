@@ -10,6 +10,7 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -249,6 +250,57 @@ def attempt_artifact_paths(run_root: Path, number: int) -> dict[str, Path]:
         "events": run_root / f"pi-events-{number}.jsonl",
         "stderr": run_root / f"pi-stderr-{number}.log",
     }
+
+
+KEPT_SCRATCH_ENTRY = re.compile(
+    r"(?:attempt-\d+|host-capture-\d+\.jsonl|pi-events-\d+\.jsonl|pi-stderr-\d+\.log)"
+)
+
+
+def default_scratch_parent() -> Path:
+    """Put attempt folders on disk: the runtime directory is often a small tmpfs in RAM."""
+    cache_home = os.environ.get("XDG_CACHE_HOME")
+    base = Path(cache_home) if cache_home and Path(cache_home).is_absolute() else Path.home() / ".cache"
+    return base / "localgauge" / "scratch"
+
+
+def _remove_tree(path: Path) -> None:
+    """Remove a tree, including Go module caches whose folders are read-only."""
+    if path.is_symlink() or not path.is_dir():
+        path.unlink()
+        return
+    for directory, _names, _files in os.walk(path):
+        mode = os.stat(directory, follow_symlinks=False).st_mode
+        if mode & 0o700 != 0o700:
+            os.chmod(directory, mode | 0o700)
+    shutil.rmtree(path)
+
+
+def remove_heavy_scratch(run_root: Path) -> None:
+    """Delete the per-attempt working folders and keep the submitted tree and the logs.
+
+    The result links to the attempt tree, Pi events, stderr and the capture by
+    name. Everything else (sandbox state, verification state, source and Go
+    module caches) is only working space and can be hundreds of megabytes.
+    """
+    failures: list[str] = []
+    try:
+        entries = sorted(run_root.iterdir())
+    except OSError as error:
+        entries = []
+        failures.append(str(error.strerror or error))
+    for entry in entries:
+        if KEPT_SCRATCH_ENTRY.fullmatch(entry.name):
+            continue
+        try:
+            _remove_tree(entry)
+        except OSError as error:
+            failures.append(f"{entry.name}: {error.strerror or error}")
+    if failures:
+        print(
+            f"warning: could not remove some of {run_root}: " + "; ".join(failures),
+            file=sys.stderr,
+        )
 
 
 def summarize_attempts(attempts: Iterable[dict[str, Any]]) -> dict[str, Any]:
@@ -790,11 +842,12 @@ def evaluate(args: argparse.Namespace) -> int:
         raise RuntimeError(f"API-key environment variable {args.api_key_env} is not set")
     validate_endpoint_transport(args.base_url, api_key)
     metadata = server_metadata(args.base_url, args.context_window, args.model, api_key)
-    scratch_parent = Path(args.scratch_dir) if args.scratch_dir else Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"))
+    scratch_parent = Path(args.scratch_dir) if args.scratch_dir else default_scratch_parent()
     run_name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
-    run_root = (scratch_parent / f"model-go-bugfix-{run_name}").resolve()
-    run_root.mkdir(parents=True, exist_ok=False)
     paths = SandboxPaths.from_repo(repo_root)
+    run_root = (scratch_parent / f"model-go-bugfix-{run_name}").resolve()
+    run_root.parent.mkdir(parents=True, exist_ok=True)
+    run_root.mkdir(mode=0o700, exist_ok=False)
 
     task_spec = load_runner_task(fixture)
     request_sampling = pi_local_sampling_params()
@@ -897,6 +950,8 @@ def evaluate(args: argparse.Namespace) -> int:
         )
         json_path.write_text(json.dumps(portable, indent=2, sort_keys=True, allow_nan=False) + "\n")
         write_summary(summary_path, portable)
+        if not getattr(args, "keep_scratch", False):
+            remove_heavy_scratch(run_root)
 
     print(json_path)
     print(summary_path)
@@ -926,7 +981,16 @@ def parser() -> argparse.ArgumentParser:
     )
     result.add_argument("--machine-id", help="Machine id from scripts/probe_machine.py")
     result.add_argument("--api-key-env", help="Environment variable holding the upstream Bearer key")
-    result.add_argument("--scratch-dir", type=Path)
+    result.add_argument(
+        "--scratch-dir",
+        type=Path,
+        help="Folder for attempt working folders (default: ~/.cache/localgauge/scratch)",
+    )
+    result.add_argument(
+        "--keep-scratch",
+        action="store_true",
+        help="Keep each attempt's sandbox state and module caches after the result is written",
+    )
     result.add_argument(
         "--cache-dir",
         type=Path,

@@ -188,6 +188,13 @@ def runner_environment(run: RemoteRun, *, require_writable_runtime: bool = False
     return environment
 
 
+def _private_scratch_arguments(run: RemoteRun) -> tuple[str, ...]:
+    """Keep oMLX attempt folders inside the private run directory."""
+    if run.plan.document["runtime"].get("engine") != "omlx":
+        return ()
+    return ("--scratch-dir", str(run.run_dir / "coding-scratch"))
+
+
 def bind_output_generation(output_dir: Path, fingerprint: dict[str, Any]) -> None:
     """Bind a checkpoint directory to one observed endpoint generation."""
     output_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -393,6 +400,7 @@ def run_coding_smoke(
         "--concurrency", "1",
         "--machine-id", plan["machine"]["id"],
         "--output-dir", str(output_dir),
+        *_private_scratch_arguments(run),
     ]
     receipt = run.run_dir / "server-receipt.json"
     if receipt.is_file():
@@ -450,6 +458,7 @@ def run_coding_step(
         "--concurrency", str(concurrency),
         "--machine-id", plan["machine"]["id"],
         "--output-dir", str(output_dir),
+        *_private_scratch_arguments(run),
     ]
     receipt = run.run_dir / "server-receipt.json"
     if receipt.is_file():

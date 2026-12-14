@@ -16,6 +16,7 @@ from bench.remote_driver import (
     record_cost,
     residency_probe,
     run_coding_smoke,
+    run_coding_step,
     run_speed_step,
     runner_environment,
 )
@@ -142,6 +143,23 @@ class RemoteDriverTests(unittest.TestCase):
             json.loads(environment["PI_LOCAL_SAMPLING_PARAMS"]),
             {"enable_thinking": False},
         )
+
+    def test_omlx_coding_runs_pass_the_private_scratch_folder_to_the_suite(self):
+        self.run.plan.document["runtime"]["engine"] = "omlx"
+        self.run.plan.document["runtime"]["build"] = "0.8.5"
+        endpoint = mock.Mock()
+        endpoint.base_url = "http://127.0.0.1:18080/v1"
+        endpoint.fingerprint = {"sha256": "a" * 64}
+        endpoint.assert_unchanged = mock.Mock()
+        for step in (
+            lambda: run_coding_smoke(self.run, endpoint, repo_root=self.repo, context_window=65536),
+            lambda: run_coding_step(self.run, endpoint, repo_root=self.repo, concurrency=1, context_window=65536),
+        ):
+            with mock.patch("bench.remote_driver.subprocess.run") as process:
+                process.return_value = mock.Mock(returncode=0, stdout="", stderr="")
+                step()
+            argv = process.call_args.args[0]
+            self.assertEqual(Path(argv[argv.index("--scratch-dir") + 1]), self.run.run_dir / "coding-scratch")
 
     def test_llama_runner_clears_ambient_pi_sampling_params(self):
         with mock.patch.dict(
