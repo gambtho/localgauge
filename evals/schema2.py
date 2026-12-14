@@ -457,7 +457,7 @@ def _task_set(source: Mapping[str, Any], record_type: str, repo_root: Path) -> d
         version = source.get("benchmark_commit")
         return {
             "id": "real-tasks",
-            "version": str(version) if isinstance(version, str) else _real_task_version(repo_root / real_fixtures[0]),
+            "version": str(version) if isinstance(version, str) else _file_sha256(repo_root / real_fixtures[0]),
         }
     if isinstance(fixture, str) and "/polyglot/" in fixture:
         metadata = repo_root / "evals" / "tasks" / "polyglot" / "metadata.json"
