@@ -221,6 +221,41 @@ fs.writeFileSync = (file, data, options) => {
         self.assertEqual(document["requests"], 1)
         self.assertEqual(document["connection_failures"], 1)
 
+    @unittest.skipUnless(shutil.which("node"), "Node is required")
+    def test_role_limit_counts_from_the_run_start(self):
+        script = Path(__file__).resolve().parents[1] / "bench" / "pi_frontier_budget.cjs"
+
+        def reserve(state, start, times):
+            environment = {**os.environ, "LOCALGAUGE_FRONTIER_BUDGET_FILE": str(state),
+                           "LOCALGAUGE_FRONTIER_BUDGET_LIMIT": "150", "LOCALGAUGE_HOSTED_BUDGET_ROLE": "executor",
+                           "LOCALGAUGE_HOSTED_ROLE_LIMIT": "2"}
+            if start is not None:
+                environment["LOCALGAUGE_HOSTED_ROLE_START"] = str(start)
+            code = ("const b=require(process.argv[1]);let n=0;"
+                    f"for(let i=0;i<{times};i++){{try{{b.reserveRequest();n++}}catch{{}}}}process.stdout.write(String(n))")
+            done = subprocess.run(["node", "-e", code, str(script)], env=environment, text=True,
+                                  capture_output=True, timeout=10, check=True)
+            return int(done.stdout)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            state = Path(temporary) / "budget.json"
+            used = {"requests": 7, "blocked_attempts": 0, "connection_failures": 0, "connection_failure": False,
+                    "roles": {"executor": 7}}
+            # Earlier runs on the same ledger used 7; this run may still send its own 2.
+            state.write_text(json.dumps(used))
+            self.assertEqual(reserve(state, 7, 3), 2)
+            document = json.loads(state.read_text())
+            self.assertEqual((document["requests"], document["roles"]["executor"], document["blocked_attempts"]),
+                             (9, 9, 1))
+            # Without a start, the count starts at zero, as before.
+            state.write_text(json.dumps(used))
+            self.assertEqual(reserve(state, None, 1), 0)
+            for start in ("-1", "8", "x"):
+                with self.subTest(start=start):
+                    state.write_text(json.dumps(used))
+                    self.assertEqual(reserve(state, start, 1), 0)
+                    self.assertEqual(json.loads(state.read_text()), used)
+
 
 if __name__ == "__main__":
     unittest.main()
