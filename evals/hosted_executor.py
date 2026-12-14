@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from evals.hosted_privacy import PrivacyRefusal, scan_document
+from evals.hosted_privacy import PrivacyRefusal, PrivacyRule, PrivacyStage, parse_refusal, scan_document
 from evals.routes import ExternalApproval, HOSTED_EXECUTOR_MODEL, HOSTED_EXECUTOR_PROFILE, MAX_REQUESTS, valid_credential_ref
 from evals.run_task import _popen_with_proxy_token, parse_pi_events
 
@@ -32,6 +32,53 @@ PROVIDER_STOPS = {
     "connection_failure": "hosted Responses transport stopped",
     "protocol_error": "hosted executor rejected an invalid Responses stream",
 }
+
+
+STREAM_PREFIX = "hosted Responses stop "
+MAX_STREAM_MS = 86_400_000
+STREAM_REASONS = {
+    "protocol_error": ("utf8", "frame_limit", "event_json", "missing_terminal", "undispatched_tail",
+                       "duplicate_terminal", "terminal_shape", "item_shape", "delta_shape", "arguments_json", "guard_other"),
+    "connection_failure": ("fetch_rejected", "read_before_bytes", "read_after_bytes"),
+    "provider_error": ("provider_event", "http_status"),
+    "rate_limited": ("stream_rate_limit", "http_status"),
+    "auth_rejected": ("http_status",),
+    "timeout": ("deadline",),
+}
+STREAM_FAMILIES = ("named_event", "error_event", "failed_event", "error_envelope")
+STREAM_RATE_SOURCES = ("structured_code", "type_or_phrase")
+
+
+def _stream_stop(diagnostics: list[str], requests: int, kind: str, status: int | None) -> dict[str, Any] | None:
+    lines = [line[len(STREAM_PREFIX):] for line in diagnostics if line.startswith(STREAM_PREFIX)]
+    if (len(lines) != 1 or len(lines[0]) > 192 or not 1 <= requests <= MAX_REQUESTS or
+            diagnostics.count("hosted Responses request completed") != requests - 1):
+        return None
+    try:
+        ordinal, reason, elapsed, fetch, first_byte, terminal, family, source = row = json.loads(lines[0])
+    except (ValueError, TypeError, RecursionError):
+        return None
+    if (type(row) is not list or type(ordinal) is not int or ordinal != requests or
+            reason not in STREAM_REASONS[kind] or type(terminal) is not bool or
+            type(elapsed) is not int or not 0 <= elapsed <= MAX_STREAM_MS or
+            (fetch is not None and (type(fetch) is not int or not 0 <= fetch <= elapsed)) or
+            (first_byte is not None and (type(first_byte) is not int or fetch is None or not 0 <= first_byte <= fetch)) or
+            (terminal and first_byte is None) or
+            (fetch is None and reason != "deadline")):
+        return None
+    if reason == "http_status":
+        if status is None or (family, source) != ("http", "http_status") or first_byte is not None:
+            return None
+    elif reason in ("provider_event", "stream_rate_limit"):
+        sources = ("other",) if reason == "provider_event" else STREAM_RATE_SOURCES
+        if status is not None or first_byte is None or family not in STREAM_FAMILIES or source not in sources:
+            return None
+    elif (status is not None or family is not None or source is not None or
+          (reason in ("fetch_rejected", "read_before_bytes") and first_byte is not None) or
+          (reason == "read_after_bytes" and first_byte is None)):
+        return None
+    return {"request_ordinal": ordinal, "reason": reason, "elapsed_ms": elapsed, "fetch_elapsed_ms": fetch,
+            "body_elapsed_ms": first_byte, "terminal_seen": terminal, "family": family, "match_source": source}
 
 
 USAGE_PREFIX = "hosted Responses usage "
@@ -106,8 +153,9 @@ class HostedProviderFailure(RuntimeError):
     """A typed hosted transport stop, not a task verdict."""
 
     def __init__(self, kind: str, tokens: dict[str, Any] | None = None, *, http_status: int | None = None,
-                 wall_seconds: float = 0.0):
+                 wall_seconds: float = 0.0, stream_stop: dict[str, Any] | None = None):
         super().__init__(PROVIDER_STOPS[kind])
+        self.stream_stop = stream_stop
         self.kind = kind
         self.http_status = http_status
         self.retryable_later = kind == "rate_limited"
@@ -116,8 +164,10 @@ class HostedProviderFailure(RuntimeError):
 
 
 class HostedWorkerStop(RuntimeError):
-    def __init__(self, kind: str, reason: str, tokens: dict[str, Any], wall_seconds: float):
+    def __init__(self, kind: str, reason: str, tokens: dict[str, Any], wall_seconds: float,
+                 stream_stop: dict[str, Any] | None = None):
         super().__init__(reason)
+        self.stream_stop = stream_stop
         self.kind = kind
         self.tokens = tokens
         self.wall_seconds = wall_seconds
@@ -181,25 +231,30 @@ class HostedExecutor:
     def record_model(self) -> str:
         return (self.approval.target.public_alias if self.approval else None) or self.model
 
-    def check_record(self, value: dict[str, Any], *, writer_timestamps: bool = False) -> None:
-        self.check_output(value)
+    def check_record(self, value: dict[str, Any], *, writer_timestamps: bool = False,
+                     stage: PrivacyStage = PrivacyStage.SAVED_RECORD,
+                     fields: dict[str, PrivacyStage] | None = None) -> None:
+        self.check_output(value, stage=stage, fields=fields)
         # Record keys are writer-owned. Scan variable keys as evidence at their source.
         # Only this writer's top-level clock values are exempt from the model-name scan.
         model_evidence = ({key: child for key, child in value.items() if key not in {"started_at", "finished_at"}}
                           if writer_timestamps else value)
-        self.check_model_name(model_evidence, scan_keys=False)
+        self.check_model_name(model_evidence, stage=stage, scan_keys=False, fields=fields)
 
-    def check_model_name(self, evidence: Any, *, scan_keys: bool = True) -> None:
+    def check_model_name(self, evidence: Any, *, stage: PrivacyStage = PrivacyStage.SAVED_RECORD,
+                         scan_keys: bool = True, fields: dict[str, PrivacyStage] | None = None) -> None:
         if self.approval and self.approval.target.public_alias:
-            scan_document(evidence, None, private_terms=(self.model.split("/", 1)[1],), scan_keys=scan_keys)
+            scan_document(evidence, None, stage=stage, private_terms=(self.model.split("/", 1)[1],),
+                          scan_keys=scan_keys, fields=fields)
 
     def binding_markers(self) -> tuple[str, ...]:
         binding = self.config["binding"]
         return (binding["token"], binding["endpoint"], self.config["credential_ref"], self.config["resolver"])
 
-    def check_output(self, value: Any) -> None:
+    def check_output(self, value: Any, *, stage: PrivacyStage = PrivacyStage.WORKER_SUMMARY,
+                     fields: dict[str, PrivacyStage] | None = None) -> None:
         private = self.binding_markers() if self.shared_markers is None else tuple(self.shared_markers)
-        scan_document(value, self.denylist, private_markers=private)
+        scan_document(value, self.denylist, stage=stage, private_markers=private, fields=fields)
 
 
 def prepare_hosted_executor(
@@ -297,7 +352,7 @@ def _run_responses_worker(
     attempt: Path, prompt: str, *, hosted: HostedExecutor, timeout_seconds: int,
     max_tokens: int, module_cache: Path | None = None, include_pytest: bool = True,
 ) -> dict[str, Any]:
-    hosted.check_output({"prompt": prompt})
+    hosted.check_output({"prompt": prompt}, stage=PrivacyStage.REQUEST)
     role = hosted.role
     tool_free = role != "executor"
     before = strict_budget(hosted.budget_file, role)
@@ -379,13 +434,13 @@ def _run_responses_worker(
     # Read only fixed diagnostics and validated numeric counters from the host hook.
     diagnostics = stderr.splitlines()
     for reason in ("hosted budget ledger could not record connection failure",
-                   "hosted executor rejected an invalid request",
-                   "hosted executor request refused by privacy check",
-                   "hosted executor response refused by privacy check"):
+                   "hosted executor rejected an invalid request"):
         if reason in diagnostics:
-            if (tool_free or hosted.shared_markers is not None) and reason.endswith("refused by privacy check"):
-                raise PrivacyRefusal(reason)
             raise RuntimeError(reason)
+    for direction, stage in (("request", PrivacyStage.REQUEST), ("response", PrivacyStage.STREAM_EVENT)):
+        if f"hosted executor {direction} refused by privacy check" in diagnostics:
+            codes = [refusal for line in diagnostics if (refusal := parse_refusal(line, stage)) is not None]
+            raise codes[0] if len(codes) == 1 else PrivacyRefusal(stage, PrivacyRule.SCAN_FAILED)
     after = strict_budget(hosted.budget_file, role)
     requests = after["roles"][role] - before["roles"][role]
     elapsed = round(time.monotonic() - started, 3)
@@ -396,10 +451,12 @@ def _run_responses_worker(
         raise HostedWorkerStop(kind, "hosted budget reservation failed", partial_tokens, elapsed)
     if stop := _transport_stop(diagnostics):
         kind, status = stop
-        raise HostedProviderFailure(kind, partial_tokens, http_status=status, wall_seconds=elapsed)
+        raise HostedProviderFailure(kind, partial_tokens, http_status=status, wall_seconds=elapsed,
+                                    stream_stop=_stream_stop(diagnostics, requests, kind, status))
     if timed_out or (tool_free and "hosted text role deadline elapsed" in diagnostics):
         worker_name = "text role" if tool_free else "executor"
-        raise HostedWorkerStop("timeout", f"hosted {worker_name} deadline elapsed", partial_tokens, elapsed)
+        raise HostedWorkerStop("timeout", f"hosted {worker_name} deadline elapsed", partial_tokens, elapsed,
+                               _stream_stop(diagnostics, requests, "timeout", None))
     if after["connection_failure"]:
         raise HostedWorkerStop("connection_latched", "hosted executor stopped by the connection failure latch",
                                partial_tokens, elapsed)
@@ -418,7 +475,7 @@ def _run_responses_worker(
         raise RuntimeError("hosted executor did not finish normally")
     # No raw stdout, stderr, saved requests or sessions. Only verification evidence leaves the host worker.
     hosted.check_output(events)
-    hosted.check_model_name(events["tool_calls_by_name"])
+    hosted.check_model_name(events["tool_calls_by_name"], stage=PrivacyStage.WORKER_SUMMARY)
     return {
         "tool_errors": events["tool_errors"], "tool_executions": events["tool_executions"],
         "agent_settled": events["agent_settled"], "intervention_reasons": events["intervention_reasons"],

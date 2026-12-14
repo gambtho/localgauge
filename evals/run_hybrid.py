@@ -29,10 +29,11 @@ from evals.delegate import (
     delegate,
 )
 from evals.hosted_executor import (
-    PROVIDER_STOPS, TOKEN_FIELDS, HostedExecutor, HostedProviderFailure, HostedWorkerStop, binding_envelope, budget_environment,
+    PROVIDER_STOPS, STREAM_FAMILIES, STREAM_RATE_SOURCES, STREAM_REASONS, TOKEN_FIELDS,
+    HostedExecutor, HostedProviderFailure, HostedWorkerStop, binding_envelope, budget_environment,
     positive_limit, prepare_hosted_executor, run_hosted_text, strict_budget, sum_token_fields,
 )
-from evals.hosted_privacy import PrivacyRefusal, _denylist_terms, _privacy_check, scan_document
+from evals.hosted_privacy import PrivacyRefusal, PrivacyRule, PrivacyStage, _privacy_check, scan_document
 from evals.real_tasks import (
     RealTaskManifest,
     prepare_real_attempt,
@@ -74,6 +75,7 @@ class HostedPhase:
     requests_used: int
     aborted: str | None
     stop_kind: str | None = None
+    stream_stop: dict[str, Any] | None = None
 
 
 _STAGE_ROLE = {"plan": "planner", "execute": "executor", "review": "reviewer", "fix": "executor"}
@@ -206,9 +208,9 @@ def parse_review_findings(
     except json.JSONDecodeError as error:
         raise ValueError("hosted review returned invalid JSON") from error
     if responses:
-        _check_handoff(document, responses)
+        _check_handoff(document, responses, stage=PrivacyStage.WORKER_SUMMARY)
     elif hosted_executor is not None:
-        hosted_executor.check_output(document)
+        hosted_executor.check_output(document, stage=PrivacyStage.WORKER_SUMMARY)
     if not isinstance(document, dict) or document.get("schema_version") != 1 or not isinstance(document.get("findings"), list):
         raise ValueError("hosted review returned an invalid schema")
     allowed = set(allowed_paths)
@@ -388,18 +390,19 @@ def _run_hosted_phase(
     return HostedPhase(role, str(metrics.get("final_text") or ""), metrics, round(elapsed, 3), requests_used, aborted, kind)
 
 
-def _check_handoff(value: Any, responses: Mapping[str, HostedExecutor]) -> None:
+def _check_handoff(value: Any, responses: Mapping[str, HostedExecutor], *, stage: PrivacyStage,
+                   fields: dict[str, PrivacyStage] | None = None) -> None:
     if responses:
         # Every binding in a text-role route shares the same in-memory marker set.
-        next(iter(responses.values())).check_output(value)
+        next(iter(responses.values())).check_output(value, stage=stage, fields=fields)
         if responses.keys() & {"planner", "reviewer"}:
             for binding in responses.values():
-                binding.check_model_name(value)
+                binding.check_model_name(value, stage=stage, fields=fields)
 
 
 def _run_tool_free(*, responses: Mapping[str, HostedExecutor], **kwargs: Any) -> HostedPhase:
     stage = kwargs["role"]
-    _check_handoff(kwargs["prompt"], responses)
+    _check_handoff(kwargs["prompt"], responses, stage=PrivacyStage.REQUEST)
     target = kwargs["target"]
     if target.profile != HOSTED_TEXT_PROFILE:
         return _run_hosted_phase(**kwargs)
@@ -409,15 +412,15 @@ def _run_tool_free(*, responses: Mapping[str, HostedExecutor], **kwargs: Any) ->
     timeout = kwargs["timeout_seconds"] if kwargs["timeout_seconds"] is not None else target.timeout_seconds
     assert target.max_tokens is not None
 
-    def phase(text: str, tokens: dict[str, Any], elapsed: float, aborted=None, kind=None) -> HostedPhase:
+    def phase(text: str, tokens: dict[str, Any], elapsed: float, aborted=None, kind=None, stream_stop=None) -> HostedPhase:
         return HostedPhase(stage, text, {**tokens, "tool_calls": 0, "tool_errors": 0},
-                           elapsed, tokens["requests"], aborted, kind)
+                           elapsed, tokens["requests"], aborted, kind, stream_stop)
 
     try:
         worker = run_hosted_text(kwargs["prompt"], hosted=binding, timeout_seconds=timeout, max_tokens=target.max_tokens)
     except HostedWorkerStop as error:
-        return phase("", error.tokens, error.wall_seconds, str(error), error.kind)
-    _check_handoff(worker["final_text"], responses)
+        return phase("", error.tokens, error.wall_seconds, str(error), error.kind, error.stream_stop)
+    _check_handoff(worker["final_text"], responses, stage=PrivacyStage.WORKER_SUMMARY)
     return phase(worker["final_text"], worker["tokens"], worker["elapsed_wall_seconds"])
 
 
@@ -509,7 +512,7 @@ def _local_delegate(
         )
         task_text = f"{task_text}\n\nRepository context:\n{context}"
     if responses:
-        _check_handoff({"task": task_text, "plan": plan}, responses)
+        _check_handoff({"task": task_text, "plan": plan}, responses, stage=PrivacyStage.DELEGATION)
     assert target.max_tokens is not None  # Required for the executor by the route loader.
     request = DelegationRequest(
         repo=source_root,
@@ -574,27 +577,32 @@ def _phase_tokens(phase: dict[str, Any]) -> dict[str, Any]:
 class _StageTrace:
     """Keep phase telemetry independently of the route's verdict and token aggregation."""
 
-    def __init__(self):
+    def __init__(self, *, stream_diagnostics: bool = True):
+        self.stream_diagnostics = stream_diagnostics
         self.stages: dict[str, dict[str, Any]] = {}
         self.stop: dict[str, Any] | None = None
 
     def note(self, stage: str, wall_seconds: float | None, tokens: dict[str, Any],
-             kind: str | None = None, http_status: int | None = None) -> None:
+             kind: str | None = None, http_status: int | None = None,
+             stream_stop: dict[str, Any] | None = None) -> None:
         role = _STAGE_ROLE[stage]
         self.stages[stage] = {"role": role, "wall_seconds": wall_seconds, "tokens": tokens}
         if kind:
             self.stop = {"role": role, "stage": stage, "kind": kind}
             if http_status is not None:
                 self.stop["http_status"] = http_status
+            if self.stream_diagnostics and stream_stop is not None:
+                self.stop["stream"] = stream_stop
 
     def call(self, stage: str, operation, **kwargs):
         try:
             result = operation(**kwargs)
         except HostedProviderFailure as error:
-            self.note(stage, error.wall_seconds, error.tokens, error.kind, error.http_status)
+            self.note(stage, error.wall_seconds, error.tokens, error.kind, error.http_status, error.stream_stop)
             raise
         if isinstance(result, HostedPhase):
-            self.note(stage, result.elapsed_wall_seconds, _phase_tokens(_phase_result(result)), result.stop_kind)
+            self.note(stage, result.elapsed_wall_seconds, _phase_tokens(_phase_result(result)), result.stop_kind,
+                      stream_stop=result.stream_stop)
         else:
             self.note(stage, result.get("worker_wall_time_seconds"), result.get("tokens") or {}, result.get("worker_stop"))
         return result
@@ -751,6 +759,7 @@ def _run_mode_b(
             "mode": "B", "pass": False, executor_key: initial, "hosted": None,
             "verification": initial_verification,
             "aborted": "binary diff refused for hosted privacy review", "fix": None,
+            "privacy_refusal": PrivacyRefusal(PrivacyStage.DIFF, PrivacyRule.BINARY_DIFF).codes,
         }
     review_evidence = {
         "task": _task_prompt(task),
@@ -759,10 +768,12 @@ def _run_mode_b(
         "independent_tests": initial.get("independent_tests") or {},
         "acceptance": _review_acceptance_evidence(initial_verification),
     }
+    evidence_fields = {"diff": PrivacyStage.DIFF, "independent_tests": PrivacyStage.VERIFIER_OUTPUT,
+                       "acceptance": PrivacyStage.VERIFIER_OUTPUT, "worker_tests": PrivacyStage.WORKER_SUMMARY}
     if responses:
-        _check_handoff(review_evidence, responses)
+        _check_handoff(review_evidence, responses, stage=PrivacyStage.REQUEST, fields=evidence_fields)
     else:
-        scan_document(review_evidence, denylist_path)
+        scan_document(review_evidence, denylist_path, stage=PrivacyStage.REQUEST, fields=evidence_fields)
     review_input = json.dumps(review_evidence, sort_keys=True)
     worker_label = "hosted executor" if hosted_executor is not None else "local worker"
     review_prompt = (
@@ -977,10 +988,10 @@ def run(args: argparse.Namespace) -> int:
     def save() -> None:
         _durable_write_json(output_path, checked_record(document))
 
-    def refused_row(index: int) -> dict[str, Any]:
+    def refused_row(index: int, error: PrivacyRefusal) -> dict[str, Any]:
         # The original task name may itself have failed the scan.
         return {"task": f"task-{index + 1}", "mode": route.mode, "pass": False,
-                "aborted": "hosted evidence refused by privacy check"}
+                "aborted": "hosted evidence refused by privacy check", "privacy_refusal": error.codes}
 
     def transport_fields(error: HostedProviderFailure) -> dict[str, Any]:
         fields = {"transport_failure": error.kind, "retryable_later": error.retryable_later}
@@ -1004,6 +1015,7 @@ def run(args: argparse.Namespace) -> int:
         trace.attach(row, connection_latched=latched)
         return row
 
+    stream_diagnostics = True
     if responses:
         # Check fixed terminal records before spending requests, with the same scan as save().
         # A policy that forbids required metadata (including a fixed refusal diagnostic)
@@ -1011,9 +1023,14 @@ def run(args: argparse.Namespace) -> int:
         metadata = {**document, "finished_at": document["started_at"],
                     "hosted_requests_after": initial_requests, "hosted_requests_used": 0,
                     "connection_failure_latched": False}
-        rows = [refused_row(i) for i in range(len(fixtures))]
+        fallback = PrivacyRefusal(PrivacyStage.SAVED_RECORD, PrivacyRule.SCAN_FAILED)
+        rows = [refused_row(i, fallback) for i in range(len(fixtures))]
         try:
             checked_record({**metadata, "tasks": rows, "aborted": rows[0]["aborted"]})
+            for stage, rule in [*((stage, 1) for stage in PrivacyStage),
+                                *((PrivacyStage.REQUEST, rule) for rule in PrivacyRule)]:
+                checked_record({**metadata, "tasks": [refused_row(0, PrivacyRefusal(stage, rule))],
+                                "aborted": rows[0]["aborted"]})
             for kind in PROVIDER_STOPS:
                 status = {"rate_limited": 429, "auth_rejected": 401, "provider_error": 500}.get(kind)
                 error = HostedProviderFailure(kind, http_status=status)
@@ -1023,15 +1040,27 @@ def run(args: argparse.Namespace) -> int:
                 failure = provider_row(0, error, trace, latched=kind in {"auth_rejected", "connection_failure"})
                 checked_record({**metadata, "tasks": [failure], "aborted": failure["aborted"],
                                 **transport_fields(error)})
+        except PrivacyRefusal as error:
+            raise PrivacyRefusal(error.stage, error.rule, preflight=True) from None
+        # Optional stream telemetry never makes an otherwise recordable run unavailable.
+        # Exercise each string and key under the same policy as the eventual record.
+        sample = {"request_ordinal": 1, "elapsed_ms": 0, "fetch_elapsed_ms": 0,
+                  "body_elapsed_ms": 0, "terminal_seen": False, "family": None, "match_source": None}
+        diagnostics = [{**sample, "reason": reason} for reasons in STREAM_REASONS.values() for reason in reasons]
+        diagnostics += [{**sample, "reason": "provider_event", "family": family, "match_source": source}
+                        for family, source in zip((*STREAM_FAMILIES, "http", None),
+                                                  (*STREAM_RATE_SOURCES, "other", "http_status", None))]
+        try:
+            checked_record({**metadata, "tasks": [{**rows[0], "stop": {"stream": item}} for item in diagnostics]})
         except PrivacyRefusal:
-            raise PrivacyRefusal("hosted result metadata failed privacy preflight") from None
+            stream_diagnostics = False
 
     run_route = {"A": _run_mode_a, "B": _run_mode_b, "implement": _run_implement}[route.mode]
     for fixture in fixtures:
         run_root = Path(tempfile.mkdtemp(prefix=f"hybrid-{fixture.name}-", dir=scratch_dir))
         try:
             task = _prepare_task(fixture if fixture.is_absolute() else REPO_ROOT / fixture, cache_dir, run_root)
-            trace = _StageTrace()
+            trace = _StageTrace(stream_diagnostics=stream_diagnostics)
             common = {
                 "route": route,
                 "trace": trace,
@@ -1049,26 +1078,41 @@ def run(args: argparse.Namespace) -> int:
                 if responses:
                     verification = row.get("verification") or {}
                     if _opaque_diff(verification.get("portable_diff") or ""):
-                        raise PrivacyRefusal("binary diff refused for hosted privacy review")
+                        raise PrivacyRefusal(PrivacyStage.DIFF, PrivacyRule.BINARY_DIFF)
                     _attach_hosted_token_metrics(row)
                     # Mutant labels come from the task, not the verification schema.
                     category = verification.get("category") or {}
                     for binding in responses.values():
-                        binding.check_model_name(list(category.get("commands_on_mutants") or {}))
+                        binding.check_model_name(list(category.get("commands_on_mutants") or {}),
+                                                 stage=PrivacyStage.VERIFIER_OUTPUT)
                 trace.attach(row, connection_latched=bool(trace.stop and _budget_state(budget_file)["connection_failure"]))
                 row["task"] = task.spec.name
                 document["tasks"].append(row)
-                save()
+                try:
+                    save()
+                except PrivacyRefusal:
+                    if "stream" not in (row.get("stop") or {}):
+                        raise
+                    del row["stop"]["stream"]
+                    save()
             except HostedProviderFailure as error:
                 row = provider_row(row_index, error, trace, latched=_budget_state(budget_file)["connection_failure"])
                 document["tasks"].append(row)
                 document.update(transport_fields(error))
-            except PrivacyRefusal:
+                if "stream" in row.get("stop", {}):
+                    try:
+                        checked_record(document)
+                    except PrivacyRefusal:
+                        # A refreshed binding may refuse metadata that passed preflight.
+                        # The final write still checks the entire record.
+                        del row["stop"]["stream"]
+            except PrivacyRefusal as error:
                 if not responses:
                     raise
-                row = refused_row(row_index)
+                row = refused_row(row_index, error)
                 document["tasks"][row_index:] = [row]
                 save()
+                print(error.diagnostic, file=sys.stderr)
             if row.get("aborted"):
                 document["aborted"] = row["aborted"]
                 break
@@ -1119,6 +1163,9 @@ def main() -> int:
         parser().error("--timeout-seconds must be positive")
     try:
         return run(args)
+    except PrivacyRefusal as error:
+        print(error.diagnostic, file=sys.stderr)
+        return 2
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError, json.JSONDecodeError) as error:
         print(f"hybrid run stopped: {type(error).__name__}: {error}", file=sys.stderr)
         return 2
