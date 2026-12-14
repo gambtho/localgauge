@@ -1,4 +1,5 @@
 import json
+import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
@@ -12,6 +13,7 @@ from evals.schema2 import (
     failure_category,
     parse_server_launch,
     run_id_from_path,
+    task_version,
 )
 
 
@@ -546,6 +548,43 @@ class Schema2AdapterTests(unittest.TestCase):
         }, "real-suite.json")
 
         self.assertEqual(record["task_set"]["id"], "real-tasks")
+
+    def test_real_task_version_changes_when_a_patch_changes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            fixture = "evals/tasks/real/example-task"
+            task = root / fixture
+            task.mkdir(parents=True)
+            (task / "TASK.md").write_text("Fix the bug.\n")
+            (task / "setup.patch").write_text("visible test v1\n")
+            (task / "wrong.patch").write_text("wrong fix\n")
+            (task / "task.json").write_text(json.dumps({
+                "schema_version": 1,
+                "name": "example-task",
+                "prompt_file": "TASK.md",
+                "patches": {"setup": "setup.patch", "wrong": "wrong.patch"},
+            }))
+
+            first = task_version(fixture, root)
+            (task / "setup.patch").write_text("visible test v2\n")
+            after_setup = task_version(fixture, root)
+            (task / "wrong.patch").write_text("another wrong fix\n")
+            after_variant = task_version(fixture, root)
+            (task / "TASK.md").write_text("Fix the bug quickly.\n")
+            after_prompt = task_version(fixture, root)
+            unchanged = task_version(f"{fixture}/task.json", root)
+
+        self.assertEqual(len({first, after_setup, after_variant, after_prompt}), 4)
+        self.assertEqual(unchanged, after_prompt)
+
+    def test_real_task_version_is_null_when_a_named_file_is_missing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            task = root / "evals/tasks/real/example-task"
+            task.mkdir(parents=True)
+            (task / "task.json").write_text(json.dumps({"patches": {"setup": "setup.patch"}}))
+
+            self.assertIsNone(task_version("evals/tasks/real/example-task", root))
 
     def test_reference_launch_opt_out_uses_stored_server_command(self):
         record = adapt_result({

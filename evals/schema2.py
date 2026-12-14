@@ -300,6 +300,41 @@ def _file_sha256(path: Path) -> str | None:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def real_task_digest(manifest_path: Path) -> dict[str, str]:
+    """Hash a real task's manifest and each file it names: the prompt and every patch."""
+    document = json.loads(manifest_path.read_text())
+    files = {"task.json": manifest_path}
+    prompt = document.get("prompt_file")
+    if isinstance(prompt, str):
+        files[prompt] = manifest_path.parent / prompt
+    patches = document.get("patches")
+    if isinstance(patches, dict):
+        for path in patches.values():
+            if isinstance(path, str):
+                files[path] = manifest_path.parent / path
+    for relative, path in files.items():
+        resolved = path.resolve()
+        if not resolved.is_relative_to(manifest_path.parent.resolve()) or not resolved.is_file():
+            raise ValueError(f"real task references invalid file: {relative}")
+    return {
+        relative: hashlib.sha256(path.read_bytes()).hexdigest()
+        for relative, path in sorted(files.items())
+    }
+
+
+def _real_task_version(manifest_path: Path) -> str | None:
+    """Version one real task by its manifest and the files it names, so a changed patch changes it."""
+    if manifest_path.is_dir():
+        manifest_path /= "task.json"
+    if not manifest_path.is_file():
+        return None
+    try:
+        digest = real_task_digest(manifest_path)
+    except (OSError, ValueError):
+        return None
+    return hashlib.sha256(json.dumps(digest, sort_keys=True).encode()).hexdigest()
+
+
 def _record_type(source: Mapping[str, Any]) -> str:
     if source.get("record_type") in RECORD_TYPES:
         return str(source["record_type"])
@@ -422,7 +457,7 @@ def _task_set(source: Mapping[str, Any], record_type: str, repo_root: Path) -> d
         version = source.get("benchmark_commit")
         return {
             "id": "real-tasks",
-            "version": str(version) if isinstance(version, str) else _file_sha256(repo_root / real_fixtures[0]),
+            "version": str(version) if isinstance(version, str) else _real_task_version(repo_root / real_fixtures[0]),
         }
     if isinstance(fixture, str) and "/polyglot/" in fixture:
         metadata = repo_root / "evals" / "tasks" / "polyglot" / "metadata.json"
@@ -435,10 +470,7 @@ def _task_set(source: Mapping[str, Any], record_type: str, repo_root: Path) -> d
         path = repo_root / "evals" / "tasks" / "frontier-subset.json"
         return {"id": "frontier-subset-8", "version": _file_sha256(path)}
     if isinstance(fixture, str) and "/real/" in fixture:
-        manifest = repo_root / fixture
-        if manifest.is_dir():
-            manifest /= "task.json"
-        return {"id": "real-tasks", "version": _file_sha256(manifest)}
+        return {"id": "real-tasks", "version": _real_task_version(repo_root / fixture)}
     if record_type == "speed_probe":
         question = str(source.get("question") or "").encode()
         return {"id": "speed-probe", "version": hashlib.sha256(question).hexdigest()}

@@ -20,7 +20,7 @@ from evals import settings as endpoint_settings
 from evals.run_task import RunControl, ensure_slot_available, make_result_portable
 from evals.run_task import evaluate as evaluate_task
 from evals.run_task import parser as task_parser
-from evals.schema2 import adapt_result
+from evals.schema2 import adapt_result, real_task_digest
 from evals.summarize_suite import markdown, summarize_suite
 from evals.verdicts import wilson_interval
 
@@ -48,27 +48,6 @@ def discover_fixtures(root: Path = POLYGLOT_ROOT) -> list[Path]:
     )
 
 
-def _real_task_digest(manifest_path: Path) -> dict[str, str]:
-    document = json.loads(manifest_path.read_text())
-    files = {"task.json": manifest_path}
-    prompt = document.get("prompt_file")
-    if isinstance(prompt, str):
-        files[prompt] = manifest_path.parent / prompt
-    patches = document.get("patches")
-    if isinstance(patches, dict):
-        for path in patches.values():
-            if isinstance(path, str):
-                files[path] = manifest_path.parent / path
-    for relative, path in files.items():
-        resolved = path.resolve()
-        if not resolved.is_relative_to(manifest_path.parent.resolve()) or not resolved.is_file():
-            raise ValueError(f"real task references invalid file: {relative}")
-    return {
-        relative: hashlib.sha256(path.read_bytes()).hexdigest()
-        for relative, path in sorted(files.items())
-    }
-
-
 def load_suite_metadata(
     fixtures: Sequence[Path],
     *,
@@ -88,7 +67,7 @@ def load_suite_metadata(
         identity = {
             "real_tasks": real_names,
             "manifests": {
-                fixture.name: _real_task_digest(fixture / "task.json")
+                fixture.name: real_task_digest(fixture / "task.json")
                 for fixture in real
             },
             "polyglot": sorted(fixture.name for fixture in polyglot),
