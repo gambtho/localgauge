@@ -278,10 +278,10 @@ class EscalationTests(EscalationBase):
         self.assertIn("+    return 3", result["diff"])
 
     def test_refused_combined_record_keeps_the_local_result(self):
-        from evals.hosted_privacy import PrivacyRefusal
+        from evals.hosted_privacy import PrivacyRefusal, PrivacyRule, PrivacyStage
 
         with mock.patch.object(HostedExecutor, "check_record", autospec=True,
-                               side_effect=[None, PrivacyRefusal("private binding data refused")]):
+                               side_effect=[None, PrivacyRefusal(PrivacyStage.SAVED_RECORD, PrivacyRule.PRIVATE_BINDING)]):
             result, hosted = self.run_delegate(self.local(WRONG))
         hosted.assert_called_once()
         self.assertEqual(result["escalation"]["status"], "unavailable")

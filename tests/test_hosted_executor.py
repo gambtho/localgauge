@@ -777,7 +777,7 @@ print(json.dumps({{'endpoint': endpoint, 'token': a if count == 1 else b,
         self.resolver.chmod(0o700)
 
     def transport(self, steps, *, role_cap=5, total_cap=10, refresh="ok", deadline_ms=9000, denylist=None,
-                  fail_latch_write=False, reserve_delay=None, chunk_size=None):
+                  fail_latch_write=False, reserve_delay=None, chunk_size=None, tool_free=False):
         self.write_resolver(initial_expiry=1500, refresh_expiry=1900, refresh=refresh)
         script = """
 const fs = require('node:fs');
@@ -808,7 +808,9 @@ budget.reserveRequest = () => {
   if (config.reserve_delay === 'deadline') config.deadline_ms = Date.now();
   if (config.reserve_delay === 'expiry') clock = 1900;
 };
-const transport = createTransport(config, { now, budget, fetch: async (...args) => {
+const transport = createTransport(config, { now, budget, toolFree: config.tool_free,
+  reportDiagnostic: row => process.stderr.write('hosted Responses stop ' + JSON.stringify(row) + '\\n'),
+  fetch: async (...args) => {
   if (config.reserve_delay) console.log('fetch invoked');
   const response = await fetch(...args);
   if (config.chunk_size === null) return response;
@@ -850,11 +852,12 @@ const transport = createTransport(config, { now, budget, fetch: async (...args) 
             "resolver": str(self.resolver), "model": HOSTED_EXECUTOR_MODEL, "credential_ref": "ref:benchmark",
             "max_tokens": 256, "steps": steps, "python": sys.executable, "denylist": str(denylist) if denylist else None,
             "fail_latch_write": fail_latch_write, "privacy_script": str(ROOT / "evals/hosted_privacy.py"), "deadline_ms": deadline_ms,
-            "reserve_delay": reserve_delay, "chunk_size": chunk_size,
+            "reserve_delay": reserve_delay, "chunk_size": chunk_size, "tool_free": tool_free,
         }))
         for value in [*TOKENS, self.endpoint, "ref:benchmark"]:
             self.assertNotIn(value, result.stdout + result.stderr)
             self.assertTrue(all(value.encode() not in body for _, body, _ in self.received))
+        self.transport_diagnostics = result.stderr.splitlines()
         return result.stdout.splitlines()
 
     def run_implement(self, *, route_cap=4, list_cap=4, total=4, alias=None, turns=1, change="good",
@@ -1198,6 +1201,16 @@ if (registered[0].id !== model) process.exit(1);
         self.assertEqual(len(self.received), 1)
         self.assertEqual(log, ["hosted Responses transport stopped"] * 2)
         self.assertTrue(strict_budget(self.budget, "executor")["connection_failure"])
+
+    def test_text_transport_deadline_reports_a_reserved_stop(self):
+        self.stall_response = True
+        self.transport([{"clock": 1100}], deadline_ms=600, tool_free=True)
+        from evals.hosted_executor import _stream_stop
+
+        stream = _stream_stop(self.transport_diagnostics, 1, "timeout", None)
+        self.assertEqual(stream["reason"], "deadline")
+        self.assertIsNone(stream["body_elapsed_ms"])
+        self.assertFalse(strict_budget(self.budget, "executor")["connection_failure"])
 
     def test_invalid_requests_do_not_latch_other_roles(self):
         for step, arrivals in (({"method": "PUT"}, 0), ({"model": "wrong"}, 0), ({"overlap": True}, 1)):
@@ -1862,8 +1875,6 @@ print(json.dumps(dict(endpoint={self.endpoint!r}, token=token, expires_at=int(ti
                     self.assertEqual(row["stop"]["kind"], kind)
                     self.assertEqual((row["stop"]["role"], row["stop"]["stage"]), ("planner", "plan"))
                     self.assertGreater(row["stages"]["plan"]["wall_seconds"], 0)
-                    if kind == "timeout":
-                        self.assertEqual(row["stop"]["stream"]["reason"], "deadline")
                 else:
                     self.assertEqual(row["aborted"], "hosted evidence refused by privacy check")
                 _, raw, authorization = self.received[0]
