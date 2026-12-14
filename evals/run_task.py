@@ -380,8 +380,8 @@ def sweep_scratch(parent: Path, *, max_age_seconds: float, max_bytes: int) -> No
     max_bytes, the least recently changed one goes. Folders without run.lock
     (an older run_task may still be using them) and folders made with
     --keep-scratch go only by age and don't count toward max_bytes. Only
-    folders named the way run_task names them are considered. One sweep runs at a time; a run that finds
-    another sweep in progress skips its own.
+    folders named the way run_task names them are considered. One sweep runs
+    at a time; a run that finds another sweep in progress skips its own.
     """
     now = time.time()
     try:
