@@ -262,6 +262,38 @@ class EscalationTests(EscalationBase):
                                   escalation=replace(self.escalation, include_check_output=include))
                 self.assertEqual("AssertionError: 3 != 2" in seen["prompt"], include)
 
+    def test_scope_only_failure_is_described_as_scope_not_as_a_failed_check(self):
+        self.rerun.stop()
+        passing = {"passed": True, "returncode": 0, "stdout": "ok example/calc\n", "stderr": ""}
+        with mock.patch("evals.delegate._independent_tests", return_value=passing):
+            seen = {}
+            self.run_delegate(self.local(RIGHT, {"notes.txt": "scratch\n"}), self.hosted_worker(None, seen),
+                              escalation=replace(self.escalation, include_check_output=True))
+        self.assertIn("changed files outside the allowed paths", seen["prompt"])
+        self.assertIn("were not applied: notes.txt", seen["prompt"])
+        self.assertNotIn("did not pass the host check", seen["prompt"])
+        self.assertNotIn("failed host check", seen["prompt"])
+        self.assertNotIn("ok example/calc", seen["prompt"])
+
+    def test_no_change_escalates_when_the_check_passes_at_the_baseline(self):
+        self.rerun.stop()
+        passing = {"passed": True, "returncode": 0, "stdout": "ok example/calc\n", "stderr": ""}
+        with mock.patch("evals.delegate._independent_tests", return_value=passing):
+            seen = {}
+            result, hosted = self.run_delegate(self.local(None), self.hosted_worker(RIGHT, seen),
+                                               escalation=replace(self.escalation, include_check_output=True))
+            hosted.assert_called_once()
+            self.assertEqual([attempt["failure_reason"] for attempt in result["attempts"]], ["no_change", None])
+            self.assertEqual(result["status"], "passed")
+            self.assertEqual(result["escalation"]["handoff"]["status"], "empty")
+            self.assertIn("made no change", seen["prompt"])
+            self.assertNotIn("did not pass the host check", seen["prompt"])
+            self.assertNotIn("failed host check", seen["prompt"])
+            # A hosted attempt that also does nothing is not a rescue.
+            result, _ = self.run_delegate(self.local(None), self.hosted_worker(None))
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["escalation"]["status"], "failed")
+
     def test_large_or_binary_local_diff_is_not_handed_over(self):
         seen = {}
         big = "def answer():\n    return 3\n" + "# padding\n" * 30_000
@@ -605,6 +637,16 @@ class EscalationCaptureTests(EscalationBase):
         self.assertEqual(run["route"], "local_then_hosted")
         transcript = json.loads((self.store.root / "transcripts" / f"{captured.run_id}.json").read_text())
         self.assertIn("+    return 3", transcript["attempt_diffs"]["local"])
+
+    def test_no_change_run_is_counted_as_unsolved(self):
+        with mock.patch("evals.delegate._independent_tests", return_value={"passed": True}):
+            result = delegate(self.request, worker_runner=self.local(None))
+        self.capture(result)
+        [row] = count_runs(self.store)
+        self.assertEqual(row["verdict"]["passed"], 0)
+        self.assertEqual(row["verdict"]["failed"], 1)
+        self.assertEqual(row["route_mix"]["solved_locally"], 0)
+        self.assertEqual(row["route_mix"]["local_unsolved"], 1)
 
     def test_escalated_run_is_not_counted_as_local(self):
         # Both legs fail, so the top-level record is the local attempt's.

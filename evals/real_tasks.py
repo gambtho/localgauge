@@ -17,7 +17,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from evals.sandbox import GO_MOD_CACHE, OfflineSandboxPaths, build_bwrap_command, build_offline_bwrap_command
+from evals.sandbox import (
+    GO_MOD_CACHE,
+    OfflineSandboxPaths,
+    build_bwrap_command,
+    build_offline_bwrap_command,
+    configured_tools,
+)
 
 CATEGORIES = frozenset({
     "small-bugfix",
@@ -54,6 +60,28 @@ def _neutralize_source_imports(root: Path) -> None:
             continue
         if module_pattern.search(text):
             path.write_text(module_pattern.sub(replacement, text))
+
+
+def _format_go_files(root: Path) -> None:
+    """Make the baseline gofmt-clean, so a solver's routine `go fmt ./...` changes only its own files.
+
+    The neutral module path sorts differently from the original one, and some sources were
+    not clean to begin with.
+    """
+    if not (root / "go.mod").is_file():
+        return
+    configured = configured_tools()[0].get("go")
+    gofmt = Path(configured).resolve().with_name("gofmt") if isinstance(configured, str) else shutil.which("gofmt")
+    if gofmt is None or not Path(gofmt).is_file():
+        raise RuntimeError("preparing a Go task needs gofmt, which ships with Go; put Go's bin directory on PATH")
+    # Run outside the exported tree, so its version-manager files do not pick the tool.
+    listed = subprocess.run([str(gofmt), "-l", str(root)], cwd=root.parent, text=True, capture_output=True, check=False)
+    # Exit 2 means some file does not parse, such as a parser fixture. gofmt leaves those alone.
+    if listed.returncode not in (0, 2):
+        raise RuntimeError(f"gofmt could not check the baseline: {listed.stderr.strip()}")
+    unformatted = [path for path in listed.stdout.splitlines() if not Path(path).is_symlink()]
+    if unformatted:
+        subprocess.run([str(gofmt), "-w", *unformatted], cwd=root.parent, capture_output=True, check=True)
 
 
 @dataclass(frozen=True)
@@ -300,6 +328,7 @@ def prepare_real_attempt(
             capture_output=True,
             check=True,
         )
+    _format_go_files(destination)
 
     git_env = _git_environment()
     subprocess.run(["git", "init", "-q", "--template="], cwd=destination, env=git_env, check=True)
