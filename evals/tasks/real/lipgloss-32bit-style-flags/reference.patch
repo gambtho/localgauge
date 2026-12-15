@@ -1,0 +1,53 @@
+diff --git a/get.go b/get.go
+index d1fe1d6..febff84 100644
+--- a/get.go
++++ b/get.go
+@@ -505,7 +505,7 @@ func (s Style) getAsBool(k propKey, defaultVal bool) bool {
+ 	if !s.isSet(k) {
+ 		return defaultVal
+ 	}
+-	return s.attrs&int(k) != 0
++	return s.attrs&int64(k) != 0
+ }
+ 
+ func (s Style) getAsColors(k propKey) (colors []color.Color) {
+diff --git a/set.go b/set.go
+index f10b453..f160098 100644
+--- a/set.go
++++ b/set.go
+@@ -89,16 +89,16 @@ func (s *Style) set(key propKey, value any) {
+ 	default:
+ 		if v, ok := value.(bool); ok { //nolint:nestif
+ 			if v {
+-				s.attrs |= int(key)
++				s.attrs |= int64(key)
+ 			} else {
+-				s.attrs &^= int(key)
++				s.attrs &^= int64(key)
+ 			}
+-		} else if attrs, ok := value.(int); ok {
++		} else if attrs, ok := value.(int64); ok {
+ 			// bool attrs
+-			if attrs&int(key) != 0 {
+-				s.attrs |= int(key)
++			if attrs&int64(key) != 0 {
++				s.attrs |= int64(key)
+ 			} else {
+-				s.attrs &^= int(key)
++				s.attrs &^= int64(key)
+ 			}
+ 		}
+ 	}
+diff --git a/style.go b/style.go
+index bfecf90..3fda722 100644
+--- a/style.go
++++ b/style.go
+@@ -147,7 +147,7 @@ type Style struct {
+ 	link, linkParams string
+ 
+ 	// we store bool props values here
+-	attrs int
++	attrs int64
+ 
+ 	// props that have values
+ 	fgColor color.Color

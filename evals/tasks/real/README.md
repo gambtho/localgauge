@@ -118,3 +118,13 @@ The [real-candidates-4](../real-candidates-4.json) set is uncalibrated. Like rea
 | `markdown-unclosed-comments` | [Python-Markdown](https://github.com/Python-Markdown/markdown) | BSD-3-Clause | `89112c293f7b399ae8808f3a06306f46601e9684` | [fb6b27a](https://github.com/Python-Markdown/markdown/commit/fb6b27a6ff90980b5bcb0cd51528a7c9dc3a93ca) | [f925349](https://github.com/Python-Markdown/markdown/commit/f9253495f5d9919f2fdd5e147832b5fc21330f65) |
 | `match-wildcard-escapes` | [tidwall/match](https://github.com/tidwall/match) | MIT | `82db0acde16ee8fbfea7a1720b9d788794eeaa1b` | [c2f5341](https://github.com/tidwall/match/commit/c2f534168b739a7ec1821a33839fb2f029f26bbc) | [84b6aac](https://github.com/tidwall/match/commit/84b6aacbb9b34cf59900d47c7209e251dcd020b2) |
 | `pygments-tablegen-lexer` | [Pygments](https://github.com/pygments/pygments) | BSD-2-Clause | `ce9354d2520f8bfe9b31e6c8687eb331ef1e44cd` | [0fd3bb18](https://github.com/pygments/pygments/commit/0fd3bb18a7b5612b3737253d74c470394b6c39ef) | [96fff34d](https://github.com/pygments/pygments/commit/96fff34d1196f95e556ba41a6eb90f358bd9916f) |
+
+### Real hard 1
+
+The [real-hard-1](../real-hard-1.json) set contains three Go and Python tasks. Upstream license texts are included with each task.
+
+| Slug | Source | License | Start commit | Reference commit |
+|---|---|---|---|---|
+| `babel-po-concat-context` | [Babel](https://github.com/python-babel/babel) | BSD-3-Clause | `1a0763a98d706d9c140c2b91056e256f4427464c` | `b75ad04c265467bba93b3347a0ca21218f4bdd6c` |
+| `lipgloss-32bit-style-flags` | [Lip Gloss](https://github.com/charmbracelet/lipgloss) | MIT | `8c6bfaf911d11836048d527855931cb00c067013` | `4b8c6673522d1d85b575676ce8e2dcd0d4f5e818` |
+| `protobom-cyclonedx-license-roundtrip` | [protobom](https://github.com/protobom/protobom) | Apache-2.0 | `eee1cd9d123e469f29f1a92bff93bb76c6cfef0f` | `17f0b446bf961f7f0792c7008fa00373c3f97980` |

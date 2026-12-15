@@ -1,0 +1,47 @@
+diff --git a/localgauge_verify.py b/localgauge_verify.py
+new file mode 100644
+--- /dev/null
++++ b/localgauge_verify.py
+@@ -0,0 +1,42 @@
++from datetime import datetime
++from pathlib import Path
++from tempfile import TemporaryDirectory
++from unittest.mock import patch
++from babel.messages.frontend import ConcatenateCatalog
++from babel.messages.pofile import read_po
++
++def concat(root, bodies):
++    inputs = []
++    for i, body in enumerate(bodies):
++        inp = root / f'{i}.po'
++        inp.write_text(body, encoding='utf-8')
++        inputs.append(str(inp))
++    out = root / 'result.po'
++    cmd = ConcatenateCatalog()
++    cmd.initialize_options()
++    cmd.input_files = inputs
++    cmd.output_file = str(out)
++    cmd.finalize_options()
++    # Header date formatting needs generated locale data, unrelated to message merging.
++    with patch('babel.messages.catalog.format_datetime', side_effect=lambda date, *_a, **_kw: datetime.strftime(date, '%Y-%m-%d %H:%M%z')):
++        cmd.run()
++    with out.open('rb') as f:
++        return read_po(f, abort_invalid=True)
++
++import io
++with TemporaryDirectory() as folder:
++    catalog = concat(Path(folder), ['msgctxt "verb"\nmsgid "close"\nmsgstr ""\n\nmsgctxt "label"\nmsgid "close"\nmsgstr "Nearby"\n',
++                                    'msgctxt "verb"\nmsgid "close"\nmsgstr "Shut"\n'])
++    close = catalog.get('close', 'verb')
++    assert close.string == 'Shut' and not close.fuzzy, (close.string, close.flags)
++    label = catalog.get('close', 'label')
++    assert label.string == 'Nearby' and not label.fuzzy, (label.string, label.flags)
++with TemporaryDirectory() as folder:
++    catalog = concat(Path(folder), ['msgid "fruit"\nmsgid_plural "fruits"\nmsgstr[0] "apple"\nmsgstr[1] "apples"\n',
++                                    'msgid "fruit"\nmsgid_plural "fruits"\nmsgstr[0] "pear"\nmsgstr[1] "pears"\n'])
++    fruit = catalog['fruit']
++    assert fruit.fuzzy and not catalog.fuzzy and len(fruit.string) == 2
++    assert all(x in fruit.string[0] for x in ('apple', 'pear')), fruit.string
++    assert all(x in fruit.string[1] for x in ('apples', 'pears')), fruit.string
++placeholder = read_po(io.BytesIO(b'msgid ""\nmsgstr "Content-Type: text/plain; charset=CHARSET\\n"\n'))
++assert placeholder.charset == 'utf-8', placeholder.charset
