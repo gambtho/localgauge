@@ -1,5 +1,5 @@
 diff --git a/match.go b/match.go
-index 499321d..57aabf4 100644
+index 3a8ef3d..092b1ec 100644
 --- a/match.go
 +++ b/match.go
 @@ -1,9 +1,7 @@
@@ -13,9 +13,9 @@ index 499321d..57aabf4 100644
  
  // Match returns true if str matches pattern. This is a very
  // simple wildcard match where '*' matches on any number characters
-@@ -18,124 +16,127 @@ import (
- // 	'\\' c      matches character c
- //
+@@ -20,124 +18,127 @@ import (
+ //	c           matches character c (c != '*', '?', '\\')
+ //	'\\' c      matches character c
  func Match(str, pattern string) bool {
 +	return deepMatch(str, pattern)
 +}
@@ -234,7 +234,7 @@ index 499321d..57aabf4 100644
  
  // Allowable parses the pattern and determines the minimum and maximum allowable
  // values that the pattern can represent.
-@@ -156,7 +157,7 @@ func Allowable(pattern string) (min, max string) {
+@@ -158,7 +159,7 @@ func Allowable(pattern string) (min, max string) {
  		}
  		if pattern[i] == '?' {
  			minb = append(minb, 0)

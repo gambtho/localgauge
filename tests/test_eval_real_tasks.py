@@ -421,6 +421,7 @@ class PreparationTests(unittest.TestCase):
             self.assertTrue((prepared.root / "relative-link").is_symlink())
             self.assertEqual((prepared.root / "relative-link").read_text(), "package example\n\nconst Value = 2\n")
 
+    @unittest.skipUnless(shutil.which("gofmt"), "gofmt is required")
     def test_export_rejects_relative_symlink_escape_before_neutralizing_imports(self):
         if not hasattr(os, "symlink"):
             self.skipTest("symlinks unavailable")
@@ -448,6 +449,42 @@ class PreparationTests(unittest.TestCase):
 
             self.assertFalse((prepared.root / "escape.go").is_symlink())
             self.assertIn("github.com/example-owner/demo/internal/value", victim.read_text())
+
+    @unittest.skipUnless(shutil.which("gofmt"), "gofmt is required")
+    def test_go_baseline_is_gofmt_clean_after_the_module_path_changes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, _start, _reference = self.make_source(root)
+            source_path = Path(source)
+            environment = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+            (source_path / "go.mod").write_text("module github.com/example-owner/demo\n\ngo 1.24\n")
+            # Sorted as committed. The neutral module path sorts before github.com/alpha.
+            (source_path / "main.go").write_text(
+                'package example\n\nimport (\n\t_ "github.com/alpha/lib"\n'
+                '\t_ "github.com/example-owner/demo/value"\n)\n'
+            )
+            (source_path / "broken.go").write_text("package example\n\nfunc {\n")
+            subprocess.run(["git", "add", "."], cwd=source_path, env=environment, check=True)
+            subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "imports"], cwd=source_path, env=environment, check=True)
+            commit = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=source_path, text=True, capture_output=True, check=True,
+            ).stdout.strip()
+            task = root / "task"
+            write_manifest(task, {
+                **json.loads(json.dumps(VALID_MANIFEST)),
+                "source": {**VALID_MANIFEST["source"], "url": source, "start_commit": commit, "reference_commit": commit},
+            })
+
+            prepared = prepare_real_attempt(RealTaskManifest.load(task / "task.json"), root / "cache", root / "attempt")
+
+            self.assertEqual(
+                (prepared.root / "main.go").read_text(),
+                'package example\n\nimport (\n\t_ "example.invalid/demo/value"\n\t_ "github.com/alpha/lib"\n)\n',
+            )
+            # A file gofmt cannot parse, such as a parser fixture, stays as it is.
+            self.assertEqual((prepared.root / "broken.go").read_text(), "package example\n\nfunc {\n")
+            status = subprocess.run(["git", "status", "--porcelain"], cwd=prepared.root, text=True, capture_output=True, check=True)
+            self.assertEqual(status.stdout, "")
 
     def test_does_not_copy_host_owned_patch_or_cache_directories(self):
         with tempfile.TemporaryDirectory() as temporary:

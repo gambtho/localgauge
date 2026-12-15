@@ -270,10 +270,56 @@ class DelegateTests(unittest.TestCase):
         self.assertEqual(result["worker_tool_executions"][0]["command"], "python3 -m unittest")
         json.dumps(result, allow_nan=False)
 
+    def test_attempt_without_a_change_fails_even_when_the_check_passes(self):
+        def rewrite_same_bytes(attempt):
+            # The same content with another mode is not work either.
+            (attempt / "calc.py").write_text("def answer():\n    return 1\n")
+            (attempt / "calc.py").chmod(0o600)
+
+        for name, action in (("untouched", lambda _: None), ("same bytes", rewrite_same_bytes)):
+            for solver_commands in (None, ()):
+                with self.subTest(name=name, solver_commands=solver_commands), \
+                     mock.patch("evals.delegate._independent_tests", return_value={"passed": True}):
+                    result = delegate(replace(self.request, solver_commands=solver_commands),
+                                      worker_runner=self.worker_with(action))
+                self.assertEqual(result["diff"], "")
+                self.assertEqual(result["status"], "failed")
+                self.assertIsNone(result["pass_kind"])
+                self.assertEqual(result["failure_reason"], "no_change")
+                self.assertIs(result["attempts"][0]["pass"], False)
+                self.assertEqual(result["attempts"][0]["failure_category"], "no_edit")
+
+    def test_failure_reason_names_what_failed(self):
+        def fix(attempt):
+            (attempt / "calc.py").write_text("def answer():\n    return 2\n")
+
+        def stray(attempt):
+            (attempt / "notes.txt").write_text("scratch\n")
+
+        cases = (
+            (fix, {"passed": True}, None),
+            (fix, {"passed": False}, "check_failed"),
+            (stray, {"passed": True}, "out_of_scope"),
+            (stray, {"passed": False}, "out_of_scope"),
+        )
+        for action, check, reason in cases:
+            with self.subTest(action=action.__name__, check=check), \
+                 mock.patch("evals.delegate._independent_tests", return_value=check):
+                result = delegate(self.request, worker_runner=self.worker_with(action))
+            self.assertEqual(result["failure_reason"], reason)
+            self.assertEqual(result["status"], "failed" if reason else "passed")
+        with mock.patch("evals.delegate._independent_tests", return_value={"passed": True}):
+            stopped = delegate(self.capped_request(), worker_runner=self.worker_stopped(timed_out=True))
+        self.assertEqual(stopped["failure_reason"], "timeout")
+        with mock.patch("evals.delegate._independent_tests", side_effect=FileNotFoundError("bwrap")):
+            broken = delegate(self.request, worker_runner=self.worker_with(fix))
+        self.assertEqual(broken["failure_reason"], "check_error")
+
     def test_no_solver_commands_skips_the_independent_rerun(self):
         request = replace(self.request, solver_commands=())
         with mock.patch("evals.delegate._independent_tests") as rerun:
-            result = delegate(request, worker_runner=self.worker_with(lambda _: None))
+            result = delegate(request, worker_runner=self.worker_with(
+                lambda attempt: (attempt / "calc.py").write_text("def answer():\n    return 2\n")))
         rerun.assert_not_called()
         self.assertEqual(result["independent_tests"], {"passed": None, "skipped": True})
         self.assertEqual(result["status"], "unverified")

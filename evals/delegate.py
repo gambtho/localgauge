@@ -786,7 +786,7 @@ def _delegation_result(
             "timed_out": document.get("worker_timed_out", False),
             "capped": document.get("capped"),
             "metrics": metrics,
-            "failure_category": "out_of_scope" if not (document.get("scope") or {}).get("within_allowed_paths", True) else None,
+            "failure_category": {"out_of_scope": "out_of_scope", "no_change": "no_edit"}.get(document.get("failure_reason")),
         })
     record_hosted = hosted if request.profile == HOSTED_EXECUTOR_PROFILE else None
     capped_locally = request.profile != HOSTED_EXECUTOR_PROFILE and (
@@ -868,17 +868,28 @@ def _grade_attempt(
         }
     scope_ok = not out_of_scope
     checks_ok = independent.get("skipped") or independent["passed"]
-    finished = bool(checks_ok) and scope_ok and not bool(worker.get("timed_out"))
-    if finished and not independent.get("skipped"):
-        status, pass_kind = "passed", "verified"
-    elif finished:
+    if out_of_scope:
+        failure_reason = "out_of_scope"
+    elif not diff:
+        # The check can pass on the baseline, so a pass without a change shows no work.
+        failure_reason = "no_change"
+    elif not checks_ok:
+        failure_reason = "check_error" if independent.get("check_error") else "check_failed"
+    elif worker.get("timed_out"):
+        failure_reason = "timeout"
+    else:
+        failure_reason = None
+    if failure_reason is not None:
+        status, pass_kind = "failed", None
+    elif independent.get("skipped"):
         status, pass_kind = "unverified", "unverified"
     else:
-        status, pass_kind = "failed", None
+        status, pass_kind = "passed", "verified"
     return {
         "schema_version": 2,
         "status": status,
         "pass_kind": pass_kind,
+        "failure_reason": failure_reason,
         # Hosted records describe the selected checkout, not its host location.
         "repo": f"git:{prepared.ref}" if hosted_executor is not None else str(request.repo),
         "ref": prepared.ref,
@@ -995,9 +1006,12 @@ def _escalate(
             local_result, root=root, attempt_root=attempt_root, baseline_root=baseline_root,
             allowed_paths=request.allowed_paths,
         )
-        tail = (escalation_policy.check_tail(local_result.get("independent_tests") or {})
-                if escalation.include_check_output else None)
-        prompt = _worker_prompt(hosted_request) + escalation_policy.handoff_note(handoff, handoff_diff, tail=tail)
+        independent = local_result.get("independent_tests") or {}
+        tail = (escalation_policy.check_tail(independent)
+                if escalation.include_check_output and not independent.get("passed") else None)
+        prompt = _worker_prompt(hosted_request) + escalation_policy.handoff_note(
+            handoff, handoff_diff, opening=escalation_policy.note_opening(local_result), tail=tail,
+        )
         before = snapshot_tree(workspace)
         started = time.monotonic()
         worker_started = True

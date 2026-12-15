@@ -29,6 +29,11 @@ POLICY_SCHEMA = 1
 MAX_HANDOFF_BYTES = 200_000
 CHECK_TAIL_LINES = 40
 NOTE_OPENING = "An earlier attempt by another model did not pass the host check."
+NOTE_OPENING_SCOPE = ("An earlier attempt by another model changed files outside the allowed paths. "
+                      "The host check passed once those files were left out.")
+NOTE_OPENING_TIMEOUT = "An earlier attempt by another model ran out of time. The host check passed on the change it left."
+NOTE_OPENING_NO_CHANGE = "An earlier attempt by another model made no change."
+NOTE_CHECK_PASSES_UNCHANGED = "The host check already passes on the original files, so passing it does not show that the task is done."
 NOTE_APPLIED = "Its change to the allowed paths is already applied to this workspace. Keep what is right and fix what is wrong."
 NOTE_NOT_APPLIED = {
     "empty": "It changed no allowed file, so the workspace starts from the original files.",
@@ -170,8 +175,24 @@ def check_tail(independent: Mapping[str, Any]) -> str:
     return "\n".join(text.splitlines()[-CHECK_TAIL_LINES:])
 
 
-def handoff_note(handoff: Mapping[str, Any], diff: str, *, tail: str | None = None) -> str:
-    lines = ["", NOTE_OPENING]
+def note_opening(local: Mapping[str, Any]) -> str:
+    """Say what failed in the local attempt. The check is blamed only when it ran and failed."""
+    passed = (local.get("independent_tests") or {}).get("passed") is True
+    reason = local.get("failure_reason")
+    if reason == "no_change":
+        return f"{NOTE_OPENING_NO_CHANGE} {NOTE_CHECK_PASSES_UNCHANGED}" if passed else NOTE_OPENING_NO_CHANGE
+    if passed and reason == "out_of_scope":
+        return NOTE_OPENING_SCOPE
+    if passed and reason == "timeout":
+        return NOTE_OPENING_TIMEOUT
+    return NOTE_OPENING
+
+
+def handoff_note(
+    handoff: Mapping[str, Any], diff: str, *, opening: str = NOTE_OPENING, tail: str | None = None,
+) -> str:
+    """`tail` is the output of a failed check; leave it out when the check passed."""
+    lines = ["", opening]
     if handoff["status"] == "applied":
         lines.append(NOTE_APPLIED)
     else:
@@ -214,7 +235,8 @@ def policy_version(escalation: Escalation, local_caps: Mapping[str, Any] | None)
         "max_handoff_bytes": MAX_HANDOFF_BYTES,
         "check_output": escalation.include_check_output,
         "check_tail_lines": CHECK_TAIL_LINES,
-        "note": [NOTE_OPENING, NOTE_APPLIED, NOTE_NOT_APPLIED, NOTE_DROPPED, NOTE_SCOPE],
+        "note": [NOTE_OPENING, NOTE_OPENING_SCOPE, NOTE_OPENING_TIMEOUT, NOTE_OPENING_NO_CHANGE,
+                 NOTE_CHECK_PASSES_UNCHANGED, NOTE_APPLIED, NOTE_NOT_APPLIED, NOTE_DROPPED, NOTE_SCOPE],
     }
     return hashlib.sha256(json.dumps(policy, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
@@ -252,6 +274,7 @@ def _attempt_summary(result: Mapping[str, Any], step: str, number: int) -> dict[
         "attempt": number,
         "route_step": step,
         "status": result.get("status"),
+        "failure_reason": result.get("failure_reason"),
         "endpoint_class": "hosted" if step == "escalation" else "local",
         "model": result.get("model"),
         "files_changed": list(result.get("files_changed") or ()),

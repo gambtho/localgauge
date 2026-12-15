@@ -33,6 +33,7 @@ The command prints one JSON object:
 |---|---|
 | `status` | `passed`, `unverified`, `failed`, or `error` when the command could not run the task |
 | `pass_kind` | `verified` when the independent rerun ran and passed, `unverified` when the attempt finished in scope but no check ran, and null otherwise |
+| `failure_reason` | Why the attempt is `failed`: `out_of_scope`, `no_change`, `check_failed`, `check_error` (the check could not start) or `timeout`. Null for any other status. When several apply, the first in this order is shown. |
 | `repo`, `ref` | Repository and resolved Git commit. Hosted delegation records use `git:<commit>` for `repo`, not a filesystem path. |
 | `files_changed` | Paths changed by the worker |
 | `diff` | Patch, binary-safe |
@@ -45,9 +46,11 @@ The command prints one JSON object:
 | `capped`, `local_caps` | Which local cap stopped the worker (`time`, `tokens` or null), and the caps in force |
 | `route`, `escalation`, `attempt_diffs` | Only with `--escalate`; see [Escalation](#escalation) |
 
-Apply a diff only when `independent_tests.passed` and `scope.within_allowed_paths` are both true. Real-task manifests still own hidden patches, mutant checks, structured reviews and recovery-event checks. A generic test command does not replace that stronger acceptance.
+An attempt that changes nothing is never a pass. If the check already passes on the starting commit, a worker that hung or did no work would otherwise look successful, so an empty diff gives `status: failed` with `failure_reason: no_change`. `independent_tests.passed` can still be true, because it only reports the check. This applies to runs without a check too. Records written before `failure_reason` existed have no such field and keep the status they were saved with.
 
-A task can turn the rerun off with an explicitly empty solver-command list. Such an attempt has no check, so an in-scope attempt that did not time out is recorded as `status: unverified` with `pass_kind: unverified`, and its attempt `pass` is null rather than true. The command exits 1 for it, as for a failure. Records written before `pass_kind` existed have no such field: readers treat a `passed` record as `verified` unless `independent_tests.skipped` is true. `evals.schema2.delegation_pass_kind` applies that rule, and loading an old record through the schema adapter fills it in.
+Apply a diff only when `status` is `passed`, and `independent_tests.passed` and `scope.within_allowed_paths` are true. Real-task manifests still own hidden patches, mutant checks, structured reviews and recovery-event checks. A generic test command does not replace that stronger acceptance.
+
+A task can turn the rerun off with an explicitly empty solver-command list. Such an attempt has no check, so an in-scope attempt that made a change and did not time out is recorded as `status: unverified` with `pass_kind: unverified`, and its attempt `pass` is null rather than true. The command exits 1 for it, as for a failure. Records written before `pass_kind` existed have no such field: readers treat a `passed` record as `verified` unless `independent_tests.skipped` is true. `evals.schema2.delegation_pass_kind` applies that rule, and loading an old record through the schema adapter fills it in.
 
 The record's `task_set.version` hashes the task, allowed paths and test command. When the solver commands differ from the default, which is advertising only the test command, the hash also includes them, and an explicitly empty list counts as different. A task that omits solver commands, or lists only its test command, keeps the version it had before this rule.
 
@@ -83,7 +86,14 @@ The command never publishes, merges, deploys or accepts an unbounded path scope.
 
 The local worker runs first, with its caps, and is graded as usual. Only a graded failure escalates: a failed check, a change outside the allowed paths, no change, or a cap or timeout that left a failing change. A run that passes, stops with `status: error`, or has no check, does not escalate. A run has no check when its solver commands are an explicit empty list, or when the check could not start.
 
-The hosted attempt starts in a fresh copy of the same commit. The local worker's changes to the allowed paths are copied in first, and changes to other files are left out. The hosted model gets the same task and a short note: an earlier attempt did not pass the host check, its change is already applied, and which files were left out. The note shows that change as a diff. The limit applies to the whole copied change, measured as the bytes of its patch. If that patch is larger than 200,000 bytes, or any file in it is binary, nothing is copied, and the hosted attempt starts from the original files. `--handoff-check-output` also sends the last 40 lines of the failed check's output. It is off by default.
+The hosted attempt starts in a fresh copy of the same commit. The local worker's changes to the allowed paths are copied in first, and changes to other files are left out. The hosted model gets the same task and a short note that says what went wrong with the earlier attempt:
+
+- **The check failed:** it did not pass the host check.
+- **Only the scope failed:** it changed files outside the allowed paths, and the check passed once those files were left out.
+- **Nothing changed:** it made no change. If the check already passes on the original files, the note says that passing it does not show the task is done.
+- **Only the timeout failed it:** it ran out of time, and the check passed on the change it left.
+
+The note also lists the files that were left out, and shows the applied change as a diff. The limit applies to the whole copied change, measured as the bytes of its patch. If that patch is larger than 200,000 bytes, or any file in it is binary, nothing is copied, and the hosted attempt starts from the original files. `--handoff-check-output` also sends the last 40 lines of the check's output, but only when the check failed. It is off by default.
 
 The hosted attempt is graded the same way: the same rerun, the same allowed paths. Your checkout is never changed.
 
@@ -114,7 +124,7 @@ The printed record keeps both attempts.
 
 - The top level is the hosted attempt if it passed. Otherwise it is the local attempt, so the top-level `diff` is the local change when both fail.
 - `attempt_diffs` holds both diffs, `local` and `escalation`, when the hosted attempt ran.
-- `attempts` has one entry per attempt, each with `route_step` (`local` or `escalation`), its `status`, `files_changed`, `capped` and token counts.
+- `attempts` has one entry per attempt, each with `route_step` (`local` or `escalation`), its `status`, `failure_reason`, `files_changed`, `capped` and token counts.
 - `route` is `local`, `local_then_hosted`, or `local_only_hosted_unavailable`.
 
 `escalation` describes the hosted step:
@@ -177,7 +187,7 @@ It also shows the week's route mix, which puts every run in one group (`route_mi
 | `escalation_failed` | Both attempts ran and both failed. |
 | `escalation_skipped_or_unavailable` | The local attempt did not pass and the hosted attempt did not run: it was skipped (for example, no check or a private source) or unavailable (for example, preflight, budget or a rate limit). |
 | `hosted` | A hosted-only run. |
-| `local_unsolved` | A local run that did not pass and did not try to escalate. |
+| `local_unsolved` | A local run that did not pass and did not try to escalate. This includes a run that changed nothing. |
 
 `hosted_requests` is the week's total of hosted requests: each run's `escalation.requests`, including requests sent before a hosted attempt stopped. Runs recorded before escalation existed have no `route` or `escalation`. They count by profile: a hosted profile is `hosted` and adds its `tokens.requests`; any other run is `solved_locally` if it passed and `local_unsolved` if not.
 

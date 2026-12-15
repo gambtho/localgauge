@@ -37,9 +37,17 @@ Each task directory contains:
 
 `runtime.commands` are host verifier commands. `runtime.solver_commands` lists the commands the solver can run without hidden files, including commands advertised in `TASK.md`. If omitted it defaults to the first runtime command for compatibility with existing tasks. Use an empty list when there is no solver check. Keep the prompt and the list in sync when adding or changing a command. A recovery probe that intentionally fails once is declared separately by `acceptance.recovery_command`.
 
-The model workspace is exported with `git archive` and receives a fresh local baseline. Upstream Git objects, task patches, and the source cache are not mounted into its sandbox. `allowed` controls submission scope; `protected` paths must remain byte-identical. Results include `unnecessary_changes` and `unnecessary_line_count` relative to the reference patch so later runs can count, but not blindly penalize, extra work.
+The model workspace is exported with `git archive` and receives a fresh local baseline. For a Go task, preparation replaces the upstream module path with a neutral one, applies `setup.patch`, then runs `gofmt` on every Go file in the tree. A file that `gofmt` can't parse stays as it is. Formatting matters because the new module path sorts differently in import blocks: without it, a solver's routine `go fmt ./...` rewrites files outside the allowed paths and fails scope. Preparation therefore needs `gofmt`, which ships with Go.
+
+Upstream Git objects, task patches, and the source cache are not mounted into its sandbox. `allowed` controls submission scope; `protected` paths must remain byte-identical. Results include `unnecessary_changes` and `unnecessary_line_count` relative to the reference patch so later runs can count, but not blindly penalize, extra work.
 
 All runtime commands use a bounded 60-second timeout, `GOPROXY=off`, a read-only module cache, and `bwrap --unshare-net`. The sandbox test first proves a host loopback listener is reachable outside bwrap, then proves the same connection is denied inside the verification namespace.
+
+### Comparing with earlier results
+
+Go baselines have been `gofmt`-clean since 2026-12-15. A task version hashes `task.json`, the prompt and the patches, not the prepared files, so only one version changed: `match-wildcard-escapes`, where three validation patches had to be regenerated. On every other task, results from before and after that date share a version. On the affected tasks listed below, those results did not start from identical files.
+
+The change affects all ten SlabLedger tasks, plus `gin-toml-format`, `goccy-nested-aliases`, `gomarkdown-unclosed-fence-term`, `goqu-custom-join`, `match-wildcard-escapes`, `urfave-required-arguments` and `yaml-tab-indentation`. In the committed results, ten earlier attempts failed scope only on files that preparation had left unformatted: six on `recover-migration-index`, two on `testgen-intelligence-json`, and one each on `bugfix-intelligence-json` and `refactor-sell-sheet-cents`. The committed scope failures on `refactor-shared-helpers` named other files, so the baseline does not explain them. Treat an earlier `out_of_scope` result on an affected task as possibly caused by the baseline, and rerun the task before comparing models on it.
 
 ## Category acceptance
 
