@@ -325,6 +325,7 @@ def run_one(args: argparse.Namespace) -> int:
             cwd=attempt_root,
             env=environment,
             text=True,
+            stdin=subprocess.DEVNULL,  # `pi -p` reads stdin to EOF before its first request.
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             start_new_session=True,

@@ -1,5 +1,7 @@
 """The sandbox tool checks as a list of results, shared by runs, Bench and doctor."""
 
+import contextlib
+import io
 import json
 import os
 import sys
@@ -349,6 +351,48 @@ class ConfiguredToolPathTests(unittest.TestCase):
 
         self.assertEqual(paths.bwrap, (self.tree.bin / "bwrap").resolve())
         self.assertEqual(paths.go_root, self.tree.bin.parent.resolve())
+
+
+class PiVersionWarningTests(unittest.TestCase):
+    def setUp(self):
+        self._temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self._temporary.cleanup)
+        self.tree = ToolTree(Path(self._temporary.name), pi_version="0.0.1")
+
+    def resolve(self, **options):
+        stderr = io.StringIO()
+        with mock.patch("evals.sandbox.shutil.which", side_effect=self.tree.which), \
+             mock.patch("evals.sandbox.probe_python", side_effect=self.tree.probe), \
+             mock.patch("evals.sandbox.Path.home", return_value=self.tree.home), \
+             mock.patch.dict(os.environ, self.tree.environ, clear=True), \
+             contextlib.redirect_stderr(stderr):
+            paths = SandboxPaths.from_repo(REPO_ROOT, **options)
+        self.assertEqual(paths.pi_release, self.tree.pi.resolve())
+        return stderr.getvalue()
+
+    def test_another_pi_version_warns_with_the_install_command_and_still_resolves(self):
+        check = {check.id: check for check in check_tools(REPO_ROOT, **self.tree.check_kwargs()).checks}["pi"]
+
+        self.assertEqual(check.status, "warn")
+        self.assertEqual(check.detail["version"], "0.0.1")
+        self.assertIn("0.0.1", check.summary)
+        self.assertIn(f"Pi {PI_VERSION}", check.summary)
+        self.assertIn(f"@earendil-works/pi-coding-agent@{PI_VERSION}", check.fix)
+        self.assertIn("PI_EVAL_PI_RELEASE", check.fix)
+
+    def test_preflight_prints_the_warning_only_when_a_run_asks_for_it(self):
+        warned = self.resolve(show_warnings=True)
+
+        self.assertIn("warning: ", warned)
+        self.assertIn("0.0.1", warned)
+        # The hosted profile's tool sandbox returns stderr to the model.
+        self.assertEqual(self.resolve(), "")
+
+    def test_preflight_is_quiet_on_the_pinned_version(self):
+        package = self.tree.pi / "node_modules" / "@earendil-works" / "pi-coding-agent" / "package.json"
+        package.write_text(json.dumps({"version": PI_VERSION}))
+
+        self.assertEqual(self.resolve(show_warnings=True), "")
 
 
 class PiPinTests(unittest.TestCase):

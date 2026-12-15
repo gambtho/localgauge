@@ -569,7 +569,7 @@ def _run_local_worker(attempt: Path, prompt: str, request: DelegationRequest) ->
     artifacts = attempt_artifact_paths(attempt.parent, 1)
     ensure_slot_available(request.base_url)
     metadata = server_metadata(request.base_url, request.context_window)
-    paths = SandboxPaths.from_repo(REPO_ROOT)
+    paths = SandboxPaths.from_repo(REPO_ROOT, show_warnings=True)
     proxy_token = uuid.uuid4().hex
     socket_path = _proxy_socket_path(attempt.parent, 1)
     socket_path.parent.mkdir(parents=True, exist_ok=True)

@@ -225,7 +225,8 @@ def _cleanup_proxy_socket(socket_path: Path, run_root: Path) -> None:
         pass
 
 
-def _popen_with_proxy_token(token: str, command_builder, *, popen=None, pass_fds=(), **kwargs):
+def _popen_with_proxy_token(token: str, command_builder, *, popen=None, pass_fds=(), stdin=subprocess.DEVNULL, **kwargs):
+    """Start a Pi worker. `pi -p` reads stdin to EOF before its first request, so never pass on the caller's."""
     read_fd = write_fd = None
     try:
         read_fd, write_fd = os.pipe()
@@ -234,7 +235,7 @@ def _popen_with_proxy_token(token: str, command_builder, *, popen=None, pass_fds
         write_fd = None
         command = command_builder(read_fd)
         starter = popen or subprocess.Popen
-        return starter(command, pass_fds=(read_fd, *pass_fds), **kwargs)
+        return starter(command, pass_fds=(read_fd, *pass_fds), stdin=stdin, **kwargs)
     finally:
         for descriptor in (write_fd, read_fd):
             if descriptor is not None:
@@ -1025,7 +1026,7 @@ def evaluate(args: argparse.Namespace) -> int:
     metadata = server_metadata(args.base_url, args.context_window, args.model, api_key)
     scratch_parent = Path(args.scratch_dir) if args.scratch_dir else default_scratch_parent()
     run_name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
-    paths = SandboxPaths.from_repo(repo_root)
+    paths = SandboxPaths.from_repo(repo_root, show_warnings=True)
     run_root = (scratch_parent / f"model-go-bugfix-{run_name}").resolve()
 
     task_spec = load_runner_task(fixture)

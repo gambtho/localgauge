@@ -350,6 +350,7 @@ def _run_hosted_phase(
             cwd=workspace,
             env=environment,
             text=True,
+            stdin=subprocess.DEVNULL,  # `pi -p` reads stdin to EOF before its first request.
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             start_new_session=True,
