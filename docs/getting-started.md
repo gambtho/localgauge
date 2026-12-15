@@ -64,7 +64,7 @@ From the repository root, run:
 
 It checks the tools from the list above, the Pi release, the settings file and the server. It prints one line per check, marked `ok`, `warn`, `FAIL` or `skip`, and a `fix:` line under each `FAIL` or `warn` that says what to do.
 
-Until you start the server, the `server` check fails and the model, context and slot checks are skipped. That is expected. Fix every other `FAIL` and run doctor again. A `warn` line does not stop a run.
+Until you start the server, the `server` check fails and the model, context and slot checks are skipped. That is expected. Fix every other `FAIL` and run doctor again. A `warn` line does not stop a run. `run_task`, `run_suite` and `delegate` also print the Pi version warning when they start.
 
 After you start the server in step 1 below, save your settings:
 

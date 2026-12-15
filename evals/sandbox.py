@@ -85,17 +85,16 @@ def _offline_tool(name: str, tools: Mapping[str, Any], config: str) -> str:
 PYTEST_PACKAGES = ("pytest", "_pytest", "pluggy", "iniconfig", "packaging", "pygments")
 OPTIONAL_PYTEST_PACKAGES = ("py", "exceptiongroup", "tomli")
 PI_VERSION = "1.8.0"
+_PI_INSTALL_HINT = (
+    "`npm install --prefix DIR --ignore-scripts "
+    f"@earendil-works/pi-coding-agent@{PI_VERSION}` and set PI_EVAL_PI_RELEASE to that DIR; "
+    "`./localgauge doctor --write` then saves it."
+)
 PI_INSTALL_FIX = (
     "An `npm install -g` Pi does not create it: either install Pi with its "
-    "installer (https://pi.dev/install.sh), or run `npm install --prefix DIR --ignore-scripts "
-    f"@earendil-works/pi-coding-agent@{PI_VERSION}` and set PI_EVAL_PI_RELEASE to that DIR; "
-    "`./localgauge doctor --write` then saves it."
+    "installer (https://pi.dev/install.sh), or run " + _PI_INSTALL_HINT
 )
-PI_VERSION_FIX = (
-    f"It may work. For comparable results, run `npm install --prefix DIR --ignore-scripts "
-    f"@earendil-works/pi-coding-agent@{PI_VERSION}` and set PI_EVAL_PI_RELEASE to that DIR; "
-    "`./localgauge doctor --write` then saves it."
-)
+PI_VERSION_FIX = "It may work. For comparable results, run " + _PI_INSTALL_HINT
 # The sandbox mounts each tool's install root and runs <root>/bin/<name>, so the
 # file PATH finds must resolve to a real binary of that tool inside a bin folder.
 _TOOL_BINARY_PREFIX = {"node": "node", "go": "go", "python3": "python"}
