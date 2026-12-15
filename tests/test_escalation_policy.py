@@ -6,9 +6,14 @@ from evals.escalation import (
     CHECK_TAIL_LINES,
     NOTE_APPLIED,
     NOTE_DROPPED,
+    NOTE_CHECK_PASSES_UNCHANGED,
     NOTE_NOT_APPLIED,
     NOTE_OPENING,
+    NOTE_OPENING_NO_CHANGE,
+    NOTE_OPENING_SCOPE,
+    NOTE_OPENING_TIMEOUT,
     NOTE_SCOPE,
+    note_opening,
     check_tail,
     handoff_note,
     local_diff_fate,
@@ -123,6 +128,28 @@ class LocalDiffFateTests(unittest.TestCase):
         fate = local_diff_fate("applied", "-a\n-b\n", "-a\n-z\n", hosted_changed=True)
         self.assertEqual(fate["kind"], "kept")
         self.assertEqual(fate["kept_share"], 0.5)
+
+
+class NoteOpeningTests(unittest.TestCase):
+    def test_openings(self):
+        cases = [
+            ("no_change", True, f"{NOTE_OPENING_NO_CHANGE} {NOTE_CHECK_PASSES_UNCHANGED}"),
+            ("no_change", False, NOTE_OPENING_NO_CHANGE),
+            ("out_of_scope", True, NOTE_OPENING_SCOPE),
+            ("out_of_scope", False, NOTE_OPENING),
+            ("timeout", True, NOTE_OPENING_TIMEOUT),
+            ("timeout", False, NOTE_OPENING),
+            ("check_failed", True, NOTE_OPENING),
+            ("check_failed", False, NOTE_OPENING),
+        ]
+        for reason, passed, expected in cases:
+            with self.subTest(reason=reason, passed=passed):
+                local = {"failure_reason": reason, "independent_tests": {"passed": passed}}
+                self.assertEqual(note_opening(local), expected)
+
+    def test_missing_failure_reason_uses_default_opening(self):
+        local = {"independent_tests": {"passed": True}}
+        self.assertEqual(note_opening(local), NOTE_OPENING)
 
 
 if __name__ == "__main__":
