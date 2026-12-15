@@ -1038,8 +1038,8 @@ def _escalate(
         if failure.http_status is not None:
             fields["http_status"] = failure.http_status
         return unavailable(failure.kind, failure.tokens, **fields)
-    except PrivacyRefusal:
-        return unavailable("privacy_refusal")
+    except PrivacyRefusal as refusal:
+        return unavailable("privacy_refusal", privacy_refusal=refusal.codes)
     except (OSError, RuntimeError, TimeoutError, ValueError, subprocess.SubprocessError) as error:
         return unavailable("hosted_error", detail=type(error).__name__)
     fate = escalation_policy.local_diff_fate(
@@ -1052,9 +1052,9 @@ def _escalate(
     result = escalation_policy.combine(local_result, hosted_result, block)
     try:
         hosted.check_record(result)
-    except PrivacyRefusal:
+    except PrivacyRefusal as refusal:
         # Keep the local result; the refused combined record is not returned.
-        return unavailable("privacy_refusal", hosted_result.get("tokens"))
+        return unavailable("privacy_refusal", hosted_result.get("tokens"), privacy_refusal=refusal.codes)
     return result
 
 

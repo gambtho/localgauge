@@ -89,7 +89,7 @@ These fields never include provider messages, event bodies, or headers.
 
 A hybrid task row refused on privacy grounds can carry `privacy_refusal`, for example `{"stage":"request","rule":3}`. The stage is `request`, `stream_event`, `worker_summary`, `diff`, `delegation`, `verifier_output`, or `saved_record`. The rule is a one-based physical denylist line number or one of `private_binding`, `aliased_id`, `non_text_context`, `binary_diff`, `provider_refusal`, and `scan_failed` (for example, an unreadable denylist). No matched text or denylist entry is copied. A refusal is not a transport failure and does not latch the shared ledger. If the result cannot be recorded safely even with only fixed metadata, the runner may refuse before writing it.
 
-Delegation records that can retain the local result use `escalation.reason: "privacy_refusal"` with `escalation.status: "unavailable"`; executor transport refusals and unreadable denylists during escalation are not reported as `hosted_error`. If a privacy refusal prevents delegation from returning a result, the command prints a fixed diagnostic to stderr and exits 2 instead of printing result JSON.
+Delegation records that can retain the local result use `escalation.reason: "privacy_refusal"` with `escalation.status: "unavailable"`, and `escalation.privacy_refusal` holds the same stage and rule; executor transport refusals and unreadable denylists during escalation are not reported as `hosted_error`. If a privacy refusal prevents delegation from returning a result, the command prints a fixed diagnostic to stderr and exits 2 instead of printing result JSON.
 
 ### Hosted Responses token usage
 

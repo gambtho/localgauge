@@ -20,6 +20,7 @@ from unittest import mock
 
 from evals import run_hybrid, run_task
 from evals.delegate import DelegationRequest, _git_environment, _safe_diff, _worker_prompt, delegate
+from evals.escalation import prepare_escalation
 from evals.hosted_executor import (
     PRELOAD, HostedExecutor, HostedWorkerStop, _host_environment, budget_environment, prepare_hosted_executor, run_hosted_text,
     run_hosted_worker, strict_budget,
@@ -1155,6 +1156,84 @@ if (registered[0].id !== model) process.exit(1);
         self.assertEqual(record["hosted_requests_used"], 1)
         self.assertEqual(record["aborted"], "hosted evidence refused by privacy check")
         self.assertNotIn(EXTERNAL_MODEL.split("/")[1], json.dumps(record).casefold())
+
+    def escalate(self, *, task="Make answer say good.", local="worse\n", extra=None, notes="none\n"):
+        """One real escalation up to the provider: a fake Pi sends its prompt, then a file it read."""
+        self.received.clear()
+        self.budget.write_text(json.dumps(ZERO_BUDGET))
+        self.write_resolver(initial_expiry=int(time.time()) + 500, refresh_expiry=int(time.time()) + 1000,
+                            model=EXTERNAL_MODEL)
+        root = Path(tempfile.mkdtemp(dir=self.root))
+        route = root / "implement.json"
+        document = manifest("implement")
+        document["roles"]["executor"]["model"] = EXTERNAL_MODEL
+        route.write_text(json.dumps(document))
+        approvals = root / "approvals.json"
+        approvals.write_text(json.dumps([external_entry(public_alias=PUBLIC_ALIAS)]))
+        repo = root / "repo"
+        repo.mkdir()
+        (repo / "answer").write_text("bad\n")
+        (repo / "notes").write_text(notes)
+        for command in (["init", "-q", "--template="], ["add", "."],
+                        ["-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "--no-gpg-sign", "-qm", "base"]):
+            subprocess.run(["git", *command], cwd=repo, env=_git_environment(), check=True)
+        hosted_ok = root / "hosted-ok"
+        hosted_ok.write_text(f"{repo}\n")
+        launcher = root / "pi"
+        launcher.write_text('''#!/usr/bin/env node
+const { readFileSync, writeFileSync } = require('node:fs');
+const model = process.argv[process.argv.indexOf('--model') + 1];
+const send = async (input) => (await fetch('https://localgauge.invalid/v1/responses', {
+  method: 'POST', body: JSON.stringify({model, stream: true, input}),
+})).text();
+(async () => {
+  await send(readFileSync(0, 'utf8'));
+  await send(readFileSync('notes', 'utf8'));
+  writeFileSync('answer', 'good\\n');
+})().catch(() => {}).finally(() => console.log(JSON.stringify({type: 'agent_settled', aborted: false})));
+''')
+        launcher.chmod(0o700)
+
+        def local_worker(attempt, prompt, request):
+            for name, text in {"answer": local, **(extra or {})}.items():
+                (attempt / name).write_text(text)
+            return {"elapsed_wall_seconds": 1.0, "timed_out": False, "tool_errors": 0, "tool_executions": [],
+                    "tokens": {}, "agent_settled": True, "intervention_reasons": []}
+
+        with mock.patch.dict(os.environ, {
+            "LOCALGAUGE_HOSTED_RESOLVER": str(self.resolver), "LOCALGAUGE_APPROVED_TARGETS": str(approvals),
+            "LOCALGAUGE_HOSTED_OK_REPOS": str(hosted_ok), "NODE_EXTRA_CA_CERTS": str(self.cert),
+            "PATH": str(root) + os.pathsep + os.environ["PATH"],
+        }), mock.patch("evals.delegate._independent_tests", side_effect=lambda attempt, state, request: {
+            "passed": (attempt / "answer").read_text() == "good\n"}):
+            escalation = prepare_escalation(route, self.budget, repo=repo)
+            result = delegate(DelegationRequest(
+                repo=repo, task=task, allowed_paths=("answer",), test_command=("true",), timeout_seconds=30,
+                scratch_dir=root / "scratch"), worker_runner=local_worker, escalation=escalation)
+        return result
+
+    def test_escalation_refuses_a_private_model_name_before_the_request_leaves(self):
+        name = EXTERNAL_MODEL.split("/")[1]
+        result = self.escalate()
+        self.assertEqual((result["status"], result["route"]), ("passed", "local_then_hosted"), result["escalation"])
+        self.assertEqual(len(self.received), 2)
+        # The repository file is read only in the second request; the first one is clean.
+        for source, sent, case in (
+            ("task", 0, {"task": f"Make answer say good, as {name.upper()} would."}),
+            ("handed-over change", 0, {"local": f"written by {name}\n"}),
+            ("handoff note", 0, {"extra": {f"{name}.log": "scratch\n"}}),
+            ("repository file", 1, {"notes": f"Deployed on {name}.\n"}),
+        ):
+            with self.subTest(source=source):
+                result = self.escalate(**case)
+                self.assertEqual(len(self.received), sent)
+                self.assertFalse(any(name in json.dumps({**json.loads(body), "model": None}).casefold()
+                                     for _, body, _ in self.received))
+                block = result["escalation"]
+                self.assertEqual((block["status"], block["reason"], block["requests"]),
+                                 ("unavailable", "privacy_refusal", sent))
+                self.assertEqual(block["privacy_refusal"], {"stage": "request", "rule": "aliased_id"})
+                self.assertEqual(strict_budget(self.budget)["requests"], sent)
 
     def test_response_completed_followed_by_eof_needs_no_done_sentinel(self):
         stream = sse()

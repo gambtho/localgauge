@@ -92,6 +92,12 @@ class Route:
     def external_approval(self) -> ExternalApproval | None:
         return self.external_approvals.get("executor")
 
+    @property
+    def private_model_names(self) -> tuple[str, ...]:
+        """Wire names of the approved targets that records show only by a public alias."""
+        return tuple(approval.target.model.split("/", 1)[1]
+                     for approval in self.external_approvals.values() if approval.target.public_alias)
+
     def approval_provenance(self) -> dict[str, Any] | None:
         if not self.external_approvals:
             return None
