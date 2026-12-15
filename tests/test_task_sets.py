@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class TaskSetTests(unittest.TestCase):
-    def test_calibration_and_candidates_cover_the_runnable_corpus(self):
+    def test_task_sets_cover_the_runnable_corpus(self):
         tasks = ROOT / "evals/tasks"
         manifests = set(tasks.glob("real/*/task.json"))
         fixtures = {path.parent for pattern in ("*/acceptance.json", "polyglot/*/acceptance.json")
@@ -22,12 +22,14 @@ class TaskSetTests(unittest.TestCase):
             "id": "hosted-calibration", "version": hashlib.sha256(path.read_bytes()).hexdigest(),
         })
         covered = set(calibration.fixtures)
-        for set_id, count in (("real-candidates-2", 5), ("real-candidates-3", 6), ("real-candidates-4", 8)):
+        for set_id, count in (
+            ("real-candidates-2", 5), ("real-candidates-3", 6), ("real-candidates-4", 8), ("real-hard-1", 3),
+        ):
             with self.subTest(set_id=set_id):
-                candidates = load_task_set(tasks / f"{set_id}.json", ROOT)
-                self.assertEqual(candidates.id, set_id)
-                self.assertEqual(len(candidates.fixtures), count)
-                members = set(candidates.fixtures)
+                task_set = load_task_set(tasks / f"{set_id}.json", ROOT)
+                self.assertEqual(task_set.id, set_id)
+                self.assertEqual(len(task_set.fixtures), count)
+                members = set(task_set.fixtures)
                 self.assertTrue(members <= manifests)
                 self.assertTrue(covered.isdisjoint(members))
                 covered.update(members)
