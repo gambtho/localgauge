@@ -213,5 +213,10 @@ export default function (pi: ExtensionAPI) {
     // mounted for the solver (and planner/reviewer turns have no tools).
     options.sections.docs = "Pi documentation is not available in this run.";
     options.sections.cwd = `${GUEST_WORKSPACE} (bwrap tool sandbox)`;
+    // Pi 1.9.1 and later name the model here. A hosted model's wire name can be private,
+    // and the request check refuses it anywhere but the payload's `model` field.
+    if (process.env.LOCALGAUGE_HOSTED_TRANSPORT === "1" && options.model) {
+      options.sections.model = "The model is not named in this run.";
+    }
   });
 }
