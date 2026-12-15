@@ -2,6 +2,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -27,6 +28,7 @@ from evals.delegate import (
     prepare_repository,
 )
 from evals.run_task import _popen_with_proxy_token
+from tests.stdinfixtures import READ_STDIN, open_caller_stdin
 from tests.test_eval_sandbox import SANDBOX_INTEGRATION_MISSING
 from tests.test_settings import _SingleModelServer, _unreachable
 
@@ -408,6 +410,19 @@ class DelegateTests(unittest.TestCase):
 
         self.assertEqual(result["status"], "error")
         self.assertIn("FileExistsError", result["error"])
+
+    def test_worker_starts_when_the_callers_stdin_never_ends(self):
+        with open_caller_stdin():
+            process = _popen_with_proxy_token(
+                "token", lambda _fd: [sys.executable, "-c", READ_STDIN],
+                stderr=subprocess.PIPE, text=True, start_new_session=True,
+            )
+            self.addCleanup(process.stderr.close)
+            self.addCleanup(process.wait)
+            self.addCleanup(process.kill)
+            _, stderr = process.communicate(timeout=10)
+
+        self.assertEqual(stderr, "stdin=''")
 
     def test_proxy_token_fds_close_when_process_start_fails(self):
         before = set(os.listdir("/proc/self/fd"))

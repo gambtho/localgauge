@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
@@ -84,12 +85,16 @@ def _offline_tool(name: str, tools: Mapping[str, Any], config: str) -> str:
 PYTEST_PACKAGES = ("pytest", "_pytest", "pluggy", "iniconfig", "packaging", "pygments")
 OPTIONAL_PYTEST_PACKAGES = ("py", "exceptiongroup", "tomli")
 PI_VERSION = "1.8.0"
-PI_INSTALL_FIX = (
-    "An `npm install -g` Pi does not create it: either install Pi with its "
-    "installer (https://pi.dev/install.sh), or run `npm install --prefix DIR --ignore-scripts "
+_PI_INSTALL_HINT = (
+    "`npm install --prefix DIR --ignore-scripts "
     f"@earendil-works/pi-coding-agent@{PI_VERSION}` and set PI_EVAL_PI_RELEASE to that DIR; "
     "`./localgauge doctor --write` then saves it."
 )
+PI_INSTALL_FIX = (
+    "An `npm install -g` Pi does not create it: either install Pi with its "
+    "installer (https://pi.dev/install.sh), or run " + _PI_INSTALL_HINT
+)
+PI_VERSION_FIX = "It may work. For comparable results, run " + _PI_INSTALL_HINT
 # The sandbox mounts each tool's install root and runs <root>/bin/<name>, so the
 # file PATH finds must resolve to a real binary of that tool inside a bin folder.
 _TOOL_BINARY_PREFIX = {"node": "node", "go": "go", "python3": "python"}
@@ -148,6 +153,15 @@ def probe_python(python: Path, names: tuple[str, ...], *, timeout: float = 10) -
     if not isinstance(document, dict) or not isinstance(document.get("packages"), dict):
         raise ValueError("unexpected probe output")
     return document
+
+
+def pi_version(release: Path) -> str | None:
+    package = release / "node_modules" / "@earendil-works" / "pi-coding-agent" / "package.json"
+    try:
+        version = json.loads(package.read_text()).get("version")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return version if isinstance(version, str) else None
 
 
 @dataclass(frozen=True)
@@ -315,7 +329,13 @@ def check_tools(
                 path=str(pi_release), source=source)
             pi_release = None
         else:
-            add("pi", "ok", str(pi_release), path=str(pi_release), source=source)
+            version = pi_version(pi_release)
+            label = f"{version} {pi_release}" if version else str(pi_release)
+            if version and version != PI_VERSION:
+                add("pi", "warn", f"{label}; current project checks use Pi {PI_VERSION}", PI_VERSION_FIX,
+                    path=str(pi_release), source=source, version=version)
+            else:
+                add("pi", "ok", label, path=str(pi_release), source=source, version=version)
 
     home_dir = (home or Path.home()).resolve()
     exposed = [name for name in ("node", "go", "python3")
@@ -360,13 +380,18 @@ class SandboxPaths:
     python_test_packages: tuple[Path, ...] = ()
 
     @classmethod
-    def from_repo(cls, repo_root: Path) -> SandboxPaths:
+    def from_repo(cls, repo_root: Path, *, show_warnings: bool = False) -> SandboxPaths:
         """Resolve the checked-in profile and host toolchain paths without exposing home.
 
-        Raises the first failed check from ``check_tools``.
+        Raises the first failed check from ``check_tools``. Only the start of a run sets
+        ``show_warnings``: the hosted profile's tool sandbox returns its stderr to the model.
         """
         report = check_tools(repo_root)
         report.raise_first_failure()
+        if show_warnings:
+            for check in report.checks:
+                if check.status == "warn":
+                    print(f"warning: {check.id}: {check.message}", file=sys.stderr)
         assert report.paths is not None
         return report.paths
 

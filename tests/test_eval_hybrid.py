@@ -399,6 +399,7 @@ class HybridHostedPhaseTests(unittest.TestCase):
 
         command = popen.call_args.args[0]
         self.assertIn("--no-context-files", command)
+        self.assertEqual(popen.call_args.kwargs["stdin"], subprocess.DEVNULL)
 
     def test_uncapped_phase_clears_inherited_role_budget(self):
         with tempfile.TemporaryDirectory() as temporary:

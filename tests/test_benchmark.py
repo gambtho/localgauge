@@ -29,8 +29,23 @@ from bench.run import (
     direct_completion,
     get_json,
     parse_gpu_memory,
+    run_pi_measurement,
     write_summary,
 )
+
+
+class PiMeasurementTests(unittest.TestCase):
+    def test_pi_does_not_read_the_callers_stdin(self):
+        failed = mock.Mock(returncode=1, stderr="stopped")
+        with tempfile.TemporaryDirectory() as temporary, \
+             mock.patch("bench.run.subprocess.run", return_value=failed) as run, \
+             self.assertRaisesRegex(RuntimeError, "Pi exited 1"):
+            run_pi_measurement(
+                ["pi", "-p", "hello"], repo_root=Path(temporary), base_url="http://127.0.0.1:8080/v1", model="m",
+                context_window=None, api_key=None, max_tokens=1, temperature=0, cache_prompt=False,
+            )
+
+        self.assertEqual(run.call_args.kwargs["stdin"], subprocess.DEVNULL)
 
 
 class PortablePathTests(unittest.TestCase):

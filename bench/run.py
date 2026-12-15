@@ -224,6 +224,7 @@ def run_pi_measurement(
             cwd=repo_root,
             env=env,
             text=True,
+            stdin=subprocess.DEVNULL,  # `pi -p` reads stdin to EOF before its first request.
             capture_output=True,
             timeout=600,
             check=False,

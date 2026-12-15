@@ -27,7 +27,7 @@ from urllib.error import HTTPError, URLError
 from bench.http import get_json as http_get_json
 from bench.http import root_url, validate_api_key, validate_endpoint_transport
 from evals import settings
-from evals.sandbox import PI_VERSION, SANDBOX_ID, ToolCheck, check_tools
+from evals.sandbox import SANDBOX_ID, ToolCheck, check_tools
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 HTTP_TIMEOUT_SECONDS = 3
@@ -147,7 +147,7 @@ def platform_check(system: str, release: str) -> ToolCheck:
 
 
 def _with_versions(checks: list[ToolCheck], python_version: str | None, run: Runner) -> list[ToolCheck]:
-    """Add each found tool's version, a user-namespace test for bwrap and the Pi version."""
+    """Add each found tool's version, and a user-namespace test for bwrap."""
     result = []
     for check in checks:
         if check.status != "ok":
@@ -186,29 +186,11 @@ def _with_versions(checks: list[ToolCheck], python_version: str | None, run: Run
                 check = _check(check.id, "warn", f"{label}; not a tested version (tested: {tested})",
                                "It may work. If runs fail, install a tested version.",
                                **check.detail, version=version)
-        elif check.id == "pi":
-            version = _pi_version(Path(path))
-            if version and version != PI_VERSION:
-                check = _check("pi", "warn", f"{version} {path}; current project checks use Pi {PI_VERSION}",
-                               "It may work. For comparable results, install Pi "
-                               f"{PI_VERSION} as docs/getting-started.md shows.", **check.detail, version=version)
-            else:
-                check = _check("pi", "ok", f"{version} {path}" if version else str(path), **check.detail,
-                               version=version)
         elif check.id == "pytest":
             check = _check("pytest", "ok", f"pytest in the same install as {check.detail.get('python')}",
                            **check.detail)
         result.append(check)
     return result
-
-
-def _pi_version(release: Path) -> str | None:
-    package = release / "node_modules" / "@earendil-works" / "pi-coding-agent" / "package.json"
-    try:
-        version = json.loads(package.read_text()).get("version")
-    except (OSError, ValueError, AttributeError):
-        return None
-    return version if isinstance(version, str) else None
 
 
 def _resolve_settings(args: argparse.Namespace, environ: Mapping[str, str]) -> tuple[settings.Settings, ToolCheck]:

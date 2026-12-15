@@ -76,6 +76,7 @@ class FrontierTaskSetTests(unittest.TestCase):
                          mock.patch.object(run_frontier_task, "_stop_process"), mock.patch("builtins.print"):
                         self.assertEqual(run_frontier_task.run_one(args), 0)
                     launch.assert_called_once()
+                    self.assertEqual(launch.call_args.kwargs["stdin"], subprocess.DEVNULL)
                     record, = output.glob("*.json")
                     self.assertEqual(json.loads(record.read_text())["task_set"], identity)
 
