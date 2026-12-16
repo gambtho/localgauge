@@ -112,7 +112,9 @@ class LocalDiffFateTests(unittest.TestCase):
 
     def test_discarded_when_nothing_overlaps(self):
         fate = local_diff_fate("applied", "+a\n+b\n", "+c\n+d\n", hosted_changed=True)
-        self.assertEqual(fate, {"kind": "discarded", "kept_share": 0.0, "counted": "lines_with_text"})
+        self.assertEqual(fate, {
+            "kind": "discarded", "kept_share": 0.0, "kept_min_share": 0.2, "counted": "lines_with_text",
+        })
 
     def test_partial_kept_share(self):
         fate = local_diff_fate("applied", "+a\n+b\n+c\n", "+a\n+b\n+d\n", hosted_changed=True)
@@ -140,6 +142,14 @@ class LocalDiffFateTests(unittest.TestCase):
         final = "+func area(w, h int) int {\n+\n+\tif w < 0 {\n+\t\treturn 0\n+\t}\n+\treturn w * h\n+}\n"
         fate = local_diff_fate("applied", local, final, hosted_changed=True)
         self.assertEqual((fate["kind"], fate["kept_share"]), ("kept", 0.333))
+
+    def test_few_surviving_lines_are_discarded_and_the_share_stays(self):
+        final = "+import re\n+def slug(text):\n+    return re.sub(' ', '-', text)\n"
+        local = "+import re\n+def title(name):\n+    parts = name.split()\n+    return ' '.join(parts)\n+LIMIT = 80\n"
+        at_cutoff = local_diff_fate("applied", local, final, hosted_changed=True)
+        self.assertEqual((at_cutoff["kind"], at_cutoff["kept_share"]), ("kept", 0.2))
+        below = local_diff_fate("applied", local + "+WIDTH = 40\n", final, hosted_changed=True)
+        self.assertEqual((below["kind"], below["kept_share"]), ("discarded", 0.167))
 
     def test_same_text_at_another_indentation_is_not_kept(self):
         local = "+def ready(job):\n+    return True\n"
