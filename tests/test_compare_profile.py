@@ -14,6 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 from bench.profile import generate_agent_dir
+from bench.replies import ReplyObserver
 from evals import run_suite
 from evals.submission import prepared_tree_sha256
 from tests.test_eval_run_record import FAKE_PI, RunRecordTestCase
@@ -244,6 +245,29 @@ class HostedRecordTests(CompareTestCase):
                 self.assertEqual(error["response_status"], status)
                 self.assertIn(message, json.dumps(error["error"]))
 
+    def test_tokens_of_a_failed_request_are_kept_beside_its_error(self):
+        self.replies[RESPONSES] = (200, responses_reply(kind="response.failed", error={"message": "broke"}))
+        attempt = self.hosted()["attempts"][0]
+        self.assertIsNone(attempt["metrics"])
+        self.assertEqual(attempt["request_errors"][0]["usage"]["completion_tokens"], 20)
+
+    def test_an_unreadable_capture_costs_the_counters_but_not_the_attempt(self):
+        with mock.patch("evals.capture_proxy.RecordingProxy._record",
+                        lambda proxy, *_args, **_options: proxy.capture_path.write_text('{"cut')):
+            attempt = self.hosted()["attempts"][0]
+        self.assertTrue(attempt["pass"])
+        self.assertIn("JSONDecodeError", attempt["capture_error"])
+        self.assertEqual(attempt["request_errors"], [])
+
+    def test_an_oversized_event_is_dropped_instead_of_held_in_memory(self):
+        with mock.patch("bench.replies.MAX_EVENT_BYTES", 1000):
+            observer = ReplyObserver("openai-responses")
+            for _ in range(50):
+                observer.feed(b"data: " + b"x" * 100)
+                self.assertLessEqual(len(observer._pending), 1000)
+            observer.feed(b"\n\n" + responses_reply())
+        self.assertIn("too large", observer.result()["error"])
+
     def test_another_pi_version_makes_the_record_ineligible(self):
         self.set_pi_version("1.8.0")
         comparison = self.hosted()["comparison"]
@@ -317,6 +341,16 @@ class SuiteCommandTests(CompareTestCase):
         code, _output, text = self.suite(*flags, "low", resume=True)
         self.assertEqual(code, 2)
         self.assertIn("resume settings do not match", text)
+
+    def test_the_summary_says_when_a_result_in_it_cannot_be_compared(self):
+        for version, eligible in (("1.10.0", True), ("1.8.0", False)):
+            with self.subTest(version):
+                self.set_pi_version(version)
+                self.hosted()
+                summary = json.loads((self.record_path.parent / "summary.json").read_text())
+                self.assertEqual(summary["comparison"]["eligible"], eligible)
+                text = (self.record_path.parent / "summary.md").read_text()
+                self.assertEqual("can't be compared" in text, not eligible)
 
     def test_flags_that_would_break_the_match_are_refused(self):
         hosted = ["--profile", "compare-1", "--endpoint", "hosted-responses", "--sampling", "{}"]

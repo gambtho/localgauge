@@ -91,12 +91,14 @@ It also has `comparison`:
 | `served_context_window` | The server's own limit. `harness.context_window` is the smaller of this and 131,072. |
 | `sampling`, `reasoning_effort` | What `--sampling` and `--reasoning-effort` asked for. `sent_settings` shows what was sent. |
 
+A suite's `summary.json` has the same block. It is eligible only if every result in the suite is.
+
 Each attempt adds:
 
 | Field | Meaning |
 |---|---|
 | `models.requested`, `models.returned` | Each different model id sent, and each one the server named in its replies. |
-| `request_errors` | `started_at`, `response_status` and `error` of each request that failed, including one cut off by the time limit. It's filled even when every request failed and `metrics` is null. A provider's own error text can appear here, so check a record before sharing it. |
+| `request_errors` | `started_at`, `response_status` and `error` of each request that failed, and its `usage` if the provider reported any. `metrics` totals leave failed requests out. The list includes a request cut off by the time limit, and it's filled even when every request failed and `metrics` is null. A provider's own error text can appear here, so check a record before sharing it. |
 
 For a hosted endpoint, `server` has `engine: "hosted"`, the `api`, the `route` name given on the command line and `n_ctx`. `api` and `route` are also in `server.launch`. `token_source` is `provider`, and `metrics` carries the provider counters `input_tokens` (without cached input), `cache_read_tokens`, `output_tokens` and `reasoning_tokens` beside the usual ones. A counter the provider didn't report is null. If it doesn't report cached input, `input_tokens` is the whole input. `machine_id` is null.
 

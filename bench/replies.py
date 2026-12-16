@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+# Far above a full 32,768-token reply, which Responses repeats whole in its last event.
+MAX_EVENT_BYTES = 16 * 1024**2
 _RESPONSES_END = {"response.completed", "response.incomplete", "response.failed"}
 
 
@@ -15,10 +17,13 @@ class ReplyObserver:
         self._responses = api == "openai-responses"
         self._pending = b""
         self._data: list[bytes] = []
+        self._too_large = False
         self._ended = False
         self._seen: dict[str, Any] = {"model": None, "finish_reason": None, "usage": None, "timings": None, "error": None}
 
     def feed(self, chunk: bytes) -> None:
+        if self._too_large:
+            return
         *lines, self._pending = (self._pending + chunk).split(b"\n")
         for line in lines:
             line = line.rstrip(b"\r")
@@ -32,10 +37,15 @@ class ReplyObserver:
                     continue
                 if isinstance(event, dict):
                     (self._responses_event if self._responses else self._chat_event)(event)
+        if len(self._pending) + sum(map(len, self._data)) > MAX_EVENT_BYTES:
+            self._too_large = True
+            self._pending, self._data = b"", []
 
     def result(self) -> dict[str, Any]:
         seen = dict(self._seen)
-        if not self._ended and seen["error"] is None:
+        if self._too_large:
+            seen["error"] = "the reply held an event too large to read"
+        elif not self._ended and seen["error"] is None:
             seen["error"] = "the stream ended without a final event"
         return seen
 

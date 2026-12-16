@@ -996,8 +996,12 @@ def run_attempt(
 
     metrics = None
     capture_error = None
+    requests: list[dict[str, Any]] = []
     if capture_path.exists() and capture_path.stat().st_size:
         try:
+            if compare is not None:
+                with capture_path.open() as stream:
+                    requests = read_requests(stream)
             with capture_path.open() as stream:
                 metrics = result_metrics(
                     parse_capture(stream, adapter=adapter), wall_seconds=elapsed, adapter=adapter,
@@ -1009,8 +1013,6 @@ def run_attempt(
 
     compared = {}
     if compare is not None:
-        with capture_path.open() as stream:
-            requests = read_requests(stream)
         compared = {
             "models": {
                 kind: list(dict.fromkeys(name for request in requests if (name := request.get(f"{kind}_model"))))
@@ -1018,7 +1020,7 @@ def run_attempt(
             },
             # Kept apart from metrics, which are null when every request failed.
             "request_errors": [
-                {key: request[key] for key in ("started_at", "response_status", "error")}
+                {key: request[key] for key in ("started_at", "response_status", "error", "usage") if key in request}
                 for request in requests if "error" in request
             ],
         }

@@ -390,6 +390,8 @@ def _write_summary(
         "server": first.get("server") or {},
         "settings": settings,
     })
+    if comparison := compare_profile.suite_comparison(documents):
+        summary["comparison"] = comparison
     concurrency = settings.get("concurrency")
     if isinstance(concurrency, int) and concurrency > 1 and documents:
         starts = [str(document.get("started_at")) for document in documents if document.get("started_at")]

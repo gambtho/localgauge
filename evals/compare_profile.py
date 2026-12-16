@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -82,6 +82,15 @@ class CompareProfile:
             "sampling": dict(self.sampling),
             "reasoning_effort": self.reasoning_effort,
         }
+
+
+def suite_comparison(documents: Iterable[Mapping[str, Any]]) -> dict[str, Any] | None:
+    """A suite can be compared only if every result in it can; None when it didn't use the profile."""
+    rows = [row for document in documents if (row := document.get("comparison"))]
+    if not rows:
+        return None
+    reasons = list(dict.fromkeys(reason for row in rows for reason in row["ineligible_reasons"]))
+    return {**rows[0], "eligible": not reasons, "ineligible_reasons": reasons}
 
 
 def context_window(served: int) -> int:

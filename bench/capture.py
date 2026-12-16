@@ -70,6 +70,9 @@ def _server_request(record: dict[str, Any]) -> dict[str, Any]:
             request["error"] = _bounded_error(response_text)
     except (json.JSONDecodeError, TypeError, ValueError) as error:
         request["error"] = _bounded_error(str(error))
+    if "error" in request and observed is not None and observed["usage"]:
+        # Totals cover successful requests only, so keep what this one used beside its error.
+        request["usage"] = observed["usage"]
     return request
 
 
