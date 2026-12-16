@@ -112,7 +112,7 @@ class LocalDiffFateTests(unittest.TestCase):
 
     def test_discarded_when_nothing_overlaps(self):
         fate = local_diff_fate("applied", "+a\n+b\n", "+c\n+d\n", hosted_changed=True)
-        self.assertEqual(fate, {"kind": "discarded", "kept_share": 0.0})
+        self.assertEqual(fate, {"kind": "discarded", "kept_share": 0.0, "counted": "lines_with_text"})
 
     def test_partial_kept_share(self):
         fate = local_diff_fate("applied", "+a\n+b\n+c\n", "+a\n+b\n+d\n", hosted_changed=True)
@@ -128,6 +128,28 @@ class LocalDiffFateTests(unittest.TestCase):
         fate = local_diff_fate("applied", "-a\n-b\n", "-a\n-z\n", hosted_changed=True)
         self.assertEqual(fate["kind"], "kept")
         self.assertEqual(fate["kept_share"], 0.5)
+
+    def test_shared_blank_lines_and_braces_are_not_kept_work(self):
+        local = "+func area(w, h int) int {\n+\n+\tsize := w * h\n+\t\n+\treturn size\n+}\n+)\n"
+        final = "+func label(name string) string {\n+\n+\ttext := trim(name)\n+\t\n+\treturn text\n+}\n+)\n"
+        fate = local_diff_fate("applied", local, final, hosted_changed=True)
+        self.assertEqual((fate["kind"], fate["kept_share"]), ("discarded", 0.0))
+
+    def test_surviving_code_lines_are_kept(self):
+        local = "+func area(w, h int) int {\n+\n+\tsize := w * h\n+\treturn size\n+}\n"
+        final = "+func area(w, h int) int {\n+\n+\tif w < 0 {\n+\t\treturn 0\n+\t}\n+\treturn w * h\n+}\n"
+        fate = local_diff_fate("applied", local, final, hosted_changed=True)
+        self.assertEqual((fate["kind"], fate["kept_share"]), ("kept", 0.333))
+
+    def test_same_text_at_another_indentation_is_not_kept(self):
+        local = "+def ready(job):\n+    return True\n"
+        final = "+def valid(name):\n+    if name:\n+        return True\n"
+        fate = local_diff_fate("applied", local, final, hosted_changed=True)
+        self.assertEqual((fate["kind"], fate["kept_share"]), ("discarded", 0.0))
+
+    def test_change_without_text_has_no_share(self):
+        fate = local_diff_fate("applied", "+}\n+\n", "+}\n+\n+total = 1\n", hosted_changed=True)
+        self.assertEqual(fate, {"kind": "unknown", "kept_share": None, "counted": "lines_with_text"})
 
 
 class NoteOpeningTests(unittest.TestCase):

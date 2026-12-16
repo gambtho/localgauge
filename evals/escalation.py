@@ -209,9 +209,13 @@ def handoff_note(
 
 
 def _changed_lines(diff: str, sign: str) -> Counter[str]:
+    """Changed lines that hold a letter or digit. Blank lines and lone brackets match in unrelated code.
+
+    Indentation is kept: without it, short lines such as `return true` match in unrelated code too.
+    """
     return Counter(
         line[1:] for line in diff.splitlines()
-        if line.startswith(sign) and not line.startswith(sign * 3)
+        if line.startswith(sign) and not line.startswith(sign * 3) and any(map(str.isalnum, line))
     )
 
 
@@ -223,8 +227,12 @@ def local_diff_fate(handoff_status: str, handoff_diff: str, final_diff: str, *, 
         return {"kind": "used_as_is", "kept_share": 1.0}
     sign = "+" if _changed_lines(handoff_diff, "+") else "-"
     local, final = _changed_lines(handoff_diff, sign), _changed_lines(final_diff, sign)
-    share = round(sum((local & final).values()) / sum(local.values()), 3) if local else 0.0
-    return {"kind": "discarded" if share == 0 else "kept", "kept_share": share}
+    # Records without `counted` compared every line, blank lines and brackets included.
+    counted = {"counted": "lines_with_text"}
+    if not local:
+        return {"kind": "unknown", "kept_share": None, **counted}
+    share = round(sum((local & final).values()) / sum(local.values()), 3)
+    return {"kind": "discarded" if share == 0 else "kept", "kept_share": share, **counted}
 
 
 def policy_version(escalation: Escalation, local_caps: Mapping[str, Any] | None) -> str:
