@@ -172,3 +172,14 @@ The AnyIO setup patches bundle [typing_extensions](https://github.com/python/typ
 | `anyio-async-portal-call-terse` (standalone) | [AnyIO](https://github.com/agronholm/anyio) | MIT | `1af29a44a9d9f3d76817668430ff7eb8df00257b` | `02ff4f85650413b1c4d12aeafa0a4f9290766393` |
 | `lazygit-commit-message-overlay` | [Lazygit](https://github.com/jesseduffield/lazygit) | MIT | `aa9d893321abbbbd5ef1d99ed748b4d42c3345ad` | `fe2993991a0f98e13cddf3c07fa8c1a5a3341bf0` |
 | `lazygit-commit-message-overlay-terse` (standalone) | [Lazygit](https://github.com/jesseduffield/lazygit) | MIT | `aa9d893321abbbbd5ef1d99ed748b4d42c3345ad` | `fe2993991a0f98e13cddf3c07fa8c1a5a3341bf0` |
+
+### Real hard 4
+
+The [real-hard-4](../real-hard-4.json) set covers standard-library time zones in Babel, fetch negotiation order in go-git, and local lock-file groups in pip. The task text names the files allowed to change. The terse pip variant is available as a standalone fixture, not a set member. Upstream license texts are included with each task.
+
+| Slug | Source | License | Start commit | Reference commit |
+|---|---|---|---|---|
+| `babel-zoneinfo-default` | [Babel](https://github.com/python-babel/babel) | BSD-3-Clause | `b778b94e19ddda2d63717855e368ccf3127c6b5d` | `394f91a41e5e9582e4a61502be8269fe6bebb676` |
+| `go-git-fetch-have-order` | [go-git](https://github.com/go-git/go-git) | Apache-2.0 | `db299f22b08d36c9987b472898807bdfdb79892f` | `cde77b533bbd1a0c1469c9c79ac3ecdc1f2a1362` |
+| `pip-local-lock-groups` | [pip](https://github.com/pypa/pip) | MIT | `13ae467a54692bd0c16f8aa5029b5c5cccf4e331` | `08420b4263d3a095fd291a3fdaeca5c3ae602155` |
+| `pip-local-lock-groups-terse` (standalone) | [pip](https://github.com/pypa/pip) | MIT | `13ae467a54692bd0c16f8aa5029b5c5cccf4e331` | `08420b4263d3a095fd291a3fdaeca5c3ae602155` |
