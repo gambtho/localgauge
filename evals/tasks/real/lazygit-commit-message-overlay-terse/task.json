@@ -16,6 +16,13 @@
         "env",
         "GOFLAGS=-mod=vendor",
         "go",
+        "build",
+        "./..."
+      ],
+      [
+        "env",
+        "GOFLAGS=-mod=vendor",
+        "go",
         "test",
         "-count=1",
         "-run",
@@ -31,13 +38,6 @@
         "-run",
         "TestSuccess|TestViewDriverPointerCoordinates",
         "./pkg/integration/components"
-      ],
-      [
-        "env",
-        "GOFLAGS=-mod=vendor",
-        "go",
-        "build",
-        "./..."
       ]
     ],
     "solver_commands": [

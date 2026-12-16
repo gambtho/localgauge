@@ -10,4 +10,6 @@ The key can be changed with `keybinding.universal.showCommitMessage`. The comman
 
 Change only `pkg/cheatsheet/generate.go`, `pkg/commands/git_commands/commit.go`, `pkg/config/user_config.go`, `pkg/gui/context/commit_files_context.go`, `pkg/gui/context/context.go`, `pkg/gui/context/setup.go`, `pkg/gui/controllers.go`, `pkg/gui/controllers/basic_commits_controller.go`, `pkg/gui/controllers/commit_message_overlay_controller.go`, `pkg/gui/controllers/commits_files_controller.go`, `pkg/gui/controllers/helpers/commit_message_overlay_helper.go`, `pkg/gui/controllers/helpers/confirmation_helper.go`, `pkg/gui/controllers/helpers/helpers.go`, `pkg/gui/controllers/helpers/mouse_trail.go`, `pkg/gui/controllers/main_view_controller.go`, `pkg/gui/gui.go`, `pkg/gui/types/views.go`, `pkg/gui/views.go`, and `pkg/i18n/commit_message_overlay.go`.
 
+If you run the repository's integration tests, delete the `test/_results` folder they create before you finish; it counts as a change outside the allowed files.
+
 For feedback, run `GOFLAGS=-mod=vendor go test -count=1 -run '^TestPilotCommitMessageSmoke$' ./pkg/integration/clients`.

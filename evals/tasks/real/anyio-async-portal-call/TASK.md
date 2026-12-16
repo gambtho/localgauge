@@ -6,6 +6,8 @@ Provide `BlockingPortal.call_async()` for async callers. Execute a synchronous o
 
 Change only `src/anyio/_backends/_asyncio.py`, `src/anyio/_backends/_trio.py`, `src/anyio/abc/_eventloop.py`, and `src/anyio/from_thread.py`.
 
+Only the asyncio backend is checked; Trio isn't installed here.
+
 Run this offline check with Python 3.11 or newer while working:
 
 ```sh

@@ -145,9 +145,13 @@ The isort setup patch bundles [mypy_extensions](https://github.com/python/mypy_e
 
 ### Real hard 3
 
-The [real-hard-3](../real-hard-3.json) set contains two tasks: AnyIO calls across event loops and Lazygit commit-message popups. The Lazygit task checks a repository-wide build. Upstream license texts are included with each task.
+The [real-hard-3](../real-hard-3.json) set contains two tasks: AnyIO calls across event loops and Lazygit commit-message popups. The terse variants below are standalone and are not members of the set. Upstream license texts are included with each task.
+
+The AnyIO setup patches bundle [typing_extensions](https://github.com/python/typing_extensions) with its license for offline checks. The Lazygit reference differs from upstream by putting the popup strings in a new file, `pkg/i18n/commit_message_overlay.go`. Verify the Lazygit tasks one at a time so their Go builds do not compete for CPU and time out.
 
 | Slug | Source | License | Start commit | Reference commit |
 |---|---|---|---|---|
 | `anyio-async-portal-call` | [AnyIO](https://github.com/agronholm/anyio) | MIT | `1af29a44a9d9f3d76817668430ff7eb8df00257b` | `02ff4f85650413b1c4d12aeafa0a4f9290766393` |
+| `anyio-async-portal-call-terse` (standalone) | [AnyIO](https://github.com/agronholm/anyio) | MIT | `1af29a44a9d9f3d76817668430ff7eb8df00257b` | `02ff4f85650413b1c4d12aeafa0a4f9290766393` |
 | `lazygit-commit-message-overlay` | [Lazygit](https://github.com/jesseduffield/lazygit) | MIT | `aa9d893321abbbbd5ef1d99ed748b4d42c3345ad` | `fe2993991a0f98e13cddf3c07fa8c1a5a3341bf0` |
+| `lazygit-commit-message-overlay-terse` (standalone) | [Lazygit](https://github.com/jesseduffield/lazygit) | MIT | `aa9d893321abbbbd5ef1d99ed748b4d42c3345ad` | `fe2993991a0f98e13cddf3c07fa8c1a5a3341bf0` |
