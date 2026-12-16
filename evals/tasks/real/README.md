@@ -23,6 +23,23 @@ MODEL_REAL_TASK_CACHE=/path/to/scratch python3 -m unittest discover
 
 Without that variable, the network-dependent corpus gate is skipped while manifest, patch, sandbox, and runner unit tests still run.
 
+### Check hidden names
+
+Run `python3 -m evals.check_real_task_names --cache-dir /path/to/scratch --task <slug>` after prefetching. The checker compares references from the hidden test files with the prepared start tree. A new or changed public declaration used by the tests must appear as code in the task text. Changes only to struct tags on an internal Go type do not add a name.
+
+The checker does not infer arbitrary runtime types. Go interface assertions that request methods not guaranteed by the source interface are unresolved. In Python, results from empty mutable containers and third-party calls that receive project objects can be unresolved. Python declaration checks include changes to decorators and to annotated fields used by a generated dataclass constructor. For `pytest.raises`, the checker follows `.value` when it can identify the project exception type.
+
+Unresolved names and new internal dependencies still fail the checker. If static analysis cannot decide a case, record the exact test location, name and reason in the task's review. A manual explanation is not a passing checker result. In particular, do not treat a new private helper as part of the task just because the reference uses it.
+
+The following candidates remain outside the corpus. These are documented exceptions for review, not checker suppressions:
+
+| Candidate | Remaining diagnostic and reason |
+|---|---|
+| `anyio-send-socket-descriptors` | `localgauge_verify.py:16` calls `UNIXSocketStream.send_fds` through a class defined in `anyio.abc._sockets`. The method's annotated signature changed. The checker neither proves a public re-export for that receiver nor treats the old signature as equivalent. |
+| `bubbletea-cap-redundant-flushes` | The test harness in `renderer_park_test.go:49` and `:132` depends on the changed `renderer` interface and its implementations, including `renderer.changed` and `cursedRenderer.changed`. Interface satisfaction can depend on private methods even without a direct call. |
+| `bubbletea-subprocess-view` | `exec_test.go:50` embeds `renderer` in a test helper used at `:106`. The interface now requires `renderer.clearView`. The checker cannot assume that the added method is irrelevant to interface satisfaction. |
+| `go-git-short-fetch-response` | The `%s` diagnostics in `plumbing/format/pktline/pktline_read_test.go:141` and `:145` format an interface value. Its concrete value may supply a formatting hook, so the checker does not assume that formatting is external. |
+
 ## Manifest contract
 
 Each task directory contains:
@@ -155,3 +172,14 @@ The AnyIO setup patches bundle [typing_extensions](https://github.com/python/typ
 | `anyio-async-portal-call-terse` (standalone) | [AnyIO](https://github.com/agronholm/anyio) | MIT | `1af29a44a9d9f3d76817668430ff7eb8df00257b` | `02ff4f85650413b1c4d12aeafa0a4f9290766393` |
 | `lazygit-commit-message-overlay` | [Lazygit](https://github.com/jesseduffield/lazygit) | MIT | `aa9d893321abbbbd5ef1d99ed748b4d42c3345ad` | `fe2993991a0f98e13cddf3c07fa8c1a5a3341bf0` |
 | `lazygit-commit-message-overlay-terse` (standalone) | [Lazygit](https://github.com/jesseduffield/lazygit) | MIT | `aa9d893321abbbbd5ef1d99ed748b4d42c3345ad` | `fe2993991a0f98e13cddf3c07fa8c1a5a3341bf0` |
+
+### Real hard 4
+
+The [real-hard-4](../real-hard-4.json) set covers standard-library time zones in Babel, fetch negotiation order in go-git, and local lock-file groups in pip. The task text names the files allowed to change. The terse pip variant is available as a standalone fixture, not a set member. Upstream license texts are included with each task.
+
+| Slug | Source | License | Start commit | Reference commit |
+|---|---|---|---|---|
+| `babel-zoneinfo-default` | [Babel](https://github.com/python-babel/babel) | BSD-3-Clause | `b778b94e19ddda2d63717855e368ccf3127c6b5d` | `394f91a41e5e9582e4a61502be8269fe6bebb676` |
+| `go-git-fetch-have-order` | [go-git](https://github.com/go-git/go-git) | Apache-2.0 | `db299f22b08d36c9987b472898807bdfdb79892f` | `cde77b533bbd1a0c1469c9c79ac3ecdc1f2a1362` |
+| `pip-local-lock-groups` | [pip](https://github.com/pypa/pip) | MIT | `13ae467a54692bd0c16f8aa5029b5c5cccf4e331` | `08420b4263d3a095fd291a3fdaeca5c3ae602155` |
+| `pip-local-lock-groups-terse` (standalone) | [pip](https://github.com/pypa/pip) | MIT | `13ae467a54692bd0c16f8aa5029b5c5cccf4e331` | `08420b4263d3a095fd291a3fdaeca5c3ae602155` |
