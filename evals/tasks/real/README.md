@@ -131,14 +131,14 @@ The [real-hard-1](../real-hard-1.json) set contains three Go and Python tasks. U
 
 ### Real hard 2
 
-The [real-hard-2](../real-hard-2.json) set contains seven Go and Python tasks. The task text spells out behavior checked by the existing verifiers. Upstream license texts are included with each task.
+The [real-hard-2](../real-hard-2.json) set contains five Go and Python tasks. The task text spells out behavior checked by the existing verifiers. Upstream license texts are included with each task.
+
+The isort setup patch bundles [mypy_extensions](https://github.com/python/mypy_extensions) (MIT) with its license. The Werkzeug setup patches bundle the pure Python files from [MarkupSafe 3.0.4](https://github.com/pallets/markupsafe/tree/3.0.4) (BSD-3-Clause) with their license.
 
 | Slug | Source | License | Start commit | Reference commit |
 |---|---|---|---|---|
 | `bubbletea-program-resume` | [Bubble Tea](https://github.com/charmbracelet/bubbletea) | MIT | `4d611720dd2bb4036932f29519d519fb4ce8af41` | `bb45cb61b7642babc469c8e21950d2a0ec1e11a2` |
 | `isort-semicolon-directives` | [isort](https://github.com/PyCQA/isort) | MIT | `2acb491e283dd1c60c4390ce75901d034c21fb2e` | `5741a9b3959fa0af8d1757549b5b08cc2549a3cf` |
 | `opa-lucene-solr-filters` | [OPA](https://github.com/open-policy-agent/opa) | Apache-2.0 | `9a7cfff0d7f8a86d36289bf2585110322f103d5f` | `d284c26d2736a9132a3daeea06e9167712b7ccf6` |
-| `protobom-cyclonedx-license-roundtrip-terse` | [protobom](https://github.com/protobom/protobom) | Apache-2.0 | `eee1cd9d123e469f29f1a92bff93bb76c6cfef0f` | `17f0b446bf961f7f0792c7008fa00373c3f97980` |
 | `werkzeug-cookie-environment` | [Werkzeug](https://github.com/pallets/werkzeug) | BSD-3-Clause | `242a7380abcc325c7f0bc8f44eaf51377d6b5d8f` | `ec95ee993a7975460c2e6468ebeccdd7c67386ba` |
 | `werkzeug-http-exception-responses` | [Werkzeug](https://github.com/pallets/werkzeug) | BSD-3-Clause | `ce52388246d936600a0de36de221eb4e2b8bf232` | `665e760ca6325a348ce03e5cf780b17e4be01848` |
-| `werkzeug-http-exception-responses-terse` | [Werkzeug](https://github.com/pallets/werkzeug) | BSD-3-Clause | `ce52388246d936600a0de36de221eb4e2b8bf232` | `665e760ca6325a348ce03e5cf780b17e4be01848` |
