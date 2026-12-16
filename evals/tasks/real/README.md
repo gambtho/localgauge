@@ -23,6 +23,23 @@ MODEL_REAL_TASK_CACHE=/path/to/scratch python3 -m unittest discover
 
 Without that variable, the network-dependent corpus gate is skipped while manifest, patch, sandbox, and runner unit tests still run.
 
+### Check hidden names
+
+Run `python3 -m evals.check_real_task_names --cache-dir /path/to/scratch --task <slug>` after prefetching. The checker compares references from the hidden test files with the prepared start tree. A new or changed public declaration used by the tests must appear as code in the task text. Changes only to struct tags on an internal Go type do not add a name.
+
+The checker does not infer arbitrary runtime types. Go interface assertions that request methods not guaranteed by the source interface are unresolved. In Python, results from empty mutable containers and third-party calls that receive project objects can be unresolved. Python declaration checks include changes to decorators and to annotated fields used by a generated dataclass constructor. For `pytest.raises`, the checker follows `.value` when it can identify the project exception type.
+
+Unresolved names and new internal dependencies still fail the checker. If static analysis cannot decide a case, record the exact test location, name and reason in the task's review. A manual explanation is not a passing checker result. In particular, do not treat a new private helper as part of the task just because the reference uses it.
+
+The following candidates remain outside the corpus. These are documented exceptions for review, not checker suppressions:
+
+| Candidate | Remaining diagnostic and reason |
+|---|---|
+| `anyio-send-socket-descriptors` | `localgauge_verify.py:16` calls `UNIXSocketStream.send_fds` through a class defined in `anyio.abc._sockets`. The method's annotated signature changed. The checker neither proves a public re-export for that receiver nor treats the old signature as equivalent. |
+| `bubbletea-cap-redundant-flushes` | The test harness in `renderer_park_test.go:49` and `:132` depends on the changed `renderer` interface and its implementations, including `renderer.changed` and `cursedRenderer.changed`. Interface satisfaction can depend on private methods even without a direct call. |
+| `bubbletea-subprocess-view` | `exec_test.go:50` embeds `renderer` in a test helper used at `:106`. The interface now requires `renderer.clearView`. The checker cannot assume that the added method is irrelevant to interface satisfaction. |
+| `go-git-short-fetch-response` | The `%s` diagnostics in `plumbing/format/pktline/pktline_read_test.go:141` and `:145` format an interface value. Its concrete value may supply a formatting hook, so the checker does not assume that formatting is external. |
+
 ## Manifest contract
 
 Each task directory contains:

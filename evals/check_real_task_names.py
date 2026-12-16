@@ -69,11 +69,19 @@ def grade_names(report: dict, prompt: str) -> dict:
         for ref in refs:
             key = f"{ref['module']}.{ref['name']}"
             prior = report['declarations'].get(key, {})
-            if prior.get('declaration') == ref['declaration']:
+            decorators = ref.get('decorators', ())
+            old_decorators = prior.get('decorators', ())
+            signature = ref['declaration']
+            decorated = '\n'.join((*decorators, signature))
+            shape = ref.get('structshape')
+            same_internal_shape = not ref['public'] and shape and shape == prior.get('structshape')
+            if (prior.get('declaration') == signature and old_decorators == decorators) or same_internal_shape:
                 ref['status'] = 'start'
             elif not ref['public']:
                 ref['status'] = 'new-internal'
-            elif matches(ref['module'], ref['declaration']):
+            elif matches(ref['module'], decorated) or (
+                old_decorators == decorators and matches(ref['module'], signature)
+            ):
                 ref['status'] = 'prompt'
             else:
                 ref['status'] = 'missing-contract'
@@ -141,9 +149,9 @@ def _go_run(root: Path, state: Path, module_cache: Path, files: list[str], packa
     return json.loads(completed.stdout)
 
 
-def _normalize_go(rows: list[dict]) -> list[dict]:
-    return [{key.lower(): value for key, value in {**symbol, 'Module': symbol['Package']}.items()
-             if key != 'Package'} for symbol in rows]
+def _normalize_go(symbol: dict) -> dict:
+    return {key.lower(): value for key, value in {**symbol, 'Module': symbol['Package']}.items()
+            if key != 'Package'}
 
 
 def _go_report(reference: Path, start: Path, state: Path, cache: Path, binary: Path,
@@ -157,9 +165,8 @@ def _go_report(reference: Path, start: Path, state: Path, cache: Path, binary: P
     packages = {ref['Package'] for refs in current['references'].values() for ref in refs}
     packages.update(directory for directory in directories if (start / directory).is_dir())
     old = _go_run(start, state, cache, [], sorted(packages), env, tags) if packages else {'declarations': {}}
-    current['declarations'] = {key: {'declaration': symbol['Declaration']}
-                               for key, symbol in old['declarations'].items()}
-    current['references'] = {path: _normalize_go(refs) for path, refs in current['references'].items()}
+    current['declarations'] = {key: _normalize_go(symbol) for key, symbol in old['declarations'].items()}
+    current['references'] = {path: [_normalize_go(ref) for ref in refs] for path, refs in current['references'].items()}
     return current
 
 
