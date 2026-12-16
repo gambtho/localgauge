@@ -24,7 +24,7 @@ class TaskSetTests(unittest.TestCase):
         covered = set(calibration.fixtures)
         for set_id, count in (
             ("real-candidates-2", 5), ("real-candidates-3", 6), ("real-candidates-4", 8),
-            ("real-hard-1", 3), ("real-hard-2", 7),
+            ("real-hard-1", 3), ("real-hard-2", 5),
         ):
             with self.subTest(set_id=set_id):
                 task_set = load_task_set(tasks / f"{set_id}.json", ROOT)
@@ -34,7 +34,13 @@ class TaskSetTests(unittest.TestCase):
                 self.assertTrue(members <= manifests)
                 self.assertTrue(covered.isdisjoint(members))
                 covered.update(members)
-        self.assertEqual(covered, manifests | fixtures)
+        # These share hidden tests and references with their long versions, so the router would count them twice.
+        standalone = {tasks / "real" / slug / "task.json" for slug in (
+            "protobom-cyclonedx-license-roundtrip-terse",
+            "werkzeug-http-exception-responses-terse",
+        )}
+        self.assertTrue(standalone <= manifests)
+        self.assertEqual(covered, (manifests | fixtures) - standalone)
         self.assertEqual(len(calibration.fixtures), 21)
         self.assertEqual(calibration.select("refactor-shared-helpers").name, "task.json")
 
