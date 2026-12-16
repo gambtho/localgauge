@@ -73,7 +73,17 @@ Each attempt adds:
 | `sent_settings` | Each different set of sampling, output-limit and reasoning settings in the requests sent to the server, in first-use order. A setting that isn't listed wasn't sent, so the server's default applied. A request field Localgauge doesn't know is listed too, but its value is `<not recorded>` unless it's a number or a boolean. `cache_prompt` is in `settings`; prompts and tools are never copied here. |
 | `submitted_patch` | `file`, `bytes` and `sha256` of the submitted change. |
 
-The patch is a separate file beside the record, named `<run_id>-attempt-<n>.patch`. `git apply` on the prepared files rebuilds the files that were graded, including new, ignored and binary files. Git patches carry no permission changes other than the executable bit, so a real task that failed only on another permission has an empty patch. Unlike the text in the record, its paths aren't rewritten, so check a patch before sharing it. An attempt that changed nothing has an empty patch. A patch over 10 MiB, or one Git can't make, isn't saved: `file` is null and `reason` says why. The verdict doesn't depend on it.
+The patch is a separate file beside the record, named `<run_id>-attempt-<n>.patch`. `git apply` on the prepared files rebuilds the files that were graded, including new and binary files. Git patches carry no permission changes other than the executable bit, so a real task that failed only on another permission has an empty patch. Unlike the text in the record, its paths aren't rewritten, so check a patch before sharing it. An attempt that changed nothing has an empty patch. A patch over 10 MiB, or one Git can't make, isn't saved: `file` is null and `reason` says why. The verdict doesn't depend on it.
+
+Before a real task is scored, files that the prepared files' own `.gitignore` rules cover are deleted unless they were there at the start. Files a repository's tests leave in ignored folders therefore don't fail a correct change, and code in an ignored folder can't help a wrong one. `verification.ignored_files` records this:
+
+| Field | Meaning |
+|---|---|
+| `rule` | `remove_new`, the rule above. |
+| `removed_count` | How many files were deleted. |
+| `removed` | The first 50 of their paths, sorted. |
+
+A real-task record without `ignored_files` was scored before this rule: new ignored files counted as changes outside the allowed paths, so its `out_of_scope` result may come only from leftovers. Polyglot tasks don't use the rule. The saved patch is made after the deletion, so it leaves these files out.
 
 These fields aren't part of `setup.id`, so they don't change the id of any setup.
 

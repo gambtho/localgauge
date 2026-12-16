@@ -982,13 +982,14 @@ def run_attempt(
     else:
         capture_error = "capture file is missing or empty"
 
-    submitted_patch = submission.save(patch_path)
     verification_state = run_root / f"verification-state-{number}"
     verification = verify_submission(
         spec, attempt_root, verification_state, paths=paths,
         prepared=prepared, module_cache=module_cache,
         tool_executions=event_summary["tool_executions"], run_control=run_control,
     )
+    # After grading, which removes new ignored files from a real task: the patch holds what was graded.
+    submitted_patch = submission.save(patch_path)
     skip_go_test = isinstance(spec, RealTaskManifest) and (
         spec.acceptance.kind == "review" or spec.runtime.language != "go"
     )
