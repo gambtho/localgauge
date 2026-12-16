@@ -96,7 +96,7 @@ class ScratchCleanupTests(unittest.TestCase):
     def _evaluate(self, args, run_attempt):
         with mock.patch("evals.run_task.server_metadata", return_value={"n_ctx": 4096}), \
              mock.patch("evals.run_task.ensure_slot_available"), \
-             mock.patch("evals.run_task.SandboxPaths.from_repo", return_value=mock.Mock()), \
+             mock.patch("evals.run_task.SandboxPaths.from_repo", return_value=mock.Mock(pi_release=Path("/no-pi-release"))), \
              mock.patch("evals.run_task.run_attempt", side_effect=run_attempt):
             return evaluate(args)
 
@@ -273,7 +273,7 @@ class ScratchSweepTests(unittest.TestCase):
         patches = [
             mock.patch("evals.run_task.server_metadata", return_value={"n_ctx": 4096}),
             mock.patch("evals.run_task.ensure_slot_available"),
-            mock.patch("evals.run_task.SandboxPaths.from_repo", return_value=mock.Mock()),
+            mock.patch("evals.run_task.SandboxPaths.from_repo", return_value=mock.Mock(pi_release=Path("/no-pi-release"))),
             mock.patch("evals.run_task.run_attempt", side_effect=run_attempt or _fake_attempt(seen)),
         ]
         if max_bytes is not None:
@@ -502,7 +502,7 @@ class DefaultScratchParentTests(unittest.TestCase):
         with mock.patch.dict(os.environ, environment, clear=True), \
              mock.patch("evals.run_task.server_metadata", return_value={"n_ctx": 4096}), \
              mock.patch("evals.run_task.ensure_slot_available"), \
-             mock.patch("evals.run_task.SandboxPaths.from_repo", return_value=mock.Mock()), \
+             mock.patch("evals.run_task.SandboxPaths.from_repo", return_value=mock.Mock(pi_release=Path("/no-pi-release"))), \
              mock.patch("evals.run_task.run_attempt", side_effect=_fake_attempt(seen)):
             evaluate(args)
         return seen[0]

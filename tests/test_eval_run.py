@@ -1454,7 +1454,7 @@ class RealTaskDispatchTests(unittest.TestCase):
                        "metrics": None, "elapsed_wall_seconds": 0.1, "tool_calls": 0, "tool_errors": 0}
             with mock.patch("evals.run_task.server_metadata", return_value={"n_ctx": 4096}), \
                  mock.patch("evals.run_task.ensure_slot_available") as slot_check, \
-                 mock.patch("evals.run_task.SandboxPaths.from_repo", return_value=mock.Mock()), \
+                 mock.patch("evals.run_task.SandboxPaths.from_repo", return_value=mock.Mock(pi_release=Path("/no-pi-release"))), \
                  mock.patch("evals.run_task.run_attempt", return_value=attempt) as run_attempt:
                 status = evaluate(args)
 
@@ -1498,7 +1498,7 @@ class RealTaskDispatchTests(unittest.TestCase):
             error = subprocess.CalledProcessError(2, ["git", "fetch"])
             with mock.patch("evals.run_task.server_metadata", return_value={"n_ctx": 4096}), \
                  mock.patch("evals.run_task.ensure_slot_available"), \
-                 mock.patch("evals.run_task.SandboxPaths.from_repo", return_value=mock.Mock()), \
+                 mock.patch("evals.run_task.SandboxPaths.from_repo", return_value=mock.Mock(pi_release=Path("/no-pi-release"))), \
                  mock.patch("evals.run_task.run_attempt", side_effect=error):
                 status = evaluate(args)
 

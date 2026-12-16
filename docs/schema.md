@@ -49,6 +49,34 @@ Without a metrics capture, `metrics` may be null and `token_unknown_reason` expl
 }
 ```
 
+### What ran
+
+`evals.run_task` (and so `evals.run_suite`) records what a later comparison needs to check. A `task_run` record without `harness` was written before these fields existed, or by another runner; it stays readable, but it can't show that its conditions matched.
+
+`harness` describes the Pi setup shared by every attempt in the record:
+
+| Field | Meaning |
+|---|---|
+| `pi_version` | Version in the Pi release's `package.json`; null if it can't be read. |
+| `pi_source` | `sandbox_release`: the Pi release mounted in the sandbox, not a `pi` on the host's PATH. |
+| `context_window` | Context limit given to Pi, in tokens. |
+| `compaction` | Pi's compaction settings from the `pi-local` profile, including `enabled`. |
+| `context_files` | Whether Pi may load `AGENTS.md` and `CLAUDE.md` from the task folder. |
+| `max_tokens`, `timeout_seconds` | Output token limit per response and time limit per attempt. |
+
+Each attempt adds:
+
+| Field | Meaning |
+|---|---|
+| `prepared_sha256` | Hash of the task files just before the solver starts: sorted relative paths, file contents, the owner's executable bit and symlink targets. The top-level `.git`, empty folders and other mode bits are left out. `task_set.version` covers the task's definition; this covers the files it produced. |
+| `limit_stop` | `time_limit` if the attempt ran out of time, `token_limit` if the model's last reply was cut off by a token limit, `none` for neither, and null if Pi reported no reply to judge by. A reply cut off earlier, after which the model went on, doesn't count. A server also reports a cut-off when its context is full, so `token_limit` can mean that limit too. |
+| `sent_settings` | Each different set of sampling, output-limit and reasoning settings in the requests sent to the server, in first-use order. A setting that isn't listed wasn't sent, so the server's default applied. A request field Localgauge doesn't know is listed too, but its value is `<not recorded>` unless it's a number or a boolean. `cache_prompt` is in `settings`; prompts and tools are never copied here. |
+| `submitted_patch` | `file`, `bytes` and `sha256` of the submitted change. |
+
+The patch is a separate file beside the record, named `<run_id>-attempt-<n>.patch`. `git apply` on the prepared files rebuilds the files that were graded, including new, ignored and binary files. Git patches carry no permission changes other than the executable bit, so a real task that failed only on another permission has an empty patch. Unlike the text in the record, its paths aren't rewritten, so check a patch before sharing it. An attempt that changed nothing has an empty patch. A patch over 10 MiB, or one Git can't make, isn't saved: `file` is null and `reason` says why. The verdict doesn't depend on it.
+
+These fields aren't part of `setup.id`, so they don't change the id of any setup.
+
 ### Hosted Responses transport failures
 
 Hosted Responses stops recorded as `transport_failure` have no task verdict. If an HTTP error response was received, the run and stopped task row also carry its numeric `http_status`. No provider error body, headers, or status text are saved.

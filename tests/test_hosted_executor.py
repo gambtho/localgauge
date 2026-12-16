@@ -1048,11 +1048,12 @@ if (registered[0].id !== model) process.exit(1);
                 def sandbox(_paths, *, task_dir, inner_command, task_read_only=False, **_kwargs):
                     return inner_command if task_read_only else str(task_dir)
 
-                with mock.patch.object(run_task, "SandboxPaths"), \
+                with mock.patch.object(run_task, "SandboxPaths") as sandbox_paths, \
                      mock.patch.object(run_task, "server_metadata", return_value={"n_ctx": 4096}), \
                      mock.patch.object(run_task, "_popen_with_proxy_token", side_effect=local_pi), \
                      mock.patch.object(run_task, "build_bwrap_command", side_effect=sandbox), \
                      mock.patch.object(run_task, "_stop_process"), mock.patch("builtins.print"):
+                    sandbox_paths.from_repo.return_value.pi_release = self.root / "no-pi-release"
                     self.assertEqual(run_task.evaluate(args), 0)
                 path, = (self.root / change).glob("*.json")
                 local = json.loads(path.read_text())
