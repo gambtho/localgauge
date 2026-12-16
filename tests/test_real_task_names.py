@@ -296,6 +296,51 @@ with socket.socket(fileno=os.dup(fd)) as received:
         report = self.report('from pathlib import Path\n(Path(untyped) / dynamic()).flush()')
         self.assertFalse(report['pass'])
 
+    def test_path_division_keeps_types_for_external_names_only(self):
+        report = self.report('''from pathlib import Path
+for name in ('a', 'b'):
+    (Path(__file__).parent / name).read_text()
+''')
+        self.assertTrue(report['pass'], report)
+        for operand in ('untyped', 'Client()'):
+            with self.subTest(operand=operand):
+                report = self.report(f'''from pathlib import Path
+from package import Client
+(Path(__file__).parent / {operand}).read_text()
+''')
+                self.assertFalse(report['pass'])
+                self.assertIn('cannot resolve attribute read_text', report['files']['test_contract.py']['unresolved'][0])
+
+    def test_tracked_stdlib_instances_resolve_real_class_members(self):
+        source = '''import os
+from pathlib import Path
+from threading import Thread
+
+path = Path(__file__).parent
+path.mkdir(exist_ok=True)
+assert path.stat().st_size
+assert path.glob('*.py') and path.iterdir()
+assert path.joinpath('test.py').suffix == '.py'
+assert path.stem
+assert Thread().name and not Thread().daemon
+assert os.fstat(fd).st_size and os.fstat(fd).st_mode
+'''
+        report = self.report(source)
+        self.assertTrue(report['pass'], report)
+        for receiver, member in (('path', 'not_a_real_member'), ('path', 'mro'),
+                                 ('Thread()', 'not_a_real_member'), ('os.fstat(fd)', 'not_a_real_member')):
+            with self.subTest(receiver=receiver, member=member):
+                report = self.report(source + f'{receiver}.{member}\n')
+                self.assertFalse(report['pass'])
+                self.assertEqual(len(report['files']['test_contract.py']['unresolved']), 1)
+                self.assertIn(f'cannot resolve attribute {member}', report['files']['test_contract.py']['unresolved'][0])
+
+        for argv in ('result.args', "result.__dict__['args']", "result.__getattribute__('args')"):
+            with self.subTest(argv=argv):
+                row = self.scripts(f"result = run(['tool'])\n{argv}.flush()\n")
+                self.assertEqual(len(row['unresolved']), 1)
+                self.assertIn('cannot resolve attribute flush', row['unresolved'][0])
+
     def test_subprocess_module_with_program_args_in_a_variadic_helper(self):
         row = self.scripts('''def invoke(*args):
     return run([sys.executable, '-B', '-m', 'package', '--verbose', *map(str, args)],

@@ -2,7 +2,7 @@ diff --git a/localgauge_verify.py b/localgauge_verify.py
 new file mode 100644
 --- /dev/null
 +++ b/localgauge_verify.py
-@@ -0,0 +1,37 @@
+@@ -0,0 +1,38 @@
 +import os
 +import sys
 +import types
@@ -14,13 +14,14 @@ new file mode 100644
 +# if Babel still selects the optional provider for a named lookup.
 +optional = types.ModuleType('pytz')
 +optional.UTC = optional.timezone = lambda name: timezone(timedelta(hours=1), name)
++optional.tzfile = types.SimpleNamespace(build_tzinfo=lambda name, _: optional.timezone(name))
 +with patch.dict(sys.modules, {'pytz': optional}):
 +    from babel.dates import get_timezone
 +    from babel.localtime import get_localzone
++    from babel.localtime._helpers import _get_tzinfo_from_file
 +
 +from pathlib import Path
 +from tempfile import TemporaryDirectory
-+from babel.localtime._helpers import _get_tzinfo_from_file
 +
 +for name in ('UTC', 'America/New_York'):
 +    zone = get_timezone(name)

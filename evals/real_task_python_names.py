@@ -6,7 +6,11 @@ import ast
 import builtins
 import sys
 from dataclasses import dataclass, field
+from os import stat_result
 from pathlib import Path
+from socket import socket
+from subprocess import CompletedProcess
+from threading import Thread
 
 
 @dataclass(frozen=True)
@@ -244,13 +248,13 @@ _STDLIB_RESULTS = {
     ('threading', 'Thread'): Value('stdlib-instance', 'threading', 'Thread'),
     ('subprocess', 'run'): Value('stdlib-instance', 'subprocess', 'CompletedProcess'),
 }
-_STDLIB_MEMBERS = {
-    ('pathlib', 'Path'): {'as_uri', 'exists', 'is_dir', 'is_file', 'name', 'open', 'parent',
-                          'read_bytes', 'read_text', 'resolve', 'write_bytes', 'write_text'},
-    ('socket', 'socket'): {'close', 'fileno', 'recv', 'sendall', 'settimeout'},
-    ('os', 'stat_result'): {'st_ino'},
-    ('threading', 'Thread'): {'is_alive', 'join', 'start'},
-    ('subprocess', 'CompletedProcess'): {'args', 'check_returncode', 'returncode', 'stderr', 'stdout'},
+# Only inspect classes imported by the checker, never imports from the subject tree.
+_STDLIB_TYPES = {
+    ('pathlib', 'Path'): Path,
+    ('socket', 'socket'): socket,
+    ('os', 'stat_result'): stat_result,
+    ('threading', 'Thread'): Thread,
+    ('subprocess', 'CompletedProcess'): CompletedProcess,
 }
 
 
@@ -600,9 +604,7 @@ class References:
             return self.expr(node.value)
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
             left, right = self.expr(node.left), self.expr(node.right)
-            if left == PATH and (right == PATH or isinstance(node.right, ast.JoinedStr) or (
-                isinstance(node.right, ast.Constant) and isinstance(node.right.value, str)
-            )):
+            if left == PATH and (external(right) or isinstance(node.right, ast.JoinedStr)):
                 return PATH
             return self.merge([left, right])
         if isinstance(node, ast.IfExp):
@@ -669,16 +671,24 @@ class References:
         if value.kind == 'empty-dict' and attr in {'clear', 'copy', 'get', 'items', 'keys', 'pop', 'popitem', 'setdefault', 'update', 'values'}:
             return Value('unknown-result')
         if value.kind == 'stdlib-instance':
-            if attr not in _STDLIB_MEMBERS[value.module, value.name]:
+            cls = _STDLIB_TYPES[value.module, value.name]
+            if cls is CompletedProcess:
+                # These fields are set on the instance, not the class.
+                if attr == 'args':
+                    # CompletedProcess preserves the caller's argv object.
+                    return UNKNOWN
+                if attr in {'returncode', 'stderr', 'stdout'}:
+                    return EXTERNAL
+            if not any(attr in vars(base) for base in cls.__mro__):
                 return self.unsure(at, f'cannot resolve attribute {attr}: {ast.unparse(at)}')
+            if attr.startswith('__') and attr.endswith('__'):
+                # Reflective members can expose stored inputs (e.g. via __dict__).
+                return UNKNOWN
             if value == PATH:
                 if attr == 'parent':
                     return PATH
                 if attr == 'resolve':
                     return Value('stdlib', 'pathlib', 'Path.resolve')
-            if (value.module, value.name, attr) == ('subprocess', 'CompletedProcess', 'args'):
-                # CompletedProcess preserves the caller's argv object.
-                return UNKNOWN
             return EXTERNAL
         if value.kind == 'stdlib':
             if value.module == 'builtins' and not value.name and attr in vars(builtins):
