@@ -2,11 +2,11 @@ diff --git a/localgauge_verify.py b/localgauge_verify.py
 new file mode 100644
 --- /dev/null
 +++ b/localgauge_verify.py
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,54 @@
 +import os
 +import sys
 +import types
-+from datetime import timezone, timedelta
++from datetime import datetime, timedelta, timezone, tzinfo
 +from unittest.mock import patch
 +from zoneinfo import ZoneInfo, TZPATH
 +
@@ -27,7 +27,8 @@ new file mode 100644
 +    zone = get_timezone(name)
 +    assert isinstance(zone, ZoneInfo) and zone.key == name, zone
 +with patch.dict(os.environ, {'TZ': 'America/New_York'}):
-+    assert isinstance(get_localzone(), ZoneInfo)
++    zone = get_localzone()
++    assert isinstance(zone, ZoneInfo) and zone.key == 'America/New_York', zone
 +with TemporaryDirectory() as temporary:
 +    source = next(Path(root) / 'UTC' for root in TZPATH if (Path(root) / 'UTC').is_file())
 +    path = Path(temporary) / 'custom_zone'
@@ -41,3 +42,18 @@ new file mode 100644
 +    raise AssertionError('missing LookupError')
 +custom = timezone(timedelta(hours=6))
 +assert get_timezone(custom) is custom
++
++
++class LocalizingZone(tzinfo):
++    def utcoffset(self, dt):
++        return timedelta(hours=-5)
++
++    def dst(self, dt):
++        return timedelta(0)
++
++    def localize(self, dt: datetime):
++        return dt.replace(tzinfo=self)
++
++
++pytz_style = LocalizingZone()
++assert get_timezone(pytz_style) is pytz_style
