@@ -2,8 +2,10 @@ diff --git a/localgauge_smoke.py b/localgauge_smoke.py
 new file mode 100644
 --- /dev/null
 +++ b/localgauge_smoke.py
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,19 @@
 +import sys
++if sys.version_info < (3, 11):
++    sys.exit('AnyIO offline checks require Python 3.11 or newer')
 +sys.path[:0] = ['src', 'localgauge_support']
 +import anyio
 +
@@ -12,13 +14,13 @@ new file mode 100644
 +from anyio.from_thread import start_blocking_portal
 +
 +async def main():
-+    origin = get_ident()
 +    with start_blocking_portal() as portal:
++        portal_thread = portal.call(get_ident)
 +        call = getattr(portal, 'call_async', None)
 +        assert callable(call), 'portal lacks an asynchronous call API'
 +        with anyio.fail_after(2):
 +            thread, result = await call(lambda a, b: (get_ident(), a + b), 3, 6)
-+        assert thread != origin and result == 9, (thread, result)
++        assert (thread, result) == (portal_thread, 9), (thread, result)
 +anyio.run(main)
 diff --git a/localgauge_support/typing_extensions.py b/localgauge_support/typing_extensions.py
 new file mode 100644

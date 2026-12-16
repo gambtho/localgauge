@@ -2,8 +2,10 @@ diff --git a/localgauge_verify.py b/localgauge_verify.py
 new file mode 100644
 --- /dev/null
 +++ b/localgauge_verify.py
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,80 @@
 +import sys
++if sys.version_info < (3, 11):
++    sys.exit('AnyIO offline checks require Python 3.11 or newer')
 +sys.path[:0] = ['src', 'localgauge_support']
 +import anyio
 +
@@ -24,7 +26,12 @@ new file mode 100644
 +        call = getattr(portal, 'call_async', None)
 +        assert callable(call), 'portal lacks an asynchronous call API'
 +        with anyio.fail_after(3):
-+            assert await call(task, 10, 25) == (portal.call(get_ident), 'caller', 35)
++            portal_thread = portal.call(get_ident)
++            thread, result = await call(lambda a, b: (get_ident(), a + b), 3, 6)
++            assert (thread, result) == (portal_thread, 9), (
++                'sync callable must run on the portal thread and return 9'
++            )
++            assert await call(task, 10, 25) == (portal_thread, 'caller', 35)
 +            try:
 +                await call(error)
 +            except ArithmeticError as exc:
@@ -39,25 +46,35 @@ new file mode 100644
 +                        await anyio.sleep_forever()
 +                    finally:
 +                        with anyio.CancelScope(shield=True):
-+                            await anyio.sleep(0)
-+                            if abandon:
-+                                while not release_cleanup.is_set():
-+                                    await anyio.sleep(0.001)
++                            while not release_cleanup.is_set():
++                                await anyio.sleep(0.001)
 +                            cleaned.set()
 +                async with anyio.create_task_group() as group:
 +                    caller_scope = anyio.CancelScope()
 +                    caller_done = anyio.Event()
++                    cleaned_at_exit = None
 +                    async def caller():
++                        nonlocal cleaned_at_exit
 +                        with caller_scope:
-+                            await call(target, abandon_on_cancel=abandon)
++                            if abandon:
++                                await call(target, abandon_on_cancel=True)
++                            else:
++                                await call(target)
++                            raise AssertionError('cancelled portal call returned normally')
++                        cleaned_at_exit = cleaned.is_set()
 +                        caller_done.set()
-+                    group.start_soon(caller)
-+                    while not started.is_set():
-+                        await anyio.sleep(0.001)
-+                    caller_scope.cancel()
 +                    try:
++                        group.start_soon(caller)
++                        while not started.is_set():
++                            await anyio.sleep(0.001)
++                        caller_scope.cancel()
++                        if not abandon:
++                            # Let an early exit surface while cleanup is still gated.
++                            with anyio.move_on_after(0.05):
++                                await caller_done.wait()
++                            release_cleanup.set()
 +                        await caller_done.wait()
-+                        assert cleaned.is_set() is not abandon, (abandon, cleaned.is_set())
++                        assert cleaned_at_exit is not abandon, (abandon, cleaned_at_exit)
 +                    finally:
 +                        release_cleanup.set()
 +                if abandon:
