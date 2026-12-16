@@ -1,0 +1,166 @@
+diff --git a/pkg/integration/clients/pilot_terminal_smoke_test.go b/pkg/integration/clients/pilot_terminal_smoke_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..9848e8d6c75e3ddfc5d90a81eb202e6438f87150
+--- /dev/null
++++ b/pkg/integration/clients/pilot_terminal_smoke_test.go
+@@ -0,0 +1,160 @@
++//go:build !windows
++
++package clients
++
++import (
++	"context"
++	"fmt"
++	"io"
++	"os"
++	"os/exec"
++	"path/filepath"
++	"strings"
++	"testing"
++	"time"
++
++	"github.com/creack/pty"
++	"github.com/stefanhaller/tcell/v3/vt"
++)
++
++func pilotBuild(t *testing.T) string {
++	t.Helper()
++	root, err := filepath.Abs("../../..")
++	if err != nil {
++		t.Fatal(err)
++	}
++	binary := filepath.Join(t.TempDir(), "lazygit")
++	build := exec.CommandContext(t.Context(), "go", "build", "-o", binary, ".")
++	build.Dir = root
++	if out, err := build.CombinedOutput(); err != nil {
++		t.Fatalf("build: %v\n%s", err, out)
++	}
++	return binary
++}
++
++func TestPilotCommitMessageSmoke(t *testing.T) {
++	term := pilotStart(t, pilotBuild(t), "")
++	pilotOpen(t, term, "u")
++	pilotExpect(t, term, "Line 01 text for the review", true)
++	term.SendRaw([]byte{27})
++	pilotExpect(t, term, "Commit message", false)
++}
++
++func pilotOpen(t *testing.T, term vt.MockTerm, key string) string {
++	t.Helper()
++	term.SendRaw([]byte("4" + key))
++	pilotExpect(t, term, "Commit message", true)
++	return "Commit message"
++}
++
++const pilotCols = 142
++const pilotRows = 38
++
++func pilotStart(t *testing.T, binary, key string) vt.MockTerm {
++	t.Helper()
++	dir := t.TempDir()
++	git := func(args ...string) {
++		cmd := exec.CommandContext(t.Context(), "git", args...)
++		cmd.Dir = dir
++		if out, err := cmd.CombinedOutput(); err != nil {
++			t.Fatalf("git %v: %v\n%s", args, err, out)
++		}
++	}
++	git("init", "-q", "-b", "master")
++	git("config", "user.name", "Fixture")
++	git("config", "user.email", "fixture@example.invalid")
++	file := filepath.Join(dir, "review.txt")
++	if err := os.WriteFile(file, []byte("first version\n"), 0600); err != nil {
++		t.Fatal(err)
++	}
++	git("add", "review.txt")
++	git("commit", "-qm", "Older subject\n\nOlder details")
++	if err := os.WriteFile(file, []byte("reviewed version\n"), 0600); err != nil {
++		t.Fatal(err)
++	}
++	git("add", "review.txt")
++	body := []string{"Review subject", ""}
++	lines := 3
++	if key != "" {
++		lines = 48
++	}
++	for i := 1; i <= lines; i++ {
++		body = append(body, fmt.Sprintf("Line %02d text for the review", i))
++	}
++	git("commit", "-qm", strings.Join(body, "\n"), "--allow-empty")
++	config := filepath.Join(t.TempDir(), "config.yml")
++	contents := "disableStartupPopups: true\ngui:\n  showPanelJumps: true\n  showRandomTip: false\n  mouseEvents: true\n  showBottomLine: false\n  nerdFontsVersion: ''\n  showCommandLog: false\n  language: en\n"
++	if key != "" {
++		contents += "keybinding:\n  universal:\n    showCommitMessage: " + key + "\n"
++	}
++	if err := os.WriteFile(config, []byte(contents), 0600); err != nil {
++		t.Fatal(err)
++	}
++	ctx, cancel := context.WithCancel(t.Context())
++	cmd := exec.CommandContext(ctx, binary, "--use-config-file", config)
++	cmd.Dir = dir
++	cmd.Env = append(os.Environ(), "TERM=xterm-256color", "LANG=C.UTF-8")
++	term := vt.NewMockTerm(vt.MockOptSize{X: pilotCols, Y: pilotRows})
++	if err := term.Start(); err != nil {
++		cancel()
++		t.Fatal(err)
++	}
++	master, err := pty.StartWithSize(cmd, &pty.Winsize{Rows: pilotRows, Cols: pilotCols})
++	if err != nil {
++		cancel()
++		term.Close()
++		t.Fatal(err)
++	}
++	go io.Copy(term, master)
++	go io.Copy(master, term)
++	t.Cleanup(func() { cancel(); _ = cmd.Wait(); _ = master.Close(); _ = term.Close() })
++	pilotExpect(t, term, "Review subject", true)
++	return term
++}
++
++func pilotScreen(term vt.MockTerm) string {
++	var screen strings.Builder
++	for y := range pilotRows {
++		for x := range pilotCols {
++			cell := term.GetCell(vt.Coord{X: vt.Col(x), Y: vt.Row(y)})
++			if cell.C == "" {
++				screen.WriteByte(' ')
++			} else {
++				screen.WriteString(cell.C)
++			}
++		}
++		screen.WriteByte('\n')
++	}
++	return screen.String()
++}
++
++func pilotFind(term vt.MockTerm, text string) (int, int, bool) {
++	for y := range pilotRows {
++		for x := range 45 {
++			for i, c := range text {
++				if term.GetCell(vt.Coord{X: vt.Col(x + i), Y: vt.Row(y)}).C != string(c) {
++					break
++				}
++				if i == len(text)-1 {
++					return x, y, true
++				}
++			}
++		}
++	}
++	return 0, 0, false
++}
++
++func pilotExpect(t *testing.T, term vt.MockTerm, text string, want bool) {
++	t.Helper()
++	deadline := time.Now().Add(3 * time.Second)
++	for {
++		screen := pilotScreen(term)
++		if strings.Contains(screen, text) == want {
++			return
++		}
++		if time.Now().After(deadline) {
++			t.Fatalf("screen contains %q: wanted %t\n%s", text, want, screen)
++		}
++		time.Sleep(25 * time.Millisecond)
++	}
++}

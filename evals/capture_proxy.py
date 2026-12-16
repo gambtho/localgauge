@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 
 from bench.http import validate_api_key, validate_endpoint_transport
 from bench.metrics import final_server_payload, parse_sse_events
+from bench.replies import ReplyObserver
 
 MAX_CAPTURE_BYTES = 4 * 1024 * 1024
 TAIL_CAPTURE_BYTES = 256 * 1024
@@ -38,11 +39,17 @@ ANSWER_SETTINGS = frozenset({
 })
 # Fields every request has that are not settings, or that the result records elsewhere.
 NOT_SETTINGS = frozenset({"model", "messages", "tools", "stream", "stream_options", "store", "cache_prompt"})
+# The same for Responses requests.
+NOT_RESPONSES_SETTINGS = NOT_SETTINGS | {"input", "instructions", "include", "prompt_cache_key"}
+API_PATHS = {"openai-completions": "/chat/completions", "openai-responses": "/responses"}
 NOT_RECORDED = "<not recorded>"
 
 
 class RecordingProxy:
-    """Forward chat completions and persist responses outside the sandbox."""
+    """Forward one model API and persist responses outside the sandbox.
+
+    ``observe`` also records the requested and returned model, finish reason and usage of every reply.
+    """
 
     def __init__(
         self,
@@ -53,8 +60,12 @@ class RecordingProxy:
         upstream_api_key: str | None = None,
         socket_path: Path | None = None,
         token_cap: int | None = None,
+        api: str = "openai-completions",
+        observe: bool = False,
     ):
-        self.upstream_base_url = upstream_base_url.rstrip("/") + "/chat/completions"
+        self.upstream_base_url = upstream_base_url.rstrip("/") + API_PATHS[api]
+        self.api = api
+        self.observe = observe
         self.upstream_api_key = validate_api_key(upstream_api_key)
         validate_endpoint_transport(self.upstream_base_url, self.upstream_api_key)
         self.capture_path = capture_path
@@ -108,6 +119,8 @@ class RecordingProxy:
                     return
                 length = int(self.headers.get("Content-Length", "0"))
                 body = self.rfile.read(length)
+                observer = ReplyObserver(recorder.api) if recorder.observe else None
+                observed = {"observer": observer, "request": body} if observer else {}
                 started = time.monotonic()
                 started_at = datetime.now(timezone.utc).isoformat()
                 upstream = urlsplit(recorder.upstream_base_url)
@@ -176,16 +189,17 @@ class RecordingProxy:
                         response.status,
                         response.getheader("Content-Type"),
                         disconnected,
+                        observer,
                     )
                     if response.status < 400:
                         recorder._count_tokens(tail)
-                    recorder._record(response.status, response_body, started, started_at=started_at)
+                    recorder._record(response.status, response_body, started, started_at=started_at, **observed)
                 except ClientDisconnected as error:
-                    recorder._record(200, error.body, started, started_at=started_at, error="proxy client disconnected")
+                    recorder._record(200, error.body, started, started_at=started_at, error="proxy client disconnected", **observed)
                     return
                 except (AttributeError, OSError, TimeoutError, http.client.HTTPException) as error:
                     response_body = json.dumps({"error": str(error)}).encode()
-                    recorder._record(502, response_body, started, started_at=started_at, error=str(error))
+                    recorder._record(502, response_body, started, started_at=started_at, error=str(error), **observed)
                     self._safe_reply(502, "application/json", response_body)
                 finally:
                     finished.set()
@@ -206,7 +220,8 @@ class RecordingProxy:
                 status: int,
                 content_type: str | None,
                 disconnected: threading.Event,
-            ) -> bytes:
+                observer: ReplyObserver | None = None,
+            ) -> tuple[bytes, bytes]:
                 self.send_response(status)
                 self.send_header("Content-Type", content_type or "application/octet-stream")
                 self.send_header("Connection", "close")
@@ -221,6 +236,8 @@ class RecordingProxy:
                         if len(captured) < MAX_CAPTURE_BYTES:
                             captured.extend(chunk[:MAX_CAPTURE_BYTES - len(captured)])
                         tail.extend(chunk)
+                        if observer is not None:
+                            observer.feed(chunk)
                         if len(tail) > TAIL_CAPTURE_BYTES:
                             del tail[:len(tail) - TAIL_CAPTURE_BYTES]
                         self.wfile.write(chunk)
@@ -272,9 +289,10 @@ class RecordingProxy:
             return
         if not isinstance(request, dict):
             return
+        not_settings = NOT_RESPONSES_SETTINGS if self.api == "openai-responses" else NOT_SETTINGS
         sent = {
             name: value if name in ANSWER_SETTINGS or isinstance(value, (bool, int, float)) else NOT_RECORDED
-            for name, value in request.items() if name not in NOT_SETTINGS
+            for name, value in request.items() if name not in not_settings
         }
         with self._lock:
             if sent not in self.sent_settings:
@@ -313,6 +331,8 @@ class RecordingProxy:
         *,
         started_at: str,
         error: str | None = None,
+        observer: ReplyObserver | None = None,
+        request: bytes = b"",
     ) -> None:
         record: dict[str, object] = {
             "started_at": started_at,
@@ -322,6 +342,12 @@ class RecordingProxy:
         }
         if error:
             record["error"] = error
+        if observer is not None:
+            record["observed"] = observer.result()
+            try:
+                record["requested_model"] = json.loads(request).get("model")
+            except (ValueError, AttributeError):
+                record["requested_model"] = None
         encoded = (json.dumps(record, sort_keys=True) + "\n").encode()
         with self._lock:
             descriptor = os.open(self.capture_path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)

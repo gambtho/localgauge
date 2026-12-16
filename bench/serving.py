@@ -766,6 +766,64 @@ class OmlxAdapter:
         return aggregate
 
 
+class HostedAdapter(LlamaCppAdapter):
+    """A provider endpoint: no health, props or slot routes, and counters come from usage alone."""
+
+    engine = "hosted"
+
+    def __init__(self, *, api: str, route: str | None) -> None:
+        super().__init__()
+        self._api = api
+        self._route = route
+
+    def server_metadata(
+        self,
+        base_url: str,
+        context_window: int | None,
+        model: str | None = None,
+        api_key: str | None = None,
+    ) -> dict[str, Any]:
+        if context_window is None:
+            raise ValueError("a hosted endpoint needs an explicit context window")
+        return {"n_ctx": context_window, "engine": self.engine, "api": self._api, "route": self._route}
+
+    def ensure_capacity(self, *args: Any, **kwargs: Any) -> None:
+        """The provider manages its own capacity."""
+
+    def wait_for_capacity(self, *args: Any, **kwargs: Any) -> float:
+        return 0.0
+
+    def normalize_metrics(
+        self,
+        payload: dict[str, Any],
+        *,
+        wall_seconds: float | None = None,
+        ttft_seconds: float | None = None,
+    ) -> dict[str, int | float | None]:
+        usage = payload.get("usage") or {}
+        metrics = super().normalize_metrics({"usage": usage}, wall_seconds=wall_seconds, ttft_seconds=ttft_seconds)
+        total = metrics["input_tokens"]
+        cached = self._number(usage.get("prompt_tokens_details") or {}, "cached_tokens")
+        metrics["cached_tokens"] = cached
+        metrics["new_tokens"] = total - cached if total is not None and cached is not None else None
+        metrics["reasoning_tokens"] = self._number(usage.get("completion_tokens_details") or {}, "reasoning_tokens")
+        return metrics
+
+    def aggregate_payloads(self, payloads: list[dict[str, Any]]) -> dict[str, Any]:
+        rows = [self.normalize_metrics(payload) for payload in payloads]
+
+        def total(name: str) -> int | float | None:
+            values = [row[name] for row in rows]
+            return None if not values or any(value is None for value in values) else sum(values)
+
+        return {"usage": {
+            "prompt_tokens": total("input_tokens"),
+            "completion_tokens": total("generated_tokens"),
+            "prompt_tokens_details": {"cached_tokens": total("cached_tokens")},
+            "completion_tokens_details": {"reasoning_tokens": total("reasoning_tokens")},
+        }}
+
+
 def llama_adapter(*, get_json: Callable[..., Any] = http_get_json) -> LlamaCppAdapter:
     """Build the default llama adapter without endpoint inference."""
     return LlamaCppAdapter(get_json=get_json)

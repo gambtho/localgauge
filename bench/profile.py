@@ -39,6 +39,7 @@ def generate_agent_dir(
     context_window: int,
     max_tokens: int = 8192,
     sampling_params: dict[str, Any] | None = None,
+    api: str = "openai-completions",
 ) -> None:
     """Render the profile templates into a dedicated Pi agent directory."""
     if context_window <= 0:
@@ -58,7 +59,12 @@ def generate_agent_dir(
             text = text.replace(old, new)
         document = json.loads(text)
         if name == "models.json":
-            model = document["providers"]["local-llama"]["models"][0]
+            provider = document["providers"]["local-llama"]
+            if api != provider["api"]:
+                # The compatibility switches describe Chat Completions servers.
+                provider["api"] = api
+                del provider["compat"]
+            model = provider["models"][0]
             model["maxTokens"] = max_tokens
             if sampling_params:
                 model["samplingParams"] = dict(sampling_params)

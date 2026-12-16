@@ -13,7 +13,7 @@ python3 -m evals.validate_real_tasks --cache-dir /path/to/scratch --cache-only
 
 When changing a task, also run `python3 -m evals.validate_real_tasks --cache-dir /path/to/scratch --cache-only --check-solver-feedback`. This runs the advertised commands on fresh copies of the reference and any equivalent variants without hidden files. Start, reference, variant, and feedback phases each get a fresh writable sandbox home. Tasks with an explicit solver command list get this check by default; the flag includes older manifests too. A nonzero exit means a reference, expected failure, variant, or solver check did not behave as declared. Use `--task <slug>` to validate one task. The manifests use the pinned public source URL by default; set `LOCALGAUGE_REAL_TASK_SOURCE_URL` to override it when needed. The first command fetches the pinned source and Go modules into the scratch directory. The second performs no source or dependency fetch and runs start/reference verification in network-isolated bwrap sandboxes. The validator removes per-run workspaces after recording its JSON evidence; source and module caches remain caller-owned scratch data.
 
-Offline validation needs Git, Python 3, Go 1.26 or newer for the pinned SlabLedger modules, and bwrap. Put the required Go installation on `PATH` for both prefetch and cache-only validation. The sandbox sets `GOTOOLCHAIN=local`, so a cached or auto-downloaded newer toolchain does not replace the installation on `PATH`. With an older Go, the behavioral command can exit 1 before running any tests. Pi and Node are needed only for a model attempt. No dependency is installed system-wide.
+Offline validation needs Git, Python 3 (3.11 or newer for the AnyIO portal tasks), Go 1.26 or newer for the pinned SlabLedger modules, and bwrap. Put the required Go installation on `PATH` for both prefetch and cache-only validation. The sandbox sets `GOTOOLCHAIN=local`, so a cached or auto-downloaded newer toolchain does not replace the installation on `PATH`. With an older Go, the behavioral command can exit 1 before running any tests. Pi and Node are needed only for a model attempt. No dependency is installed system-wide.
 
 To run the corpus integration gate with `python3 -m unittest`, point it at a pre-fetched cache:
 
@@ -142,3 +142,16 @@ The isort setup patch bundles [mypy_extensions](https://github.com/python/mypy_e
 | `opa-lucene-solr-filters` | [OPA](https://github.com/open-policy-agent/opa) | Apache-2.0 | `9a7cfff0d7f8a86d36289bf2585110322f103d5f` | `d284c26d2736a9132a3daeea06e9167712b7ccf6` |
 | `werkzeug-cookie-environment` | [Werkzeug](https://github.com/pallets/werkzeug) | BSD-3-Clause | `242a7380abcc325c7f0bc8f44eaf51377d6b5d8f` | `ec95ee993a7975460c2e6468ebeccdd7c67386ba` |
 | `werkzeug-http-exception-responses` | [Werkzeug](https://github.com/pallets/werkzeug) | BSD-3-Clause | `ce52388246d936600a0de36de221eb4e2b8bf232` | `665e760ca6325a348ce03e5cf780b17e4be01848` |
+
+### Real hard 3
+
+The [real-hard-3](../real-hard-3.json) set contains two tasks: AnyIO calls across event loops and Lazygit commit-message popups. The terse variants below are standalone and are not members of the set. Upstream license texts are included with each task.
+
+The AnyIO setup patches bundle [typing_extensions](https://github.com/python/typing_extensions) with its license for offline checks. The Lazygit reference differs from upstream by putting the popup strings in a new file, `pkg/i18n/commit_message_overlay.go`. Verify the Lazygit tasks one at a time so their Go builds do not compete for CPU and time out.
+
+| Slug | Source | License | Start commit | Reference commit |
+|---|---|---|---|---|
+| `anyio-async-portal-call` | [AnyIO](https://github.com/agronholm/anyio) | MIT | `1af29a44a9d9f3d76817668430ff7eb8df00257b` | `02ff4f85650413b1c4d12aeafa0a4f9290766393` |
+| `anyio-async-portal-call-terse` (standalone) | [AnyIO](https://github.com/agronholm/anyio) | MIT | `1af29a44a9d9f3d76817668430ff7eb8df00257b` | `02ff4f85650413b1c4d12aeafa0a4f9290766393` |
+| `lazygit-commit-message-overlay` | [Lazygit](https://github.com/jesseduffield/lazygit) | MIT | `aa9d893321abbbbd5ef1d99ed748b4d42c3345ad` | `fe2993991a0f98e13cddf3c07fa8c1a5a3341bf0` |
+| `lazygit-commit-message-overlay-terse` (standalone) | [Lazygit](https://github.com/jesseduffield/lazygit) | MIT | `aa9d893321abbbbd5ef1d99ed748b4d42c3345ad` | `fe2993991a0f98e13cddf3c07fa8c1a5a3341bf0` |
