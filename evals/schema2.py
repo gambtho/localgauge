@@ -513,6 +513,8 @@ def _token_source(source: Mapping[str, Any]) -> str | None:
         return None
     if engine == "omlx":
         return "omlx"
+    if engine == "hosted":
+        return "provider"
     if source.get("provider") or profile in ("pi-frontier", "pi-hosted-executor"):
         return "provider"
     if source.get("models") or source.get("fixed_subset"):
@@ -674,6 +676,9 @@ def adapt_result(
     concurrency = settings.get("concurrency")
     if isinstance(concurrency, int) and not isinstance(concurrency, bool) and concurrency > 1:
         launch["concurrency"] = concurrency
+    if server.get("engine") == "hosted":
+        # The same model over another API or provider route is another setup.
+        launch.update({key: server.get(key) for key in ("api", "route")})
     if context is None:
         context = launch.get("n_ctx")
     if setup is None:

@@ -77,6 +77,29 @@ The patch is a separate file beside the record, named `<run_id>-attempt-<n>.patc
 
 These fields aren't part of `setup.id`, so they don't change the id of any setup.
 
+### Matched comparison runs
+
+A record from `evals.run_suite --profile compare-1` has `setup.profile: "compare-1"`, so its `setup.id` differs from every other run of the same model. Don't pool it with them. [How to run one](getting-started.md#compare-a-hosted-model-with-a-local-one)
+
+It also has `comparison`:
+
+| Field | Meaning |
+|---|---|
+| `profile` | `compare-1`. |
+| `eligible`, `ineligible_reasons` | False, with the reasons, when the record can't be compared. Today the only reason is a Pi version other than 1.10.0. |
+| `endpoint` | `local`, `hosted-chat` (Chat Completions) or `hosted-responses` (Responses). |
+| `served_context_window` | The server's own limit. `harness.context_window` is the smaller of this and 131,072. |
+| `sampling`, `reasoning_effort` | What `--sampling` and `--reasoning-effort` asked for. `sent_settings` shows what was sent. |
+
+Each attempt adds:
+
+| Field | Meaning |
+|---|---|
+| `models.requested`, `models.returned` | Each different model id sent, and each one the server named in its replies. |
+| `request_errors` | `started_at`, `response_status` and `error` of each request that failed, including one cut off by the time limit. It's filled even when every request failed and `metrics` is null. A provider's own error text can appear here, so check a record before sharing it. |
+
+For a hosted endpoint, `server` has `engine: "hosted"`, the `api`, the `route` name given on the command line and `n_ctx`. `api` and `route` are also in `server.launch`. `token_source` is `provider`, and `metrics` carries the provider counters `input_tokens` (without cached input), `cache_read_tokens`, `output_tokens` and `reasoning_tokens` beside the usual ones. A counter the provider didn't report is null. If it doesn't report cached input, `input_tokens` is the whole input. `machine_id` is null.
+
 ### Hosted Responses transport failures
 
 Hosted Responses stops recorded as `transport_failure` have no task verdict. If an HTTP error response was received, the run and stopped task row also carry its numeric `http_status`. No provider error body, headers, or status text are saved.

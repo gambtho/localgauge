@@ -48,19 +48,34 @@ def _server_request(record: dict[str, Any]) -> dict[str, Any]:
         "wall_seconds": _seconds(record.get("wall_milliseconds")),
         "ttft_seconds": _seconds(record.get("time_to_first_token_milliseconds")),
     }
+    observed = record.get("observed")
+    if observed is not None:
+        request["requested_model"] = record.get("requested_model")
+        request["returned_model"] = observed["model"]
+        request["finish_reason"] = observed["finish_reason"]
     try:
-        response_error = _response_error(response_text)
+        if observed is not None and isinstance(status, int) and status < 400:
+            # The saved text may stop short of the final event.
+            response_error = observed["error"]
+        else:
+            response_error = _response_error(response_text)
         if record.get("error"):
             request["error"] = _bounded_error(record["error"])
         elif response_error is not None:
             request["error"] = _bounded_error(response_error)
         elif isinstance(status, (int, float)) and status < 400:
-            request["payload"] = final_server_payload(parse_sse_events(io.StringIO(response_text)))
+            events = parse_sse_events(io.StringIO(response_text)) if observed is None else [observed]
+            request["payload"] = final_server_payload(events)
         elif response_text:
             request["error"] = _bounded_error(response_text)
     except (json.JSONDecodeError, TypeError, ValueError) as error:
         request["error"] = _bounded_error(str(error))
     return request
+
+
+def read_requests(stream: TextIO) -> list[dict[str, Any]]:
+    """Describe every request in a capture, failed ones included."""
+    return [_server_request(json.loads(line)) for line in stream if line.strip()]
 
 
 def parse_capture(
@@ -69,8 +84,7 @@ def parse_capture(
     adapter: ServingAdapter | None = None,
 ) -> dict[str, Any]:
     """Aggregate every successful server request through its serving adapter."""
-    records = [json.loads(line) for line in stream if line.strip()]
-    attempts = [_server_request(record) for record in records]
+    attempts = read_requests(stream)
     successful = [request for request in attempts if "payload" in request]
     if not successful:
         raise ValueError("capture has no successful server response")

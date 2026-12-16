@@ -148,7 +148,7 @@ Without fixture paths, this runs all ten pinned Go and Python tasks. Add fixture
 
 Published results use the 8,192-token / 900-second defaults. To opt in to the longer budget for a task or suite run, add `--max-tokens 32768 --timeout-seconds 1800`. This changes the runtime budget and the generated profile together; it does not claim any result at that budget.
 
-Resume the same directory with `--resume`. The fixture list, base URL, model, attempts, token limit, timeout and optional context window must match the saved `suite-run.json`:
+Resume the same directory with `--resume`. The fixture list, base URL, model, attempts, token limit, timeout, optional context window and any `compare-1` settings must match the saved `suite-run.json`:
 
 ```bash
 python3 -m evals.run_suite \
@@ -160,6 +160,46 @@ python3 -m evals.run_suite \
 ```
 
 Replace `--output-dir` with the directory from the interrupted run.
+
+### Compare a hosted model with a local one
+
+`--profile compare-1` runs every model with the same harness: the same Pi, sandbox, tools, prompt and compaction settings, at most 131,072 tokens of context, 32,768 output tokens per response and 1,800 seconds per attempt. Only Pi's provider settings differ: the model, the API it speaks, its sampling and its reasoning effort.
+
+Use it for both models. These results are a separate setup: don't mix them with results from the default settings above.
+
+For the local model, pass the sampling its vendor recommends:
+
+```bash
+python3 -m evals.run_suite evals/tasks/polyglot/go-octal \
+  --profile compare-1 \
+  --sampling '{"temperature": 0.6, "top_p": 0.95}'
+```
+
+For a hosted model, also name the endpoint, its context limit and the route:
+
+```bash
+python3 -m evals.run_suite evals/tasks/polyglot/go-octal \
+  --profile compare-1 \
+  --endpoint hosted-responses \
+  --base-url https://provider.example/v1 \
+  --api-key-env PROVIDER_KEY \
+  --model MODEL_ID \
+  --context-window 200000 \
+  --route provider-name \
+  --sampling '{}' \
+  --reasoning-effort high
+```
+
+This makes requests to the provider, which may cost money or count against a plan.
+
+- `--endpoint` is `hosted-responses` for a model that only has the Responses API, or `hosted-chat` for Chat Completions. Without it, the model is local.
+- `--sampling '{}'` sends no sampling, so the provider's defaults apply.
+- `--route` is a name you choose for the provider or gateway. It is saved in the record.
+- `--reasoning-effort` is required for `hosted-responses`. Pick one effort per model and keep it for every run.
+
+The sandbox has no network. Requests leave through a proxy on the host that forwards only to the endpoint you name, and the API key stays outside the sandbox.
+
+The profile needs Pi 1.10.0, not the 1.8.0 that the default checks use. Point `PI_EVAL_PI_RELEASE` at a Pi 1.10.0 install. With another version the run prints a warning and marks its records as not comparable. [The fields it adds](schema.md#matched-comparison-runs)
 
 ## 4. Read the output
 

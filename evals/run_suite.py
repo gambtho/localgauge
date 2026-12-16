@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from bench.http import validate_api_key, validate_endpoint_transport
+from evals import compare_profile
 from evals import settings as endpoint_settings
 from evals.run_task import RunControl, ensure_slot_available, make_result_portable
 from evals.run_task import evaluate as evaluate_task
@@ -150,16 +151,21 @@ def _fixture_name(path: Path) -> str:
 
 
 def _settings(args: argparse.Namespace) -> dict[str, Any]:
+    compare = getattr(args, "compare_profile", None)
+    context = args.context_window
+    if compare is not None and context is not None:
+        context = compare_profile.context_window(context)
     return {
         "base_url": args.base_url,
         "model": args.model,
         "attempts": args.attempts,
         "max_tokens": args.max_tokens,
         "timeout_seconds": args.timeout_seconds,
-        "context_window": args.context_window,
+        "context_window": context,
         "server_command": getattr(args, "server_command", None),
         "machine_id": getattr(args, "machine_id", None),
         **({"concurrency": int(args.concurrency)} if int(getattr(args, "concurrency", 1)) > 1 else {}),
+        **({"compare": compare.identity} if compare is not None else {}),
     }
 
 
@@ -190,6 +196,7 @@ def _runner_args(
         _skip_slot_check=int(getattr(args, "concurrency", 1)) > 1,
         _slot_recovery_busy_limit=max(int(getattr(args, "concurrency", 1)) - 1, 0),
         _run_control=run_control,
+        compare_profile=getattr(args, "compare_profile", None),
     )
 
 
@@ -468,6 +475,11 @@ def run(
         raise RuntimeError(f"API-key environment variable {args.api_key_env} is not set")
     validate_endpoint_transport(args.base_url, api_key)
     concurrency = int(getattr(args, "concurrency", 1))
+    compare = getattr(args, "compare_profile", None)
+    adapter = compare.adapter if compare is not None else None
+    if compare is not None and compare.hosted:
+        # The settings file's machine and server aren't the provider's.
+        args.machine_id = args.server_command = None
     settings = _settings(args)
     output_dir = Path(args.output_dir) if args.output_dir is not None else default_output_dir(args.model)
     if not output_dir.is_absolute():
@@ -547,6 +559,7 @@ def run(
         allowed_busy_slots=0,
         fail_closed=True,
         api_key=api_key,
+        adapter=adapter,
     )
     pending: dict[Future[int], str] = {}
     interrupted = False
@@ -563,6 +576,7 @@ def run(
                         allowed_busy_slots=len(pending),
                         fail_closed=True,
                         api_key=api_key,
+                        adapter=adapter,
                     )
                     fixture = remaining.pop(0)
                     pending[executor.submit(
@@ -677,6 +691,14 @@ def run(
     return failure_code
 
 
+class _Limit(argparse.Action):
+    """Store a limit and remember that it was given, so a profile can refuse another value."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        setattr(namespace, self.dest, values)
+        namespace.limits_given = {*getattr(namespace, "limits_given", ()), self.dest}
+
+
 def parser() -> argparse.ArgumentParser:
     defaults = task_parser().parse_args([])
     result = argparse.ArgumentParser(description=__doc__)
@@ -690,8 +712,8 @@ def parser() -> argparse.ArgumentParser:
         help="Model id (default: the settings file, else the one model the server lists)",
     )
     result.add_argument("--attempts", type=int, default=defaults.attempts)
-    result.add_argument("--max-tokens", type=int, default=defaults.max_tokens)
-    result.add_argument("--timeout-seconds", type=int, default=defaults.timeout_seconds)
+    result.add_argument("--max-tokens", type=int, action=_Limit, default=defaults.max_tokens)
+    result.add_argument("--timeout-seconds", type=int, action=_Limit, default=defaults.timeout_seconds)
     result.add_argument("--context-window", type=int)
     result.add_argument(
         "--concurrency",
@@ -706,6 +728,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--scratch-dir", type=Path, help="Folder for attempt working folders (default: ~/.cache/localgauge/scratch)")
     result.add_argument("--keep-scratch", action="store_true", help="Keep each attempt's sandbox state and module caches after its result is written (for 7 days)")
     result.add_argument("--resume", action="store_true", help="Skip task results already completed in the output directory")
+    compare_profile.add_arguments(result)
     return result
 
 
@@ -721,6 +744,10 @@ def main() -> int:
         parser().error("--context-window must be positive")
     if args.concurrency < 1:
         parser().error("--concurrency must be positive")
+    try:
+        args.compare_profile = compare_profile.from_args(args)
+    except ValueError as error:
+        parser().error(str(error))
     try:
         endpoint_settings.apply(args)
         return run(args)
