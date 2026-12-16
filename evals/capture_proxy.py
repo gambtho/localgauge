@@ -29,13 +29,16 @@ class ClientDisconnected(OSError):
     """The sandbox stopped reading an in-flight inference response."""
 
 
-# Request fields that change how the model answers. Prompts, tools and identifiers are never kept.
-ANSWER_SETTINGS = (
+# Request fields that change how the model answers, kept whatever their value.
+ANSWER_SETTINGS = frozenset({
     "temperature", "top_p", "top_k", "min_p", "typical_p", "seed",
     "repeat_penalty", "repetition_penalty", "presence_penalty", "frequency_penalty",
     "max_tokens", "max_completion_tokens",
     "reasoning_effort", "reasoning", "thinking", "thinking_budget", "enable_thinking", "chat_template_kwargs",
-)
+})
+# Fields every request has that are not settings, or that the result records elsewhere.
+NOT_SETTINGS = frozenset({"model", "messages", "tools", "stream", "stream_options", "store", "cache_prompt"})
+NOT_RECORDED = "<not recorded>"
 
 
 class RecordingProxy:
@@ -63,7 +66,7 @@ class RecordingProxy:
         self.uncounted_responses = 0
         # Requests refused because the token cap was already reached.
         self.refused_requests = 0
-        # Each different set of ANSWER_SETTINGS sent upstream, in first-use order.
+        # Each different set of settings sent upstream, in first-use order.
         self.sent_settings: list[dict[str, object]] = []
         self.cap_reached = threading.Event()
         self._lock = threading.Lock()
@@ -105,7 +108,6 @@ class RecordingProxy:
                     return
                 length = int(self.headers.get("Content-Length", "0"))
                 body = self.rfile.read(length)
-                recorder._note_settings(body)
                 started = time.monotonic()
                 started_at = datetime.now(timezone.utc).isoformat()
                 upstream = urlsplit(recorder.upstream_base_url)
@@ -163,6 +165,7 @@ class RecordingProxy:
                         headers=upstream_headers,
                     )
                     upstream_socket[0] = connection.sock
+                    recorder._note_settings(body)
                     response = connection.getresponse()
                     if disconnected.is_set():
                         error = ClientDisconnected("proxy client disconnected")
@@ -262,13 +265,17 @@ class RecordingProxy:
         return self
 
     def _note_settings(self, body: bytes) -> None:
+        """Keep the request's settings. An unknown field keeps its name, but text in it could be private."""
         try:
             request = json.loads(body)
         except ValueError:
             return
         if not isinstance(request, dict):
             return
-        sent = {name: request[name] for name in ANSWER_SETTINGS if name in request}
+        sent = {
+            name: value if name in ANSWER_SETTINGS or isinstance(value, (bool, int, float)) else NOT_RECORDED
+            for name, value in request.items() if name not in NOT_SETTINGS
+        }
         with self._lock:
             if sent not in self.sent_settings:
                 self.sent_settings.append(sent)

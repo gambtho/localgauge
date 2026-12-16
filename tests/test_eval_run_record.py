@@ -155,6 +155,19 @@ class HarnessTests(RunRecordTestCase):
         self.assertNotIn("PRIVATE PROMPT TEXT", self.record_path.read_text())
 
 
+    def test_a_setting_the_proxy_does_not_know_is_still_visible(self):
+        attempt = self.run_task(requests=[{**REQUEST, "xtc_probability": 0.5, "user": "PRIVATE NAME"}])["attempts"][0]
+
+        self.assertEqual(attempt["sent_settings"], [
+            {"temperature": 0, "max_tokens": 64, "xtc_probability": 0.5, "user": "<not recorded>"},
+        ])
+
+    def test_settings_of_a_request_that_never_left_are_not_listed(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.assertEqual(self.run_task()["attempts"][0]["sent_settings"], [])
+
+
 class PreparedFilesTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
