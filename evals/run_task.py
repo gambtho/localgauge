@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 
-from bench.capture import parse_capture
+from bench.capture import parse_capture, read_requests
 from bench.http import get_json, validate_api_key, validate_endpoint_transport
 from bench.metrics import extract_metrics
 from bench.portable import normalize_home_paths
@@ -37,7 +37,8 @@ from evals.real_tasks import (
     prepare_real_attempt,
     stage_solver_go_modules,
 )
-from evals import settings
+from evals import compare_profile, settings
+from evals.compare_profile import CompareProfile
 from evals.sandbox import GO_MOD_CACHE, SandboxPaths, build_bwrap_command, pi_version
 from evals.schema2 import adapt_result
 from evals.schema2 import failure_category as schema2_failure_category
@@ -188,17 +189,27 @@ def parse_pi_events(events: Iterable[Any], *, returncode: int | None = None) -> 
     }
 
 
-def result_metrics(capture: dict[str, Any], *, wall_seconds: float) -> dict[str, Any]:
+def result_metrics(
+    capture: dict[str, Any], *, wall_seconds: float, adapter: ServingAdapter | None = None,
+) -> dict[str, Any]:
     """Flatten benchmark capture metrics into the coding-task result shape."""
     metrics = extract_metrics(
         capture.get("payload") or {},
         wall_seconds=wall_seconds,
         ttft_seconds=capture.get("ttft_seconds"),
+        adapter=adapter,
     )
     total = metrics.get("input_tokens")
     cached = metrics.get("cached_tokens")
     reuse = cached / total * 100 if isinstance(cached, (int, float)) and isinstance(total, (int, float)) and total else 0.0
+    provider_labels = {
+        "input_tokens": total if cached is None else metrics["new_tokens"],
+        "cache_read_tokens": cached,
+        "output_tokens": metrics.get("generated_tokens"),
+        "reasoning_tokens": metrics["reasoning_tokens"],
+    } if "reasoning_tokens" in metrics else {}
     return {
+        **provider_labels,
         "requests": capture.get("request_count", 0),
         "failed_requests": capture.get("failed_request_count", 0),
         "initial_prompt_tokens": capture.get("initial_input_tokens"),
@@ -754,6 +765,7 @@ def pi_local_environment(
     context_window: int,
     max_tokens: int,
     inherited: Mapping[str, str] | None = None,
+    compare: CompareProfile | None = None,
 ) -> dict[str, str]:
     """Build the narrow Pi environment crossing the bwrap boundary."""
     environment = {
@@ -768,7 +780,13 @@ def pi_local_environment(
         "PI_BENCH_CACHE_PROMPT": "first-cold",
         "PI_BENCH_REDIRECT": "1",
     }
-    sampling_params = pi_local_sampling_params(inherited)
+    if compare is not None:
+        # The model's own sampling travels in Pi's provider block, next to its API.
+        del environment["PI_BENCH_TEMPERATURE"]
+        environment["PI_LOCAL_API"] = compare.api
+        if compare.hosted:
+            del environment["PI_BENCH_CACHE_PROMPT"]
+    sampling_params = pi_local_sampling_params(inherited) if compare is None else compare.request_settings
     if sampling_params:
         environment["PI_LOCAL_SAMPLING_PARAMS"] = json.dumps(sampling_params, sort_keys=True)
     return environment
@@ -823,7 +841,9 @@ def run_attempt(
     slot_recovery_busy_limit: int = 0,
     run_control: RunControl | None = None,
     api_key: str | None = None,
+    compare: CompareProfile | None = None,
 ) -> dict[str, Any]:
+    adapter = compare.adapter if compare is not None else None
     if run_control is not None and run_control.cancelled.is_set():
         raise KeyboardInterrupt
     spec = load_runner_task(fixture)
@@ -873,6 +893,7 @@ def run_attempt(
         model=model,
         context_window=context_window,
         max_tokens=max_tokens,
+        compare=compare,
     )
     started = time.monotonic()
     timed_out = False
@@ -885,6 +906,7 @@ def run_attempt(
             expected_token=proxy_token,
             upstream_api_key=api_key,
             socket_path=socket_path,
+            **({"api": compare.api, "observe": True} if compare is not None else {}),
         ) as proxy:
             for name, value in tuple(environment.items()):
                 if value == "{proxy}":
@@ -959,6 +981,7 @@ def run_attempt(
                 model=model,
                 allowed_busy_slots=slot_recovery_busy_limit,
                 api_key=api_key,
+                adapter=adapter,
             )
         except (HTTPError, URLError, OSError, RuntimeError, TimeoutError, ValueError, json.JSONDecodeError) as error:
             slot_wait_seconds = time.monotonic() - wait_started
@@ -973,14 +996,34 @@ def run_attempt(
 
     metrics = None
     capture_error = None
+    requests: list[dict[str, Any]] = []
     if capture_path.exists() and capture_path.stat().st_size:
         try:
+            if compare is not None:
+                with capture_path.open() as stream:
+                    requests = read_requests(stream)
             with capture_path.open() as stream:
-                metrics = result_metrics(parse_capture(stream), wall_seconds=elapsed)
+                metrics = result_metrics(
+                    parse_capture(stream, adapter=adapter), wall_seconds=elapsed, adapter=adapter,
+                )
         except (ValueError, json.JSONDecodeError, TypeError) as error:
             capture_error = f"{type(error).__name__}: {error}"
     else:
         capture_error = "capture file is missing or empty"
+
+    compared = {}
+    if compare is not None:
+        compared = {
+            "models": {
+                kind: list(dict.fromkeys(name for request in requests if (name := request.get(f"{kind}_model"))))
+                for kind in ("requested", "returned")
+            },
+            # Kept apart from metrics, which are null when every request failed.
+            "request_errors": [
+                {key: request[key] for key in ("started_at", "response_status", "error", "usage") if key in request}
+                for request in requests if "error" in request
+            ],
+        }
 
     submitted_patch = submission.save(patch_path)
     verification_state = run_root / f"verification-state-{number}"
@@ -1013,6 +1056,7 @@ def run_attempt(
         "prepared_sha256": prepared_sha256,
         "sent_settings": proxy.sent_settings,
         "submitted_patch": submitted_patch,
+        **compared,
         "slot_wait_after_timeout_seconds": round(slot_wait_seconds, 3),
         "slot_recovery_error": slot_recovery_error,
         "tool_calls": event_summary["tool_calls"],
@@ -1073,17 +1117,35 @@ def evaluate(args: argparse.Namespace) -> int:
     if getattr(args, "api_key_env", None) and api_key is None:
         raise RuntimeError(f"API-key environment variable {args.api_key_env} is not set")
     validate_endpoint_transport(args.base_url, api_key)
-    metadata = server_metadata(args.base_url, args.context_window, args.model, api_key)
+    compare: CompareProfile | None = getattr(args, "compare_profile", None)
+    adapter = compare.adapter if compare is not None else None
+    metadata = server_metadata(args.base_url, args.context_window, args.model, api_key, adapter=adapter)
+    served_context_window = metadata["n_ctx"]
+    if compare is not None:
+        metadata["n_ctx"] = compare_profile.context_window(served_context_window)
     scratch_parent = Path(args.scratch_dir) if args.scratch_dir else default_scratch_parent()
     run_name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
-    paths = SandboxPaths.from_repo(repo_root, show_warnings=True)
+    paths = SandboxPaths.from_repo(repo_root, show_warnings=compare is None)
     run_root = (scratch_parent / f"model-go-bugfix-{run_name}").resolve()
 
     task_spec = load_runner_task(fixture)
-    request_sampling = pi_local_sampling_params()
+    request_sampling = pi_local_sampling_params() if compare is None else compare.request_settings
+    harness = harness_settings(
+        repo_root,
+        paths,
+        context_window=metadata["n_ctx"],
+        max_tokens=args.max_tokens,
+        timeout_seconds=args.timeout_seconds,
+    )
+    comparison = compare.comparison(
+        pi_version=harness["pi_version"], served_context_window=served_context_window,
+    ) if compare is not None else None
+    for reason in (comparison or {}).get("ineligible_reasons", ()):
+        print(f"warning: this record can't be compared: {reason}", file=sys.stderr)
     document: dict[str, Any] = {
         "schema_version": 2,
         "record_type": "task_run",
+        **({"profile": comparison["profile"], "comparison": comparison} if comparison else {}),
         "task": task_spec.name,
         "language": task_spec.runtime.language if isinstance(task_spec, RealTaskManifest) else task_spec.language,
         "started_at": datetime.now(timezone.utc).isoformat(),
@@ -1094,8 +1156,8 @@ def evaluate(args: argparse.Namespace) -> int:
         "scratch_dir": str(run_root),
         "settings": {
             "attempts": args.attempts,
-            "cache_prompt": "first_request_false_then_true",
-            "temperature": 0.0,
+            **({} if compare is not None and compare.hosted else {"cache_prompt": "first_request_false_then_true"}),
+            **({} if compare is not None else {"temperature": 0.0}),
             "max_tokens": args.max_tokens,
             "timeout_seconds": args.timeout_seconds,
             "cache_dir": str(getattr(args, "cache_dir", None)) if getattr(args, "cache_dir", None) else None,
@@ -1107,13 +1169,7 @@ def evaluate(args: argparse.Namespace) -> int:
             "GOPROXY": "off",
             "PYTHONDONTWRITEBYTECODE": "1",
         },
-        "harness": harness_settings(
-            repo_root,
-            paths,
-            context_window=metadata["n_ctx"],
-            max_tokens=args.max_tokens,
-            timeout_seconds=args.timeout_seconds,
-        ),
+        "harness": harness,
         "server": metadata,
         "attempts": [],
         "aborted": None,
@@ -1131,7 +1187,7 @@ def evaluate(args: argparse.Namespace) -> int:
             (run_root / KEEP_MARKER).write_text("")
         for number in range(1, args.attempts + 1):
             if not bool(getattr(args, "_skip_slot_check", False)):
-                ensure_slot_available(args.base_url, args.model, api_key=api_key)
+                ensure_slot_available(args.base_url, args.model, api_key=api_key, adapter=adapter)
             attempt = run_attempt(
                 number=number,
                 fixture=fixture,
@@ -1148,6 +1204,7 @@ def evaluate(args: argparse.Namespace) -> int:
                 slot_recovery_busy_limit=int(getattr(args, "_slot_recovery_busy_limit", 0)),
                 run_control=getattr(args, "_run_control", None),
                 api_key=api_key,
+                **({"compare": compare} if compare is not None else {}),
             )
             attempt.setdefault("timeout_seconds", args.timeout_seconds)
             document["attempts"].append(attempt)

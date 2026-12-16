@@ -138,6 +138,8 @@ def markdown(summary: dict[str, Any]) -> str:
         f"- Selection seed: `{summary['selection_seed']}`",
         f"- Task count: {summary['task_count']}",
         f"- Overall pass rate: {summary['overall']['passes']}/{summary['overall']['attempts']} ({summary['overall']['pass_rate']:.1%})",
+        *(f"- These results can't be compared: {reason}"
+          for reason in (summary.get("comparison") or {}).get("ineligible_reasons", ())),
         "",
         "## Per language",
         "",

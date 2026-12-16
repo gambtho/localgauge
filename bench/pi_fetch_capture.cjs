@@ -17,7 +17,9 @@ delete process.env.PI_BENCH_API_KEY;
 if (benchmarkApiKey && process.env.PI_LOCAL_API_KEY === benchmarkApiKey) {
   process.env.PI_LOCAL_API_KEY = "local";
 }
-const targetEndpoint = target ? `${target}/chat/completions` : "";
+const usesResponses = process.env.PI_LOCAL_API === "openai-responses";
+const apiPath = usesResponses ? "/responses" : "/chat/completions";
+const targetEndpoint = target ? `${target}${apiPath}` : "";
 const MAX_CAPTURE_BYTES = 4 * 1024 * 1024;
 const MAX_PENDING_FRAME_BYTES = 256 * 1024;
 let inferenceRequestCount = 0;
@@ -52,7 +54,9 @@ function overrideRequestBody(text) {
   const maxTokens = Number(process.env.PI_BENCH_MAX_TOKENS);
   const temperature = Number(process.env.PI_BENCH_TEMPERATURE);
   if (Number.isSafeInteger(maxTokens) && maxTokens > 0) {
-    if (Object.hasOwn(body, "max_completion_tokens")) {
+    if (usesResponses) {
+      body.max_output_tokens = maxTokens;
+    } else if (Object.hasOwn(body, "max_completion_tokens")) {
       body.max_completion_tokens = maxTokens;
       delete body.max_tokens;
     } else {
@@ -143,7 +147,7 @@ async function benchmarkFetch(input, init) {
     let request = new Request(input, init);
     let redirected = false;
     if (!sameEndpoint(request.url, targetEndpoint)) {
-      const isCompletion = new URL(request.url).pathname.endsWith("/chat/completions");
+      const isCompletion = new URL(request.url).pathname.endsWith(apiPath);
       if (process.env.PI_BENCH_REDIRECT !== "1" || !isCompletion) {
         return passthroughFetch(input, init);
       }

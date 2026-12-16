@@ -8,6 +8,7 @@ Defaults:
 - Model: `unsloth/Inkling-2-Mini-GGUF:UD-Q4_K_M`
 - Agent directory: `~/.pi-local/agent`
 - Context window: live `n_ctx` from `/props`
+- API: Chat Completions; `PI_LOCAL_API=openai-responses` switches to Responses
 
 The installer writes only `models.json` and `settings.json`. Pi may add its own empty `auth.json` and `models-store.json` state on first use; repeated generation preserves those files. The wrapper refuses unrelated files and symlinks. It does not copy `auth.json`, `mcp-auth.json`, extensions, skills, or any file from the user's normal Pi directory.
 

@@ -11,12 +11,18 @@ if [[ -n ${PI_LOCAL_CONTEXT_WINDOW:-} ]]; then
   context_args=(--context-window "$PI_LOCAL_CONTEXT_WINDOW")
 fi
 
+api_args=()
+if [[ -n ${PI_LOCAL_API:-} ]]; then
+  api_args=(--api "$PI_LOCAL_API")
+fi
+
 python3 "$profile_dir/install.py" \
   --base-url "$base_url" \
   --model "$model" \
   --agent-dir "$agent_dir" \
   --max-tokens "${PI_BENCH_MAX_TOKENS:-8192}" \
-  "${context_args[@]}"
+  "${context_args[@]}" \
+  "${api_args[@]}"
 
 export PI_LOCAL_API_KEY=${PI_BENCH_API_KEY:-local}
 
