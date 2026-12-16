@@ -6,7 +6,11 @@ import ast
 import builtins
 import sys
 from dataclasses import dataclass, field
+from os import stat_result
 from pathlib import Path
+from socket import socket
+from subprocess import CompletedProcess
+from threading import Thread
 
 
 @dataclass(frozen=True)
@@ -15,6 +19,7 @@ class Symbol:
     name: str
     declaration: str
     public: bool
+    decorators: tuple[str, ...] = ()
 
     @property
     def key(self) -> str:
@@ -90,6 +95,8 @@ class Source:
         self.modules: dict[str, Module | None] = {}
 
     def module(self, name: str) -> Module | None:
+        if not name:
+            return None
         if name not in self.modules:
             self.modules[name] = None
             parts = name.split('.')
@@ -132,6 +139,7 @@ class Source:
         if node is None or isinstance(node, ast.Pass):
             return None
         declaration = name
+        decorators = tuple('@' + ast.unparse(d) for d in node.decorator_list) if isinstance(node, (*Function, ast.ClassDef)) else ()
         if isinstance(node, Function):
             keyword = 'async def' if isinstance(node, ast.AsyncFunctionDef) else 'def'
             returns = f' -> {ast.unparse(node.returns)}' if node.returns else ''
@@ -146,12 +154,29 @@ class Source:
                     declaration += f':\n    def __init__({ast.unparse(init.args)})'
             elif isinstance(init, Function):
                 declaration += f'({ast.unparse(init.args)})'
+            if init is None and any(self.is_dataclass(d, scope) for d in node.decorator_list) and self.module('dataclasses') is None:
+                fields = [f'    {ast.unparse(item)}' for item in node.body
+                          if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)]
+                if fields:
+                    declaration += ':\n' + '\n'.join(fields)
         elif isinstance(node, ast.AnnAssign):
             declaration = f'{name}: {ast.unparse(node.annotation)}'
         elif isinstance(node, ast.Assign):
             # For an unannotated value, don't invent a type.
             declaration = f'{name} = {ast.unparse(node.value)}'
-        return Symbol(module, name, declaration, all(not p.startswith('_') for p in (*module.split('.'), *parts))), node
+        return Symbol(module, name, declaration, all(not p.startswith('_') for p in (*module.split('.'), *parts)),
+                      decorators), node
+
+    @staticmethod
+    def is_dataclass(decorator: ast.expr, scope: Module) -> bool:
+        target = decorator.func if isinstance(decorator, ast.Call) else decorator
+        if isinstance(target, ast.Name):
+            binding = scope.names.get(target.id)
+            return isinstance(binding, ast.ImportFrom) and import_target(binding, target.id, scope.package) == ('dataclasses', 'dataclass')
+        if isinstance(target, ast.Attribute) and target.attr == 'dataclass' and isinstance(target.value, ast.Name):
+            binding = scope.names.get(target.value.id)
+            return isinstance(binding, ast.Import) and import_target(binding, target.value.id, scope.package) == ('dataclasses', '')
+        return False
 
     def inherited_member(self, module: str, name: str, attr: str,
                          seen: frozenset[tuple[str, str]] = frozenset()) -> tuple[str, str] | None:
@@ -212,10 +237,29 @@ class Value:
 
 EXTERNAL = Value('external')
 UNKNOWN = Value('unknown')
+PATH = Value('stdlib-instance', 'pathlib', 'Path')
+
+# These concrete stdlib APIs do not return a project object merely because
+# one was involved in computing an argument or used as a callback.
+_STDLIB_RESULTS = {
+    ('pathlib', 'Path'): PATH,
+    ('socket', 'socket'): Value('stdlib-instance', 'socket', 'socket'),
+    ('os', 'fstat'): Value('stdlib-instance', 'os', 'stat_result'),
+    ('threading', 'Thread'): Value('stdlib-instance', 'threading', 'Thread'),
+    ('subprocess', 'run'): Value('stdlib-instance', 'subprocess', 'CompletedProcess'),
+}
+# Only inspect classes imported by the checker, never imports from the subject tree.
+_STDLIB_TYPES = {
+    ('pathlib', 'Path'): Path,
+    ('socket', 'socket'): socket,
+    ('os', 'stat_result'): stat_result,
+    ('threading', 'Thread'): Thread,
+    ('subprocess', 'CompletedProcess'): CompletedProcess,
+}
 
 
 def external(value: Value) -> bool:
-    return value.kind in {'external', 'stdlib', 'builtin'} or (
+    return value.kind in {'external', 'third-party', 'stdlib', 'stdlib-instance', 'builtin'} or (
         value.kind == 'list' and value.element is not None and external(value.element)
     )
 
@@ -291,7 +335,7 @@ class References:
         if top in sys.stdlib_module_names:
             return Value('stdlib', module, name)
         if self.source.module(top) is None:
-            return EXTERNAL
+            return Value('third-party', module, name)
         return self.unsure(at, f'cannot resolve {path}')
 
     def annotation(self, node: ast.AST | None, module: Module, module_name: str, at: ast.AST) -> Value:
@@ -322,7 +366,7 @@ class References:
                 value = self.resolve(module_name, node.id, at)
                 if value.kind == 'class':
                     return Value('instance', value.module, value.name)
-                return value if value.kind in {'instance', 'external', 'stdlib'} else UNKNOWN
+                return value if value.kind in {'instance', 'external', 'third-party', 'stdlib'} else UNKNOWN
             if node.id in {'int', 'str', 'bool', 'bytes', 'float', 'None'}:
                 return EXTERNAL
         if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
@@ -332,7 +376,7 @@ class References:
                 value = self.resolve('.'.join(filter(None, (target, name))), node.attr, at)
                 if value.kind == 'class':
                     return Value('instance', value.module, value.name)
-                if value.kind in {'external', 'stdlib'}:
+                if value.kind in {'external', 'third-party', 'stdlib'}:
                     return value
         if isinstance(node, ast.Constant) and node.value is None:
             return EXTERNAL
@@ -405,7 +449,17 @@ class References:
                 return
             if not Path(executable.value).name.startswith(('python', 'pypy')):
                 return
-        if any(isinstance(arg, ast.Starred) for arg in args):
+        for i, arg in enumerate(args):
+            if not isinstance(arg, ast.Starred):
+                continue
+            # After a fixed -m target, argument expansion cannot switch
+            # which code Python runs. Otherwise expansion may supply code.
+            prefix = [arg.value if isinstance(arg, ast.Constant) else None for arg in args[1:i]]
+            options = ('-B', '-E', '-I', '-s', '-S', '-u')
+            target = next((j for j, flag in enumerate(prefix) if flag not in options), len(prefix))
+            if len(prefix) > target + 1 and prefix[target] == '-m' and isinstance(prefix[target + 1], str):
+                args = args[:target + 3]
+                break
             self.unsure(node, 'cannot resolve unpacked subprocess argv')
             return
         for flag, argument in zip(args, args[1:]):
@@ -471,10 +525,15 @@ class References:
                     return self.resolve(node.args[0].value, '', node)
                 return self.unsure(node, f'dynamic {value.name}: {ast.unparse(node.args[0]) if args else "?"}')
             if value.kind == 'local':
-                if any(kw.arg is None for kw in node.keywords) or any(isinstance(arg, ast.Starred) for arg in node.args):
+                function, _ = self.local_functions[int(value.name)]
+                fixed = len(function.args.posonlyargs) + len(function.args.args)
+                unpack = next((i for i, arg in enumerate(node.args) if isinstance(arg, ast.Starred)), None)
+                if any(kw.arg is None for kw in node.keywords) or (
+                    unpack is not None and (function.args.vararg is None or unpack < fixed)
+                ):
                     return self.unsure(node, 'cannot bind unpacked arguments to local helper')
                 keywords = {kw.arg: arg for kw, arg in zip(node.keywords, keyword_values) if kw.arg is not None}
-                return self.call_local(int(value.name), args, keywords)
+                return self.call_local(int(value.name), args[:unpack], keywords)
             if value.kind == 'stdlib':
                 if value.module == 'importlib' and value.name == 'import_module' and node.args:
                     target = node.args[0]
@@ -498,7 +557,21 @@ class References:
                             self.call_local(int(args[2].name), [Value('instance', args[0].module, args[0].name)])
                     else:
                         self.unsure(target, f'cannot resolve mock attribute: {ast.unparse(target)}')
-            if value.kind in {'builtin', 'stdlib'}:
+                if result := _STDLIB_RESULTS.get((value.module, value.name)):
+                    return result
+                if (value.module, value.name) == ('pathlib', 'Path.resolve'):
+                    return PATH
+            if value.kind == 'builtin':
+                if value.name in {'list', 'dict'} and not args and not keyword_values:
+                    return Value(f'empty-{value.name}')
+                if (value.name == 'next' and len(args) == 1 and not keyword_values and
+                        not isinstance(node.args[0], ast.Starred) and args[0].kind == 'generator'):
+                    return args[0].element
+            if value.kind == 'third-party' and (value.module, value.name) in {('pytest', 'raises'), ('', 'pytest.raises')}:
+                exception = args[0] if args and not isinstance(node.args[0], (ast.Tuple, ast.Starred)) else UNKNOWN
+                return Value('exception-info', element=Value('instance', exception.module, exception.name)
+                             if exception.kind == 'class' else UNKNOWN)
+            if value.kind in {'builtin', 'stdlib', 'external', 'third-party'}:
                 return EXTERNAL if all(external(arg) for arg in (*args, *keyword_values)) else UNKNOWN
             if value.kind == 'class':
                 return Value('instance', value.module, value.name)
@@ -519,7 +592,7 @@ class References:
                 if result == UNKNOWN:
                     return Value('subject', value.module, value.name)
                 return result
-            return value if value.kind in {'external', 'subject'} else UNKNOWN
+            return value if value.kind == 'subject' else UNKNOWN
         if isinstance(node, ast.Lambda):
             for default in (*node.args.defaults, *node.args.kw_defaults):
                 self.expr(default)
@@ -529,9 +602,16 @@ class References:
             return Value('local', name=str(key))
         if isinstance(node, ast.Await):
             return self.expr(node.value)
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+            left, right = self.expr(node.left), self.expr(node.right)
+            if left == PATH and (external(right) or isinstance(node.right, ast.JoinedStr)):
+                return PATH
+            return self.merge([left, right])
         if isinstance(node, ast.IfExp):
             self.expr(node.test)
             return self.merge([self.expr(node.body), self.expr(node.orelse)])
+        if isinstance(node, (ast.List, ast.Dict)) and not (node.elts if isinstance(node, ast.List) else node.keys):
+            return Value('empty-list' if isinstance(node, ast.List) else 'empty-dict')
         if isinstance(node, ast.Subscript):
             value = self.expr(node.value)
             self.expr(node.slice)
@@ -544,7 +624,7 @@ class References:
                     self.symbols[sym.key] = sym
                     if isinstance(decl, Function):
                         return self.annotation(decl.returns, self.source.module(sym.module), sym.module, node)
-            return value if value.kind in {'external', 'subject', 'stdlib'} else UNKNOWN
+            return value if value.kind in {'external', 'third-party', 'subject', 'stdlib'} else UNKNOWN
         if isinstance(node, ast.BoolOp):
             previous = self.env
             self.env = dict(previous)
@@ -571,7 +651,9 @@ class References:
                     for cond in generator.ifs:
                         self.expr(cond)
                 value = self.expr(node.elt)
-                return EXTERNAL if value.kind in {'stdlib', 'external'} else UNKNOWN
+                if isinstance(node, ast.GeneratorExp) and value == PATH:
+                    return Value('generator', element=PATH)
+                return EXTERNAL if external(value) else UNKNOWN
             finally:
                 self.env = previous
         results = [self.expr(child) for child in ast.iter_child_nodes(node)]
@@ -580,6 +662,34 @@ class References:
         return UNKNOWN if UNKNOWN in results else next((v for v in results if v.kind != 'external'), EXTERNAL)
 
     def attribute(self, value: Value, attr: str, at: ast.AST) -> Value:
+        if value.kind == 'exception-info':
+            return value.element if attr == 'value' else EXTERNAL
+        if value.kind == 'third-party':
+            return Value('third-party', value.module, '.'.join(filter(None, (value.name, attr))))
+        if value.kind == 'empty-list' and attr in {'append', 'extend', 'insert', 'clear', 'sort', 'reverse', 'copy', 'pop', 'remove', 'count', 'index'}:
+            return Value('unknown-result')
+        if value.kind == 'empty-dict' and attr in {'clear', 'copy', 'get', 'items', 'keys', 'pop', 'popitem', 'setdefault', 'update', 'values'}:
+            return Value('unknown-result')
+        if value.kind == 'stdlib-instance':
+            cls = _STDLIB_TYPES[value.module, value.name]
+            if cls is CompletedProcess:
+                # These fields are set on the instance, not the class.
+                if attr == 'args':
+                    # CompletedProcess preserves the caller's argv object.
+                    return UNKNOWN
+                if attr in {'returncode', 'stderr', 'stdout'}:
+                    return EXTERNAL
+            if not any(attr in vars(base) for base in cls.__mro__):
+                return self.unsure(at, f'cannot resolve attribute {attr}: {ast.unparse(at)}')
+            if attr.startswith('__') and attr.endswith('__'):
+                # Reflective members can expose stored inputs (e.g. via __dict__).
+                return UNKNOWN
+            if value == PATH:
+                if attr == 'parent':
+                    return PATH
+                if attr == 'resolve':
+                    return Value('stdlib', 'pathlib', 'Path.resolve')
+            return EXTERNAL
         if value.kind == 'stdlib':
             if value.module == 'builtins' and not value.name and attr in vars(builtins):
                 return Value('builtin', name=attr)
@@ -596,7 +706,7 @@ class References:
                 if any(ast.unparse(d).rsplit('.', 1)[-1] in {'property', 'cached_property'} for d in decl.decorator_list):
                     return self.annotation(decl.returns, self.source.module(owner), owner, at)
             return result
-        if value.kind in {'subject', 'unknown', 'list'}:
+        if value.kind in {'subject', 'unknown', 'list', 'empty-list', 'empty-dict'}:
             return self.unsure(at, f'cannot resolve attribute {attr}: {ast.unparse(at)}')
         return EXTERNAL
 

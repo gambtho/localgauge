@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "name": "go-git-fetch-have-order",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/go-git/go-git.git",
+    "license": "Apache-2.0",
+    "start_commit": "db299f22b08d36c9987b472898807bdfdb79892f",
+    "reference_commit": "cde77b533bbd1a0c1469c9c79ac3ecdc1f2a1362"
+  },
+  "runtime": {
+    "language": "go",
+    "commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^Test(UploadHavesEncodeKeepsOrderAndDropsRepeatsAndZeroID|NextHaveBatchFollowsGit|NegotiateV2.*|NegotiatePack.*|FetchV2.*|V2Fetch.*)$",
+        "./plumbing/protocol/packp",
+        "./internal/transport",
+        "./plumbing/transport",
+        "./x/plumbing/transport"
+      ]
+    ],
+    "solver_commands": [
+      [
+        "go",
+        "test",
+        "-count=1",
+        "-run",
+        "^TestLocalgaugeSmoke$",
+        "./plumbing/protocol/packp"
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "internal/transport/transport.go",
+      "internal/transport/v2.go",
+      "plumbing/protocol/packp/uphav.go",
+      "plumbing/transport/negotiate.go",
+      "x/plumbing/transport/negotiate.go"
+    ],
+    "protected": [
+      "internal/transport/v2_pacing_test.go",
+      "plumbing/protocol/packp/localgauge_smoke_test.go",
+      "plumbing/protocol/packp/uphav_test.go",
+      "plumbing/transport/negotiate_pacing_test.go",
+      "plumbing/transport/negotiate_test.go",
+      "plumbing/transport/v2_fetch_test.go",
+      "x/plumbing/transport/localgauge_negotiate_test.go"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "acceptance": {
+    "kind": "behavioral",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "internal/transport/transport.go": 7,
+      "internal/transport/v2.go": 157,
+      "plumbing/protocol/packp/uphav.go": 17,
+      "plumbing/transport/negotiate.go": 14,
+      "x/plumbing/transport/negotiate.go": 82
+    }
+  }
+}

@@ -31,6 +31,7 @@ type listedPackage struct {
 type symbol struct {
 	Package, Name, Declaration string
 	Public                     bool
+	StructShape                string `json:",omitempty"`
 }
 
 type report struct {
@@ -47,6 +48,7 @@ type loader struct {
 	external types.Importer
 	owners   map[types.Object]string
 	typeDecl map[*types.TypeName]string
+	shapes   map[*types.TypeName]string
 	result   report
 	selected map[string]bool
 }
@@ -134,10 +136,12 @@ func (l *loader) load(path string) (*types.Package, error) {
 				// and cannot claim ownership of them.
 				switch ast.Unparen(spec.Type).(type) {
 				case *ast.StructType:
-					underlying := obj.Type().Underlying().(*types.Struct)
-					for idx := 0; idx < underlying.NumFields(); idx++ {
-						l.owners[underlying.Field(idx)] = obj.Name()
+					shape, err := structShape(l.files, spec)
+					if err != nil {
+						return nil, err
 					}
+					l.shapes[obj] = shape
+					l.ownFields(obj.Name(), obj.Type().Underlying().(*types.Struct))
 				case *ast.InterfaceType:
 					underlying := obj.Type().Underlying().(*types.Interface)
 					for idx := 0; idx < underlying.NumExplicitMethods(); idx++ {
@@ -181,6 +185,35 @@ func (l *loader) load(path string) (*types.Package, error) {
 	return pkg, nil
 }
 
+// Follow inline structs, not named fields that are declared by another type.
+func (l *loader) ownFields(owner string, s *types.Struct) {
+	for field := range s.Fields() {
+		l.owners[field] = owner
+		if nested, ok := field.Type().(*types.Struct); ok {
+			l.ownFields(owner+"."+field.Name(), nested)
+		}
+	}
+}
+
+// Struct tags describe data (for example JSON keys), not new names. Keep the
+// full declaration as well; this shape is only for comparison of internal types.
+func structShape(files *token.FileSet, spec *ast.TypeSpec) (string, error) {
+	tags := map[*ast.Field]*ast.BasicLit{}
+	ast.Inspect(spec.Type, func(node ast.Node) bool {
+		if field, ok := node.(*ast.Field); ok && field.Tag != nil {
+			tags[field] = field.Tag
+			field.Tag = nil
+		}
+		return true
+	})
+	var syntax bytes.Buffer
+	err := format.Node(&syntax, files, spec)
+	for field, tag := range tags {
+		field.Tag = tag
+	}
+	return syntax.String(), err
+}
+
 // go/types records source types but not all of their destination types. Walk
 // the contexts that box values in interfaces, and look up each implementation
 // method on the concrete type (including pointer and promoted methods).
@@ -209,6 +242,19 @@ func (v implicitUses) conversion(pos token.Pos, src, dst types.Type) {
 			}
 		}
 	}
+}
+
+func (v implicitUses) assertion(pos token.Pos, src, asserted types.Type) {
+	if asserted == nil || src == nil {
+		return
+	}
+	if iface, ok := asserted.Underlying().(*types.Interface); ok {
+		if !types.Implements(src, iface) {
+			v.unresolved(pos, "cannot resolve interface assertion to "+types.TypeString(asserted, nil))
+		}
+		return
+	}
+	v.conversion(pos, asserted, src)
 }
 
 func (v implicitUses) convert(expr ast.Expr, dst types.Type) {
@@ -398,7 +444,7 @@ func (v implicitUses) Visit(node ast.Node) ast.Visitor {
 			src := v.info.TypeOf(assertion.X)
 			for _, clause := range n.Body.List {
 				for _, t := range clause.(*ast.CaseClause).List {
-					v.convert(t, src)
+					v.assertion(t.Pos(), src, v.info.TypeOf(t))
 				}
 			}
 		}
@@ -415,7 +461,7 @@ func (v implicitUses) Visit(node ast.Node) ast.Visitor {
 		}
 	case *ast.TypeAssertExpr:
 		if n.Type != nil {
-			v.conversion(n.Pos(), v.info.TypeOf(n.Type), v.info.TypeOf(n.X))
+			v.assertion(n.Pos(), v.info.TypeOf(n.X), v.info.TypeOf(n.Type))
 		}
 	case *ast.CompositeLit:
 		t := v.info.TypeOf(n)
@@ -531,7 +577,9 @@ func (l *loader) describe(obj types.Object) (symbol, bool) {
 		}
 	}
 	if owner != "" {
-		public = public && ast.IsExported(owner)
+		for _, component := range strings.Split(owner, ".") {
+			public = public && ast.IsExported(component)
+		}
 		name = owner + "." + name
 	}
 	if declaration == "" || obj.Parent() != obj.Pkg().Scope() && owner == "" {
@@ -542,7 +590,8 @@ func (l *loader) describe(obj types.Object) (symbol, bool) {
 			public = false
 		}
 	}
-	return symbol{pkg, name, declaration, public}, true
+	typeName, _ := obj.(*types.TypeName)
+	return symbol{pkg, name, declaration, public, l.shapes[typeName]}, true
 }
 
 type request struct {
@@ -560,7 +609,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	l := loader{root: root, files: token.NewFileSet(), metadata: map[string]listedPackage{}, packages: map[string]*types.Package{}, owners: map[types.Object]string{}, typeDecl: map[*types.TypeName]string{}, result: report{
+	l := loader{root: root, files: token.NewFileSet(), metadata: map[string]listedPackage{}, packages: map[string]*types.Package{}, owners: map[types.Object]string{}, typeDecl: map[*types.TypeName]string{}, shapes: map[*types.TypeName]string{}, result: report{
 		map[string]symbol{}, map[string][]symbol{}, map[string][]string{},
 	}, selected: map[string]bool{}}
 	for _, name := range input.Files {
