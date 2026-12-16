@@ -28,6 +28,8 @@ POLICY_SCHEMA = 1
 # A larger or binary local change is not handed over; the hosted leg starts from the baseline.
 MAX_HANDOFF_BYTES = 200_000
 CHECK_TAIL_LINES = 40
+# Below this share, the lines that still match are often just common ones such as `import re`.
+KEPT_MIN_SHARE = 0.2
 NOTE_OPENING = "An earlier attempt by another model did not pass the host check."
 NOTE_OPENING_SCOPE = ("An earlier attempt by another model changed files outside the allowed paths. "
                       "The host check passed once those files were left out.")
@@ -232,7 +234,9 @@ def local_diff_fate(handoff_status: str, handoff_diff: str, final_diff: str, *, 
     if not local:
         return {"kind": "unknown", "kept_share": None, **counted}
     share = round(sum((local & final).values()) / sum(local.values()), 3)
-    return {"kind": "discarded" if share == 0 else "kept", "kept_share": share, **counted}
+    # Records without `kept_min_share` were labelled `kept` at any share above 0.
+    kind = "kept" if share >= KEPT_MIN_SHARE else "discarded"
+    return {"kind": kind, "kept_share": share, "kept_min_share": KEPT_MIN_SHARE, **counted}
 
 
 def policy_version(escalation: Escalation, local_caps: Mapping[str, Any] | None) -> str:
