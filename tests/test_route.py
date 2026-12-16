@@ -153,7 +153,7 @@ class WorkedExampleTests(RouteTestCase):
             "Nothing is settled yet. 7 of 10 tasks passed (40–89%). "
             "Try local first, with verification, for bug fixes, features, reviews, plans, tests and refactors. "
             "Send CI diagnosis and tool-failure recovery to a frontier model for now. "
-            "Running all 39 real tasks once could settle bug fixes and features; it adds 6 bug fixes and 23 features."
+            "Running all 43 real tasks once could settle bug fixes and features; it adds 6 bug fixes and 27 features."
         ))
         bugfix = document["groups"][0]
         self.assertEqual(bugfix["to_settle"], "3 more passing tasks")
@@ -189,19 +189,19 @@ class WorkedExampleTests(RouteTestCase):
 
 
 class PoolingTests(RouteTestCase):
-    def test_a_10_task_run_and_a_39_task_run_pool_by_task(self):
+    def test_a_10_task_run_and_a_43_task_run_pool_by_task(self):
         real = sorted(path.parent.name for path in (REPO / "evals/tasks/real").glob("*/task.json"))
-        self.assertEqual(len(real), 39)
+        self.assertEqual(len(real), 43)
         first_ten = [row["task"] for row in json.loads(REAL_10.read_text())["tasks"]]
         self.add_run("a-route-10", [(f"evals/tasks/real/{name}", 1, 1) for name in first_ten])
         # The later full run fails every task the first run passed.
-        self.add_run("b-real-39", [(f"evals/tasks/real/{name}", 0, 1) for name in real])
+        self.add_run("b-real-43", [(f"evals/tasks/real/{name}", 0, 1) for name in real])
 
         document = self.policy()
 
-        self.assertEqual(document["sources"], ["a-route-10", "b-real-39"])
-        self.assertEqual(document["overall"]["tasks"], {"passed": 0, "total": 39})
-        self.assertEqual(document["overall"]["attempts"], {"passed": 10, "total": 49})
+        self.assertEqual(document["sources"], ["a-route-10", "b-real-43"])
+        self.assertEqual(document["overall"]["tasks"], {"passed": 0, "total": 43})
+        self.assertEqual(document["overall"]["attempts"], {"passed": 10, "total": 53})
         bugfix = next(group for group in document["groups"]
                       if group["kind"] == "small-bugfix" and group["language"] == "go")
         # Two pooled tasks at 1/2 attempts are ties, so they failed.

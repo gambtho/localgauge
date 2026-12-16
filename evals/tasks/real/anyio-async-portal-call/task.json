@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "name": "anyio-async-portal-call",
+  "category": "multi-file-feature",
+  "prompt_file": "TASK.md",
+  "source": {
+    "url": "https://github.com/agronholm/anyio.git",
+    "license": "MIT",
+    "start_commit": "1af29a44a9d9f3d76817668430ff7eb8df00257b",
+    "reference_commit": "02ff4f85650413b1c4d12aeafa0a4f9290766393"
+  },
+  "runtime": {
+    "language": "python",
+    "commands": [
+      [
+        "python3",
+        "-B",
+        "localgauge_verify.py"
+      ]
+    ],
+    "solver_commands": [
+      [
+        "python3",
+        "-B",
+        "localgauge_smoke.py"
+      ]
+    ],
+    "timeout_seconds": 60
+  },
+  "paths": {
+    "allowed": [
+      "src/anyio/_backends/_asyncio.py",
+      "src/anyio/_backends/_trio.py",
+      "src/anyio/abc/_eventloop.py",
+      "src/anyio/from_thread.py"
+    ],
+    "protected": [
+      "localgauge_smoke.py",
+      "localgauge_support/LICENSE.typing_extensions",
+      "localgauge_support/typing_extensions.part1",
+      "localgauge_support/typing_extensions.part2",
+      "localgauge_support/typing_extensions.py",
+      "tests/test_from_thread.py"
+    ]
+  },
+  "patches": {
+    "setup": "setup.patch",
+    "hidden": "hidden.patch",
+    "reference": "reference.patch"
+  },
+  "acceptance": {
+    "kind": "behavioral",
+    "expected_start_failure": "behavioral_test_failed",
+    "require_diff": true,
+    "reference_lines": {
+      "src/anyio/_backends/_asyncio.py": 18,
+      "src/anyio/_backends/_trio.py": 15,
+      "src/anyio/abc/_eventloop.py": 10,
+      "src/anyio/from_thread.py": 109
+    }
+  }
+}

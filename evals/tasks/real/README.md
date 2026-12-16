@@ -142,3 +142,14 @@ The isort setup patch bundles [mypy_extensions](https://github.com/python/mypy_e
 | `opa-lucene-solr-filters` | [OPA](https://github.com/open-policy-agent/opa) | Apache-2.0 | `9a7cfff0d7f8a86d36289bf2585110322f103d5f` | `d284c26d2736a9132a3daeea06e9167712b7ccf6` |
 | `werkzeug-cookie-environment` | [Werkzeug](https://github.com/pallets/werkzeug) | BSD-3-Clause | `242a7380abcc325c7f0bc8f44eaf51377d6b5d8f` | `ec95ee993a7975460c2e6468ebeccdd7c67386ba` |
 | `werkzeug-http-exception-responses` | [Werkzeug](https://github.com/pallets/werkzeug) | BSD-3-Clause | `ce52388246d936600a0de36de221eb4e2b8bf232` | `665e760ca6325a348ce03e5cf780b17e4be01848` |
+
+### Real hard 3
+
+The [real-hard-3](../real-hard-3.json) set contains full and terse tasks for two changes: AnyIO calls across event loops and Lazygit commit-message popups. Both Lazygit tasks check a repository-wide build. Upstream license texts are included with each task.
+
+| Slug | Source | License | Start commit | Reference commit |
+|---|---|---|---|---|
+| `anyio-async-portal-call` | [AnyIO](https://github.com/agronholm/anyio) | MIT | `1af29a44a9d9f3d76817668430ff7eb8df00257b` | `02ff4f85650413b1c4d12aeafa0a4f9290766393` |
+| `anyio-async-portal-call-terse` | [AnyIO](https://github.com/agronholm/anyio) | MIT | `1af29a44a9d9f3d76817668430ff7eb8df00257b` | `02ff4f85650413b1c4d12aeafa0a4f9290766393` |
+| `lazygit-commit-message-overlay` | [Lazygit](https://github.com/jesseduffield/lazygit) | MIT | `aa9d893321abbbbd5ef1d99ed748b4d42c3345ad` | `fe2993991a0f98e13cddf3c07fa8c1a5a3341bf0` |
+| `lazygit-commit-message-overlay-terse` | [Lazygit](https://github.com/jesseduffield/lazygit) | MIT | `aa9d893321abbbbd5ef1d99ed748b4d42c3345ad` | `fe2993991a0f98e13cddf3c07fa8c1a5a3341bf0` |

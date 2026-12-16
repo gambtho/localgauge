@@ -1,0 +1,68 @@
+diff --git a/localgauge_verify.py b/localgauge_verify.py
+new file mode 100644
+--- /dev/null
++++ b/localgauge_verify.py
+@@ -0,0 +1,63 @@
++import sys
++sys.path[:0] = ['src', 'localgauge_support']
++import anyio
++
++from contextvars import ContextVar
++from threading import get_ident
++from anyio.from_thread import start_blocking_portal
++
++from threading import Event
++context = ContextVar('context', default='default')
++async def task(left, right):
++    await anyio.sleep(0)
++    return get_ident(), context.get(), left + right
++async def error():
++    raise ArithmeticError('portal error')
++async def main():
++    context.set('caller')
++    with start_blocking_portal() as portal:
++        call = getattr(portal, 'call_async', None)
++        assert callable(call), 'portal lacks an asynchronous call API'
++        with anyio.fail_after(3):
++            assert await call(task, 10, 25) == (portal.call(get_ident), 'caller', 35)
++            try:
++                await call(error)
++            except ArithmeticError as exc:
++                assert str(exc) == 'portal error'
++            else:
++                raise AssertionError('portal swallowed the exception')
++            for abandon in (False, True):
++                started, cleaned, release_cleanup = Event(), Event(), Event()
++                async def target():
++                    try:
++                        started.set()
++                        await anyio.sleep_forever()
++                    finally:
++                        with anyio.CancelScope(shield=True):
++                            await anyio.sleep(0)
++                            if abandon:
++                                while not release_cleanup.is_set():
++                                    await anyio.sleep(0.001)
++                            cleaned.set()
++                async with anyio.create_task_group() as group:
++                    caller_scope = anyio.CancelScope()
++                    caller_done = anyio.Event()
++                    async def caller():
++                        with caller_scope:
++                            await call(target, abandon_on_cancel=abandon)
++                        caller_done.set()
++                    group.start_soon(caller)
++                    while not started.is_set():
++                        await anyio.sleep(0.001)
++                    caller_scope.cancel()
++                    try:
++                        await caller_done.wait()
++                        assert cleaned.is_set() is not abandon, (abandon, cleaned.is_set())
++                    finally:
++                        release_cleanup.set()
++                if abandon:
++                    # Observe cancellation before portal shutdown can cause it.
++                    while not cleaned.is_set():
++                        await anyio.sleep(0.001)
++        portal.call(portal.stop, True)
++anyio.run(main)

@@ -24,7 +24,7 @@ class TaskSetTests(unittest.TestCase):
         covered = set(calibration.fixtures)
         for set_id, count in (
             ("real-candidates-2", 5), ("real-candidates-3", 6), ("real-candidates-4", 8),
-            ("real-hard-1", 3), ("real-hard-2", 5),
+            ("real-hard-1", 3), ("real-hard-2", 5), ("real-hard-3", 4),
         ):
             with self.subTest(set_id=set_id):
                 task_set = load_task_set(tasks / f"{set_id}.json", ROOT)
