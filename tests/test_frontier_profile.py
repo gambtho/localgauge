@@ -1,4 +1,6 @@
+import json
 import os
+import shutil
 import socket
 import subprocess
 import tempfile
@@ -41,6 +43,39 @@ class FrontierProfileContractTests(unittest.TestCase):
 
         self.assertIn("github-copilot/mai-code-2", text)
         self.assertIn("PI_FRONTIER_MODEL", text)
+
+    @unittest.skipUnless(shutil.which("node"), "Node is required")
+    def test_only_the_hosted_transport_hides_the_model_name_pi_adds(self):
+        # Pi 1.9.1 and later name the request's model in a `model` section; a custom section replaces it.
+        # CI pins an older Pi, so stub the package and pass the options that each version passes.
+        model = {"id": "moon-marmot-v7", "name": "moon-marmot-v7", "provider": "localgauge-responses"}
+        neutral = "The model is not named in this run."
+        for hosted, given, expected in (("1", model, neutral), ("1", None, None), (None, model, None)):
+            with self.subTest(hosted=hosted, named=given is not None), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                package = root / "node_modules/@earendil-works/pi-coding-agent"
+                package.mkdir(parents=True)
+                (package / "package.json").write_text('{"type": "module", "exports": "./index.js"}')
+                (package / "index.js").write_text("".join(
+                    f"export const create{tool}Tool = () => ({{}});\n" for tool in ("Bash", "Edit", "Read", "Write")))
+                (root / "package.json").write_text('{"type": "module"}')
+                shutil.copy(PROFILE_DIR / "sandbox-tools.ts", root)
+                (root / "task").mkdir()
+                env = {**os.environ, "PI_FRONTIER_STATE_DIR": str(root / "state")}
+                env.pop("LOCALGAUGE_HOSTED_TRANSPORT", None)
+                if hosted:
+                    env["LOCALGAUGE_HOSTED_TRANSPORT"] = hosted
+                script = """
+import extension from "../sandbox-tools.ts";
+const systemPromptOptions = { contextFiles: [], sections: {}, model: JSON.parse(process.argv[1]) ?? undefined };
+extension({ registerTool() {}, on: (_name, handler) => handler({ systemPromptOptions }) });
+console.log(JSON.stringify(systemPromptOptions.sections));
+"""
+                completed = subprocess.run(
+                    ["node", "--input-type=module", "-e", script, json.dumps(given)], cwd=root / "task", env=env,
+                    text=True, capture_output=True, timeout=20, check=False)
+                self.assertEqual(completed.returncode, 0, completed.stderr)
+                self.assertEqual(json.loads(completed.stdout).get("model"), expected)
 
 
 @unittest.skipIf(

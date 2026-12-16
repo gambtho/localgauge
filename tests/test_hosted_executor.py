@@ -77,6 +77,26 @@ class PrivacyCodeTests(unittest.TestCase):
             self.assertEqual((guarded.returncode, guarded.stdout, guarded.stderr),
                              (1, "", "hosted privacy refusal request non_text_context\n"))
 
+    def test_scoped_request_check_refuses_private_model_names_outside_the_model_field(self):
+        own, other = "moon-marmot-v7", "cloud-quokka"
+
+        def check(*, rules="Be concise.", model="The model is not named in this run.", user="Task", tool="Run bash"):
+            system = f"Help users.\n\n<rules>\n{rules}\n</rules>\n\n<model>\n{model}\n</model>\n\n<cwd>\n/workspace\n</cwd>"
+            payload = {"model": own, "stream": True, "tools": [{"type": "function", "name": "bash", "description": tool}],
+                       "input": [{"role": "system", "content": system},
+                                 {"role": "user", "content": [{"type": "input_text", "text": user}]}]}
+            result = subprocess.run([sys.executable, "-m", "evals.hosted_privacy", "--scoped"], cwd=ROOT,
+                                    input=json.dumps({"payload": payload, "private_model_names": [own, other]}),
+                                    capture_output=True, text=True, check=False)
+            return result.returncode, result.stdout, result.stderr
+
+        self.assertEqual(check(), (0, "", ""))
+        refused = (1, "", "hosted privacy refusal request aliased_id\n")
+        for name in (own, other):
+            for field in ("rules", "model", "user", "tool"):
+                with self.subTest(name=name, field=field):
+                    self.assertEqual(check(**{field: f"Powered by {name.upper()}."}), refused)
+
 
 class HostedRouteTests(unittest.TestCase):
     def setUp(self):
