@@ -38,9 +38,10 @@ from evals.real_tasks import (
     stage_solver_go_modules,
 )
 from evals import settings
-from evals.sandbox import GO_MOD_CACHE, SandboxPaths, build_bwrap_command
+from evals.sandbox import GO_MOD_CACHE, SandboxPaths, build_bwrap_command, pi_version
 from evals.schema2 import adapt_result
 from evals.schema2 import failure_category as schema2_failure_category
+from evals.submission import SubmissionRecorder, prepared_tree_sha256
 from evals.task import FixtureSpec, load_fixture_spec, prepare_attempt, verify_attempt
 from evals.task import stop_process as _stop_process
 
@@ -91,6 +92,7 @@ def parse_pi_events(events: Iterable[Any], *, returncode: int | None = None) -> 
     settled: bool | str = "unknown"
     settled_event_seen = False
     final_text: list[str] = []
+    last_stop_reason: str | None = None
     parse_errors = 0
     for item in events:
         if isinstance(item, str):
@@ -124,6 +126,8 @@ def parse_pi_events(events: Iterable[Any], *, returncode: int | None = None) -> 
         elif event.get("type") == "message_end":
             message = event.get("message") or {}
             if message.get("role") == "assistant":
+                reason = message.get("stopReason")
+                last_stop_reason = reason if isinstance(reason, str) else None
                 content = message.get("content")
                 if isinstance(content, str):
                     final_text = [content]
@@ -169,6 +173,7 @@ def parse_pi_events(events: Iterable[Any], *, returncode: int | None = None) -> 
         "intervention_reasons": reasons,
         "invalid_json_events": parse_errors,
         "final_text": "\n".join(final_text),
+        "last_stop_reason": last_stop_reason,
         "longest_repeated_tool_sequence": longest_repeat,
         "ran_tests": any(
             event.get("toolName") == "bash"
@@ -769,6 +774,38 @@ def pi_local_environment(
     return environment
 
 
+def harness_settings(
+    repo_root: Path,
+    paths: SandboxPaths,
+    *,
+    context_window: int | None,
+    max_tokens: int,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    """Describe the Pi setup every attempt of a run shares, read from the files the sandbox mounts."""
+    profile = repo_root / "profiles" / "pi-local"
+    pi_settings = json.loads((profile / "templates" / "settings.json.template").read_text())
+    return {
+        "pi_version": pi_version(paths.pi_release),
+        "pi_source": "sandbox_release",
+        "context_window": context_window,
+        "compaction": pi_settings.get("compaction"),
+        "context_files": "--no-context-files" not in (profile / "pi-local").read_text(),
+        "max_tokens": max_tokens,
+        "timeout_seconds": timeout_seconds,
+    }
+
+
+def limit_stop(events: Mapping[str, Any], *, timed_out: bool) -> str | None:
+    """Name the limit that ended an attempt, ``none``, or None when Pi reported no reply to judge by."""
+    if timed_out:
+        return "time_limit"
+    reason = events.get("last_stop_reason")
+    if reason is None:
+        return None
+    return "token_limit" if reason == "length" else "none"
+
+
 def run_attempt(
     *,
     number: int,
@@ -780,6 +817,7 @@ def run_attempt(
     context_window: int,
     max_tokens: int,
     timeout_seconds: int,
+    patch_path: Path,
     cache_dir: Path | None = None,
     cache_only: bool = False,
     slot_recovery_busy_limit: int = 0,
@@ -814,6 +852,13 @@ def run_attempt(
         if run_control is not None and run_control.cancelled.is_set():
             raise KeyboardInterrupt
         attempt_root = prepare_attempt(fixture, run_root / f"attempt-{number}")
+    prepared_sha256 = prepared_tree_sha256(attempt_root)
+    submission = SubmissionRecorder(
+        attempt_root,
+        run_root / f"submission-{number}.git",
+        # Polyglot grading ignores pytest's cache; real-task grading doesn't.
+        ignored=() if isinstance(spec, RealTaskManifest) else (".pytest_cache",),
+    )
     state_dir = run_root / f"state-{number}"
     state_dir.mkdir()
     artifact_paths = attempt_artifact_paths(run_root, number)
@@ -937,6 +982,7 @@ def run_attempt(
     else:
         capture_error = "capture file is missing or empty"
 
+    submitted_patch = submission.save(patch_path)
     verification_state = run_root / f"verification-state-{number}"
     verification = verify_submission(
         spec, attempt_root, verification_state, paths=paths,
@@ -963,6 +1009,10 @@ def run_attempt(
         "elapsed_wall_seconds": round(elapsed, 3),
         "pi_returncode": returncode,
         "timed_out": timed_out,
+        "limit_stop": limit_stop(event_summary, timed_out=timed_out),
+        "prepared_sha256": prepared_sha256,
+        "sent_settings": proxy.sent_settings,
+        "submitted_patch": submitted_patch,
         "slot_wait_after_timeout_seconds": round(slot_wait_seconds, 3),
         "slot_recovery_error": slot_recovery_error,
         "tool_calls": event_summary["tool_calls"],
@@ -1057,6 +1107,13 @@ def evaluate(args: argparse.Namespace) -> int:
             "GOPROXY": "off",
             "PYTHONDONTWRITEBYTECODE": "1",
         },
+        "harness": harness_settings(
+            repo_root,
+            paths,
+            context_window=metadata["n_ctx"],
+            max_tokens=args.max_tokens,
+            timeout_seconds=args.timeout_seconds,
+        ),
         "server": metadata,
         "attempts": [],
         "aborted": None,
@@ -1085,6 +1142,7 @@ def evaluate(args: argparse.Namespace) -> int:
                 context_window=metadata["n_ctx"],
                 max_tokens=args.max_tokens,
                 timeout_seconds=args.timeout_seconds,
+                patch_path=json_path.with_name(f"{json_path.stem}-attempt-{number}.patch"),
                 cache_dir=getattr(args, "cache_dir", None),
                 cache_only=bool(getattr(args, "cache_only", False)),
                 slot_recovery_busy_limit=int(getattr(args, "_slot_recovery_busy_limit", 0)),

@@ -29,6 +29,15 @@ class ClientDisconnected(OSError):
     """The sandbox stopped reading an in-flight inference response."""
 
 
+# Request fields that change how the model answers. Prompts, tools and identifiers are never kept.
+ANSWER_SETTINGS = (
+    "temperature", "top_p", "top_k", "min_p", "typical_p", "seed",
+    "repeat_penalty", "repetition_penalty", "presence_penalty", "frequency_penalty",
+    "max_tokens", "max_completion_tokens",
+    "reasoning_effort", "reasoning", "thinking", "thinking_budget", "enable_thinking", "chat_template_kwargs",
+)
+
+
 class RecordingProxy:
     """Forward chat completions and persist responses outside the sandbox."""
 
@@ -54,6 +63,8 @@ class RecordingProxy:
         self.uncounted_responses = 0
         # Requests refused because the token cap was already reached.
         self.refused_requests = 0
+        # Each different set of ANSWER_SETTINGS sent upstream, in first-use order.
+        self.sent_settings: list[dict[str, object]] = []
         self.cap_reached = threading.Event()
         self._lock = threading.Lock()
         self._handlers_done = threading.Condition(self._lock)
@@ -94,6 +105,7 @@ class RecordingProxy:
                     return
                 length = int(self.headers.get("Content-Length", "0"))
                 body = self.rfile.read(length)
+                recorder._note_settings(body)
                 started = time.monotonic()
                 started_at = datetime.now(timezone.utc).isoformat()
                 upstream = urlsplit(recorder.upstream_base_url)
@@ -248,6 +260,18 @@ class RecordingProxy:
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
         self._thread.start()
         return self
+
+    def _note_settings(self, body: bytes) -> None:
+        try:
+            request = json.loads(body)
+        except ValueError:
+            return
+        if not isinstance(request, dict):
+            return
+        sent = {name: request[name] for name in ANSWER_SETTINGS if name in request}
+        with self._lock:
+            if sent not in self.sent_settings:
+                self.sent_settings.append(sent)
 
     def _count_tokens(self, tail: bytes) -> None:
         """Add usage reported at the end of a streamed response to tokens_used."""
