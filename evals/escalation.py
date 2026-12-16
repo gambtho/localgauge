@@ -145,6 +145,7 @@ def prepare_escalation(
             raise ValueError(f"escalation needs an implement route with the {HOSTED_EXECUTOR_PROFILE} profile")
         hosted = prepare_route_bindings(
             route, budget_file=budget_file, budget_limit=route.hosted_request_budget, denylist=denylist,
+            private_model_names=route.private_model_names,
         )["executor"]
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         detail = str(error)

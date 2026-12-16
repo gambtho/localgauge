@@ -103,7 +103,8 @@ The hosted attempt is graded the same way: the same rerun, the same allowed path
 
 - `LOCALGAUGE_HOSTED_RESOLVER` names the program that returns the endpoint and token.
 - `LOCALGAUGE_APPROVED_TARGETS` names the list of approved models, if the model is not the built-in example.
-- `--denylist` names a file of terms, one per line, that must not reach the hosted model. Requests, tool output and the hosted record are checked against it, as in the hybrid runner. Without it, only the binding checks apply.
+- `--denylist` names a file of terms, one per line, that must not reach the hosted model. Requests, tool output and the hosted record are checked against it, as in the hybrid runner. Without it, only the binding and model-name checks apply.
+- If the approved target has a `public_alias`, its real model name is private. A request that contains that name in the task, the handoff note or a file is refused before it is sent. The local model's name is not checked; add it to `--denylist` if it is private.
 - `--budget-file` names the request ledger. It counts requests already sent; the manifest's `hosted_request_budget` (all roles) and the executor's `max_requests` set the limits. A fresh ledger is `{"requests":0,"blocked_attempts":0,"connection_failures":0,"connection_failure":false,"roles":{"executor":0}}`.
 - Several runs can share one ledger. `hosted_request_budget` caps the ledger's total, across every run, until you reset it. `max_requests` caps each run: the command notes the executor's count when the run starts and counts only the requests sent after that. With `max_requests: 12` and a 150-request budget, each run can send up to 12 requests until the ledger reaches 150. A connection failure still stops every later run until you clear the latch. Don't start two runs on one ledger at the same time: each run's count would include the other's requests.
 
@@ -134,6 +135,7 @@ The printed record keeps both attempts.
 | `status` | `passed` or `failed` when the hosted attempt ran. `skipped` when it should not run. `unavailable` when it could not run. |
 | `reason` | For `skipped`: `local_passed`, `no_check`, `check_error` (the check could not start), `local_error`, or `private_source` (the source may not escalate, decided before any model call). For `unavailable`: `preflight`, `rate_limited`, `auth_rejected`, `budget`, `provider_error`, `connection_failure`, `protocol_error`, `privacy_refusal` (the hosted executor's privacy check stopped a request or result during the hosted attempt) or `hosted_error`. |
 | `detail` | A short explanation, such as why the preflight failed |
+| `privacy_refusal` | Only with `reason: "privacy_refusal"`: the stage and rule that refused, as in [hosted privacy refusals](schema.md#hosted-privacy-refusals) |
 | `requests`, `tokens` | Hosted requests sent and their token counts |
 | `retryable_later` | `true` only for `rate_limited` |
 | `handoff` | What was copied in: `status` (`applied`, `empty`, `dropped_too_large` or `dropped_binary`), `bytes`, and `dropped_out_of_scope`, the files left out |

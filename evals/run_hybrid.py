@@ -945,8 +945,7 @@ def run(args: argparse.Namespace) -> int:
     private_model_names = ()
     if phase_role and phase_role.profile == HOSTED_TEXT_PROFILE:
         shared_markers = set()
-        private_model_names = tuple(approval.target.model.split("/", 1)[1]
-                                    for approval in route.external_approvals.values() if approval.target.public_alias)
+        private_model_names = route.private_model_names
         if args.timeout_seconds is not None and not 1 <= args.timeout_seconds <= MAX_TEXT_TIMEOUT:
             raise ValueError("--timeout-seconds is out of range for a hosted text role")
     responses = prepare_route_bindings(
