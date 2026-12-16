@@ -300,6 +300,15 @@ class SubmittedPatchTests(RunRecordTestCase):
         self.assertIn("app.py", patch)
         self.assertNotIn("debug.log", patch)
 
+    def test_the_patch_is_kept_when_grading_crashes(self):
+        with mock.patch("evals.run_task.verify_submission", side_effect=RuntimeError("grader broke")), \
+             self.assertRaises(AssertionError):  # run_task expects a record that wasn't aborted.
+            self.run_task()
+
+        self.assertEqual(json.loads(self.record_path.read_text())["attempts"], [])
+        (patch,) = self.results.glob("*.patch")
+        self.assertIn("+fixed", patch.read_text())
+
 
 class CompatibilityTests(RunRecordTestCase):
     def older(self, record):
