@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import shlex
 import stat
 import subprocess
 import tempfile
@@ -11,8 +12,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from evals import route
+from evals import route, run_suite
 from evals.schema2 import task_version
+from evals.task_sets import STANDALONE_REAL_TASKS
 
 REPO = Path(__file__).resolve().parents[1]
 REFERENCE = REPO / "results" / "reference"
@@ -407,6 +409,25 @@ class OutputTests(RouteTestCase):
         self.assertIs(group["settled"], False)
         self.assertEqual(group["failed_tasks"], [])
         self.assertEqual(group["to_settle"], "3 more passing tasks")
+
+    def test_printed_real_followup_selects_only_counted_tasks(self):
+        self.add_reference_run(REAL_10, "real-10")
+        corpus = route._corpus(REPO)
+        expected = [Path("evals/tasks/real") / name for kind, tasks in corpus.items()
+                    if kind != route.EXERCISE for name, _language in tasks]
+
+        code, stdout, _stderr = self.main()
+
+        self.assertEqual(code, 0)
+        label = f"all {len(expected)} real tasks:"
+        self.assertIn(label, stdout)
+        command = stdout.split(label, 1)[1].lstrip().replace("\\\n", "").splitlines()[0]
+        argv = shlex.split(command)
+        self.assertEqual(argv[:3], ["python3", "-m", "evals.run_suite"])
+        args = run_suite.parser().parse_args(argv[3:])
+        self.assertEqual(args.attempts, 1)
+        self.assertCountEqual(args.fixtures, expected)
+        self.assertTrue(STANDALONE_REAL_TASKS.isdisjoint(path.name for path in args.fixtures))
 
     def test_json_on_no_runs_is_still_one_document(self):
         code, stdout, _stderr = self.main("--json")

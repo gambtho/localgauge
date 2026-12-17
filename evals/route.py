@@ -12,6 +12,7 @@ import contextlib
 import json
 import math
 import os
+import shlex
 import sys
 import tempfile
 from collections.abc import Callable, Mapping, Sequence
@@ -347,9 +348,14 @@ def settle_steps(
         and 0 < group["more_tasks_needed"] <= group["remaining_in_corpus"]
     ]
     steps = []
-    real_total = sum(len(names) for kind, names in corpus.items() if kind != EXERCISE)
+    real_tasks = sorted(name for kind, tasks in corpus.items() if kind != EXERCISE for name, _language in tasks)
+    real_command = " \\\n".join([
+        "python3 -m evals.run_suite",
+        *(shlex.quote(f"evals/tasks/real/{name}") for name in real_tasks),
+        "--attempts 1",
+    ])
     for is_exercise, name, command in (
-        (False, f"all {real_total} real tasks", "python3 -m evals.run_suite evals/tasks/real/*/ --attempts 1"),
+        (False, f"all {len(real_tasks)} real tasks", real_command),
         (True, f"all {len(corpus.get(EXERCISE, []))} Polyglot exercises", "python3 -m evals.run_suite --attempts 1"),
     ):
         chosen = [group for group in reachable if (group["kind"] == EXERCISE) == is_exercise]
@@ -602,7 +608,12 @@ def render_text(document: Mapping[str, Any], *, saved: str | None = None) -> str
     lines.append("")
     lines.append(document["reading"])
     for step in document.get("to_settle") or []:
-        lines.append(f"  {step['task_set']}: {step['command']}")
+        command = step["command"]
+        if "\n" in command:
+            lines.append(f"  {step['task_set']}:")
+            lines.extend(f"    {line}" for line in command.splitlines())
+        else:
+            lines.append(f"  {step['task_set']}: {command}")
     lines.extend(_not_counted_lines(document))
     lines.append("")
     lines.append(f"Saved {saved}" if saved else "Save this policy with: ./localgauge route --write")
