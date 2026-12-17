@@ -322,7 +322,7 @@ def real_task_digest(manifest_path: Path) -> dict[str, str]:
     }
 
 
-def _real_task_version(manifest_path: Path) -> str | None:
+def real_task_version(manifest_path: Path) -> str | None:
     """Version one real task by its manifest and the files it names, so a changed patch changes it."""
     if manifest_path.is_dir():
         manifest_path /= "task.json"
@@ -470,7 +470,7 @@ def _task_set(source: Mapping[str, Any], record_type: str, repo_root: Path) -> d
         path = repo_root / "evals" / "tasks" / "frontier-subset.json"
         return {"id": "frontier-subset-8", "version": _file_sha256(path)}
     if isinstance(fixture, str) and "/real/" in fixture:
-        return {"id": "real-tasks", "version": _real_task_version(repo_root / fixture)}
+        return {"id": "real-tasks", "version": real_task_version(repo_root / fixture)}
     if record_type == "speed_probe":
         question = str(source.get("question") or "").encode()
         return {"id": "speed-probe", "version": hashlib.sha256(question).hexdigest()}

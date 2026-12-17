@@ -31,6 +31,8 @@ Every record has:
 | `token_source` | `llama.cpp`, `omlx`, `provider`, or null for a mixed record. |
 | `unknown_reasons` | Reason for each unavailable or intentionally mixed value. |
 
+A `task_run` from `evals.run_task` or `evals.run_suite`, and a suite's `summary.json`, also have `held_out`: true when the task came from a [private folder](getting-started.md#keep-held-out-tasks-private), false for a task in this repository. A held-out `task_run` adds `private_set_sha256`, which identifies the whole private set. Its `fixture` is `private/<task>`, and its `task_set` is `private-tasks` with the version of that one task. In a held-out `summary.json`, `task_set.version` is the hash of the whole set. Older records have none of these fields.
+
 Legacy fields keep schema-1 readers compatible while new consumers get one normalized root. The adapter starts with the original object, then replaces normalized fields. `server` is merged: original facts remain beside normalized `launch`, `evidence` and `unknown_reasons`. Prefer the normalized field when they disagree.
 
 Common fields stay as root objects. Unavailable nested values are null with a dotted-path reason. A known task set without a version is `{"id":"real-tasks","version":null}`. Only an unclassifiable set uses `{"id":"unclassified","version":null}`. `unknown_reasons` keys are dotted paths, for example `{"machine_id": "writer did not receive a machine id from a completed probe"}`. Attempts carry `token_unknown_reason` beside `token_source`; counters stay under `metrics`.
@@ -201,6 +203,7 @@ Task-set ids and versions are selected as follows:
 | `frontier-subset-8` | Default hybrid records and default `pi-frontier` real-task records | SHA-256 of the exact UTF-8 `evals/tasks/frontier-subset.json` bytes |
 | The task-set file's `id` | Hosted or hybrid records with `--task-set` | SHA-256 of the exact UTF-8 task-set file bytes, including whitespace |
 | `real-tasks` | Real-task manifests and suites | SHA-256 of an individual record's `task.json` and every file it names (the prompt and each patch), so editing a test patch changes the version. Changes to how the files are prepared do not: see [Comparing with earlier results](../evals/tasks/real/README.md#comparing-with-earlier-results). Suites use their `benchmark_commit` when one is recorded |
+| `private-tasks` | Held-out tasks run with `--task-root` | For one record, the same per-task SHA-256 as `real-tasks`. For a suite, the SHA-256 of every task name and version in the private folder |
 | `speed-probe` | Speed probes | SHA-256 of the UTF-8 question bytes |
 | `fit-probe` | Fit/configuration probes | SHA-256 of sorted compact JSON for `configuration` |
 | `delegation` | Delegation results | SHA-256 of sorted compact JSON for task, allowed paths and test command, plus `solver_commands` when the effective solver commands differ from the test command alone (an empty list included) |

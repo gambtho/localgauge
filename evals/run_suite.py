@@ -16,9 +16,9 @@ from pathlib import Path
 from typing import Any
 
 from bench.http import validate_api_key, validate_endpoint_transport
-from evals import compare_profile
+from evals import compare_profile, private_tasks
 from evals import settings as endpoint_settings
-from evals.run_task import RunControl, ensure_slot_available, make_result_portable
+from evals.run_task import RunControl, default_scratch_parent, ensure_slot_available, make_result_portable
 from evals.run_task import evaluate as evaluate_task
 from evals.run_task import parser as task_parser
 from evals.schema2 import adapt_result, real_task_digest
@@ -146,8 +146,11 @@ def _resolve_fixture(value: Path) -> Path:
 
 
 def _fixture_name(path: Path) -> str:
-    resolved = path if path.is_absolute() else REPO_ROOT / path
-    return resolved.resolve().relative_to(REPO_ROOT).as_posix()
+    resolved = (path if path.is_absolute() else REPO_ROOT / path).resolve()
+    # Only --task-root lets in a fixture from outside the repository.
+    if not resolved.is_relative_to(REPO_ROOT):
+        return private_tasks.private_label(resolved.name)
+    return resolved.relative_to(REPO_ROOT).as_posix()
 
 
 def _settings(args: argparse.Namespace) -> dict[str, Any]:
@@ -180,6 +183,7 @@ def _runner_args(
         base_url=args.base_url,
         model=args.model,
         fixture=str(fixture),
+        task_root=getattr(args, "task_root", None),
         attempts=args.attempts,
         max_tokens=args.max_tokens,
         timeout_seconds=args.timeout_seconds,
@@ -389,6 +393,7 @@ def _write_summary(
         "profile": (first.get("setup") or {}).get("profile") or first.get("profile", "pi-local"),
         "server": first.get("server") or {},
         "settings": settings,
+        "held_out": bool(first.get("held_out")),
     })
     if comparison := compare_profile.suite_comparison(documents):
         summary["comparison"] = comparison
@@ -466,11 +471,25 @@ def run(
     """Run selected fixtures and return a process-style exit code."""
     if getattr(args, "base_url", None) is None or getattr(args, "model", None) is None:
         endpoint_settings.apply(args)
-    fixtures = [*args.fixtures] if args.fixtures else discover_fixtures()
-    fixtures = [_resolve_fixture(fixture) for fixture in fixtures]
-    if not fixtures:
-        raise ValueError("suite contains no fixtures")
-    metadata = load_suite_metadata(fixtures)
+    output_dir = Path(args.output_dir) if args.output_dir is not None else default_output_dir(args.model)
+    if not output_dir.is_absolute():
+        output_dir = (REPO_ROOT / output_dir).resolve()
+    if (task_root := getattr(args, "task_root", None)) is not None:
+        private = private_tasks.load_private_tasks(task_root)
+        private_tasks.refuse_public_run(output_dir, getattr(args, "scratch_dir", None) or default_scratch_parent())
+        fixtures = [private.select(name) for name in args.fixtures or private.versions]
+        metadata = {
+            "benchmark_commit": private.sha256,
+            "selection_seed": 0,
+            "task_set_id": private_tasks.TASK_SET_ID,
+            "task_set_version": private.sha256,
+            "task_names": [fixture.name for fixture in fixtures],
+        }
+    else:
+        fixtures = [_resolve_fixture(fixture) for fixture in args.fixtures or discover_fixtures()]
+        if not fixtures:
+            raise ValueError("suite contains no fixtures")
+        metadata = load_suite_metadata(fixtures)
     raw_api_key = os.environ.get(args.api_key_env) if getattr(args, "api_key_env", None) else None
     api_key = validate_api_key(raw_api_key)
     if getattr(args, "api_key_env", None) and api_key is None:
@@ -483,9 +502,6 @@ def run(
         # The settings file's machine and server aren't the provider's.
         args.machine_id = args.server_command = None
     settings = _settings(args)
-    output_dir = Path(args.output_dir) if args.output_dir is not None else default_output_dir(args.model)
-    if not output_dir.is_absolute():
-        output_dir = (REPO_ROOT / output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = output_dir / "suite-run.json"
 
@@ -729,6 +745,11 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--output-dir", type=Path)
     result.add_argument("--scratch-dir", type=Path, help="Folder for attempt working folders (default: ~/.cache/localgauge/scratch)")
     result.add_argument("--keep-scratch", action="store_true", help="Keep each attempt's sandbox state and module caches after its result is written (for 7 days)")
+    result.add_argument(
+        "--task-root",
+        type=Path,
+        help="Private folder of held-out real tasks, outside any Git work tree; fixtures are then task names in it",
+    )
     result.add_argument("--resume", action="store_true", help="Skip task results already completed in the output directory")
     compare_profile.add_arguments(result)
     return result
