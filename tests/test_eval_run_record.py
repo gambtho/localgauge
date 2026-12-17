@@ -20,6 +20,7 @@ from evals.submission import prepared_tree_sha256
 from evals.task import prepare_attempt
 from evals.viewer import ViewerIndex
 from evals.viewer_html import render_attempt
+from tests.test_eval_ignored_files import FIXED, make_task, run_on_host
 
 REPO = Path(__file__).resolve().parents[1]
 NEW_ROOT_FIELDS = ("harness",)
@@ -286,6 +287,27 @@ class SubmittedPatchTests(RunRecordTestCase):
         self.assertEqual(attempt["failing_criteria"], ["diff_out_of_scope"])
         self.assertIsNone(attempt["submitted_patch"]["file"])
         self.assertTrue(attempt["submitted_patch"]["reason"])
+
+    def test_a_real_task_patch_matches_the_files_left_after_ignored_ones_are_removed(self):
+        self.fixture = make_task(self.root, "*.log\n")
+        with mock.patch("evals.run_task.make_offline_verification_runner", return_value=run_on_host):
+            record = self.run_task(write={"app.py": FIXED, "debug.log": "left by a test run\n"})
+
+        attempt = record["attempts"][0]
+        self.assertEqual(attempt["verification"]["ignored_files"]["removed"], ["debug.log"])
+        self.assertTrue(attempt["pass"])
+        patch = (self.record_path.parent / attempt["submitted_patch"]["file"]).read_text()
+        self.assertIn("app.py", patch)
+        self.assertNotIn("debug.log", patch)
+
+    def test_the_patch_is_kept_when_grading_crashes(self):
+        with mock.patch("evals.run_task.verify_submission", side_effect=RuntimeError("grader broke")), \
+             self.assertRaises(AssertionError):  # run_task expects a record that wasn't aborted.
+            self.run_task()
+
+        self.assertEqual(json.loads(self.record_path.read_text())["attempts"], [])
+        (patch,) = self.results.glob("*.patch")
+        self.assertIn("+fixed", patch.read_text())
 
 
 class CompatibilityTests(RunRecordTestCase):

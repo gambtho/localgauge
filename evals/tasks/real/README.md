@@ -56,7 +56,7 @@ Each task directory contains:
 
 The model workspace is exported with `git archive` and receives a fresh local baseline. For a Go task, preparation replaces the upstream module path with a neutral one, applies `setup.patch`, then runs `gofmt` on every Go file in the tree. A file that `gofmt` can't parse stays as it is. Formatting matters because the new module path sorts differently in import blocks: without it, a solver's routine `go fmt ./...` rewrites files outside the allowed paths and fails scope. Preparation therefore needs `gofmt`, which ships with Go.
 
-Upstream Git objects, task patches, and the source cache are not mounted into its sandbox. `allowed` controls submission scope; `protected` paths must remain byte-identical. Results include `unnecessary_changes` and `unnecessary_line_count` relative to the reference patch so later runs can count, but not blindly penalize, extra work.
+Upstream Git objects, task patches, and the source cache are not mounted into its sandbox. `allowed` controls submission scope; `protected` paths must remain byte-identical. Before scoring, new files that the start tree's `.gitignore` rules cover are deleted ([what the record says](../../../docs/schema.md#what-ran)), so a reference patch can't rely on adding one. Results include `unnecessary_changes` and `unnecessary_line_count` relative to the reference patch so later runs can count, but not blindly penalize, extra work.
 
 All runtime commands use a bounded 60-second timeout, `GOPROXY=off`, a read-only module cache, and `bwrap --unshare-net`. The sandbox test first proves a host loopback listener is reachable outside bwrap, then proves the same connection is denied inside the verification namespace.
 

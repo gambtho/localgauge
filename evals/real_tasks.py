@@ -36,6 +36,7 @@ CATEGORIES = frozenset({
     "plan-following",
 })
 MAX_ARTIFACT_BYTES = 200 * 1024
+MAX_LISTED_IGNORED_FILES = 50
 
 
 def _neutralize_source_imports(root: Path) -> None:
@@ -378,6 +379,46 @@ def source_tree_snapshot(root: Path) -> dict[str, str]:
     return snapshot
 
 
+def remove_new_ignored_files(prepared: PreparedAttempt, root: Path) -> dict[str, Any]:
+    """Delete files the start tree's ignore rules cover, unless the start tree had them.
+
+    Deleting, not skipping, keeps code in an ignored folder away from the hidden tests.
+    """
+    new: list[str] = []
+    for folder, folders, files in os.walk(root):
+        if Path(folder) == root and ".git" in folders:
+            folders.remove(".git")
+        links = [name for name in folders if os.path.islink(os.path.join(folder, name))]
+        new += [os.path.relpath(os.path.join(folder, name), root) for name in [*files, *links]]
+    new = sorted(path for path in new if path not in prepared.baseline_snapshot and path != ".git")
+    # A separate repository holds only the start tree's rules, so nothing the solver did can change them.
+    with tempfile.TemporaryDirectory(prefix="model-real-ignore-") as temporary:
+        for name, content in prepared.baseline_contents.items():
+            if Path(name).name == ".gitignore":
+                rules = Path(temporary) / name
+                rules.parent.mkdir(parents=True, exist_ok=True)
+                rules.write_bytes(content)
+        environment = _git_environment()
+        subprocess.run(["git", "init", "-q", "--template="], cwd=temporary, env=environment, check=True)
+        checked = subprocess.run(
+            # "./" keeps a name that starts with ":" from being read as a pathspec option.
+            # Git reads the host user's own ignore file unless core.excludesFile says otherwise.
+            ["git", "-c", f"core.excludesFile={os.devnull}", "check-ignore", "-z", "--stdin"],
+            cwd=temporary, env=environment, input=b"".join(os.fsencode(f"./{path}\0") for path in new),
+            capture_output=True, check=False,
+        )
+    if checked.returncode not in (0, 1):  # 1 means that no path is ignored.
+        raise RuntimeError(f"git could not check for ignored files: {os.fsdecode(checked.stderr).strip()}")
+    removed = [os.fsdecode(path).removeprefix("./") for path in checked.stdout.split(b"\0") if path]
+    for path in removed:
+        try:
+            (root / path).unlink()
+        except PermissionError:  # Tools such as Go's module cache make folders read-only.
+            (root / path).parent.chmod(0o700)
+            (root / path).unlink()
+    return {"rule": "remove_new", "removed_count": len(removed), "removed": removed[:MAX_LISTED_IGNORED_FILES]}
+
+
 def prefetch_go_modules(root: Path | str, module_cache: Path | str, *, timeout_seconds: int) -> None:
     """Populate a caller-owned module cache before the task enters the offline sandbox."""
     root = Path(root).resolve()
@@ -522,12 +563,16 @@ def evaluate_submission(
     events: Sequence[Mapping[str, Any]],
     verification_runner,
 ) -> dict[str, Any]:
-    """Evaluate one submission with the same category policy used online and offline."""
+    """Evaluate one submission with the same category policy used online and offline.
+
+    Deletes new ignored files from ``submission_root`` first, so save its patch afterwards.
+    """
     manifest = prepared.manifest
     submission_root = Path(submission_root).resolve()
     if not submission_root.is_dir():
         raise FileNotFoundError(f"submission root does not exist: {submission_root}")
 
+    ignored_files = remove_new_ignored_files(prepared, submission_root)
     current_snapshot = source_tree_snapshot(submission_root)
     changed_paths = sorted(
         path
@@ -645,6 +690,7 @@ def evaluate_submission(
         "expected_start_failure": manifest.acceptance.expected_start_failure,
         "changed_paths": changed_paths,
         "out_of_scope_paths": out_of_scope,
+        "ignored_files": ignored_files,
         "protected_file_mismatches": protected_mismatches,
         **scope,
         "category": category,
