@@ -690,7 +690,8 @@ def render_attempt(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
     record, attempt, timing = data["record"], data["attempt"], data["timing"]
     verification = attempt.get("verification") or {}
     metrics = attempt.get("metrics") or {}
-    diff = verification.get("git_diff") or "No implementation diff reported."
+    missing = "This is a held-out task, so its {} isn't shown here." if record.get("held_out") else "No {} was reported for this attempt."
+    diff = verification.get("git_diff") or missing.format("diff")
     request_rows = []
     for number, request in enumerate(metrics.get("server_requests", []), 1):
         payload = request.get("payload") or {}
@@ -712,7 +713,7 @@ def render_attempt(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
         output = str(result.get("stdout") or result.get("stderr") or "no captured output")
         test_blocks.append(f'<details><summary>{esc(name)} · {state} · show output</summary><pre class="panel pad mono">{esc(output)}</pre></details>')
     if not test_blocks:
-        test_blocks.append('<p class="hint">No independent test output was reported for this attempt.</p>')
+        test_blocks.append(f'<p class="hint">{missing.format("independent test output")}</p>')
     criteria = verification.get("failing_criteria") or []
     verdict_items = [
         ("Outcome", "passed" if attempt.get("pass") else "failed"),

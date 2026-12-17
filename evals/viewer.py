@@ -10,6 +10,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from evals.private_tasks import without_task_text
 from evals.schema2 import adapt_result, coverage_state, reconcile_suite_setups
 from evals.verdicts import compare_setups, rate_interval
 
@@ -761,6 +762,7 @@ class ViewerIndex:
         record = self.task_runs.get(run_id)
         if record is None:
             raise ViewerLookupError(f"unknown run: {run_id}")
+        record = without_task_text(record)
         attempt = next(
             (item for item in record.get("attempts", []) if item.get("attempt") == number),
             None,

@@ -37,7 +37,7 @@ from evals.real_tasks import (
     prepare_real_attempt,
     stage_solver_go_modules,
 )
-from evals import compare_profile, settings
+from evals import compare_profile, private_tasks, settings
 from evals.compare_profile import CompareProfile
 from evals.sandbox import GO_MOD_CACHE, SandboxPaths, build_bwrap_command, pi_version
 from evals.schema2 import adapt_result
@@ -517,9 +517,11 @@ def make_result_portable(
     *,
     repo_root: Path,
     scratch_root: Path | None = None,
+    private_root: Path | None = None,
 ) -> Any:
     """Replace machine-local path segments without changing evidence content."""
-    replacements = [(str(repo_root.resolve()), "<repo>")]
+    replacements = [(str(private_root), private_tasks.ROOT_MARKER)] if private_root is not None else []
+    replacements.append((str(repo_root.resolve()), "<repo>"))
     if scratch_root is not None:
         replacements.append((str(scratch_root.resolve()), "<scratch>"))
     replacements += [
@@ -1108,12 +1110,24 @@ def evaluate(args: argparse.Namespace) -> int:
     if getattr(args, "base_url", None) is None or getattr(args, "model", None) is None:
         settings.apply(args)
     repo_root = Path(__file__).resolve().parents[1]
-    fixture = Path(args.fixture)
-    if not fixture.is_absolute():
-        fixture = repo_root / fixture
     output_dir = Path(args.output_dir)
     if not output_dir.is_absolute():
         output_dir = repo_root / output_dir
+    scratch_parent = Path(args.scratch_dir) if args.scratch_dir else default_scratch_parent()
+    task_root = getattr(args, "task_root", None)
+    private = private_tasks.load_private_tasks(task_root) if task_root is not None else None
+    if private is not None:
+        cache_dir = getattr(args, "cache_dir", None)
+        private_tasks.refuse_public_folders({
+            "results folder": output_dir, "scratch folder": scratch_parent,
+            **({"cache folder": Path(cache_dir)} if cache_dir else {}),
+        })
+        fixture = private.select(args.fixture)
+        fixture_label = progress_label = private_tasks.private_label(fixture.name)
+    else:
+        fixture = repo_root / args.fixture
+        fixture_label = str(fixture.relative_to(repo_root)) if fixture.is_relative_to(repo_root) else str(fixture)
+        progress_label = str(args.fixture)
     output_dir.mkdir(parents=True, exist_ok=True)
 
     raw_api_key = os.environ.get(args.api_key_env) if getattr(args, "api_key_env", None) else None
@@ -1127,7 +1141,6 @@ def evaluate(args: argparse.Namespace) -> int:
     served_context_window = metadata["n_ctx"]
     if compare is not None:
         metadata["n_ctx"] = compare_profile.context_window(served_context_window)
-    scratch_parent = Path(args.scratch_dir) if args.scratch_dir else default_scratch_parent()
     run_name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
     paths = SandboxPaths.from_repo(repo_root, show_warnings=compare is None)
     run_root = (scratch_parent / f"model-go-bugfix-{run_name}").resolve()
@@ -1156,7 +1169,9 @@ def evaluate(args: argparse.Namespace) -> int:
         "finished_at": None,
         "base_url": args.base_url,
         "model": args.model,
-        "fixture": str(fixture.relative_to(repo_root)) if fixture.is_relative_to(repo_root) else str(fixture),
+        "fixture": fixture_label,
+        "held_out": private is not None,
+        **({"private_set_sha256": private.sha256} if private is not None else {}),
         "scratch_dir": str(run_root),
         "settings": {
             "attempts": args.attempts,
@@ -1186,7 +1201,7 @@ def evaluate(args: argparse.Namespace) -> int:
     run_root.mkdir(mode=0o700, exist_ok=False)
     run_lock = lock_run_folder(run_root)
     try:
-        _write_bench_progress(output_dir, slug, str(args.fixture), 0, "running")
+        _write_bench_progress(output_dir, slug, progress_label, 0, "running")
         if getattr(args, "keep_scratch", False):
             (run_root / KEEP_MARKER).write_text("")
         for number in range(1, args.attempts + 1):
@@ -1215,7 +1230,7 @@ def evaluate(args: argparse.Namespace) -> int:
             _write_bench_progress(
                 output_dir,
                 slug,
-                str(args.fixture),
+                progress_label,
                 len(document["attempts"]),
                 "running",
             )
@@ -1239,18 +1254,21 @@ def evaluate(args: argparse.Namespace) -> int:
             _write_bench_progress(
                 output_dir,
                 slug,
-                str(args.fixture),
+                progress_label,
                 len(document["attempts"]),
                 "aborted" if document.get("aborted") else "complete",
             )
             document["finished_at"] = datetime.now(timezone.utc).isoformat()
             document["summary"] = summarize_attempts(document["attempts"])
-            portable = make_result_portable(document, repo_root=repo_root, scratch_root=run_root)
+            portable = make_result_portable(document, repo_root=repo_root, scratch_root=run_root,
+                                            private_root=private.root if private is not None else None)
             portable = adapt_result(
                 portable,
                 json_path,
                 repo_root=repo_root,
                 evidence="measured",
+                task_set={"id": private_tasks.TASK_SET_ID, "version": private.versions[fixture.name]}
+                if private is not None else None,
                 server_command=getattr(args, "server_command", None),
                 machine_id=getattr(args, "machine_id", None),
             )
@@ -1281,6 +1299,11 @@ def parser() -> argparse.ArgumentParser:
         help="Model id (default: the settings file, else the one model the server lists)",
     )
     result.add_argument("--fixture", default=DEFAULT_FIXTURE)
+    result.add_argument(
+        "--task-root",
+        type=Path,
+        help="Private folder of held-out real tasks, outside any Git work tree; --fixture then names one of them",
+    )
     result.add_argument("--attempts", type=int, default=3)
     template_path = Path(__file__).resolve().parents[1] / "profiles" / "pi-local" / "templates" / "models.json.template"
     profile_max_tokens = extract_max_tokens(json.loads(template_path.read_text()))
