@@ -145,6 +145,7 @@ The [real-hard-1](../real-hard-1.json) set contains three Go and Python tasks. U
 | `babel-po-concat-context` | [Babel](https://github.com/python-babel/babel) | BSD-3-Clause | `1a0763a98d706d9c140c2b91056e256f4427464c` | `b75ad04c265467bba93b3347a0ca21218f4bdd6c` |
 | `lipgloss-32bit-style-flags` | [Lip Gloss](https://github.com/charmbracelet/lipgloss) | MIT | `8c6bfaf911d11836048d527855931cb00c067013` | `4b8c6673522d1d85b575676ce8e2dcd0d4f5e818` |
 | `protobom-cyclonedx-license-roundtrip` | [protobom](https://github.com/protobom/protobom) | Apache-2.0 | `eee1cd9d123e469f29f1a92bff93bb76c6cfef0f` | `17f0b446bf961f7f0792c7008fa00373c3f97980` |
+| `protobom-cyclonedx-license-roundtrip-terse` (standalone) | [protobom](https://github.com/protobom/protobom) | Apache-2.0 | `eee1cd9d123e469f29f1a92bff93bb76c6cfef0f` | `17f0b446bf961f7f0792c7008fa00373c3f97980` |
 
 ### Real hard 2
 
@@ -159,6 +160,7 @@ The isort setup patch bundles [mypy_extensions](https://github.com/python/mypy_e
 | `opa-lucene-solr-filters` | [OPA](https://github.com/open-policy-agent/opa) | Apache-2.0 | `9a7cfff0d7f8a86d36289bf2585110322f103d5f` | `d284c26d2736a9132a3daeea06e9167712b7ccf6` |
 | `werkzeug-cookie-environment` | [Werkzeug](https://github.com/pallets/werkzeug) | BSD-3-Clause | `242a7380abcc325c7f0bc8f44eaf51377d6b5d8f` | `ec95ee993a7975460c2e6468ebeccdd7c67386ba` |
 | `werkzeug-http-exception-responses` | [Werkzeug](https://github.com/pallets/werkzeug) | BSD-3-Clause | `ce52388246d936600a0de36de221eb4e2b8bf232` | `665e760ca6325a348ce03e5cf780b17e4be01848` |
+| `werkzeug-http-exception-responses-terse` (standalone) | [Werkzeug](https://github.com/pallets/werkzeug) | BSD-3-Clause | `ce52388246d936600a0de36de221eb4e2b8bf232` | `665e760ca6325a348ce03e5cf780b17e4be01848` |
 
 ### Real hard 3
 

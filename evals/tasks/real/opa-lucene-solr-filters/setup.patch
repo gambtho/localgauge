@@ -1,9 +1,9 @@
 diff --git a/v1/rego/compile/pilot_lucene_smoke_test.go b/v1/rego/compile/pilot_lucene_smoke_test.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..569056d2fb1010883f0216aa3c2f0a7965cdaae4
+index 0000000000000000000000000000000000000000..f3beac7b41298a053a7951abd184f6c1ada4a6bb
 --- /dev/null
 +++ b/v1/rego/compile/pilot_lucene_smoke_test.go
-@@ -0,0 +1,132 @@
+@@ -0,0 +1,137 @@
 +// Copyright 2026 The OPA Authors
 +// SPDX-License-Identifier: Apache-2.0
 +
@@ -94,6 +94,11 @@ index 0000000000000000000000000000000000000000..569056d2fb1010883f0216aa3c2f0a79
 +			note:  "endswith, value escaped",
 +			query: "endswith(input.doc.owner, \" OR *:*\")",
 +			exp:   `owner:*\ OR\ \*\:\*`,
++		},
++		{
++			note:  "contains",
++			query: "contains(input.doc.owner, \"mid\")",
++			exp:   `owner:*mid*`,
 +		},
 +		{
 +			note:  "unsupported builtin",

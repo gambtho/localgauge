@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import shlex
 import stat
 import subprocess
 import tempfile
@@ -11,8 +12,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from evals import route
+from evals import route, run_suite
 from evals.schema2 import task_version
+from evals.task_sets import STANDALONE_REAL_TASKS
 
 REPO = Path(__file__).resolve().parents[1]
 REFERENCE = REPO / "results" / "reference"
@@ -153,7 +155,7 @@ class WorkedExampleTests(RouteTestCase):
             "Nothing is settled yet. 7 of 10 tasks passed (40–89%). "
             "Try local first, with verification, for bug fixes, features, reviews, plans, tests and refactors. "
             "Send CI diagnosis and tool-failure recovery to a frontier model for now. "
-            "Running all 47 real tasks once could settle bug fixes and features; it adds 6 bug fixes and 31 features."
+            "Running all 42 real tasks once could settle bug fixes and features; it adds 6 bug fixes and 26 features."
         ))
         bugfix = document["groups"][0]
         self.assertEqual(bugfix["to_settle"], "3 more passing tasks")
@@ -189,9 +191,19 @@ class WorkedExampleTests(RouteTestCase):
 
 
 class PoolingTests(RouteTestCase):
-    def test_a_10_task_run_and_a_full_corpus_run_pool_by_task(self):
+    def test_whole_real_folder_run_excludes_standalone_fixtures(self):
+        real = sorted((REPO / "evals/tasks/real").glob("*/task.json"))
+        self.add_run("whole-folder", [(path.parent.relative_to(REPO).as_posix(), 1, 1) for path in real])
+
+        document = self.policy()
+
+        self.assertEqual(document["overall"]["tasks"], {"passed": 42, "total": 42})
+        self.assertEqual(document["overall"]["attempts"], {"passed": 42, "total": 42})
+        self.assertEqual(document["overall"]["remaining_in_corpus"], 10)  # Only the exercises remain.
+        self.assertEqual([item["reason"] for item in document["not_counted"]], ["standalone"] * 5)
+
+    def test_a_10_task_run_and_a_whole_real_folder_run_pool_by_task(self):
         real = sorted(path.parent.name for path in (REPO / "evals/tasks/real").glob("*/task.json"))
-        self.assertEqual(len(real), 47)
         first_ten = [row["task"] for row in json.loads(REAL_10.read_text())["tasks"]]
         self.add_run("a-route-10", [(f"evals/tasks/real/{name}", 1, 1) for name in first_ten])
         # The later full run fails every task the first run passed.
@@ -200,8 +212,8 @@ class PoolingTests(RouteTestCase):
         document = self.policy()
 
         self.assertEqual(document["sources"], ["a-route-10", "b-real-all"])
-        self.assertEqual(document["overall"]["tasks"], {"passed": 0, "total": 47})
-        self.assertEqual(document["overall"]["attempts"], {"passed": 10, "total": 57})
+        self.assertEqual(document["overall"]["tasks"], {"passed": 0, "total": 42})
+        self.assertEqual(document["overall"]["attempts"], {"passed": 10, "total": 52})
         bugfix = next(group for group in document["groups"]
                       if group["kind"] == "small-bugfix" and group["language"] == "go")
         # Two pooled tasks at 1/2 attempts are ties, so they failed.
@@ -397,6 +409,25 @@ class OutputTests(RouteTestCase):
         self.assertIs(group["settled"], False)
         self.assertEqual(group["failed_tasks"], [])
         self.assertEqual(group["to_settle"], "3 more passing tasks")
+
+    def test_printed_real_followup_selects_only_counted_tasks(self):
+        self.add_reference_run(REAL_10, "real-10")
+        corpus = route._corpus(REPO)
+        expected = [Path("evals/tasks/real") / name for kind, tasks in corpus.items()
+                    if kind != route.EXERCISE for name, _language in tasks]
+
+        code, stdout, _stderr = self.main()
+
+        self.assertEqual(code, 0)
+        label = f"all {len(expected)} real tasks:"
+        self.assertIn(label, stdout)
+        command = stdout.split(label, 1)[1].lstrip().replace("\\\n", "").splitlines()[0]
+        argv = shlex.split(command)
+        self.assertEqual(argv[:3], ["python3", "-m", "evals.run_suite"])
+        args = run_suite.parser().parse_args(argv[3:])
+        self.assertEqual(args.attempts, 1)
+        self.assertCountEqual(args.fixtures, expected)
+        self.assertTrue(STANDALONE_REAL_TASKS.isdisjoint(path.name for path in args.fixtures))
 
     def test_json_on_no_runs_is_still_one_document(self):
         code, stdout, _stderr = self.main("--json")
