@@ -326,7 +326,7 @@ class InfrastructureStopTests(CompareTestCase):
 
 class TierTests(CompareTestCase):
     def full(self, local_passes=3, public=20, held_out=20, easy=0, frontier=3):
-        names = self.tasks(public) + self.tasks(held_out, prefix="secret", private=True)
+        names = self.tasks(public) + self.tasks(held_out, prefix="held", private=True)
         self.both(names, local=local_passes, frontier=frontier)
         return self.label_easy(easy=names[:easy])
 
@@ -369,9 +369,9 @@ class TierTests(CompareTestCase):
             self.assertIn("19 non-easy tasks; a tier needs 20", tier["reasons"])
 
     def test_the_held_out_and_non_easy_tasks_must_reach_the_tier_below(self):
-        public, secret = self.tasks(24), self.tasks(20, prefix="secret", private=True)
+        public, held = self.tasks(24), self.tasks(20, prefix="held", private=True)
         self.both(public, local=3)
-        self.both(secret, local=1)
+        self.both(held, local=1)
         report = self.report("--easy-labels", self.label_easy(easy=public))
         # Overall R is 70%, held-out R is 33%.
         self.assertIn("R on held-out tasks is 33.3%; this tier needs 35%", report["tiers"][0]["reasons"])
@@ -428,7 +428,7 @@ class EasyLabelTests(CompareTestCase):
             self.assertFalse(output.exists())
 
     def test_labels_for_private_tasks_stay_out_of_git(self):
-        (name,) = self.tasks(1, prefix="secret", private=True)
+        (name,) = self.tasks(1, prefix="held", private=True)
         self.save("local", name, 3)
         (self.root / "tree" / ".git").mkdir(parents=True)
         code, text = self.command("label-easy", *self.inputs(), "--local", self.root / "local",
@@ -582,11 +582,11 @@ class ReportTests(CompareTestCase):
         self.assertNotIn("hush", text)
 
     def test_private_task_names_are_never_printed(self):
-        secret = self.tasks(3, prefix="hush", private=True, tags=["recovery"])
-        self.both(secret[:1], local=3)
-        self.save("local", secret[1], 3, comparison=None)
-        self.save("local", secret[1], 3, aborted="RuntimeError: hush-01 broke")
-        self.save("local", secret[2], 0, attempts=[attempt(False, metrics=None)])
+        held = self.tasks(3, prefix="hush", private=True, tags=["recovery"])
+        self.both(held[:1], local=3)
+        self.save("local", held[1], 3, comparison=None)
+        self.save("local", held[1], 3, aborted="RuntimeError: hush-01 broke")
+        self.save("local", held[2], 0, attempts=[attempt(False, metrics=None)])
 
         report = self.report()
 
@@ -635,8 +635,8 @@ class ClaimSetTests(CompareTestCase):
     def test_at_most_three_tasks_per_repository_counting_private_ones(self):
         self.tasks(3, per_repo=3)
         load_claim_set(*self.claim())
-        self.tasks(1, prefix="secret", private=True)
-        self.private["secret-00"] |= {"repo": "Example/Task-0", "change": "f" * 40}
+        self.tasks(1, prefix="held", private=True)
+        self.private["held-00"] |= {"repo": "Example/Task-0", "change": "f" * 40}
         self.refused("at most 3 tasks per repository")
 
     def test_a_task_without_a_catalogue_entry_is_refused(self):
@@ -647,7 +647,7 @@ class ClaimSetTests(CompareTestCase):
             load_claim_set(path, catalogues)
 
     def test_a_private_set_needs_its_own_catalogue(self):
-        self.tasks(1, prefix="secret", private=True)
+        self.tasks(1, prefix="held", private=True)
         path, _catalogues = self.claim()
         with self.assertRaisesRegex(ValueError, "no catalogue describes private set"):
             load_claim_set(path, [])
