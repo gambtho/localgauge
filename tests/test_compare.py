@@ -304,6 +304,12 @@ class InfrastructureStopTests(CompareTestCase):
             attempt(False, timed_out=True, limit_stop="time_limit", metrics=None, request_errors=[failed])])
         self.assertEqual(len(self.report()["infrastructure_stops"]), 1)
 
+    def test_a_connection_that_keeps_failing_until_time_runs_out_is_a_stop(self):
+        lost = {"started_at": "s", "response_status": None, "error": "connection refused"}
+        self.save("local", self.name, 0, attempts=[
+            attempt(False, timed_out=True, limit_stop="time_limit", metrics=None, request_errors=[lost, lost])])
+        self.assertEqual(len(self.report()["infrastructure_stops"]), 1)
+
     def test_an_attempt_with_no_request_at_all_is_a_setup_stop(self):
         self.save("local", self.name, 0, attempts=[attempt(False, limit_stop=None, metrics=None)])
         self.assertEqual(self.report()["infrastructure_stops"][0]["reason"], "no request reached the model")
@@ -611,6 +617,39 @@ class ReportTests(CompareTestCase):
             self.save("local", "same-00", passes, **identity)
             self.save("frontier", "same-00", 3, **identity)
         self.assertAlmostEqual(self.report()["overall"]["r"], 0.5)
+
+    def test_same_named_tasks_in_two_private_sets_stay_apart(self):
+        other = "cd" * 32
+        self.tasks(1, prefix="same", private=True)
+        self.both(["same-00"], local=3)
+        catalogues = [
+            self.write("one.json", {"private_set_sha256": PRIVATE_SET, "tasks": self.private}),
+            self.write("two.json", {"private_set_sha256": other, "tasks": {"same-00": entry("other", 7, held_out=True)}}),
+        ]
+        claim = self.write("claim.json", {"id": "x", "private_sets": [{"sha256": PRIVATE_SET}, {"sha256": other}]})
+        arguments = ["report", "--claim-set", claim, "--catalogue", catalogues[0], "--catalogue", catalogues[1],
+                     "--local", self.root / "local", "--frontier", self.root / "frontier", "--json"]
+        code, text = self.command(*arguments)
+        self.assertEqual(code, 0, text)
+        self.assertIn("1 of 2 tasks can't be compared yet", text)
+
+        for side, passes in (("local", 0), ("frontier", 3)):
+            self.save(side, "same-00", passes, private_set_sha256=other)
+        code, text = self.command(*arguments)
+        self.assertEqual(json.loads(text)["overall"]["r"], 0.5)
+
+    def test_errors_about_saved_results_do_not_show_their_path(self):
+        self.tasks(1, prefix="hush", private=True)
+        missing = self.root / "hush-00.json"
+        dangling = self.root / "results"
+        dangling.mkdir()
+        (dangling / "run-hush-00.json").symlink_to(missing)
+        for path in (missing, dangling):
+            with self.subTest(path=path.name):
+                code, text = self.command("report", *self.inputs(), "--local", path, "--frontier", path)
+                self.assertEqual(code, 2)
+                self.assertIn("saved result", text)
+                self.assertNotIn("hush", text)
 
     def test_a_record_given_twice_counts_once(self):
         (name,) = self.tasks(1)

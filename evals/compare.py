@@ -17,8 +17,8 @@ from pathlib import Path
 from typing import Any
 
 from evals import compare_profile
-from evals.catalogue import TAGS, ClaimSet, ClaimTask, load_claim_set, read_document
-from evals.private_tasks import private_label, refuse_public_folders
+from evals.catalogue import TAGS, ClaimSet, ClaimTask, load_claim_set, read_document, task_key
+from evals.private_tasks import refuse_public_folders
 
 DEFAULT_CATALOGUE = Path(__file__).resolve().parent / "catalogue.json"
 ATTEMPTS = 3
@@ -76,9 +76,13 @@ def read_records(paths: Iterable[Path]) -> list[dict[str, Any]]:
     records = {}
     for path in paths:
         if not path.exists():
-            raise ValueError(f"no such file or folder: {path}")
+            raise ValueError("a file or folder given for saved results doesn't exist")
         for source in sorted(path.rglob("*.json")) if path.is_dir() else [path]:
-            document = json.loads(source.read_text())
+            try:
+                document = json.loads(source.read_text())
+            except OSError as error:
+                # The path can hold a private task's name.
+                raise ValueError(f"a saved result can't be read: {error.strerror}") from None
             if isinstance(document, dict) and document.get("record_type") == "task_run":
                 if records.setdefault(document.get("run_id") or str(source), document) != document:
                     raise ValueError("two different records share one run id")
@@ -114,13 +118,14 @@ def infrastructure_stop(attempt: Mapping[str, Any]) -> str | None:
     requests = (attempt.get("metrics") or {}).get("server_requests") or []
     if not errors and not requests:
         return None if attempt.get("timed_out") else "no request reached the model"
-    last = requests[-1] if requests else errors[-1]
+    ended = requests or errors
+    last = ended[-1]
     status = last.get("response_status")
     refused = isinstance(status, int) and status >= 400
     if "error" not in last and not refused:
         return None
-    # The time limit cuts off the request in flight, which is also listed as an error.
-    if attempt.get("timed_out") and not refused:
+    # The time limit cuts off the request in flight, which is also listed as an error. It explains only that one.
+    if attempt.get("timed_out") and not refused and not (len(ended) > 1 and "error" in ended[-2]):
         return None
     return f"the last request failed ({status if refused else 'connection or stream error'})"
 
@@ -128,13 +133,12 @@ def infrastructure_stop(attempt: Mapping[str, Any]) -> str | None:
 def build_row(name: str, records: Iterable[Mapping[str, Any]], claim: ClaimSet) -> Row:
     """Sort one model's records into scored attempts, infrastructure stops and refusals."""
     row = Row(name)
-    tasks = {(task.private_set, task.key): task for task in claim.tasks}
+    tasks = {task.key: task for task in claim.tasks}
     scored: dict[str, list[tuple[tuple[Any, ...], dict[str, Any]]]] = {}
     setups = {}
     for record in records:
-        private_set = record.get("private_set_sha256")
-        key = private_label(str(record.get("task"))) if private_set else record.get("task")
-        task = tasks.get((private_set, key))
+        key = task_key(str(record.get("task")), record.get("private_set_sha256"))
+        task = tasks.get(key)
         if task is None:
             continue
         # Run ids and error text can hold a private task's name.
@@ -160,7 +164,7 @@ def build_row(name: str, records: Iterable[Mapping[str, Any]], claim: ClaimSet) 
         row.endpoint = record["comparison"].get("endpoint")
     for task in claim.tasks:
         found = scored.get(task.key, [])
-        # The first attempts count whatever they scored, so running a task again can't improve its result.
+        # The earliest runs' attempts count whatever they scored, so running a task again can't improve its result.
         kept = found[:ATTEMPTS]
         if len(found) > ATTEMPTS:
             row.extra.append({"row": name, "task": task.display, "attempts": len(found) - ATTEMPTS})

@@ -12,7 +12,6 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from evals.private_tasks import private_label
 
 TAGS = (
     "multi-file", "vague-report", "exploration", "planning",
@@ -25,7 +24,7 @@ _ENTRY_FIELDS = {"repo", "change", "license", "held_out", "tags", "solution_publ
 
 @dataclass(frozen=True)
 class ClaimTask:
-    """One claim-set task. ``key`` is its name, or ``private/<name>`` when it comes from a private set."""
+    """One claim-set task. ``key`` comes from ``task_key``."""
 
     key: str
     display: str
@@ -110,10 +109,15 @@ def _read_catalogue(path: Path | str) -> tuple[str | None, dict[str, Any], str]:
     return private_set, tasks, sha256
 
 
+def task_key(name: str, private_set: str | None) -> str:
+    """Identify a task. Two private sets can use one name, so a private task's key includes its set."""
+    return f"{private_set}/{name}" if private_set else name
+
+
 def _claim_task(name: str, entry: Mapping[str, Any], private_set: str | None, display: str) -> ClaimTask:
     public = entry["solution_public"]
     return ClaimTask(
-        key=private_label(name) if private_set else name,
+        key=task_key(name, private_set),
         display=display,
         private_set=private_set,
         repo=entry["repo"].lower(),

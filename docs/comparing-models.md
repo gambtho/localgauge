@@ -72,9 +72,9 @@ The 95% interval is for R. It resamples whole repositories 10,000 times with a f
 
 ### Attempts that don't count
 
-An attempt that ends on a provider, login, rate-limit, connection or setup failure is listed as an infrastructure stop and isn't scored. Running out of time or tokens is scored as a failure.
+An attempt that ends on a provider, login, rate-limit, connection or setup failure is listed as an infrastructure stop and isn't scored. When time runs out, that needs an HTTP error or two failed requests in a row, because the time limit itself cuts off the last one. Running out of time or tokens is scored as a failure.
 
-To replace a stopped attempt, run the task again into a new folder and pass that folder as well. The first three scored attempts count, in the order they ran. Later ones are listed but not scored, so running a task again can't improve its result.
+To replace a stopped attempt, run the task again into a new folder and pass that folder as well. The first three scored attempts count, in the order their runs started. Later ones are listed but not scored, so running a task again can't improve its result.
 
 ### Other parts of the report
 
