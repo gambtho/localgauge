@@ -199,6 +199,8 @@ This makes requests to the provider, which may cost money or count against a pla
 
 The sandbox has no network. Requests leave through a proxy on the host that forwards only to the endpoint you name, and the API key stays outside the sandbox.
 
+To score the two models against each other, see [Compare two models](comparing-models.md).
+
 ### Keep held-out tasks private
 
 A task in this repository is public, and so is its solution. To test a model on tasks it can't have seen, keep them in a folder of your own and pass it with `--task-root`:
