@@ -18,7 +18,7 @@ from tests.test_compare_profile import CompareTestCase
 from tests.test_eval_ignored_files import FIXED, make_task, run_on_host
 from tests.test_eval_run_record import FAKE_PI, REQUEST
 
-SECRET = "SECRET TASK TEXT"
+MARKER = "HELD-OUT TASK TEXT"
 
 
 class PrivateTaskTestCase(CompareTestCase):
@@ -36,9 +36,9 @@ class PrivateTaskTestCase(CompareTestCase):
         made = make_task(building, "*.log\n")
         manifest = json.loads((made / "task.json").read_text())
         (made / "task.json").write_text(json.dumps({**manifest, "name": name}))
-        (made / "TASK.md").write_text(f"{SECRET}: return 42.\n")
+        (made / "TASK.md").write_text(f"{MARKER}: return 42.\n")
         hidden = made / "hidden.patch"
-        hidden.write_text(hidden.read_text().replace("assert answer() == 42", f"assert answer() == 42, '{SECRET}'"))
+        hidden.write_text(hidden.read_text().replace("assert answer() == 42", f"assert answer() == 42, '{MARKER}'"))
         shutil.copytree(made, self.tasks / name)
 
     def command(self, module, *flags, write=None):
@@ -212,23 +212,23 @@ class GuardTests(PrivateTaskTestCase):
 
 class NoTaskTextTests(PrivateTaskTestCase):
     def test_summaries_and_the_viewer_leave_private_task_text_out(self):
-        wrong = f"def answer():\n    return 1  # {SECRET}\n"
+        wrong = f"def answer():\n    return 1  # {MARKER}\n"
         self.assertEqual(self.private_suite(write={"app.py": wrong})[0], 0)
         record = self.saved_record()
         self.assertFalse(record["attempts"][0]["pass"])
         # The text is in the private record, so the views below have something to leave out.
-        self.assertIn(SECRET, json.dumps(record))
+        self.assertIn(MARKER, json.dumps(record))
 
         for path in (self.output / "summary.json", *self.output.glob("*.md")):
-            self.assertNotIn(SECRET, path.read_text(), path.name)
+            self.assertNotIn(MARKER, path.read_text(), path.name)
         summary = json.loads((self.output / "summary.json").read_text())
         index = ViewerIndex([record, summary], {}, machines={}, repo_root=self.root)
         data = index.attempt(record["run_id"], 1)
-        self.assertNotIn(SECRET, json.dumps(data))
+        self.assertNotIn(MARKER, json.dumps(data))
         page = render_attempt(index, data, "")
-        self.assertNotIn(SECRET, page)
+        self.assertNotIn(MARKER, page)
         self.assertIn("held-out", page)
-        self.assertNotIn(SECRET, render_suite(index, index.suite(summary["run_id"]), ""))
+        self.assertNotIn(MARKER, render_suite(index, index.suite(summary["run_id"]), ""))
 
 
 if __name__ == "__main__":
