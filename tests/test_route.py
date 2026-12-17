@@ -153,7 +153,7 @@ class WorkedExampleTests(RouteTestCase):
             "Nothing is settled yet. 7 of 10 tasks passed (40–89%). "
             "Try local first, with verification, for bug fixes, features, reviews, plans, tests and refactors. "
             "Send CI diagnosis and tool-failure recovery to a frontier model for now. "
-            "Running all 47 real tasks once could settle bug fixes and features; it adds 6 bug fixes and 31 features."
+            "Running all 42 real tasks once could settle bug fixes and features; it adds 6 bug fixes and 26 features."
         ))
         bugfix = document["groups"][0]
         self.assertEqual(bugfix["to_settle"], "3 more passing tasks")
@@ -189,9 +189,19 @@ class WorkedExampleTests(RouteTestCase):
 
 
 class PoolingTests(RouteTestCase):
-    def test_a_10_task_run_and_a_full_corpus_run_pool_by_task(self):
+    def test_whole_real_folder_run_excludes_standalone_fixtures(self):
+        real = sorted((REPO / "evals/tasks/real").glob("*/task.json"))
+        self.add_run("whole-folder", [(path.parent.relative_to(REPO).as_posix(), 1, 1) for path in real])
+
+        document = self.policy()
+
+        self.assertEqual(document["overall"]["tasks"], {"passed": 42, "total": 42})
+        self.assertEqual(document["overall"]["attempts"], {"passed": 42, "total": 42})
+        self.assertEqual(document["overall"]["remaining_in_corpus"], 10)  # Only the exercises remain.
+        self.assertEqual([item["reason"] for item in document["not_counted"]], ["standalone"] * 5)
+
+    def test_a_10_task_run_and_a_whole_real_folder_run_pool_by_task(self):
         real = sorted(path.parent.name for path in (REPO / "evals/tasks/real").glob("*/task.json"))
-        self.assertEqual(len(real), 47)
         first_ten = [row["task"] for row in json.loads(REAL_10.read_text())["tasks"]]
         self.add_run("a-route-10", [(f"evals/tasks/real/{name}", 1, 1) for name in first_ten])
         # The later full run fails every task the first run passed.
@@ -200,8 +210,8 @@ class PoolingTests(RouteTestCase):
         document = self.policy()
 
         self.assertEqual(document["sources"], ["a-route-10", "b-real-all"])
-        self.assertEqual(document["overall"]["tasks"], {"passed": 0, "total": 47})
-        self.assertEqual(document["overall"]["attempts"], {"passed": 10, "total": 57})
+        self.assertEqual(document["overall"]["tasks"], {"passed": 0, "total": 42})
+        self.assertEqual(document["overall"]["attempts"], {"passed": 10, "total": 52})
         bugfix = next(group for group in document["groups"]
                       if group["kind"] == "small-bugfix" and group["language"] == "go")
         # Two pooled tasks at 1/2 attempts are ties, so they failed.

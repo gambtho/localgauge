@@ -10,6 +10,15 @@ from pathlib import Path
 
 from evals.run_task import load_runner_task
 
+# Alternate prompts for the same verified changes; not independent routing evidence.
+STANDALONE_REAL_TASKS = frozenset({
+    "anyio-async-portal-call-terse",
+    "lazygit-commit-message-overlay-terse",
+    "pip-local-lock-groups-terse",
+    "protobom-cyclonedx-license-roundtrip-terse",
+    "werkzeug-http-exception-responses-terse",
+})
+
 _SLUG = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 _TASK_PATH = re.compile(rf"evals/tasks/(?:{_SLUG}|polyglot/{_SLUG}|real/{_SLUG}/task\.json)")
 

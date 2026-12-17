@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from evals.task_sets import load_task_set
+from evals.task_sets import STANDALONE_REAL_TASKS, load_task_set
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -34,14 +34,7 @@ class TaskSetTests(unittest.TestCase):
                 self.assertTrue(members <= manifests)
                 self.assertTrue(covered.isdisjoint(members))
                 covered.update(members)
-        # These share hidden tests and references with their long versions, so the router would count them twice.
-        standalone = {tasks / "real" / slug / "task.json" for slug in (
-            "protobom-cyclonedx-license-roundtrip-terse",
-            "werkzeug-http-exception-responses-terse",
-            "anyio-async-portal-call-terse",
-            "lazygit-commit-message-overlay-terse",
-            "pip-local-lock-groups-terse",
-        )}
+        standalone = {tasks / "real" / slug / "task.json" for slug in STANDALONE_REAL_TASKS}
         self.assertTrue(standalone <= manifests)
         self.assertEqual(covered, (manifests | fixtures) - standalone)
         self.assertEqual(len(calibration.fixtures), 21)

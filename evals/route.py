@@ -21,6 +21,7 @@ from typing import Any
 from bench.http import get_json as http_get_json
 from evals import settings
 from evals.schema2 import adapt_result, task_version
+from evals.task_sets import STANDALONE_REAL_TASKS
 from evals.verdicts import detect_resident_setup, wilson_interval
 from evals.viewer import setup_label
 
@@ -57,6 +58,7 @@ NOT_COUNTED_TEXT = {
     "task_missing": "the task is not in this checkout",
     "no_task_version": "the result has no task version to check",
     "result_missing": "the task's result file is missing",
+    "standalone": "the task is a standalone prompt variant",
 }
 
 
@@ -120,6 +122,8 @@ def _corpus(repo_root: Path) -> dict[str, list[tuple[str, str | None]]]:
     corpus: dict[str, list[tuple[str, str | None]]] = {}
     real = repo_root / "evals" / "tasks" / "real"
     for manifest in sorted(real.glob("*/task.json")):
+        if manifest.parent.name in STANDALONE_REAL_TASKS:
+            continue
         document = _read_json(manifest)
         if not isinstance(document, dict):
             continue
@@ -154,6 +158,14 @@ def pool_tasks(
             passes, attempts = row.get("passes"), row.get("attempts")
             if not (isinstance(name, str) and isinstance(fixture, str)
                     and isinstance(passes, int) and isinstance(attempts, int) and 0 <= passes <= attempts and attempts > 0):
+                continue
+            fixture_dir = Path(fixture)
+            if fixture_dir.name == "task.json":
+                fixture_dir = fixture_dir.parent
+            if (fixture_dir.parts[-4:-1] == ("evals", "tasks", "real")
+                    and fixture_dir.name in STANDALONE_REAL_TASKS):
+                not_counted.append({"run_id": run_id, "task": name, "reason": "standalone",
+                                    "text": NOT_COUNTED_TEXT["standalone"]})
                 continue
             reason = None
             result = _read_member(path.parent, row.get("result"))
