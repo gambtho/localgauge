@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from unittest import mock
 
@@ -203,6 +204,26 @@ class GuardTests(PrivateTaskTestCase):
             self.refused(run_suite, "--output-dir", copy / "results", "--scratch-dir", self.root / "s",
                          reason="results folder is inside the Localgauge checkout")
 
+    def test_the_temporary_folder_counts_because_grading_copies_hidden_files_there(self):
+        with mock.patch.object(tempfile, "tempdir", str(self.tree)):
+            self.refused(run_suite, "--output-dir", self.root / "r", "--scratch-dir", self.root / "s",
+                         reason="temporary folder is inside a Git work tree")
+
+    def test_a_cache_that_links_into_a_git_work_tree_is_refused(self):
+        for name in ("go-mod", "sources"):
+            cache = self.root / f"cache-{name}"
+            cache.mkdir()
+            (cache / name).symlink_to(self.tree)
+            with self.subTest(name=name):
+                self.refused(run_task, "--fixture", "made-up-answer", "--output-dir", self.root / "r",
+                             "--scratch-dir", self.root / "s", "--cache-dir", cache,
+                             reason="cache folder is inside a Git work tree")
+
+    def test_one_task_that_is_its_own_repository_is_refused(self):
+        (self.tasks / "made-up-answer" / ".git").mkdir()
+        self.refused(run_suite, "--output-dir", self.root / "r", "--scratch-dir", self.root / "s",
+                     reason="private task folder is inside a Git work tree")
+
     def test_a_task_folder_inside_a_git_work_tree_is_refused(self):
         shutil.move(self.tasks, self.tree / "private")
         self.tasks = self.tree / "private"
@@ -218,6 +239,12 @@ class NoTaskTextTests(PrivateTaskTestCase):
         self.assertFalse(record["attempts"][0]["pass"])
         # The text is in the private record, so the views below have something to leave out.
         self.assertIn(MARKER, json.dumps(record))
+
+        # A provider's error text can quote the prompt.
+        error = {"response_status": 400, "error": f"bad input: {MARKER}"}
+        record["aborted"] = f"RuntimeError: {MARKER}"
+        record["attempts"][0] |= {"request_errors": [error], "capture_error": MARKER, "slot_recovery_error": MARKER}
+        record["attempts"][0]["metrics"]["server_requests"].append(error)
 
         for path in (self.output / "summary.json", *self.output.glob("*.md")):
             self.assertNotIn(MARKER, path.read_text(), path.name)

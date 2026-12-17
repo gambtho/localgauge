@@ -211,9 +211,9 @@ python3 -m evals.run_suite \
 
 Each task is a folder directly under `--task-root` that holds a `task.json`, laid out like [the committed real tasks](../evals/tasks/real/README.md). The folder name must match the task's `name`. Other files and folders are ignored. Without task names this runs every task; add names to run some of them. For one task, use `python3 -m evals.run_task --task-root ~/private-tasks --fixture TASK_NAME --output-dir ~/private-results`.
 
-With `--task-root`, a run stops before it writes anything if the task, results, scratch or cache folder is inside a Git work tree or the Localgauge checkout. The default results folder is in the checkout, so `--output-dir` is required.
+With `--task-root`, a run stops before it writes anything if the task, results, scratch, cache or temporary folder is inside a Git work tree or the Localgauge checkout. The default results folder is in the checkout, so `--output-dir` is required.
 
-Records say `held_out: true` and identify the set by a hash of its tasks, not by its path. Changing any task file changes the hash. Records still hold task names, test output and patches, so keep the results folder private too. The viewer leaves out a held-out task's test output and diff, but it shows the task's name.
+Records say `held_out: true` and identify the set by a hash of its tasks, not by its path. Changing any task file changes the hash. Records still hold task names, test output and patches, so keep the results folder private too. The viewer leaves out a held-out task's test output, diff and error text, but it shows the task's name.
 
 The profile needs Pi 1.10.0, not the 1.8.0 that the default checks use. Point `PI_EVAL_PI_RELEASE` at a Pi 1.10.0 install. With another version the run prints a warning and marks its records as not comparable. [The fields it adds](schema.md#matched-comparison-runs)
 

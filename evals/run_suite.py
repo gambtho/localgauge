@@ -476,10 +476,7 @@ def run(
         output_dir = (REPO_ROOT / output_dir).resolve()
     if (task_root := getattr(args, "task_root", None)) is not None:
         private = private_tasks.load_private_tasks(task_root)
-        private_tasks.refuse_public_folders({
-            "results folder": output_dir,
-            "scratch folder": getattr(args, "scratch_dir", None) or default_scratch_parent(),
-        })
+        private_tasks.refuse_public_run(output_dir, getattr(args, "scratch_dir", None) or default_scratch_parent())
         fixtures = [private.select(name) for name in args.fixtures or private.versions]
         metadata = {
             "benchmark_commit": private.sha256,

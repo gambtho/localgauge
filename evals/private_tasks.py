@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,6 +16,8 @@ from evals.schema2 import REPO_ROOT, real_task_version
 TASK_SET_ID = "private-tasks"
 LABEL_PREFIX = "private/"
 ROOT_MARKER = "<private-tasks>"
+# Fields that hold free text from a provider or a tool, which can quote the task.
+_ERROR_FIELDS = frozenset({"aborted", "error", "request_errors", "capture_error", "slot_recovery_error"})
 
 
 @dataclass(frozen=True)
@@ -52,12 +55,25 @@ def refuse_public_folders(folders: Mapping[str, Path]) -> None:
             raise ValueError(f"the {label} is inside a Git work tree; private tasks need one outside it")
 
 
+def refuse_public_run(results: Path, scratch: Path, cache: Path | None = None) -> None:
+    """Stop if any folder that a private run writes task files or records to could be committed."""
+    refuse_public_folders({
+        "results folder": results,
+        "scratch folder": scratch,
+        # Grading copies the hidden files to a temporary folder.
+        "temporary folder": Path(tempfile.gettempdir()),
+    })
+    for folder in (cache, cache / "sources", cache / "go-mod") if cache is not None else ():
+        refuse_public_folders({"cache folder": folder})
+
+
 def load_private_tasks(root: Path | str) -> PrivateTaskSet:
     """Load every task folder directly under ``root``; other files and folders there are ignored."""
     root = Path(root).resolve()
     refuse_public_folders({"private task folder": root})
     versions = {}
     for manifest_path in sorted(root.glob("*/task.json")):
+        refuse_public_folders({"private task folder": manifest_path.parent})
         name = manifest_path.parent.name
         if RealTaskManifest.load(manifest_path).name != name:
             raise ValueError(f"private task name differs from its folder name: {name}")
@@ -70,8 +86,14 @@ def load_private_tasks(root: Path | str) -> PrivateTaskSet:
     return PrivateTaskSet(root, versions)
 
 
+def _without_errors(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {key: _without_errors(item) for key, item in value.items() if key not in _ERROR_FIELDS}
+    return [_without_errors(item) for item in value] if isinstance(value, list) else value
+
+
 def without_task_text(record: Mapping[str, Any]) -> Mapping[str, Any]:
-    """Drop the parts of a held-out record that can quote its task: test output, diffs and file paths."""
+    """Drop the parts of a held-out record that can quote its task: test output, diffs, file paths and errors."""
     if not record.get("held_out"):
         return record
     attempts = []
@@ -79,4 +101,4 @@ def without_task_text(record: Mapping[str, Any]) -> Mapping[str, Any]:
         verification = attempt.get("verification") or {}
         kept = {key: verification[key] for key in ("pass", "failing_criteria") if key in verification}
         attempts.append({**attempt, "verification": kept})
-    return {**record, "attempts": attempts}
+    return _without_errors({**record, "attempts": attempts})

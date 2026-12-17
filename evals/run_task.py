@@ -1118,10 +1118,7 @@ def evaluate(args: argparse.Namespace) -> int:
     private = private_tasks.load_private_tasks(task_root) if task_root is not None else None
     if private is not None:
         cache_dir = getattr(args, "cache_dir", None)
-        private_tasks.refuse_public_folders({
-            "results folder": output_dir, "scratch folder": scratch_parent,
-            **({"cache folder": Path(cache_dir)} if cache_dir else {}),
-        })
+        private_tasks.refuse_public_run(output_dir, scratch_parent, Path(cache_dir) if cache_dir else None)
         fixture = private.select(args.fixture)
         fixture_label = progress_label = private_tasks.private_label(fixture.name)
     else:
