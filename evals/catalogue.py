@@ -88,6 +88,14 @@ def _entry_error(entry: Any, private_set: str | None) -> str | None:
     return None
 
 
+def _displays(tasks: Mapping[str, Any], private_set: str | None) -> dict[str, str]:
+    """Name each task for printing. A report can be pasted anywhere, so a private task is only a number:
+    its place in the sorted catalogue."""
+    if private_set is None:
+        return {name: name for name in tasks}
+    return {name: f"private-{private_set[:6]}-{number:02d}" for number, name in enumerate(sorted(tasks), 1)}
+
+
 def _read_catalogue(path: Path | str) -> tuple[str | None, dict[str, Any], str]:
     document, sha256 = read_document(path)
     private_set, tasks = document.get("private_set_sha256"), document.get("tasks")
@@ -95,9 +103,10 @@ def _read_catalogue(path: Path | str) -> tuple[str | None, dict[str, Any], str]:
         raise ValueError("a catalogue's private_set_sha256 must be a SHA-256 or null")
     if not isinstance(tasks, dict) or not tasks:
         raise ValueError("a catalogue needs a non-empty tasks object")
+    displays = _displays(tasks, private_set)
     for name, entry in tasks.items():
         if error := _entry_error(entry, private_set):
-            raise ValueError(f"catalogue task {name} {error}")
+            raise ValueError(f"catalogue task {displays[name]} {error}")
     return private_set, tasks, sha256
 
 
@@ -138,13 +147,11 @@ def load_claim_set(path: Path | str, catalogues: Sequence[Path | str]) -> ClaimS
     tasks = []
     for private_set, names in wanted:
         known = entries.get(private_set, {})
-        # Reports can be pasted anywhere, so a private task is a number there: its place in the sorted catalogue.
-        numbers = {name: f"private-{private_set[:6]}-{number:02d}" for number, name in enumerate(sorted(known), 1)} \
-            if private_set else {}
+        displays = _displays(known, private_set)
         for name in names:
             if name not in known:
-                raise ValueError(f"claim-set task is not in a catalogue: {name}")
-            tasks.append(_claim_task(name, known[name], private_set, numbers.get(name, name)))
+                raise ValueError(f"claim-set task is not in a catalogue: {'a private one' if private_set else name}")
+            tasks.append(_claim_task(name, known[name], private_set, displays[name]))
     if not isinstance(document.get("id"), str) or not tasks:
         raise ValueError("a claim set needs an id and at least one task")
     for (repo, change), count in Counter((task.repo, task.change) for task in tasks).items():

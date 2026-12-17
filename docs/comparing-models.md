@@ -4,74 +4,90 @@
 
 The main number is **relative success, R**: the local model's average task pass rate divided by the frontier model's. If the local model passes 60% and the frontier model 80%, R is 75%. R can go over 100%. Both pass rates are always printed beside it.
 
+A comparison involves up to three models:
+
+- the **usual model**, the local one you run today, which decides what counts as an easy task;
+- the **new model**, the local one you're judging;
+- the **frontier model**, the hosted one it's measured against.
+
 ## Steps
 
-1. Pick the tasks in a claim set, before any scored run. `evals/claim-sets/public-1.json` is a ready-made one.
-2. Run every task three times with each model under [`--profile compare-1`](getting-started.md#compare-a-hosted-model-with-a-local-one). Tasks in a [private folder](getting-started.md#keep-held-out-tasks-private) need their own run with `--task-root`.
-3. Run your usual local setup the same way and freeze the easy tasks: the ones it passes at least two times out of three. Do this before you score another model.
+1. Choose the tasks and write them in a [claim set](#claim-set) before any scored run. `evals/claim-sets/public-1.json` is a ready-made one. Don't change it afterwards.
+2. Run every task three times with the usual model, using [`--profile compare-1`](getting-started.md#compare-a-hosted-model-with-a-local-one). That profile gives every model the same harness and limits. Tasks in a [private folder](getting-started.md#keep-held-out-tasks-private) need a second run with `--task-root`.
+3. Freeze the easy tasks, which are the ones the usual model passes at least two times out of three:
 
     ```bash
     ./localgauge compare label-easy \
-      --claim-set evals/claim-sets/public-1.json \
-      --local results/runs/usual-model \
-      --output easy-labels.json
+      --claim-set ~/private-results/claim.json \
+      --catalogue evals/catalogue.json --catalogue ~/private-tasks/catalogue.json \
+      --local results/runs/usual-model ~/private-results/usual-model \
+      --output ~/private-results/easy-labels.json
     ```
 
-4. Print the report:
+4. Run every task three times with the new model and with the frontier model, the same way.
+5. Print the report:
 
     ```bash
     ./localgauge compare report \
-      --claim-set evals/claim-sets/public-1.json \
-      --local results/runs/new-model \
-      --frontier results/runs/frontier-model \
-      --easy-labels easy-labels.json \
-      --cutoffs cutoffs.json
+      --claim-set ~/private-results/claim.json \
+      --catalogue evals/catalogue.json --catalogue ~/private-tasks/catalogue.json \
+      --local results/runs/new-model ~/private-results/new-model \
+      --frontier results/runs/frontier-model ~/private-results/frontier-model \
+      --easy-labels ~/private-results/easy-labels.json \
+      --cutoffs ~/private-results/cutoffs.json
     ```
 
-`--local` and `--frontier` each take files or folders, and search folders for task results. Add `--second-frontier` to score another frontier model against the first, which shows how far apart two frontier models are. `--json` prints JSON.
+With public tasks only, leave out `--catalogue` and use `--claim-set evals/claim-sets/public-1.json`.
+
+`--local` and `--frontier` take any number of files or folders, and search folders and their subfolders. Each must hold one model with one set of settings. Tasks outside the claim set are ignored. Without `--easy-labels` you get R but no tier; without `--cutoffs`, no after-cutoff score.
+
+`--second-frontier PATH` adds another frontier model's R against the first. It shows how far apart two frontier models are, and changes nothing else in the report. `--json` prints JSON.
 
 ## Read the verdict
 
 Each tier is `not shown`, `supported` or `confirmed`.
 
-| Tier | R at least | Low end of the interval at least | Tasks |
+| Tier | R at least | Low end of the interval at least | Tasks at least |
 |---|---:|---:|---:|
 | 50% supplemental | 50% | 35% | 40 |
 | 70% selective replacement | 70% | 50% | 40 |
 | 85% daily-use alternative | 85% | 70% | 40 |
 | 95% potential default | 95% | 85% | 60 |
 
-`confirmed` means the low end of the interval also reaches the tier itself. A tier needs all of this too:
+`supported` means all the figures in the tier's row are met. `confirmed` means the low end of the interval also reaches the tier itself, such as 70% for the 70% tier. Both also need:
 
 - at least 20 tasks that aren't easy, with R on them at or above the tier's low-end figure;
 - at least 20 held-out tasks, with R on them at or above the same figure.
 
-The public claim set has 35 tasks and none are held out, so it can't show a tier without private tasks. The model that set the easy labels never gets a verdict.
+The public claim set has 35 tasks and none are held out, so it can't show a tier without private tasks. The usual model gets an R but never a tier, because it decided which tasks are easy.
 
-`not shown` always comes with its reasons. There is no R at all when:
+`not shown` always comes with its reasons. The whole report has no R when any claim-set task:
 
-- a task is missing, or doesn't have exactly three scored attempts from each model;
-- the two models' attempts differ in `task_version`, `prepared_sha256` or scoring rule;
-- the frontier model passed under half of the attempts, which means the tasks are too hard or faulty. This also applies to each smaller group.
+- has fewer than three scored attempts from either model;
+- ran from different files, shown by `task_version` or `prepared_sha256`, or was scored by a different rule, in any of its six attempts.
 
-The 95% interval resamples whole repositories 10,000 times with a fixed seed, because tasks from one repository aren't independent. It describes repositories like the ones chosen, not all software work. `python3 scripts/simulate_comparison.py` shows how often the rule is met for a known true R. With 40 tasks, the interval is about ±17 points.
+A group of tasks also has no R when the frontier model passed under half of its attempts. The tasks are then too hard, or faulty. For the group of all tasks, that rules out every tier.
+
+The 95% interval is for R. It resamples whole repositories 10,000 times with a fixed seed, because tasks from one repository aren't independent. It describes repositories like the ones chosen, not all software work. `python3 scripts/simulate_comparison.py` shows how often made-up models with a known true R come out as `supported`. With 40 tasks and a frontier model that passes 85%, the interval is about ±17 points.
 
 ### Attempts that don't count
 
-An attempt that ends on a provider, login, rate-limit, connection or setup failure is listed as an infrastructure stop and isn't scored. So is a whole record that stopped early. Run that task again for the attempts you need, with `--attempts 1` if it's only one. Running out of time or tokens is scored as a failure.
+An attempt that ends on a provider, login, rate-limit, connection or setup failure is listed as an infrastructure stop and isn't scored. Running out of time or tokens is scored as a failure.
+
+To replace a stopped attempt, run the task again into a new folder and pass that folder as well. The first three scored attempts count, in the order they ran. Later ones are listed but not scored, so running a task again can't improve its result.
 
 ### Other parts of the report
 
-- **Categories:** under 5 tasks, only the task names. From 5 to 19, both pass rates and the interval, marked `direction only`. From 20, also R, and `looks viable` if the low end is at least 50%.
-- **After cutoff:** the score on tasks whose solution became public after both models' training cutoffs. An unknown date or cutoff counts as not after.
-- **Rows:** `local-only` and `frontier-only` are never mixed. `escalated`, a local run handed to a hosted model after it fails, isn't available yet.
-- **Flagged runs:** attempts the runner marked for loops, giving up or a bad exit. No person steps in during these runs.
+- **Categories:** one for each catalogue tag. They never give a tier. Under 5 tasks, only the task names. From 5 to 19, both pass rates and R's interval, marked `direction only`. From 20, also R, and `looks viable` if the low end is at least 50%.
+- **After cutoff:** both pass rates, R and its interval for tasks whose solution became public after the training cutoffs of the new model and the frontier model. An unknown date or cutoff counts as not after.
+- **Rows:** speed, tokens and other measures for each way of working. `local-only` and `frontier-only` are never mixed. `escalated`, a local run handed to a hosted model after it fails, isn't available yet.
+- **Flagged runs:** attempts the runner marked for loops, giving up or a bad exit. They are scored as usual.
 
-Private tasks appear as numbers, such as `private-1a2b3c-07`: the first six characters of the set's hash, then the task's place in its sorted catalogue.
+Private tasks appear as numbers, such as `private-1a2b3c-07`: the first six characters of the set's hash, then the task's place in its catalogue, sorted by name and counted from 1.
 
 ## File formats
 
-All of these are JSON with `schema_version: 1`. The report prints each file's SHA-256, so a change to any of them shows.
+All of these are JSON with `schema_version: 1`. The report prints the SHA-256 of each one it used, so a change to any of them shows.
 
 ### Catalogue
 
@@ -99,7 +115,7 @@ All of these are JSON with `schema_version: 1`. The report prints each file's SH
 | Field | Meaning |
 |---|---|
 | `private_set_sha256` | The `private_set_sha256` in the set's records, or null for committed tasks. To get it before a run: `python3 -c "import sys; from evals.private_tasks import load_private_tasks as load; print(load(sys.argv[1]).sha256)" ~/private-tasks` |
-| `held_out` | Whether the task counts as held out. Set it to false once the task is public or its first scored round has ended. |
+| `held_out` | Whether the task counts as held out: private, and never used to choose a model, prompt or setting. Keep it true for every model in the first round of scored runs. Set it to false before any later round, or once the task is public. |
 | `solution_public` | The day the solution could first be seen: when its pull request was opened, if that's earlier than the commit. `proxy` is true when the date only stands in for that, such as a commit or merge date. `date` can be null. |
 | `inferred` | Optional. Tags that are a judgement, not a measurement. |
 | `checked_by` | Optional. Models that tried the task to check its text. If one of them is compared, the report repeats the score without those tasks. |
@@ -128,9 +144,9 @@ Tags, at most three per task in the public catalogue. A task that fits none has 
 }
 ```
 
-`tasks` names committed tasks. Each entry in `private_sets` adds that whole set, or only the tasks in an optional `tasks` list. Keep a claim set that lists private task names outside Git.
+`tasks` names committed tasks. Each entry in `private_sets` adds that whole set. To add part of it, give the entry its own `tasks` list of task folder names. Keep a claim set that lists private task names outside Git.
 
-The command refuses a claim set with two tasks from one upstream change, or more than three tasks from one repository. Private tasks count towards both limits, so a combined claim set may need to drop a public task.
+The command refuses a claim set with two tasks that share a `repo` and `change`, or more than three tasks from one repository. Private tasks count towards both limits, so a combined claim set may need to drop a public task.
 
 ### Training cutoffs
 
@@ -144,4 +160,4 @@ The command refuses a claim set with two tasks from one upstream change, or more
 }
 ```
 
-Use the model id from the results. A month means its last day.
+Use the model id from the results. A cutoff is `YYYY-MM-DD`, or `YYYY-MM` for the last day of that month. A model that isn't listed counts as unknown. A solution dated on the cutoff day itself doesn't count as after it.

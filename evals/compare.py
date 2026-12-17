@@ -65,6 +65,7 @@ class Row:
     problems: dict[str, str] = field(default_factory=dict)
     refused: list[dict[str, str]] = field(default_factory=list)
     stops: list[dict[str, str]] = field(default_factory=list)
+    extra: list[dict[str, Any]] = field(default_factory=list)
 
     def passes(self, key: str) -> int:
         return sum(bool(attempt["pass"]) for attempt in self.attempts[key])
@@ -79,7 +80,8 @@ def read_records(paths: Iterable[Path]) -> list[dict[str, Any]]:
         for source in sorted(path.rglob("*.json")) if path.is_dir() else [path]:
             document = json.loads(source.read_text())
             if isinstance(document, dict) and document.get("record_type") == "task_run":
-                records.setdefault(document.get("run_id") or str(source), document)
+                if records.setdefault(document.get("run_id") or str(source), document) != document:
+                    raise ValueError("two different records share one run id")
     return sorted(records.values(), key=lambda record: str(record.get("started_at")))
 
 
@@ -112,10 +114,11 @@ def infrastructure_stop(attempt: Mapping[str, Any]) -> str | None:
     requests = (attempt.get("metrics") or {}).get("server_requests") or []
     if not errors and not requests:
         return None if attempt.get("timed_out") else "no request reached the model"
-    if not errors or (requests and "error" not in requests[-1]):
-        return None
-    status = errors[-1].get("response_status")
+    last = requests[-1] if requests else errors[-1]
+    status = last.get("response_status")
     refused = isinstance(status, int) and status >= 400
+    if "error" not in last and not refused:
+        return None
     # The time limit cuts off the request in flight, which is also listed as an error.
     if attempt.get("timed_out") and not refused:
         return None
@@ -126,6 +129,7 @@ def build_row(name: str, records: Iterable[Mapping[str, Any]], claim: ClaimSet) 
     """Sort one model's records into scored attempts, infrastructure stops and refusals."""
     row = Row(name)
     tasks = {(task.private_set, task.key): task for task in claim.tasks}
+    scored: dict[str, list[tuple[tuple[Any, ...], dict[str, Any]]]] = {}
     setups = {}
     for record in records:
         private_set = record.get("private_set_sha256")
@@ -142,27 +146,32 @@ def build_row(name: str, records: Iterable[Mapping[str, Any]], claim: ClaimSet) 
         if record.get("aborted"):
             detail = str(record["aborted"]).split(":", 1)[0]
             row.stops.append({"row": name, **shown, "reason": f"the run stopped early ({detail})"})
-            continue
         for attempt in record.get("attempts") or []:
             if reason := infrastructure_stop(attempt):
                 row.stops.append({"row": name, **shown, "reason": reason})
                 continue
             rule = ((attempt.get("verification") or {}).get("ignored_files") or {}).get("rule")
             files = (record["task_set"]["version"], attempt["prepared_sha256"], rule)
-            if row.files.setdefault(key, files) != files:
-                row.problems[key] = f"{name} attempts used different {_differences(row.files[key], files)}"
-            row.attempts.setdefault(key, []).append(dict(attempt))
+            scored.setdefault(key, []).append((files, dict(attempt)))
     if len(setups) > 1:
         raise ValueError(f"{name} records come from {len(setups)} setups; give one model with one set of settings")
     for record in setups.values():
         row.model, row.setup_id = record["setup"].get("model"), record["setup"]["id"]
         row.endpoint = record["comparison"].get("endpoint")
     for task in claim.tasks:
-        scored = len(row.attempts.get(task.key, ()))
-        if scored > ATTEMPTS:
-            row.problems[task.key] = f"{name} has {scored} scored attempts; a task gets exactly {ATTEMPTS}"
-        elif scored < ATTEMPTS:
-            row.problems[task.key] = f"{name} has {scored} of {ATTEMPTS} attempts" if scored else f"{name} has no attempts"
+        found = scored.get(task.key, [])
+        # The first attempts count whatever they scored, so running a task again can't improve its result.
+        kept = found[:ATTEMPTS]
+        if len(found) > ATTEMPTS:
+            row.extra.append({"row": name, "task": task.display, "attempts": len(found) - ATTEMPTS})
+        if len(kept) < ATTEMPTS:
+            row.problems[task.key] = f"{name} has {len(kept)} of {ATTEMPTS} attempts" if kept else f"{name} has no attempts"
+        if kept:
+            row.files[task.key] = kept[0][0]
+            row.attempts[task.key] = [attempt for _files, attempt in kept]
+        for files, _attempt in kept:
+            if files != row.files[task.key]:
+                row.problems[task.key] = f"{name} attempts used different {_differences(row.files[task.key], files)}"
     return row
 
 
@@ -346,7 +355,7 @@ def compare(
 ) -> dict[str, Any]:
     """Build the whole report. Nothing is scored unless every claim-set task is complete and matched."""
     rows = [row for row in (local, frontier, second) if row is not None]
-    models = [row.model for row in rows if row.model]
+    models = [row.model for row in (local, frontier) if row.model]
     problems = pairing_problems(claim, local, frontier)
     easy, blockers, easy_sha256 = _easy_tasks(easy_labels, claim, local)
     incomplete = f"{len(problems)} of {_count(len(claim.tasks), 'task')} can't be compared yet" if problems else None
@@ -381,6 +390,7 @@ def compare(
         "second_frontier": None,
         "incomplete_tasks": problems,
         "infrastructure_stops": [stop for row in rows for stop in row.stops],
+        "extra_attempts": [extra for row in rows for extra in row.extra],
         "refused_records": [refusal for row in rows for refusal in row.refused],
     }
     if not incomplete:
@@ -503,6 +513,7 @@ def markdown(report: Mapping[str, Any]) -> str:
     for title, items in (
         ("Tasks that can't be compared", [f"{item['task']}: {item['reason']}" for item in report["incomplete_tasks"]]),
         ("Infrastructure stops, not scored", [f"{item['row']}, {item['task']}: {item['reason']}" for item in report["infrastructure_stops"]]),
+        ("Extra attempts, not scored", [f"{item['row']}, {item['task']}: {_count(item['attempts'], 'later attempt')}" for item in report["extra_attempts"]]),
         ("Records refused", [f"{item['row']}, {item['run']}: {item['reason']}" for item in report["refused_records"]]),
     ):
         lines += ["", f"## {title}", "", *([f"- {item}" for item in items] or ["None."])]

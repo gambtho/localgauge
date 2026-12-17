@@ -210,11 +210,14 @@ class PairingTests(CompareTestCase):
         self.save("frontier", self.names[0], 2, attempts=[attempt(True)] * 2)
         self.refused("frontier-only has 2 of 3 attempts")
 
-    def test_extra_attempts_block_the_score(self):
+    def test_running_a_task_again_never_replaces_its_first_three_attempts(self):
         self.save("local", self.names[0], 0)
         self.save("local", self.names[0], 3)
         self.save("frontier", self.names[0], 3)
-        self.refused("local-only has 6 scored attempts; a task gets exactly 3")
+        report = self.report()
+        self.assertAlmostEqual(report["overall"]["r"], 2 / 3)
+        self.assertEqual(report["extra_attempts"], [{"row": "local-only", "task": self.names[0], "attempts": 3}])
+        self.assertIn(f"local-only, {self.names[0]}: 3 later attempts", self.text)
 
     def test_different_task_versions_are_not_paired(self):
         self.save("local", self.names[0], 3)
@@ -305,14 +308,20 @@ class InfrastructureStopTests(CompareTestCase):
         self.save("local", self.name, 0, attempts=[attempt(False, limit_stop=None, metrics=None)])
         self.assertEqual(self.report()["infrastructure_stops"][0]["reason"], "no request reached the model")
 
-    def test_an_aborted_record_is_one_stop_and_its_attempts_are_left_out(self):
-        self.save("local", self.name, 0, attempts=[attempt(False)], aborted="RuntimeError: server went away")
+    def test_attempts_finished_before_a_run_stopped_early_still_count(self):
+        self.save("local", self.name, 0, attempts=[attempt(False)] * 2, aborted="RuntimeError: server went away")
         self.save("local", self.name, 3)
 
         report = self.report()
 
-        self.assertEqual(report["overall"]["local_rate"], 1)
-        self.assertIn("the run stopped early", report["infrastructure_stops"][0]["reason"])
+        self.assertAlmostEqual(report["overall"]["local_rate"], 1 / 3)
+        self.assertEqual(report["infrastructure_stops"][0]["reason"], "the run stopped early (RuntimeError)")
+
+    def test_a_failed_status_without_error_text_is_a_stop(self):
+        requests = [request(1000), {"response_status": 503}]
+        self.save("local", self.name, 0, attempts=[
+            attempt(False, metrics={"generated_tokens": 1, "server_requests": requests})])
+        self.assertEqual(self.report()["infrastructure_stops"][0]["reason"], "the last request failed (503)")
 
 
 class TierTests(CompareTestCase):
@@ -470,6 +479,16 @@ class GroupTests(CompareTestCase):
         self.assertEqual(group["tasks"], 0)
         self.assertIn(f"no training cutoff for {FRONTIER}", group["refusal"])
 
+    def test_a_second_frontier_model_leaves_the_after_cutoff_group_alone(self):
+        (name,) = self.tasks(1)
+        self.both([name], local=3)
+        second = self.save("second", name, 3)
+        record = json.loads(second.read_text())
+        record["setup"] = {"id": "setup-second", "model": "example/second"}
+        second.write_text(json.dumps(record))
+        cutoffs = self.write("cutoffs.json", {"models": {model: {"cutoff": "2026-05"} for model in (LOCAL, FRONTIER)}})
+        self.assertEqual(self.report("--cutoffs", cutoffs, "--second-frontier", second)["after_cutoff"]["tasks"], 1)
+
     def test_the_score_is_repeated_without_tasks_a_compared_model_checked(self):
         self.both(self.tasks(2, prefix="clean"), local=0)
         self.both(self.tasks(2, prefix="seen", checked_by=[LOCAL]), local=3)
@@ -531,6 +550,36 @@ class ReportTests(CompareTestCase):
         self.assertEqual(report["catalogues"], list(claim.catalogues))
         self.assertIn(claim.sha256, self.text)
         self.assertIn(claim.catalogues[0], self.text)
+
+    def test_two_different_records_with_one_run_id_are_an_error(self):
+        (name,) = self.tasks(1)
+        self.both([name], local=3)
+        path = next((self.root / "local").iterdir())
+        document = json.loads(path.read_text())
+        document["attempts"][0]["pass"] = False
+        (self.root / "local" / "copy").mkdir()
+        (self.root / "local" / "copy" / path.name).write_text(json.dumps(document))
+        code, text = self.command("report", *self.inputs(), "--local", self.root / "local",
+                                  "--frontier", self.root / "frontier")
+        self.assertEqual(code, 2)
+        self.assertIn("two different records share one run id", text)
+
+    def test_errors_about_private_tasks_do_not_name_them(self):
+        self.tasks(2, prefix="hush", private=True)
+        self.private["hush-01"]["tags"] = ["hard"]
+        arguments = ("--local", self.root, "--frontier", self.root)
+        code, text = self.command("report", *self.inputs(), *arguments)
+        self.assertEqual(code, 2)
+        self.assertIn("private-ababab-02 has tags other than", text)
+        self.assertNotIn("hush", text)
+
+        self.private["hush-01"]["tags"] = []
+        inputs = self.inputs()
+        self.write("claim.json", {"id": "x", "private_sets": [{"sha256": PRIVATE_SET, "tasks": ["hush-09"]}]})
+        code, text = self.command("report", *inputs, *arguments)
+        self.assertEqual(code, 2)
+        self.assertIn("not in a catalogue", text)
+        self.assertNotIn("hush", text)
 
     def test_private_task_names_are_never_printed(self):
         secret = self.tasks(3, prefix="hush", private=True, tags=["recovery"])
