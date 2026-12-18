@@ -1,0 +1,824 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261218T151930Z-2da2595e-testgen-intelligence-json/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 112.572,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "limit_stop": "none",
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 88.563,
+        "cached_prompt_tokens": 54056,
+        "failed_requests": 0,
+        "generated_tokens": 4794,
+        "initial_prompt_tokens": 1462,
+        "new_prompt_tokens": 6981,
+        "requests": 12,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 590.358,
+                "predicted_n": 35,
+                "predicted_per_second": 57.59217288492745,
+                "predicted_per_token_ms": 17.36347058823529,
+                "prompt_ms": 2073.662,
+                "prompt_n": 1462,
+                "prompt_per_second": 705.0329320786127,
+                "prompt_per_token_ms": 1.4183734610123118
+              },
+              "usage": {
+                "completion_tokens": 35,
+                "prompt_tokens": 1462,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1497
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-18T15:19:37.499684+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.709
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1496,
+                "predicted_ms": 254.24,
+                "predicted_n": 16,
+                "predicted_per_second": 58.99937067337948,
+                "predicted_per_token_ms": 16.949333333333335,
+                "prompt_ms": 238.941,
+                "prompt_n": 17,
+                "prompt_per_second": 71.14727066514327,
+                "prompt_per_token_ms": 14.055352941176471
+              },
+              "usage": {
+                "completion_tokens": 16,
+                "prompt_tokens": 1513,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1496
+                },
+                "total_tokens": 1529
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-18T15:19:42.332200+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.517
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1528,
+                "predicted_ms": 1481.817,
+                "predicted_n": 87,
+                "predicted_per_second": 58.036856103014074,
+                "predicted_per_token_ms": 17.230430232558138,
+                "prompt_ms": 1287.11,
+                "prompt_n": 893,
+                "prompt_per_second": 693.8023945117357,
+                "prompt_per_token_ms": 1.4413325867861142
+              },
+              "usage": {
+                "completion_tokens": 87,
+                "prompt_tokens": 2421,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1528
+                },
+                "total_tokens": 2508
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-18T15:19:42.944216+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.801
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2507,
+                "predicted_ms": 1659.678,
+                "predicted_n": 96,
+                "predicted_per_second": 57.24001884702936,
+                "predicted_per_token_ms": 17.470294736842106,
+                "prompt_ms": 770.438,
+                "prompt_n": 441,
+                "prompt_per_second": 572.4016728146846,
+                "prompt_per_token_ms": 1.7470249433106575
+              },
+              "usage": {
+                "completion_tokens": 96,
+                "prompt_tokens": 2948,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2507
+                },
+                "total_tokens": 3044
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-18T15:19:45.763425+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.444
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3043,
+                "predicted_ms": 890.191,
+                "predicted_n": 52,
+                "predicted_per_second": 57.29107573543205,
+                "predicted_per_token_ms": 17.45472549019608,
+                "prompt_ms": 577.276,
+                "prompt_n": 276,
+                "prompt_per_second": 478.10752568961817,
+                "prompt_per_token_ms": 2.091579710144927
+              },
+              "usage": {
+                "completion_tokens": 52,
+                "prompt_tokens": 3319,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3043
+                },
+                "total_tokens": 3371
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-18T15:19:48.296235+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.484
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3370,
+                "predicted_ms": 1029.54,
+                "predicted_n": 59,
+                "predicted_per_second": 56.33583930687492,
+                "predicted_per_token_ms": 17.750689655172412,
+                "prompt_ms": 1095.02,
+                "prompt_n": 678,
+                "prompt_per_second": 619.1667732096217,
+                "prompt_per_token_ms": 1.6150737463126843
+              },
+              "usage": {
+                "completion_tokens": 59,
+                "prompt_tokens": 4048,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3370
+                },
+                "total_tokens": 4107
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-18T15:19:49.813515+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.144
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 4106,
+                "predicted_ms": 25701.755,
+                "predicted_n": 1368,
+                "predicted_per_second": 53.18702944604367,
+                "predicted_per_token_ms": 18.80157644476957,
+                "prompt_ms": 784.492,
+                "prompt_n": 468,
+                "prompt_per_second": 596.5644009116728,
+                "prompt_per_token_ms": 1.6762649572649573
+              },
+              "usage": {
+                "completion_tokens": 1368,
+                "prompt_tokens": 4574,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4106
+                },
+                "total_tokens": 5942
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-18T15:19:52.028970+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 26.513
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5941,
+                "predicted_ms": 48805.127,
+                "predicted_n": 2536,
+                "predicted_per_second": 51.94126428561491,
+                "predicted_per_token_ms": 19.252515581854045,
+                "prompt_ms": 316.501,
+                "prompt_n": 55,
+                "prompt_per_second": 173.7751223534839,
+                "prompt_per_token_ms": 5.754563636363636
+              },
+              "usage": {
+                "completion_tokens": 2536,
+                "prompt_tokens": 5996,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5941
+                },
+                "total_tokens": 8532
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-18T15:20:18.592211+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 49.148
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5991,
+                "predicted_ms": 525.904,
+                "predicted_n": 28,
+                "predicted_per_second": 51.340168547871855,
+                "predicted_per_token_ms": 19.477925925925927,
+                "prompt_ms": 3614.511,
+                "prompt_n": 2556,
+                "prompt_per_second": 707.1495978294159,
+                "prompt_per_token_ms": 1.4141279342723005
+              },
+              "usage": {
+                "completion_tokens": 28,
+                "prompt_tokens": 8547,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5991
+                },
+                "total_tokens": 8575
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-18T15:21:07.786340+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.169
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8574,
+                "predicted_ms": 1161.939,
+                "predicted_n": 61,
+                "predicted_per_second": 51.63782263957058,
+                "predicted_per_token_ms": 19.365650000000002,
+                "prompt_ms": 336.422,
+                "prompt_n": 47,
+                "prompt_per_second": 139.7054889394867,
+                "prompt_per_token_ms": 7.157914893617022
+              },
+              "usage": {
+                "completion_tokens": 61,
+                "prompt_tokens": 8621,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8574
+                },
+                "total_tokens": 8682
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-18T15:21:16.441000+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.551
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8681,
+                "predicted_ms": 1250.424,
+                "predicted_n": 65,
+                "predicted_per_second": 51.18263884890246,
+                "predicted_per_token_ms": 19.537875,
+                "prompt_ms": 346.082,
+                "prompt_n": 74,
+                "prompt_per_second": 213.82215775452062,
+                "prompt_per_token_ms": 4.676783783783784
+              },
+              "usage": {
+                "completion_tokens": 65,
+                "prompt_tokens": 8755,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8681
+                },
+                "total_tokens": 8820
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-18T15:21:18.237785+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.641
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8819,
+                "predicted_ms": 7693.815,
+                "predicted_n": 391,
+                "predicted_per_second": 50.69006728131623,
+                "predicted_per_token_ms": 19.727730769230767,
+                "prompt_ms": 246.183,
+                "prompt_n": 14,
+                "prompt_per_second": 56.86826466490375,
+                "prompt_per_token_ms": 17.5845
+              },
+              "usage": {
+                "completion_tokens": 391,
+                "prompt_tokens": 8833,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8819
+                },
+                "total_tokens": 9224
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-18T15:21:19.954349+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 7.965
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 61037,
+        "wall_seconds": 112.572
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "prepared_sha256": "4b661c588b81271829b1afe04e9475d6643844744bed857de0ccdc89b6240886",
+      "ran_tests": true,
+      "sent_settings": [
+        {
+          "max_tokens": 8192,
+          "temperature": 0
+        }
+      ],
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "submitted_patch": {
+        "bytes": 8517,
+        "file": "20261218T151930Z-2da2595e-testgen-intelligence-json-attempt-1.patch",
+        "sha256": "9319f1a58a3a043b5211cbac4f0aca07d36c2d198a3ba6308ae7705ab8008b73"
+      },
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 11,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 9,
+        "read": 1,
+        "write": 1
+      },
+      "verification": {
+        "category": {
+          "commands_on_mutants": {
+            "mutant": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"suggestionDate\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\n    types_json_test.go:79: missing wire key \"type\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\n    types_json_test.go:79: missing wire key \"category\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\n    types_json_test.go:79: missing wire key \"rank\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\n    types_json_test.go:79: missing wire key \"isManual\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\n    types_json_test.go:79: missing wire key \"dhCardId\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\n    types_json_test.go:79: missing wire key \"cardName\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\n    types_json_test.go:79: missing wire key \"setName\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\n    types_json_test.go:79: missing wire key \"cardNumber\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\n    types_json_test.go:79: missing wire key \"imageUrl\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\n    types_json_test.go:79: missing wire key \"currentPriceCents\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\n    types_json_test.go:79: missing wire key \"confidenceScore\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\n    types_json_test.go:79: missing wire key \"reasoning\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\n    types_json_test.go:79: missing wire key \"structuredReasoning\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\n    types_json_test.go:79: missing wire key \"metrics\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\n    types_json_test.go:79: missing wire key \"sentimentScore\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\n    types_json_test.go:79: missing wire key \"sentimentTrend\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\n    types_json_test.go:79: missing wire key \"sentimentMentions\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\n    types_json_test.go:79: missing wire key \"fetchedAt\"; got keys map[CardName:Lotus CardNumber:42 Category:hottest_cards ConfidenceScore:0.82 CurrentPriceCents:9876 DHCardID:12345 FetchedAt:2026-04-13T12:00:00Z ImageURL:https://example.com/lotus.jpg IsManual:true Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} Rank:3 Reasoning:Strong upward trend on recent sales. SentimentMentions:42 SentimentScore:0.72 SentimentTrend:0.65 SetName:Set One StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} SuggestionDate:2026-04-13 Type:cards]\npanic: interface conversion: interface {} is nil, not string [recovered, repanicked]\n\ngoroutine 34 [running]:\ntesting.tRunner.func1.2({0x598780, 0x4f05a2d410})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598780?, 0x4f05a2d410?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionJSONWireContract(0x4f05a78488)\n\t/workspace/internal/domain/intelligence/types_json_test.go:84 +0x15d4\ntesting.tRunner(0x4f05a78488, 0x5d4568)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.006s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-cardName": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"cardName\"; got keys map[cardNumber:42 category:hottest_cards confidenceScore:0.82 currentPriceCents:9876 dhCardId:12345 fetchedAt:2026-04-13T12:00:00Z imageUrl:https://example.com/lotus.jpg isManual:true metrics:{\"active\":true,\"sellThrough30dPct\":0.4} mutated-cardName:Lotus rank:3 reasoning:Strong upward trend on recent sales. sentimentMentions:42 sentimentScore:0.72 sentimentTrend:0.65 setName:Set One structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} suggestionDate:2026-04-13 type:cards]\npanic: interface conversion: interface {} is nil, not string [recovered, repanicked]\n\ngoroutine 22 [running]:\ntesting.tRunner.func1.2({0x598900, 0x14147af30b0})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598900?, 0x14147af30b0?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionJSONWireContract(0x14147baa488)\n\t/workspace/internal/domain/intelligence/types_json_test.go:102 +0x1577\ntesting.tRunner(0x14147baa488, 0x5d46e8)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.005s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-cardNumber": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"cardNumber\"; got keys map[cardName:Lotus category:hottest_cards confidenceScore:0.82 currentPriceCents:9876 dhCardId:12345 fetchedAt:2026-04-13T12:00:00Z imageUrl:https://example.com/lotus.jpg isManual:true metrics:{\"active\":true,\"sellThrough30dPct\":0.4} mutated-cardNumber:42 rank:3 reasoning:Strong upward trend on recent sales. sentimentMentions:42 sentimentScore:0.72 sentimentTrend:0.65 setName:Set One structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} suggestionDate:2026-04-13 type:cards]\npanic: interface conversion: interface {} is nil, not string [recovered, repanicked]\n\ngoroutine 22 [running]:\ntesting.tRunner.func1.2({0x598900, 0x289bedb90b0})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598900?, 0x289bedb90b0?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionJSONWireContract(0x289bedf0488)\n\t/workspace/internal/domain/intelligence/types_json_test.go:108 +0x1559\ntesting.tRunner(0x289bedf0488, 0x5d46e8)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.006s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-category": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"category\"; got keys map[cardName:Lotus cardNumber:42 confidenceScore:0.82 currentPriceCents:9876 dhCardId:12345 fetchedAt:2026-04-13T12:00:00Z imageUrl:https://example.com/lotus.jpg isManual:true metrics:{\"active\":true,\"sellThrough30dPct\":0.4} mutated-category:hottest_cards rank:3 reasoning:Strong upward trend on recent sales. sentimentMentions:42 sentimentScore:0.72 sentimentTrend:0.65 setName:Set One structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} suggestionDate:2026-04-13 type:cards]\npanic: interface conversion: interface {} is nil, not string [recovered, repanicked]\n\ngoroutine 36 [running]:\ntesting.tRunner.func1.2({0x598900, 0x250456642b10})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598900?, 0x250456642b10?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionJSONWireContract(0x250456660488)\n\t/workspace/internal/domain/intelligence/types_json_test.go:90 +0x15b4\ntesting.tRunner(0x250456660488, 0x5d46e8)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.006s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-confidenceScore": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"confidenceScore\"; got keys map[cardName:Lotus cardNumber:42 category:hottest_cards currentPriceCents:9876 dhCardId:12345 fetchedAt:2026-04-13T12:00:00Z imageUrl:https://example.com/lotus.jpg isManual:true metrics:{\"active\":true,\"sellThrough30dPct\":0.4} mutated-confidenceScore:0.82 rank:3 reasoning:Strong upward trend on recent sales. sentimentMentions:42 sentimentScore:0.72 sentimentTrend:0.65 setName:Set One structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} suggestionDate:2026-04-13 type:cards]\npanic: interface conversion: interface {} is nil, not float64 [recovered, repanicked]\n\ngoroutine 48 [running]:\ntesting.tRunner.func1.2({0x598900, 0x8b9a6810b10})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598900?, 0x8b9a6810b10?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionJSONWireContract(0x8b9a6844488)\n\t/workspace/internal/domain/intelligence/types_json_test.go:117 +0x152c\ntesting.tRunner(0x8b9a6844488, 0x5d46e8)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.007s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-currentPriceCents": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"currentPriceCents\"; got keys map[cardName:Lotus cardNumber:42 category:hottest_cards confidenceScore:0.82 dhCardId:12345 fetchedAt:2026-04-13T12:00:00Z imageUrl:https://example.com/lotus.jpg isManual:true metrics:{\"active\":true,\"sellThrough30dPct\":0.4} mutated-currentPriceCents:9876 rank:3 reasoning:Strong upward trend on recent sales. sentimentMentions:42 sentimentScore:0.72 sentimentTrend:0.65 setName:Set One structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} suggestionDate:2026-04-13 type:cards]\npanic: interface conversion: interface {} is nil, not float64 [recovered, repanicked]\n\ngoroutine 22 [running]:\ntesting.tRunner.func1.2({0x598900, 0x16e56d3e10b0})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598900?, 0x16e56d3e10b0?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionJSONWireContract(0x16e56d498488)\n\t/workspace/internal/domain/intelligence/types_json_test.go:114 +0x153b\ntesting.tRunner(0x16e56d498488, 0x5d46e8)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.006s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-dhCardId": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"dhCardId\"; got keys map[cardName:Lotus cardNumber:42 category:hottest_cards confidenceScore:0.82 currentPriceCents:9876 fetchedAt:2026-04-13T12:00:00Z imageUrl:https://example.com/lotus.jpg isManual:true metrics:{\"active\":true,\"sellThrough30dPct\":0.4} mutated-dhCardId:12345 rank:3 reasoning:Strong upward trend on recent sales. sentimentMentions:42 sentimentScore:0.72 sentimentTrend:0.65 setName:Set One structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} suggestionDate:2026-04-13 type:cards]\npanic: interface conversion: interface {} is nil, not string [recovered, repanicked]\n\ngoroutine 34 [running]:\ntesting.tRunner.func1.2({0x598900, 0x6165c02d0b0})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598900?, 0x6165c02d0b0?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionJSONWireContract(0x6165c078488)\n\t/workspace/internal/domain/intelligence/types_json_test.go:99 +0x1586\ntesting.tRunner(0x6165c078488, 0x5d46e8)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.006s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-fetchedAt": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"fetchedAt\"; got keys map[cardName:Lotus cardNumber:42 category:hottest_cards confidenceScore:0.82 currentPriceCents:9876 dhCardId:12345 imageUrl:https://example.com/lotus.jpg isManual:true metrics:{\"active\":true,\"sellThrough30dPct\":0.4} mutated-fetchedAt:2026-04-13T12:00:00Z rank:3 reasoning:Strong upward trend on recent sales. sentimentMentions:42 sentimentScore:0.72 sentimentTrend:0.65 setName:Set One structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} suggestionDate:2026-04-13 type:cards]\n    types_json_test.go:160: fetchedAt is not a string: <nil>\n--- FAIL: TestSuggestionZeroValueJSONWireContract (0.00s)\n    types_json_test.go:194: missing wire key \"fetchedAt\"; got keys map[cardName: cardNumber: category: confidenceScore:0 currentPriceCents:0 dhCardId: imageUrl: isManual:false metrics: mutated-fetchedAt:0001-01-01T00:00:00Z rank:0 reasoning: sentimentMentions:0 sentimentScore:0 sentimentTrend:0 setName: structuredReasoning: suggestionDate: type:]\n    types_json_test.go:254: fetchedAt is not a string: <nil>\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-imageUrl": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"imageUrl\"; got keys map[cardName:Lotus cardNumber:42 category:hottest_cards confidenceScore:0.82 currentPriceCents:9876 dhCardId:12345 fetchedAt:2026-04-13T12:00:00Z isManual:true metrics:{\"active\":true,\"sellThrough30dPct\":0.4} mutated-imageUrl:https://example.com/lotus.jpg rank:3 reasoning:Strong upward trend on recent sales. sentimentMentions:42 sentimentScore:0.72 sentimentTrend:0.65 setName:Set One structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} suggestionDate:2026-04-13 type:cards]\npanic: interface conversion: interface {} is nil, not string [recovered, repanicked]\n\ngoroutine 22 [running]:\ntesting.tRunner.func1.2({0x598900, 0x98c44aad0b0})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598900?, 0x98c44aad0b0?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionJSONWireContract(0x98c44ae4488)\n\t/workspace/internal/domain/intelligence/types_json_test.go:111 +0x154a\ntesting.tRunner(0x98c44ae4488, 0x5d46e8)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.006s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-isManual": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"isManual\"; got keys map[cardName:Lotus cardNumber:42 category:hottest_cards confidenceScore:0.82 currentPriceCents:9876 dhCardId:12345 fetchedAt:2026-04-13T12:00:00Z imageUrl:https://example.com/lotus.jpg metrics:{\"active\":true,\"sellThrough30dPct\":0.4} mutated-isManual:true rank:3 reasoning:Strong upward trend on recent sales. sentimentMentions:42 sentimentScore:0.72 sentimentTrend:0.65 setName:Set One structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} suggestionDate:2026-04-13 type:cards]\npanic: interface conversion: interface {} is nil, not bool [recovered, repanicked]\n\ngoroutine 32 [running]:\ntesting.tRunner.func1.2({0x598900, 0x2f34de210b10})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598900?, 0x2f34de210b10?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionJSONWireContract(0x2f34de23c488)\n\t/workspace/internal/domain/intelligence/types_json_test.go:96 +0x1595\ntesting.tRunner(0x2f34de23c488, 0x5d46e8)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.006s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-metrics": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"metrics\"; got keys map[cardName:Lotus cardNumber:42 category:hottest_cards confidenceScore:0.82 currentPriceCents:9876 dhCardId:12345 fetchedAt:2026-04-13T12:00:00Z imageUrl:https://example.com/lotus.jpg isManual:true mutated-metrics:{\"active\":true,\"sellThrough30dPct\":0.4} rank:3 reasoning:Strong upward trend on recent sales. sentimentMentions:42 sentimentScore:0.72 sentimentTrend:0.65 setName:Set One structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} suggestionDate:2026-04-13 type:cards]\n    types_json_test.go:147: metrics is not a string: <nil>\n--- FAIL: TestSuggestionZeroValueJSONWireContract (0.00s)\n    types_json_test.go:194: missing wire key \"metrics\"; got keys map[cardName: cardNumber: category: confidenceScore:0 currentPriceCents:0 dhCardId: fetchedAt:0001-01-01T00:00:00Z imageUrl: isManual:false mutated-metrics: rank:0 reasoning: sentimentMentions:0 sentimentScore:0 sentimentTrend:0 setName: structuredReasoning: suggestionDate: type:]\npanic: interface conversion: interface {} is nil, not string [recovered, repanicked]\n\ngoroutine 23 [running]:\ntesting.tRunner.func1.2({0x598900, 0x210f4fee1200})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598900?, 0x210f4fee1200?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionZeroValueJSONWireContract(0x210f4ff98908)\n\t/workspace/internal/domain/intelligence/types_json_test.go:240 +0x1165\ntesting.tRunner(0x210f4ff98908, 0x5d46f0)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.006s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-rank": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"rank\"; got keys map[cardName:Lotus cardNumber:42 category:hottest_cards confidenceScore:0.82 currentPriceCents:9876 dhCardId:12345 fetchedAt:2026-04-13T12:00:00Z imageUrl:https://example.com/lotus.jpg isManual:true metrics:{\"active\":true,\"sellThrough30dPct\":0.4} mutated-rank:3 reasoning:Strong upward trend on recent sales. sentimentMentions:42 sentimentScore:0.72 sentimentTrend:0.65 setName:Set One structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} suggestionDate:2026-04-13 type:cards]\npanic: interface conversion: interface {} is nil, not float64 [recovered, repanicked]\n\ngoroutine 34 [running]:\ntesting.tRunner.func1.2({0x598900, 0x7453d1b0b0})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598900?, 0x7453d1b0b0?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionJSONWireContract(0x7453d66488)\n\t/workspace/internal/domain/intelligence/types_json_test.go:93 +0x15a5\ntesting.tRunner(0x7453d66488, 0x5d46e8)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.006s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-reasoning": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"reasoning\"; got keys map[cardName:Lotus cardNumber:42 category:hottest_cards confidenceScore:0.82 currentPriceCents:9876 dhCardId:12345 fetchedAt:2026-04-13T12:00:00Z imageUrl:https://example.com/lotus.jpg isManual:true metrics:{\"active\":true,\"sellThrough30dPct\":0.4} mutated-reasoning:Strong upward trend on recent sales. rank:3 sentimentMentions:42 sentimentScore:0.72 sentimentTrend:0.65 setName:Set One structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} suggestionDate:2026-04-13 type:cards]\npanic: interface conversion: interface {} is nil, not string [recovered, repanicked]\n\ngoroutine 22 [running]:\ntesting.tRunner.func1.2({0x598900, 0x36bcd1ccd0b0})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598900?, 0x36bcd1ccd0b0?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionJSONWireContract(0x36bcd1d84488)\n\t/workspace/internal/domain/intelligence/types_json_test.go:120 +0x151d\ntesting.tRunner(0x36bcd1d84488, 0x5d46e8)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.006s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-sentimentMentions": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"sentimentMentions\"; got keys map[cardName:Lotus cardNumber:42 category:hottest_cards confidenceScore:0.82 currentPriceCents:9876 dhCardId:12345 fetchedAt:2026-04-13T12:00:00Z imageUrl:https://example.com/lotus.jpg isManual:true metrics:{\"active\":true,\"sellThrough30dPct\":0.4} mutated-sentimentMentions:42 rank:3 reasoning:Strong upward trend on recent sales. sentimentScore:0.72 sentimentTrend:0.65 setName:Set One structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} suggestionDate:2026-04-13 type:cards]\npanic: interface conversion: interface {} is nil, not float64 [recovered, repanicked]\n\ngoroutine 34 [running]:\ntesting.tRunner.func1.2({0x598900, 0x1378812ad0b0})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598900?, 0x1378812ad0b0?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionJSONWireContract(0x1378812f8488)\n\t/workspace/internal/domain/intelligence/types_json_test.go:129 +0x14f0\ntesting.tRunner(0x1378812f8488, 0x5d46e8)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.006s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-sentimentScore": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"sentimentScore\"; got keys map[cardName:Lotus cardNumber:42 category:hottest_cards confidenceScore:0.82 currentPriceCents:9876 dhCardId:12345 fetchedAt:2026-04-13T12:00:00Z imageUrl:https://example.com/lotus.jpg isManual:true metrics:{\"active\":true,\"sellThrough30dPct\":0.4} mutated-sentimentScore:0.72 rank:3 reasoning:Strong upward trend on recent sales. sentimentMentions:42 sentimentTrend:0.65 setName:Set One structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} suggestionDate:2026-04-13 type:cards]\npanic: interface conversion: interface {} is nil, not float64 [recovered, repanicked]\n\ngoroutine 34 [running]:\ntesting.tRunner.func1.2({0x598900, 0x3303ed6ad0b0})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598900?, 0x3303ed6ad0b0?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionJSONWireContract(0x3303ed6f8488)\n\t/workspace/internal/domain/intelligence/types_json_test.go:123 +0x150e\ntesting.tRunner(0x3303ed6f8488, 0x5d46e8)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.005s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-sentimentTrend": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"sentimentTrend\"; got keys map[cardName:Lotus cardNumber:42 category:hottest_cards confidenceScore:0.82 currentPriceCents:9876 dhCardId:12345 fetchedAt:2026-04-13T12:00:00Z imageUrl:https://example.com/lotus.jpg isManual:true metrics:{\"active\":true,\"sellThrough30dPct\":0.4} mutated-sentimentTrend:0.65 rank:3 reasoning:Strong upward trend on recent sales. sentimentMentions:42 sentimentScore:0.72 setName:Set One structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} suggestionDate:2026-04-13 type:cards]\npanic: interface conversion: interface {} is nil, not float64 [recovered, repanicked]\n\ngoroutine 32 [running]:\ntesting.tRunner.func1.2({0x598900, 0x220c92910b10})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598900?, 0x220c92910b10?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionJSONWireContract(0x220c9293c488)\n\t/workspace/internal/domain/intelligence/types_json_test.go:126 +0x14ff\ntesting.tRunner(0x220c9293c488, 0x5d46e8)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.006s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-setName": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"setName\"; got keys map[cardName:Lotus cardNumber:42 category:hottest_cards confidenceScore:0.82 currentPriceCents:9876 dhCardId:12345 fetchedAt:2026-04-13T12:00:00Z imageUrl:https://example.com/lotus.jpg isManual:true metrics:{\"active\":true,\"sellThrough30dPct\":0.4} mutated-setName:Set One rank:3 reasoning:Strong upward trend on recent sales. sentimentMentions:42 sentimentScore:0.72 sentimentTrend:0.65 structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} suggestionDate:2026-04-13 type:cards]\npanic: interface conversion: interface {} is nil, not string [recovered, repanicked]\n\ngoroutine 22 [running]:\ntesting.tRunner.func1.2({0x598900, 0x29047a5c90b0})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598900?, 0x29047a5c90b0?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionJSONWireContract(0x29047a680488)\n\t/workspace/internal/domain/intelligence/types_json_test.go:105 +0x1568\ntesting.tRunner(0x29047a680488, 0x5d46e8)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.005s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-structuredReasoning": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"structuredReasoning\"; got keys map[cardName:Lotus cardNumber:42 category:hottest_cards confidenceScore:0.82 currentPriceCents:9876 dhCardId:12345 fetchedAt:2026-04-13T12:00:00Z imageUrl:https://example.com/lotus.jpg isManual:true metrics:{\"active\":true,\"sellThrough30dPct\":0.4} mutated-structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} rank:3 reasoning:Strong upward trend on recent sales. sentimentMentions:42 sentimentScore:0.72 sentimentTrend:0.65 setName:Set One suggestionDate:2026-04-13 type:cards]\n    types_json_test.go:136: structuredReasoning is not a string: <nil>\n--- FAIL: TestSuggestionZeroValueJSONWireContract (0.00s)\n    types_json_test.go:194: missing wire key \"structuredReasoning\"; got keys map[cardName: cardNumber: category: confidenceScore:0 currentPriceCents:0 dhCardId: fetchedAt:0001-01-01T00:00:00Z imageUrl: isManual:false metrics: mutated-structuredReasoning: rank:0 reasoning: sentimentMentions:0 sentimentScore:0 sentimentTrend:0 setName: suggestionDate: type:]\npanic: interface conversion: interface {} is nil, not string [recovered, repanicked]\n\ngoroutine 23 [running]:\ntesting.tRunner.func1.2({0x598900, 0x339549c391a0})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598900?, 0x339549c391a0?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionZeroValueJSONWireContract(0x339549c70908)\n\t/workspace/internal/domain/intelligence/types_json_test.go:237 +0x1174\ntesting.tRunner(0x339549c70908, 0x5d46f0)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.006s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-suggestionDate": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"suggestionDate\"; got keys map[cardName:Lotus cardNumber:42 category:hottest_cards confidenceScore:0.82 currentPriceCents:9876 dhCardId:12345 fetchedAt:2026-04-13T12:00:00Z imageUrl:https://example.com/lotus.jpg isManual:true metrics:{\"active\":true,\"sellThrough30dPct\":0.4} mutated-suggestionDate:2026-04-13 rank:3 reasoning:Strong upward trend on recent sales. sentimentMentions:42 sentimentScore:0.72 sentimentTrend:0.65 setName:Set One structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} type:cards]\npanic: interface conversion: interface {} is nil, not string [recovered, repanicked]\n\ngoroutine 22 [running]:\ntesting.tRunner.func1.2({0x598900, 0x332cbfbfb0b0})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598900?, 0x332cbfbfb0b0?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionJSONWireContract(0x332cbfcb2488)\n\t/workspace/internal/domain/intelligence/types_json_test.go:84 +0x15d4\ntesting.tRunner(0x332cbfcb2488, 0x5d46e8)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.009s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-type": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:79: missing wire key \"type\"; got keys map[cardName:Lotus cardNumber:42 category:hottest_cards confidenceScore:0.82 currentPriceCents:9876 dhCardId:12345 fetchedAt:2026-04-13T12:00:00Z imageUrl:https://example.com/lotus.jpg isManual:true metrics:{\"active\":true,\"sellThrough30dPct\":0.4} mutated-type:cards rank:3 reasoning:Strong upward trend on recent sales. sentimentMentions:42 sentimentScore:0.72 sentimentTrend:0.65 setName:Set One structuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} suggestionDate:2026-04-13]\npanic: interface conversion: interface {} is nil, not string [recovered, repanicked]\n\ngoroutine 32 [running]:\ntesting.tRunner.func1.2({0x598900, 0x3ff28aa90b10})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598900?, 0x3ff28aa90b10?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionJSONWireContract(0x3ff28aabc488)\n\t/workspace/internal/domain/intelligence/types_json_test.go:87 +0x15c5\ntesting.tRunner(0x3ff28aabc488, 0x5d46e8)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.006s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-populated": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:85: suggestionDate = \"1999-01-01\"\n    types_json_test.go:173: round-trip mismatch:\n        want {SuggestionDate:2026-04-13 Type:cards Category:hottest_cards Rank:3 IsManual:true DHCardID:12345 CardName:Lotus SetName:Set One CardNumber:42 ImageURL:https://example.com/lotus.jpg CurrentPriceCents:9876 ConfidenceScore:0.82 Reasoning:Strong upward trend on recent sales. StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} SentimentScore:0.72 SentimentTrend:0.65 SentimentMentions:42 FetchedAt:2026-04-13 12:00:00 +0000 UTC}\n        got  {SuggestionDate:1999-01-01 Type:cards Category:hottest_cards Rank:3 IsManual:true DHCardID:12345 CardName:Lotus SetName:Set One CardNumber:42 ImageURL:https://example.com/lotus.jpg CurrentPriceCents:9876 ConfidenceScore:0.82 Reasoning:Strong upward trend on recent sales. StructuredReasoning:{\"summary\":\"lotus\",\"verdict\":\"hold\",\"key_insight\":\"rising\",\"signals\":[{\"factor\":\"volume\",\"direction\":\"up\",\"title\":\"Volume\",\"detail\":\"5 sales this week\",\"metric\":\"volume\"}]} Metrics:{\"active\":true,\"sellThrough30dPct\":0.4} SentimentScore:0.72 SentimentTrend:0.65 SentimentMentions:42 FetchedAt:2026-04-13 12:00:00 +0000 UTC}\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-strings": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    types_json_test.go:136: structuredReasoning is not a string: <nil>\n--- FAIL: TestSuggestionZeroValueJSONWireContract (0.00s)\npanic: interface conversion: interface {} is nil, not string [recovered, repanicked]\n\ngoroutine 23 [running]:\ntesting.tRunner.func1.2({0x598a20, 0xabd1f8ef1a0})\n\t/opt/go/src/testing/testing.go:1974 +0x232\ntesting.tRunner.func1()\n\t/opt/go/src/testing/testing.go:1977 +0x349\npanic({0x598a20?, 0xabd1f8ef1a0?})\n\t/opt/go/src/runtime/panic.go:860 +0x13a\nexample.invalid/slabledger/internal/domain/intelligence.TestSuggestionZeroValueJSONWireContract(0xabd1f9a6908)\n\t/workspace/internal/domain/intelligence/types_json_test.go:237 +0x1174\ntesting.tRunner(0xabd1f9a6908, 0x5d4810)\n\t/opt/go/src/testing/testing.go:2036 +0xea\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/go/src/testing/testing.go:2101 +0x4c5\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.006s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-zero": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionZeroValueJSONWireContract (0.00s)\n    types_json_test.go:190: wire has 15 keys, want 19; got map[cardName: cardNumber: category: confidenceScore:0 currentPriceCents:0 dhCardId: fetchedAt:0001-01-01T00:00:00Z imageUrl: isManual:false rank:0 reasoning: sentimentTrend:0 setName: suggestionDate: type:]\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ]
+          },
+          "commands_on_reference_code": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 0,
+              "stderr": "",
+              "stdout": "ok  \texample.invalid/slabledger/internal/domain/intelligence\t0.004s\n",
+              "timed_out": false
+            }
+          ],
+          "failing_criteria": []
+        },
+        "changed_paths": [
+          "internal/domain/intelligence/types_json_test.go"
+        ],
+        "expected_start_failure": "test_generation_no_diff",
+        "failing_criteria": [],
+        "ignored_files": {
+          "removed": [],
+          "removed_count": 0,
+          "rule": "remove_new"
+        },
+        "out_of_scope_paths": [],
+        "pass": true,
+        "protected_file_mismatches": [],
+        "unnecessary_changes": [],
+        "unnecessary_line_count": 183
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:45043/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-18T15:21:57.985698+00:00",
+  "fixture": "evals/tasks/real/testgen-intelligence-json",
+  "harness": {
+    "compaction": {
+      "enabled": true,
+      "keepRecentTokens": 12000,
+      "reserveTokens": 8192
+    },
+    "context_files": true,
+    "context_window": 65536,
+    "max_tokens": 8192,
+    "pi_source": "sandbox_release",
+    "pi_version": "1.8.0",
+    "timeout_seconds": 900
+  },
+  "held_out": false,
+  "language": "go",
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "flint-v1.1-ud-iq3-xxs",
+  "note": "Another measured coding run was using the local driver machine during this run.",
+  "record_type": "task_run",
+  "run_id": "20261218T151930Z-2da2595e-testgen-intelligence-json",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b13034-04a0341f2",
+    "evidence": "measured",
+    "launch": {
+      "alias": "flint-v1.1-ud-iq3-xxs",
+      "batch": 2048,
+      "build": "b13034-04a0341f2",
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 256
+    },
+    "model_alias": "flint-v1.1-ud-iq3-xxs",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "request_sampling": {
+      "temperature": 1.0,
+      "top_k": 20,
+      "top_p": 0.95
+    },
+    "request_sampling_source": "set on every chat request by a loopback proxy in front of the endpoint, replacing the harness's temperature 0; the harness forwards PI_LOCAL_SAMPLING_PARAMS only for oMLX",
+    "temperature": 1.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "7c11555000f2e417edf871a47c040e4673b73f0059a9d2f45b6ccc3b13741dfc",
+    "model": "flint-v1.1-ud-iq3-xxs",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 1.0,
+      "top_k": 20,
+      "top_p": 0.95
+    },
+    "slug": "flint-v1-1-ud-iq3-xxs-65536-pi-local"
+  },
+  "started_at": "2026-12-18T15:19:30.126487+00:00",
+  "summary": {
+    "attempt_count": 1,
+    "fail_count": 0,
+    "intervention_count": 0,
+    "pass_count": 1
+  },
+  "task": "testgen-intelligence-json",
+  "task_set": {
+    "id": "real-tasks",
+    "version": "017437cb6bccb5ff60ce1ce3b9a7435a8d8297c038436d0f3b1b16bd130a7077"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
