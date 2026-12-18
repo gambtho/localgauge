@@ -375,6 +375,45 @@ The hand-check used 5 summaries drawn at random and scored before reading the sc
 
 **Assessment.** **Measured:** MiniCPM5 on the M6 passes the unchanged bar on fresh inputs, 14/15 with no critical errors, at a median of 12.6 seconds per input. It has now passed twice, at 12/15 and 14/15. **Inferred:** the second pass is wider partly because its logs were easier: short documentation failures that both models got right. The diffs, where both runs found MiniCPM5's misses, are the better guide: 11/14 pooled. This supports the narrow route that the first run described: logs and short-to-medium diffs, as a first pass that an agent checks against the input. It does not support a route for very long diffs. It still does not rank MiniCPM5 against Haiku.
 
+### Recursive Flint 1.1 as the coding model on the 24 GiB Mac
+
+This pass tried one newer model for the M6's coding job: Recursive Flint 1.1, a 39.8B mixture-of-experts model with about 2.5B active parameters, at Unsloth's UD-IQ3_XXS quant (14.58 GB). Its vendor publishes SWE-bench Verified 76.6 ([model card](https://huggingface.co/RecursiveSI/flint-v1.1)); that score was not reproduced here. The file is pinned by revision and SHA-256 in [its plan](https://github.com/gambtho/localgauge/blob/main/plans/remote-m6-flint-v1.1-ud-iq3-xxs.json). The stages and their gates were fixed before any run: residency at 1×32K and 1×64K, then the C1 smoke (continue at 4/8 or more), then `real-repo-10` once (continue at 3/10 or more), then two more `real-repo-10` runs, all inside a six-hour window.
+
+**Setup.** llama.cpp b13034 Metal at the default wired limit, with the same cache, batch and GPU flags as the M6's MiniCPM5 server: one slot, q8_0 K and V cache, flash attention, all layers on the GPU, batch 2,048 and `--ubatch-size 256`. Thinking stayed on; the model's template has no switch for it. The vendor's sampling is temperature 1.0, top-p 0.95 and top-k 20, and the model file carries those values as its defaults. The coding harness sends temperature 0 with every request, so a loopback proxy in front of the endpoint set the vendor's three values on every chat request (all 1,098 across the three suites). The records carry them under `settings.request_sampling`. The residency probe keeps its own fixed request settings (temperature 0, 256 tokens). Coding ran at 1×64K with Pi 1.8.0, 8,192 output tokens per response and a 900-second limit per task, one attempt per task per run. A first smoke start was stopped after 105 seconds, before any task result, because it had picked up Pi 1.10.0; it was restarted on Pi 1.8.0 and is not counted. Another measured coding run was using the local driver machine during the whole trial; that machine's one-minute load average stayed between 1.2 and 6.9 on 24 cores.
+
+**Residency (measured).** Both rows passed the [per-process rule](concurrency.md#residency-rule-for-unified-memory-endpoints). The server's own page-ins and disk reads were 0 in every warm repeat and every idle window.
+
+| Row | Host warm page-ins / old ceiling | Server page-ins / bytes read | Other gates | Decode | Footprint | Verdict |
+|---|---:|---:|---|---:|---:|---|
+| Flint 1×32K | 647 / 2,166 / 828; 5,385.0 | 0 / 0 | pass (3.2% spread) | 52.6–54.3 t/s | 15.0 GB | pass |
+| Flint 1×64K | 113 / 312 / 343; 4,433.75 | 0 / 0 | pass (0.6% spread) | 55.2–55.5 t/s | 16.1 GB | pass |
+
+Both rows reached their full requested context. The 5K-token probe prompt was processed at about 1,210 tokens per second. The 2×32K and 2×64K rows were not part of this trial.
+
+**Coding (measured).**
+
+| Model on the M6 | C1 smoke (8 tasks) | Smoke suite time | `real-repo-10` | Real-repo suite time |
+|---|---:|---:|---:|---:|
+| Flint 1.1 UD-IQ3_XXS, 1×64K, thinking on | 6/8 · 40.9–92.9% | 2,201 s | 5/10 · 23.7–76.3%, twice | 7,361 s and 7,566 s |
+| MiniCPM5 Q4_K_M, 1×32K, thinking off (earlier, resident) | 4/8 · 21.5–78.5% | 3,182 s | 2/10 · 5.7–51.0% | 6,494 s |
+| Qwen4 UD-IQ2_M hybrid, 1×32K (earlier, not qualified) | 7/8 · 52.9–97.8% | 548 s | 7/10 · 39.7–89.2% | 2,019 s |
+
+Intervals are 95% Wilson. Suite time is the sum of attempt wall times.
+
+- **Smoke:** the two misses, go-alphametics and go-poker, each had one response run to the 8,192-token limit and never ran the tests. The six passes took 54 to 605 seconds each.
+- **`real-repo-10`, run 1:** 5/10 · 23.7–76.3%. It accepted bugfix-intelligence-json, feature-config-default-port, refactor-sell-sheet-cents, review-config-default-port and testgen-intelligence-json. Four tasks timed out (bugfix-dhlisting-json, ci-paths-filter, recover-migration-index and refactor-shared-helpers), and plan-dh-cert-resolution edited a file outside its scope. Six of the ten attempts ran into the 900-second limit; two of those had already made an acceptable change and still passed.
+- **`real-repo-10`, run 2:** 5/10 again. It accepted bugfix-intelligence-json, plan-dh-cert-resolution, refactor-sell-sheet-cents, review-config-default-port and testgen-intelligence-json. Four tasks timed out (bugfix-dhlisting-json, ci-paths-filter, feature-config-default-port and refactor-shared-helpers), and recover-migration-index ended on a tool error after 897 seconds.
+- **Both runs pooled (information only):** 10/20 · 29.9–70.1%. Four tasks passed in both runs, two passed in one, and four failed in both: bugfix-dhlisting-json, ci-paths-filter, recover-migration-index and refactor-shared-helpers. Ten of the 20 attempts ran into the 900-second limit.
+- **Speed:** responses decoded at a median of 45.8 t/s in the smoke (38.0–59.4), 37.5 t/s in run 1 (28.3–59.6) and 36.2 t/s in run 2 (27.9–59.2). Decode slowed as the conversation grew: the long tasks reached 55,000 to 58,000 tokens of context and about 30 t/s. They generated 20,000 to 30,000 tokens each, which is why the 900-second limit decided so many attempts.
+- **Tool calls:** the harness logged 81 tool calls with 4 tool errors in the smoke, 595 with 18 in run 1 and 653 with 17 in run 2. It found no tool-call loops.
+
+**Memory during coding (measured).** The residency probe did not predict what the agent runs did to memory. The server started each suite at a 16.1 GB footprint. It ended the 38-minute smoke at 20.4 GB and each two-hour `real-repo-10` run at 24.7 GB, on a 24 GiB machine. Swap in use grew by 2.5 GB in the smoke, 7.2 GB in run 1 and 6.5 GB in run 2, with a peak of 11.2 GB. Memory pressure was at warning in 85 of 126 one-minute samples during run 1 and in 105 of 129 during run 2. It was never critical. The server's resident size stayed between 15.4 and 17.4 GB during both runs, so the growth was memory outside the weights that macOS compressed and swapped. The server's own page-ins stayed under 700 per run, but it read 3.2 GB from disk in run 1 and 7.2 GB in run 2. **Inferred:** it is llama.cpp's host-memory prompt cache and context checkpoints. The server ran with the default `--cache-ram` of 8,192 MiB, and 16.1 GB plus 8 GiB is about where the footprint stopped. This server's log does not print cache sizes, so that cause is not shown. The earlier Qwen4 hybrid runs set `--cache-ram 0`.
+
+**Assessment.** **Measured:** Flint 1.1 UD-IQ3_XXS is resident at 1×64K on the 24 GiB M6 at about 55 t/s, accepted 6/8 on the smoke and 5/10 on `real-repo-10` in each of two runs. That is above MiniCPM5's 2/10 on the same machine and above the 4/10 bar for a gateway coding route in both runs. The intervals still overlap MiniCPM5's. Only 20 of the planned 30 attempts ran: each run took just over two hours, so the third did not fit in the six-hour window. **Inferred:** two things stand between this result and a route. First, the time limit: most failures were timeouts on work in progress, so the score depends on the 900-second limit as much as on the model. Second, memory: with default prompt caching the server grows until the machine swaps, so a production server needs `--cache-ram` set low or to 0, and that configuration has not been scored. Flint also needs the whole machine: at a 16.1 GB footprint it cannot run beside the MiniCPM5 summary server, which uses about 10 GB.
+
+- [Flint residency](../results/reference/20261218T122647Z-apple-m6-flint-v1.1-ud-iq3-xxs-residency.json)
+- [Flint C1 smoke](../results/reference/20261218T123432Z-flint-v1.1-ud-iq3-xxs-c1-8-task-smoke-suite.json), [real-repo-10 run 1](../results/reference/20261218T131545Z-flint-v1.1-ud-iq3-xxs-c1-real-repo-10-suite.json) and [run 2](../results/reference/20261218T153129Z-flint-v1.1-ud-iq3-xxs-c1-real-repo-10-run-2-suite.json)
+
 ## Run and collect
 
 Run the managed server, tunnel and selected phases. The fit matrix uses five fresh generations: C1×32K (the missing same-context baseline), 1×64K, 2×64K, 4×32K and 4×64K. Run it by itself because each row gets different server context and slot settings:
