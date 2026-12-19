@@ -1156,6 +1156,7 @@ def evaluate(args: argparse.Namespace) -> int:
     ) if compare is not None else None
     for reason in (comparison or {}).get("ineligible_reasons", ()):
         print(f"warning: this record can't be compared: {reason}", file=sys.stderr)
+    headroom = getattr(args, "_headroom", None)
     document: dict[str, Any] = {
         "schema_version": 2,
         "record_type": "task_run",
@@ -1187,6 +1188,7 @@ def evaluate(args: argparse.Namespace) -> int:
         },
         "harness": harness,
         "server": metadata,
+        **({"local_headroom": headroom.settings()} if headroom is not None else {}),
         "attempts": [],
         "aborted": None,
     }
@@ -1204,6 +1206,7 @@ def evaluate(args: argparse.Namespace) -> int:
         for number in range(1, args.attempts + 1):
             if not bool(getattr(args, "_skip_slot_check", False)):
                 ensure_slot_available(args.base_url, args.model, api_key=api_key, adapter=adapter)
+            window = headroom.window() if headroom is not None else None
             attempt = run_attempt(
                 number=number,
                 fixture=fixture,
@@ -1223,6 +1226,8 @@ def evaluate(args: argparse.Namespace) -> int:
                 **({"compare": compare} if compare is not None else {}),
             )
             attempt.setdefault("timeout_seconds", args.timeout_seconds)
+            if window is not None:
+                attempt["local_headroom"] = window.close()
             document["attempts"].append(attempt)
             _write_bench_progress(
                 output_dir,

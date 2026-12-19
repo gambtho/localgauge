@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from bench.portable import normalize_home_paths
+from evals import local_headroom
 from evals.schema2 import adapt_result
 
 
@@ -157,6 +158,8 @@ def markdown(summary: dict[str, Any]) -> str:
     ])
     for row in summary["tasks"]:
         lines.append(_table_row(row, str(row["task"])))
+    if headroom := summary.get("local_headroom"):
+        lines.extend(local_headroom.markdown(headroom))
     return "\n".join(lines) + "\n"
 
 

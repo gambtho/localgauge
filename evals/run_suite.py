@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from bench.http import validate_api_key, validate_endpoint_transport
-from evals import compare_profile, private_tasks
+from evals import compare_profile, local_headroom, private_tasks
 from evals import settings as endpoint_settings
 from evals.run_task import RunControl, default_scratch_parent, ensure_slot_available, make_result_portable
 from evals.run_task import evaluate as evaluate_task
@@ -178,6 +178,7 @@ def _runner_args(
     output_dir: Path,
     *,
     run_control: RunControl | None = None,
+    headroom: local_headroom.Sampler | None = None,
 ) -> argparse.Namespace:
     return argparse.Namespace(
         base_url=args.base_url,
@@ -200,6 +201,7 @@ def _runner_args(
         _skip_slot_check=int(getattr(args, "concurrency", 1)) > 1,
         _slot_recovery_busy_limit=max(int(getattr(args, "concurrency", 1)) - 1, 0),
         _run_control=run_control,
+        _headroom=headroom,
         compare_profile=getattr(args, "compare_profile", None),
     )
 
@@ -366,6 +368,8 @@ def _write_summary(
     completed: dict[str, tuple[Path, dict[str, Any]]],
     metadata: dict[str, Any],
     fixtures: Sequence[Path],
+    *,
+    headroom: local_headroom.Sampler | None = None,
 ) -> None:
     if not completed:
         return
@@ -397,6 +401,8 @@ def _write_summary(
     })
     if comparison := compare_profile.suite_comparison(documents):
         summary["comparison"] = comparison
+    if headroom is not None:
+        summary["local_headroom"] = headroom.suite_document(documents)
     concurrency = settings.get("concurrency")
     if isinstance(concurrency, int) and concurrency > 1 and documents:
         starts = [str(document.get("started_at")) for document in documents if document.get("started_at")]
@@ -467,8 +473,23 @@ def run(
     args: argparse.Namespace,
     *,
     evaluator: Callable[[argparse.Namespace], int] = evaluate_task,
+    headroom: local_headroom.Sampler | None = None,
 ) -> int:
     """Run selected fixtures and return a process-style exit code."""
+    headroom = headroom or local_headroom.from_args(args)
+    try:
+        return _run(args, evaluator=evaluator, headroom=headroom)
+    finally:
+        if headroom is not None:
+            headroom.stop()
+
+
+def _run(
+    args: argparse.Namespace,
+    *,
+    evaluator: Callable[[argparse.Namespace], int],
+    headroom: local_headroom.Sampler | None,
+) -> int:
     if getattr(args, "base_url", None) is None or getattr(args, "model", None) is None:
         endpoint_settings.apply(args)
     output_dir = Path(args.output_dir) if args.output_dir is not None else default_output_dir(args.model)
@@ -513,6 +534,8 @@ def run(
     elif any(output_dir.iterdir()):
         raise ValueError("output directory is not empty; pass --resume to continue")
 
+    if headroom is not None:
+        headroom.start(output_dir / local_headroom.SAMPLES_FILE)
     expected_results = manifest.get("completed_results") if manifest else None
     resolved_context_window = manifest.get("resolved_context_window") if manifest else settings["context_window"]
     completed = _completed_documents(
@@ -530,7 +553,7 @@ def run(
         settings,
         completed,
     )
-    _write_summary(output_dir, completed, metadata, fixtures)
+    _write_summary(output_dir, completed, metadata, fixtures, headroom=headroom)
 
     if concurrency == 1:
         for fixture in fixtures:
@@ -538,7 +561,7 @@ def run(
             if fixture_name in completed:
                 continue
             try:
-                exit_code = evaluator(_runner_args(args, fixture, output_dir))
+                exit_code = evaluator(_runner_args(args, fixture, output_dir, headroom=headroom))
             except KeyboardInterrupt:
                 _write_checkpoint(
                     manifest_path,
@@ -548,7 +571,7 @@ def run(
                     completed,
                     interrupted_fixture=fixture_name,
                 )
-                _write_summary(output_dir, completed, metadata, fixtures)
+                _write_summary(output_dir, completed, metadata, fixtures, headroom=headroom)
                 return 130
             completed = _completed_documents(
                 output_dir,
@@ -562,7 +585,7 @@ def run(
                 settings,
                 completed,
             )
-            _write_summary(output_dir, completed, metadata, fixtures)
+            _write_summary(output_dir, completed, metadata, fixtures, headroom=headroom)
             if exit_code != 0 or fixture_name not in completed:
                 return exit_code or 1
         return 0
@@ -599,7 +622,7 @@ def run(
                     fixture = remaining.pop(0)
                     pending[executor.submit(
                         evaluator,
-                        _runner_args(args, fixture, output_dir, run_control=run_control),
+                        _runner_args(args, fixture, output_dir, run_control=run_control, headroom=headroom),
                     )] = _fixture_name(fixture)
                 if not pending:
                     break
@@ -627,7 +650,7 @@ def run(
                     settings,
                     completed,
                 )
-                _write_summary(output_dir, completed, metadata, fixtures)
+                _write_summary(output_dir, completed, metadata, fixtures, headroom=headroom)
                 if interrupted or failure_code:
                     for future in pending:
                         future.cancel()
@@ -649,7 +672,7 @@ def run(
                             settings,
                             completed,
                         )
-                        _write_summary(output_dir, completed, metadata, fixtures)
+                        _write_summary(output_dir, completed, metadata, fixtures, headroom=headroom)
                     break
         except KeyboardInterrupt:
             interrupted = True
@@ -682,7 +705,7 @@ def run(
                     if _fixture_name(fixture) not in completed
                 ],
             )
-            _write_summary(output_dir, completed, metadata, fixtures)
+            _write_summary(output_dir, completed, metadata, fixtures, headroom=headroom)
         except BaseException:
             run_control.cancel()
             for future in pending:
@@ -701,7 +724,7 @@ def run(
             completed,
             interrupted_fixtures=unfinished,
         )
-        _write_summary(output_dir, completed, metadata, fixtures)
+        _write_summary(output_dir, completed, metadata, fixtures, headroom=headroom)
         return 130
     missing = [name for fixture in fixtures if (name := _fixture_name(fixture)) not in completed]
     if missing:
@@ -752,6 +775,7 @@ def parser() -> argparse.ArgumentParser:
     )
     result.add_argument("--resume", action="store_true", help="Skip task results already completed in the output directory")
     compare_profile.add_arguments(result)
+    local_headroom.add_arguments(result)
     return result
 
 
