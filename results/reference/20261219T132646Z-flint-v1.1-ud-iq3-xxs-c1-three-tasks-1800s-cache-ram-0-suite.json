@@ -1,0 +1,229 @@
+{
+  "attempts": [],
+  "benchmark_commit": "ec2dc63ddd954856dce107d0ea800294d7b2a6b83f5171af82aaeae6ad495a05",
+  "evidence": "measured",
+  "failed_attempts": [
+    {
+      "attempt": 1,
+      "category": "out_of_tokens",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "ci-paths-filter"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "no_submission_diff",
+        "structural_check_failed"
+      ],
+      "task": "refactor-shared-helpers"
+    }
+  ],
+  "finished_at": "2026-12-19T14:31:23.186772+00:00",
+  "held_out": false,
+  "languages": [
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 4280755,
+      "failure_categories": {
+        "out_of_tokens": 1,
+        "timeout": 1
+      },
+      "failures": 2,
+      "generated_tokens": 114571,
+      "language": "go",
+      "mean_wall_seconds": 1273.661,
+      "new_prompt_tokens": 177113,
+      "pass_rate": 0.3333333333333333,
+      "passes": 1,
+      "requests": 160,
+      "tool_calls": 187,
+      "tool_errors": 4,
+      "wall_seconds": 3820.984
+    }
+  ],
+  "local_headroom": {
+    "attempts_sampled": 3,
+    "available_memory_bytes": {
+      "max": 86258642944,
+      "median": 83816914944,
+      "min": 81550270464
+    },
+    "load_per_cpu": {
+      "max": 0.2046,
+      "median": 0.0748,
+      "min": 0.0496
+    },
+    "logical_cpus": 24,
+    "low": false,
+    "low_reasons": [],
+    "override_used": false,
+    "rerun_candidates": [],
+    "sample_interval_seconds": 60,
+    "samples": 65,
+    "thresholds": {
+      "max_load_per_cpu": 0.5,
+      "min_available_memory_bytes": 17179869184
+    }
+  },
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "flint-v1.1-ud-iq3-xxs",
+  "note": "Information only: three real-repo-10 tasks rerun once each with an 1,800-second limit instead of the suite's 900 seconds, at 1x64K with --cache-ram 0. These records do not change the real-repo-10 scores, which use the 900-second limit. The plan has no field for --cache-ram, so the launcher added the flag; it is recorded as the launch fact cache_ram 0.",
+  "overall": {
+    "attempts": 3,
+    "cached_prompt_tokens": 4280755,
+    "failure_categories": {
+      "out_of_tokens": 1,
+      "timeout": 1
+    },
+    "failures": 2,
+    "generated_tokens": 114571,
+    "mean_wall_seconds": 1273.661,
+    "new_prompt_tokens": 177113,
+    "pass_rate": 0.3333333333333333,
+    "passes": 1,
+    "requests": 160,
+    "tool_calls": 187,
+    "tool_errors": 4,
+    "wall_seconds": 3820.984
+  },
+  "profile": "pi-local",
+  "question": "Do the three real-repo-10 tasks that timed out at 900 seconds in every earlier Flint run finish with an 1,800-second limit?",
+  "record_type": "suite_summary",
+  "run_id": "20261219T132646Z-flint-v1.1-ud-iq3-xxs-c1-three-tasks-1800s-cache-ram-0-suite",
+  "schema_version": 2,
+  "selection_seed": 0,
+  "server": {
+    "build_info": "b13034-04a0341f2",
+    "evidence": "measured",
+    "launch": {
+      "alias": "flint-v1.1-ud-iq3-xxs",
+      "batch": 2048,
+      "build": "b13034-04a0341f2",
+      "cache_ram": 0,
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 256
+    },
+    "model_alias": "flint-v1.1-ud-iq3-xxs",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "request_sampling": {
+      "temperature": 1.0,
+      "top_k": 20,
+      "top_p": 0.95
+    },
+    "request_sampling_source": "set on every chat request by a loopback proxy in front of the endpoint, replacing the harness's temperature 0; the harness forwards PI_LOCAL_SAMPLING_PARAMS only for oMLX",
+    "temperature": 1.0,
+    "timeout_seconds": 1800
+  },
+  "setup": {
+    "context": 65536,
+    "id": "5e661382d8e7f51ac890cc7a945c158472477d1788e1cab72898ca7ebc0069dd",
+    "model": "flint-v1.1-ud-iq3-xxs",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 1.0,
+      "top_k": 20,
+      "top_p": 0.95
+    },
+    "slug": "flint-v1-1-ud-iq3-xxs-65536-pi-local"
+  },
+  "started_at": "2026-12-19T13:26:46.827609+00:00",
+  "task_count": 3,
+  "task_set": {
+    "id": "real-tasks",
+    "version": "ec2dc63ddd954856dce107d0ea800294d7b2a6b83f5171af82aaeae6ad495a05"
+  },
+  "tasks": [
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 1052113,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/bugfix-dhlisting-json",
+      "generated_tokens": 16890,
+      "language": "go",
+      "mean_wall_seconds": 509.322,
+      "new_prompt_tokens": 23318,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 44,
+      "result": "20261219T132646Z-4bc63ae5-bugfix-dhlisting-json.json",
+      "task": "bugfix-dhlisting-json",
+      "tool_calls": 59,
+      "tool_errors": 0,
+      "wall_seconds": 509.322
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 783254,
+      "failure_categories": {
+        "out_of_tokens": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/ci-paths-filter",
+      "generated_tokens": 48200,
+      "language": "go",
+      "mean_wall_seconds": 1511.084,
+      "new_prompt_tokens": 24937,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 33,
+      "result": "20261219T133533Z-82d356e3-ci-paths-filter.json",
+      "task": "ci-paths-filter",
+      "tool_calls": 38,
+      "tool_errors": 2,
+      "wall_seconds": 1511.084
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 2445388,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/refactor-shared-helpers",
+      "generated_tokens": 49481,
+      "language": "go",
+      "mean_wall_seconds": 1800.578,
+      "new_prompt_tokens": 128858,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 83,
+      "result": "20261219T140058Z-1a3421d3-refactor-shared-helpers.json",
+      "task": "refactor-shared-helpers",
+      "tool_calls": 90,
+      "tool_errors": 2,
+      "wall_seconds": 1800.578
+    }
+  ],
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
