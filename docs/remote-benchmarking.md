@@ -440,7 +440,7 @@ The fit matrix does not silently choose a winner. The subsequent `speed,interfer
 
 The server and MLX authenticated frontend bind only to remote loopback. The local forwarded port binds only to local loopback. `run` writes schema-2 speed/coding records, host manifests, raw logs, paging-phase deltas, batch output and a private cost ledger. The endpoint fingerprint is checked before and after each step.
 
-Coding is a separate, explicit step. The local machine must be free of any competing local benchmark server, sandbox work or other measured coding run; the operator verifies and explicitly supplies `--coding-released` only after that resource is released. Run it with `--steps coding --coding-released`. The same public tasks, `1/2/4` concurrency, 8,192-token limit and 900-second timeout feed the existing `evals.run_suite` and sandbox path.
+Coding is a separate, explicit step: run it with `--steps coding`. It starts only when this machine has [enough spare CPU and memory](#local-headroom). The same public tasks, `1/2/4` concurrency, 8,192-token limit and 900-second timeout feed the existing `evals.run_suite` and sandbox path.
 
 For example:
 
@@ -449,8 +449,7 @@ For example:
   --run-dir <private-run-directory> \
   --server-binary <pinned-runtime-binary-or-python> \
   --model-root <private-model-root> \
-  --steps coding \
-  --coding-released
+  --steps coding
 ```
 
 The benchmark methods are fixed:
@@ -465,6 +464,25 @@ Endpoint generation is the hash of the portable observed server build, model ali
 ```bash
 ./localgauge remote collect --run-dir <private-run-directory>
 ```
+
+### Local headroom
+
+In a remote coding run the remote machine only serves the model. Pi, the sandbox and each task's tests run on the local machine, so a busy local machine could slow an attempt into the 900-second limit. The run measures that instead of asking the operator to promise the machine is free. Other local work may run alongside as long as the measurements stay inside the limits.
+
+| Measurement | Limit | Why |
+|---|---|---|
+| One-minute load average divided by logical CPUs | at most 0.5 | The Flint trial above shared its desktop with another measured coding run and peaked at 6.9 on 24 CPUs, 0.29 per CPU. Its timeouts followed the remote model's speed, not that load. 0.5 is above that reading and leaves half the CPUs idle on average. |
+| Available memory (`MemAvailable`) | at least 16 GiB | A margin, not a measured failure point: the same trial never had less than 76 GiB available. |
+
+Both limits are starting values. Revise them from the samples the records now keep. The load includes the run's own Pi, sandbox and test work. Available memory is read from `/proc/meminfo`; a local machine without it can't be measured and needs the override.
+
+- **Before the run.** A coding step measures both values once, prints them with the decision and saves them as `local-headroom-check.json` in the private run directory. If either is past its limit, or can't be measured, the step stops before it contacts the remote machine. `--allow-low-local-headroom` starts it anyway; the check file and every suite summary of that run then say the override was used. To see the reading and the decision without starting anything, run `python3 -m evals.local_headroom`.
+- **During the run.** The suite runner samples both values about every 60 seconds and keeps the samples in `local-headroom.jsonl` beside the results. Each attempt records the minimum, median and maximum of the samples taken while it ran, with one more reading at its start and its end.
+- **After the run.** An attempt with any sample past a limit is marked `low`. The suite summary lists those attempts as candidates for a re-run. The mark never changes pass or fail. [Result schema 2](schema.md#local-headroom) lists the fields.
+
+Two rules are not measured and still make a run invalid: no other run may use the same remote endpoint, and no local server may be benchmarked on this machine at the same time.
+
+`--coding-released` was the old promise that the machine was free. It is still accepted for one release so saved commands keep working, but it is ignored and prints a notice. It doesn't pass a failed headroom check.
 
 ## Provider operator steps
 

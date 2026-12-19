@@ -89,6 +89,30 @@ A real-task record without `ignored_files` was scored before this rule: new igno
 
 These fields aren't part of `setup.id`, so they don't change the id of any setup.
 
+### Local headroom
+
+A [remote coding run](remote-benchmarking.md#local-headroom) samples the load and available memory of the machine that runs Pi, the sandbox and the tests. `evals.run_suite --local-headroom` does the same for any suite. These fields are optional: a record without them was not sampled.
+
+Each attempt's `local_headroom` covers the samples taken while it ran:
+
+| Field | Meaning |
+|---|---|
+| `samples` | How many samples the window holds, including one at its start and one at its end. |
+| `load_per_cpu` | `min`, `median` and `max` of the one-minute load average divided by logical CPUs; null if it couldn't be measured. |
+| `available_memory_bytes` | `min`, `median` and `max` of available memory; null if it couldn't be measured. |
+| `low` | True if any sample was past a threshold. It marks the attempt as a candidate for a re-run and never changes `pass`. |
+| `low_reasons` | Which thresholds: `load_per_cpu`, `available_memory`. |
+
+The task record's root `local_headroom` holds `logical_cpus`, `sample_interval_seconds` and `thresholds` (`max_load_per_cpu`, `min_available_memory_bytes`). The suite summary's root `local_headroom` holds those three, the same five fields over every periodic sample of the suite, and:
+
+| Field | Meaning |
+|---|---|
+| `override_used` | True if the run, or an earlier part of it before a resume, started past a failed headroom check because the operator overrode it. |
+| `attempts_sampled` | How many of the suite's attempts carry `local_headroom`. Attempts finished before sampling was on are not counted and can't be candidates. |
+| `rerun_candidates` | The attempts whose recorded spread is past this summary's thresholds: `task`, `attempt` and `low_reasons`. |
+
+They aren't part of `setup.id` either.
+
 ### Matched comparison runs
 
 A record from `evals.run_suite --profile compare-1` has `setup.profile: "compare-1"`, so its `setup.id` differs from every other run of the same model. Don't pool it with them. [How to run one](getting-started.md#compare-a-hosted-model-with-a-local-one)

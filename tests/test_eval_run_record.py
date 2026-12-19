@@ -101,7 +101,7 @@ class RunRecordTestCase(unittest.TestCase):
         self.addCleanup(self.server.shutdown)
         self.results = self.root / "results"
 
-    def run_task(self, *, timeout_seconds=30, attempts=1, **plan):
+    def run_task(self, *, timeout_seconds=30, attempts=1, headroom=None, **plan):
         plan = {"requests": [REQUEST], "write": {"main.txt": "fixed\n"}, "delete": [], "executable": [],
                 "stop_reasons": ["stop"], "sleep": 0, **plan}
 
@@ -116,6 +116,7 @@ class RunRecordTestCase(unittest.TestCase):
             base_url=f"http://127.0.0.1:{self.server.server_port}/v1", context_window=4096, attempts=attempts,
             max_tokens=64, timeout_seconds=timeout_seconds, scratch_dir=self.root / "scratch",
             server_command="llama serve -hf example/model --ctx-size 4096 --parallel 1",
+            _headroom=headroom,
         )
         before = set(self.results.glob("*.json"))
         with mock.patch("evals.run_task.server_metadata", return_value={"n_ctx": 4096, "build": "b1"}), \

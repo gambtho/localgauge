@@ -21,6 +21,8 @@ from bench.serving import ServingAdapter, serving_adapter
 from bench.speed_probe import build_probe_prompt
 from scripts.remote.paging_probe import phase_delta
 
+LOCAL_HEADROOM_CHECK = "local-headroom-check.json"
+
 
 def snapshot_interval_seconds(before: dict[str, Any], after: dict[str, Any]) -> float:
     """Measure the actual counter interval between two paging snapshots."""
@@ -193,6 +195,13 @@ def _private_scratch_arguments(run: RemoteRun) -> tuple[str, ...]:
     if run.plan.document["runtime"].get("engine") != "omlx":
         return ()
     return ("--scratch-dir", str(run.run_dir / "coding-scratch"))
+
+
+def _local_headroom_arguments(run: RemoteRun) -> tuple[str, ...]:
+    """Sample this machine during the suite, and pass on an override of the check before it."""
+    check = run.run_dir / LOCAL_HEADROOM_CHECK
+    overridden = check.is_file() and json.loads(check.read_text()).get("override_used")
+    return ("--local-headroom", *(("--local-headroom-overridden",) if overridden else ()))
 
 
 def bind_output_generation(output_dir: Path, fingerprint: dict[str, Any]) -> None:
@@ -401,6 +410,7 @@ def run_coding_smoke(
         "--machine-id", plan["machine"]["id"],
         "--output-dir", str(output_dir),
         *_private_scratch_arguments(run),
+        *_local_headroom_arguments(run),
     ]
     receipt = run.run_dir / "server-receipt.json"
     if receipt.is_file():
@@ -459,6 +469,7 @@ def run_coding_step(
         "--machine-id", plan["machine"]["id"],
         "--output-dir", str(output_dir),
         *_private_scratch_arguments(run),
+        *_local_headroom_arguments(run),
     ]
     receipt = run.run_dir / "server-receipt.json"
     if receipt.is_file():

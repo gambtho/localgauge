@@ -112,7 +112,6 @@ class OmlxPlanTests(unittest.TestCase):
                     model_root="/external/model",
                     local_port=None,
                     steps=["manifest"],
-                    coding_released=False,
                 )
 
         collect.assert_called_once_with(run)

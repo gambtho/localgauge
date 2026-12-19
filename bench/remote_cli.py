@@ -29,6 +29,7 @@ from bench.remote import (
     stream_remote_script,
 )
 from bench.remote_driver import (
+    LOCAL_HEADROOM_CHECK,
     collect_private_run,
     load_or_save_paging_start,
     paging_delta_from_timestamps,
@@ -53,6 +54,7 @@ from bench.remote_metrics import (
 )
 from bench.remote_tunnel import read_private_key, start_endpoint, timed_operation
 from bench.serving import ServingAdapter, serving_adapter
+from evals import local_headroom
 from scripts.remote.paging_probe import phase_delta
 
 MIN_MAC_MAIN_FREE = 40 * 1024 ** 3
@@ -517,6 +519,19 @@ def _run_coding_matrix(
             stop_owned_endpoint(run, endpoint, started_server)
 
 
+def check_local_headroom(run: RemoteRun, *, allow_low: bool) -> dict[str, Any]:
+    """Measure this machine's spare CPU and memory, save the reading and refuse a coding run when it is low."""
+    document = local_headroom.check(allow_low=allow_low)
+    _write_private(run.run_dir / LOCAL_HEADROOM_CHECK, document)
+    print(local_headroom.describe(document), file=sys.stderr)
+    if document["decision"] == "refused":
+        raise RuntimeError(
+            "coding refused because local headroom is low or unmeasured; Pi, the sandbox and the tests run on this "
+            "machine. Wait for other work to finish, or pass --allow-low-local-headroom to run anyway and record it"
+        )
+    return document
+
+
 def run_private(
     *,
     run: RemoteRun,
@@ -525,8 +540,10 @@ def run_private(
     model_root: str,
     local_port: int | None,
     steps: list[str],
-    coding_released: bool,
+    allow_low_local_headroom: bool = False,
 ) -> None:
+    if {"coding", "coding-smoke"} & set(steps):
+        check_local_headroom(run, allow_low=allow_low_local_headroom)
     manifest = _manifest(run, repo_root=repo_root)
     local_port = run.select_local_port(local_port)
     backend = run.plan.document["machine"]["backend"]
@@ -541,8 +558,6 @@ def run_private(
         )
     if "fit" in steps and ("speed" in steps or "interference" in steps or "coding" in steps or "coding-smoke" in steps or "batch" in steps):
         raise RuntimeError("fit must run as its own step so every row gets a fresh endpoint generation")
-    if ({"coding", "coding-smoke"} & set(steps)) and not coding_released:
-        raise RuntimeError("coding requires the explicit local-server-released flag")
     if ({"coding", "coding-smoke"} & set(steps)) and shutil.disk_usage(Path.home()).free < MIN_LOCAL_HOME_FREE:
         raise RuntimeError("local home is below 200 GiB; stopped before sandbox work")
 
@@ -718,7 +733,16 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--model-root", required=True)
     run.add_argument("--local-port", type=int)
     run.add_argument("--steps", default="manifest,speed,interference", help="Comma-separated manifest,speed,interference,coding,coding-smoke,batch")
-    run.add_argument("--coding-released", action="store_true", help="Owner explicitly released shared local server/sandbox work")
+    run.add_argument(
+        "--allow-low-local-headroom",
+        action="store_true",
+        help="Start a coding step even if this machine's load or available memory fails the check; the records say so",
+    )
+    run.add_argument(
+        "--coding-released",
+        action="store_true",
+        help="Deprecated and ignored: the local headroom check replaced it. It will be removed in the next release",
+    )
 
     cost = commands.add_parser("cost", help="Record operator-entered paid start/stop evidence")
     cost.add_argument("--run-dir", type=Path, required=True)
@@ -765,6 +789,11 @@ def main(arguments: list[str] | None = None) -> int:
             print("complete" if run.teardown_complete() else "pending")
             return 0
         steps = [item.strip() for item in args.steps.split(",") if item.strip()]
+        if args.coding_released:
+            print(
+                "--coding-released is deprecated and ignored; the measured local headroom check replaced it",
+                file=sys.stderr,
+            )
         validate_requested_steps(run.plan.document, steps)
         unsupported = set(steps) - {"fit", "manifest", "speed", "interference", "coding", "coding-smoke", "batch"}
         if "batch" in steps and steps[-1] != "batch":
@@ -778,7 +807,7 @@ def main(arguments: list[str] | None = None) -> int:
             model_root=args.model_root,
             local_port=args.local_port,
             steps=steps,
-            coding_released=args.coding_released,
+            allow_low_local_headroom=args.allow_low_local_headroom,
         )
         print(run.run_dir / "collection.json")
         return 0
