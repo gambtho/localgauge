@@ -542,6 +542,8 @@ def run_private(
     steps: list[str],
     allow_low_local_headroom: bool = False,
 ) -> None:
+    if {"coding", "coding-smoke"} & set(steps):
+        check_local_headroom(run, allow_low=allow_low_local_headroom)
     manifest = _manifest(run, repo_root=repo_root)
     local_port = run.select_local_port(local_port)
     backend = run.plan.document["machine"]["backend"]
@@ -556,8 +558,6 @@ def run_private(
         )
     if "fit" in steps and ("speed" in steps or "interference" in steps or "coding" in steps or "coding-smoke" in steps or "batch" in steps):
         raise RuntimeError("fit must run as its own step so every row gets a fresh endpoint generation")
-    if {"coding", "coding-smoke"} & set(steps):
-        check_local_headroom(run, allow_low=allow_low_local_headroom)
     if ({"coding", "coding-smoke"} & set(steps)) and shutil.disk_usage(Path.home()).free < MIN_LOCAL_HOME_FREE:
         raise RuntimeError("local home is below 200 GiB; stopped before sandbox work")
 

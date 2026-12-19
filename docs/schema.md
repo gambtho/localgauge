@@ -107,8 +107,9 @@ The task record's root `local_headroom` holds `logical_cpus`, `sample_interval_s
 
 | Field | Meaning |
 |---|---|
-| `override_used` | True if the run started past a failed headroom check because the operator overrode it. |
-| `rerun_candidates` | The attempts marked `low`: `task`, `attempt` and `low_reasons`. |
+| `override_used` | True if the run, or an earlier part of it before a resume, started past a failed headroom check because the operator overrode it. |
+| `attempts_sampled` | How many of the suite's attempts carry `local_headroom`. Attempts finished before sampling was on are not counted and can't be candidates. |
+| `rerun_candidates` | The attempts whose recorded spread is past this summary's thresholds: `task`, `attempt` and `low_reasons`. |
 
 They aren't part of `setup.id` either.
 

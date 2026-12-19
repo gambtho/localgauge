@@ -316,6 +316,41 @@ class SuiteRecordTests(unittest.TestCase):
 
         self.assertEqual([json.loads(line)["load_per_cpu"] for line in samples], [0.2, 0.4])
 
+    def resume(self, output_dir, sampler):
+        args = self.args(output_dir)
+        args.resume = True
+        self.assertEqual(run(args, evaluator=self.evaluator(set()), headroom=sampler), 0)
+        return json.loads((output_dir / "summary.json").read_text())
+
+    def test_a_resume_that_needs_no_override_keeps_the_earlier_one_on_record(self):
+        with tempfile.TemporaryDirectory() as root:
+            output_dir = Path(root) / "run"
+            self.run_suite(output_dir, "--local-headroom-overridden")
+            summary = self.resume(output_dir, Sampler(interval_seconds=3600, read=lambda: reading(0.2, 70)))
+
+        self.assertTrue(summary["local_headroom"]["override_used"])
+
+    def test_a_resume_with_stricter_thresholds_lists_earlier_attempts_past_them(self):
+        with tempfile.TemporaryDirectory() as root:
+            output_dir = Path(root) / "run"
+            first = self.run_suite(output_dir)
+            strict = Sampler(Thresholds(max_load_per_cpu=0.1), interval_seconds=3600, read=lambda: reading(0.05, 70))
+            summary = self.resume(output_dir, strict)
+
+        self.assertEqual(first["local_headroom"]["rerun_candidates"], [])
+        self.assertEqual(summary["local_headroom"]["thresholds"]["max_load_per_cpu"], 0.1)
+        self.assertEqual(len(summary["local_headroom"]["rerun_candidates"]), 4)
+
+    def test_attempts_from_before_sampling_are_counted_as_unsampled(self):
+        with tempfile.TemporaryDirectory() as root:
+            output_dir = Path(root) / "run"
+            self.assertEqual(run(self.args(output_dir), evaluator=self.evaluator(set())), 0)
+            summary = self.resume(output_dir, Sampler(interval_seconds=3600, read=lambda: reading(0.2, 70)))
+            text = (output_dir / "summary.md").read_text()
+
+        self.assertEqual(summary["local_headroom"]["attempts_sampled"], 0)
+        self.assertIn("None of the 0 sampled attempts", text)
+
     def test_the_flag_turns_sampling_on_and_a_plain_suite_stays_as_it_was(self):
         self.assertIsNone(local_headroom.from_args(self.args("out")))
         sampler = local_headroom.from_args(self.args(
@@ -350,7 +385,7 @@ class RemoteCodingTests(unittest.TestCase):
     def run_private(self, measured, **kwargs):
         manifest = {"disk_free_bytes": 500 * GIB, "remote_root_disk_free_bytes": 500 * GIB}
         stderr = io.StringIO()
-        with mock.patch("bench.remote_cli._manifest", return_value=manifest), \
+        with mock.patch("bench.remote_cli._manifest", return_value=manifest) as self.manifest, \
                 mock.patch("bench.remote_cli.shutil.disk_usage", return_value=mock.Mock(free=500 * GIB)), \
                 mock.patch("evals.local_headroom.read_headroom", return_value=measured), \
                 mock.patch("bench.remote_cli._run_coding_matrix") as matrix, \
@@ -384,6 +419,7 @@ class RemoteCodingTests(unittest.TestCase):
             self.run_private(reading(0.8, 76))
 
         self.matrix.assert_not_called()
+        self.manifest.assert_not_called()
         check = json.loads((self.run.run_dir / LOCAL_HEADROOM_CHECK).read_text())
         self.assertEqual((check["decision"], check["low_reasons"]), ("refused", ["load_per_cpu"]))
         self.assertIn("local headroom refused", self.stderr)

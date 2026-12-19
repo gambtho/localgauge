@@ -75,6 +75,12 @@ class Thresholds:
             reasons.append("available_memory")
         return reasons
 
+    def crossed_by_window(self, window: Mapping[str, Any]) -> list[str]:
+        """Judge an attempt's recorded spread, which may come from a run with other thresholds."""
+        load = window.get("load_per_cpu") or {}
+        memory = window.get("available_memory_bytes") or {}
+        return self.crossed({"load_per_cpu": load.get("max"), "available_memory_bytes": memory.get("min")})
+
     def unmeasured(self, reading: Mapping[str, Any]) -> list[str]:
         return [
             name
@@ -191,7 +197,11 @@ class Sampler:
     def sample(self) -> Reading:
         """Take one sample now, and append it to the suite's samples file if there is one."""
         reading = self.read()
-        line = json.dumps({"at": datetime.now(timezone.utc).isoformat(), **reading}, sort_keys=True)
+        line = json.dumps({
+            "at": datetime.now(timezone.utc).isoformat(),
+            **reading,
+            **({"override_used": True} if self.override_used else {}),
+        }, sort_keys=True)
         with self._lock:
             self._samples.append((self.clock(), reading))
             if self.samples_path is not None:
@@ -237,20 +247,25 @@ class Sampler:
 
     def suite_document(self, documents: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         """Summarize every sample of the suite and list the attempts flagged for a re-run."""
-        candidates = [
-            {
-                "task": document.get("task"),
-                "attempt": attempt.get("attempt"),
-                "low_reasons": attempt["local_headroom"].get("low_reasons") or [],
-            }
+        windows = [
+            (document.get("task"), attempt.get("attempt"), attempt["local_headroom"])
             for document in documents
             for attempt in document.get("attempts") or []
-            if (attempt.get("local_headroom") or {}).get("low")
+            if isinstance(attempt.get("local_headroom"), Mapping)
         ]
+        # Judged again from each recorded spread, so a resume with other thresholds stays consistent.
+        candidates = [
+            {"task": task, "attempt": number, "low_reasons": reasons}
+            for task, number, window in windows
+            if (reasons := self.thresholds.crossed_by_window(window))
+        ]
+        saved = _saved_samples(self.samples_path)
         return {
             **self.settings(),
-            **summarize(_saved_samples(self.samples_path), self.thresholds),
-            "override_used": self.override_used,
+            **summarize(saved, self.thresholds),
+            # A resume keeps the samples from before, and with them an earlier override.
+            "override_used": self.override_used or any(row.get("override_used") for row in saved),
+            "attempts_sampled": len(windows),
             "rerun_candidates": candidates,
         }
 
@@ -336,7 +351,7 @@ def markdown(headroom: Mapping[str, Any]) -> list[str]:
             f"  - {row['task']} attempt {row['attempt']} ({', '.join(row['low_reasons'])})" for row in candidates
         )
     else:
-        lines.append("- No attempt ran while local headroom was low.")
+        lines.append(f"- None of the {headroom['attempts_sampled']} sampled attempts ran while local headroom was low.")
     return lines
 
 
