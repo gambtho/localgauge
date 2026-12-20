@@ -125,6 +125,11 @@ def _cut_off_at_limit(attempt: Mapping[str, Any], requests: Sequence[Mapping[str
         return None
 
 
+def _failed(request: Mapping[str, Any]) -> bool:
+    status = request.get("response_status")
+    return "error" in request or (isinstance(status, int) and status >= 400)
+
+
 def infrastructure_stop(attempt: Mapping[str, Any]) -> str | None:
     """Say why an attempt ended on a provider, connection or setup failure, or None if it counts.
 
@@ -141,13 +146,13 @@ def infrastructure_stop(attempt: Mapping[str, Any]) -> str | None:
     last = ended[-1]
     status = last.get("response_status")
     refused = isinstance(status, int) and status >= 400
-    if "error" not in last and not refused:
+    if not _failed(last):
         return None
     # The time limit cuts off the request in flight, and the proxy logs that one as a failure: a disconnect,
     # or a 502 when the cut-off lands while it reads the reply. That failure is the timeout, whatever its status,
     # so long as the request ran until the limit. Without timings, only a failure with no error status is
     # taken as the cut-off. A failure just before it still means the provider or connection was failing.
-    if attempt.get("timed_out") and not (len(ended) > 1 and "error" in ended[-2]):
+    if attempt.get("timed_out") and not (len(ended) > 1 and _failed(ended[-2])):
         cut_off = _cut_off_at_limit(attempt, requests)
         if cut_off or (cut_off is None and not refused):
             return None

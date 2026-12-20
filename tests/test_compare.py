@@ -345,10 +345,10 @@ class InfrastructureStopTests(CompareTestCase):
                           "the last request failed (connection or stream error)"])
 
     def test_two_failed_requests_in_a_row_at_the_time_limit_stay_a_stop(self):
-        failed = {"response_status": 503, "error": "busy"}
         read_failed = {"response_status": 502, "error": "IncompleteRead(0 bytes read)"}
-        self.save("local", self.name, 0, attempts=[self.timed_out(failed, read_failed)])
-        self.assertEqual(len(self.report()["infrastructure_stops"]), 1)
+        busy, empty_busy = {"response_status": 503, "error": "busy"}, {"response_status": 503}
+        self.save("local", self.name, 0, attempts=[self.timed_out(failed, read_failed) for failed in (busy, empty_busy)])
+        self.assertEqual(len(self.report()["infrastructure_stops"]), 2)
 
     def test_an_attempt_with_no_request_at_all_is_a_setup_stop(self):
         self.save("local", self.name, 0, attempts=[attempt(False, limit_stop=None, metrics=None)])

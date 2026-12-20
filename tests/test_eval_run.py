@@ -1066,7 +1066,10 @@ class RecordingProxyTests(unittest.TestCase):
                     b"POST /v1/chat/completions HTTP/1.1\r\n"
                     b"Host: localhost\r\nContent-Length: 2\r\nContent-Type: application/json\r\n\r\n{}"
                 )
-                connection.recv(4096)
+                # Wait for the streamed chunk, so the proxy is blocked reading upstream when the client leaves.
+                received = b""
+                while b'"index":0' not in received and (data := connection.recv(4096)):
+                    received += data
                 connection.close()
                 deadline = time.monotonic() + 2
                 records = []
