@@ -1,0 +1,694 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261220T001428Z-54f63775-testgen-intelligence-json/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 48.776,
+      "failing_criteria": [],
+      "failure_category": null,
+      "failure_modes": [],
+      "intervention_reasons": [],
+      "limit_stop": "none",
+      "local_headroom": {
+        "available_memory_bytes": {
+          "max": 82793746432,
+          "median": 82528124928,
+          "min": 82313961472
+        },
+        "load_per_cpu": {
+          "max": 0.1491,
+          "median": 0.1115,
+          "min": 0.1096
+        },
+        "low": false,
+        "low_reasons": [],
+        "samples": 3
+      },
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 83.952,
+        "cached_prompt_tokens": 17070,
+        "failed_requests": 0,
+        "generated_tokens": 2212,
+        "initial_prompt_tokens": 1605,
+        "new_prompt_tokens": 3263,
+        "requests": 6,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "draft_n": 29,
+                "draft_n_accepted": 26,
+                "predicted_ms": 874.255,
+                "predicted_n": 55,
+                "predicted_per_second": 61.76687579710725,
+                "predicted_per_token_ms": 16.189907407407407,
+                "prompt_ms": 2665.671,
+                "prompt_n": 1605,
+                "prompt_per_second": 602.0998090161914,
+                "prompt_per_token_ms": 1.6608542056074764
+              },
+              "usage": {
+                "completion_tokens": 55,
+                "prompt_tokens": 1605,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 1660
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-20T00:14:37.378818+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.552
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1660,
+                "draft_n": 15,
+                "draft_n_accepted": 15,
+                "predicted_ms": 451.209,
+                "predicted_n": 31,
+                "predicted_per_second": 66.48803547801573,
+                "predicted_per_token_ms": 15.0403,
+                "prompt_ms": 493.349,
+                "prompt_n": 236,
+                "prompt_per_second": 478.36318711500377,
+                "prompt_per_token_ms": 2.09046186440678
+              },
+              "usage": {
+                "completion_tokens": 31,
+                "prompt_tokens": 1896,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1660
+                },
+                "total_tokens": 1927
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-20T00:14:41.009909+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.952
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 1926,
+                "draft_n": 37,
+                "draft_n_accepted": 36,
+                "predicted_ms": 1160.448,
+                "predicted_n": 74,
+                "predicted_per_second": 62.90673946613721,
+                "predicted_per_token_ms": 15.89654794520548,
+                "prompt_ms": 1949.531,
+                "prompt_n": 1012,
+                "prompt_per_second": 519.099208989239,
+                "prompt_per_token_ms": 1.9264140316205534
+              },
+              "usage": {
+                "completion_tokens": 74,
+                "prompt_tokens": 2938,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1926
+                },
+                "total_tokens": 3012
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-20T00:14:42.022330+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.118
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 3011,
+                "draft_n": 946,
+                "draft_n_accepted": 920,
+                "predicted_ms": 29810.999,
+                "predicted_n": 1867,
+                "predicted_per_second": 62.594346469234395,
+                "predicted_per_token_ms": 15.97588370846731,
+                "prompt_ms": 768.049,
+                "prompt_n": 329,
+                "prompt_per_second": 428.3580865283335,
+                "prompt_per_token_ms": 2.334495440729483
+              },
+              "usage": {
+                "completion_tokens": 1867,
+                "prompt_tokens": 3340,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3011
+                },
+                "total_tokens": 5207
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-20T00:14:45.243490+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 30.603
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5206,
+                "draft_n": 18,
+                "draft_n_accepted": 18,
+                "predicted_ms": 559.01,
+                "predicted_n": 37,
+                "predicted_per_second": 64.39956351406951,
+                "predicted_per_token_ms": 15.528055555555556,
+                "prompt_ms": 192.857,
+                "prompt_n": 25,
+                "prompt_per_second": 129.62972565164864,
+                "prompt_per_token_ms": 7.71428
+              },
+              "usage": {
+                "completion_tokens": 37,
+                "prompt_tokens": 5231,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5206
+                },
+                "total_tokens": 5268
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-20T00:15:15.912214+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.765
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5267,
+                "draft_n": 77,
+                "draft_n_accepted": 70,
+                "predicted_ms": 2369.789,
+                "predicted_n": 148,
+                "predicted_per_second": 62.03083903250457,
+                "predicted_per_token_ms": 16.12101360544218,
+                "prompt_ms": 251.196,
+                "prompt_n": 56,
+                "prompt_per_second": 222.9334862020096,
+                "prompt_per_token_ms": 4.4856428571428575
+              },
+              "usage": {
+                "completion_tokens": 148,
+                "prompt_tokens": 5323,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5267
+                },
+                "total_tokens": 5471
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-20T00:15:21.258658+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.645
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 20333,
+        "wall_seconds": 48.776
+      },
+      "needed_intervention": false,
+      "pass": true,
+      "pi_returncode": 0,
+      "prepared_sha256": "4b661c588b81271829b1afe04e9475d6643844744bed857de0ccdc89b6240886",
+      "ran_tests": true,
+      "sent_settings": [
+        {
+          "max_tokens": 8192,
+          "temperature": 0
+        }
+      ],
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "submitted_patch": {
+        "bytes": 5671,
+        "file": "20261220T001428Z-54f63775-testgen-intelligence-json-attempt-1.patch",
+        "sha256": "4ccb96616caa15187feb36e7037e47056ce01f1116dc60df7ce9a7d86bbd9816"
+      },
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 5,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 3,
+        "read": 1,
+        "write": 1
+      },
+      "verification": {
+        "category": {
+          "commands_on_mutants": {
+            "mutant": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"suggestionDate\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:61: missing key \"type\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:61: missing key \"category\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:61: missing key \"rank\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:61: missing key \"isManual\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:61: missing key \"dhCardId\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:61: missing key \"cardName\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:61: missing key \"setName\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:61: missing key \"cardNumber\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:61: missing key \"imageUrl\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:61: missing key \"currentPriceCents\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:61: missing key \"confidenceScore\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:61: missing key \"reasoning\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:61: missing key \"structuredReasoning\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:61: missing key \"metrics\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:61: missing key \"sentimentScore\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:61: missing key \"sentimentTrend\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:61: missing key \"sentimentMentions\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:61: missing key \"fetchedAt\" in {\"SuggestionDate\":\"2026-04-14\",\"Type\":\"cards\",\"Category\":\"hottest_cards\",\"Rank\":3,\"IsManual\":true,\"DHCardID\":\"dh-12345\",\"CardName\":\"Charizard\",\"SetName\":\"Base Set\",\"CardNumber\":\"4\",\"ImageURL\":\"https://example.com/charizard.png\",\"CurrentPriceCents\":123456,\"ConfidenceScore\":0.87,\"Reasoning\":\"Strong sell-through momentum.\",\"StructuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"Metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"SentimentScore\":0.65,\"SentimentTrend\":1.5,\"SentimentMentions\":7,\"FetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"isManual\" = <nil>, want true\n        types_json_test.go:88: field \"currentPriceCents\" = <nil>, want 123456\n        types_json_test.go:88: field \"structuredReasoning\" = <nil>, want \"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\"\n        types_json_test.go:88: field \"suggestionDate\" = <nil>, want \"2026-04-14\"\n        types_json_test.go:88: field \"type\" = <nil>, want \"cards\"\n        types_json_test.go:88: field \"cardName\" = <nil>, want \"Charizard\"\n        types_json_test.go:88: field \"setName\" = <nil>, want \"Base Set\"\n        types_json_test.go:88: field \"cardNumber\" = <nil>, want \"4\"\n        types_json_test.go:88: field \"sentimentScore\" = <nil>, want 0.65\n        types_json_test.go:88: field \"sentimentTrend\" = <nil>, want 1.5\n        types_json_test.go:88: field \"sentimentMentions\" = <nil>, want 7\n        types_json_test.go:88: field \"metrics\" = <nil>, want \"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\"\n        types_json_test.go:88: field \"rank\" = <nil>, want 3\n        types_json_test.go:88: field \"dhCardId\" = <nil>, want \"dh-12345\"\n        types_json_test.go:88: field \"imageUrl\" = <nil>, want \"https://example.com/charizard.png\"\n        types_json_test.go:88: field \"confidenceScore\" = <nil>, want 0.87\n        types_json_test.go:88: field \"reasoning\" = <nil>, want \"Strong sell-through momentum.\"\n        types_json_test.go:88: field \"fetchedAt\" = <nil>, want \"2026-04-14T12:30:00Z\"\n        types_json_test.go:88: field \"category\" = <nil>, want \"hottest_cards\"\n        types_json_test.go:96: field \"structuredReasoning\" = <nil>, want string (pre-encoded JSON)\n        types_json_test.go:96: field \"metrics\" = <nil>, want string (pre-encoded JSON)\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"suggestionDate\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"type\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"category\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"rank\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"isManual\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"dhCardId\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"cardName\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"setName\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"cardNumber\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"imageUrl\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"currentPriceCents\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"confidenceScore\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"reasoning\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"structuredReasoning\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"metrics\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"sentimentScore\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"sentimentTrend\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"sentimentMentions\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"fetchedAt\" in zero-value output {\"SuggestionDate\":\"\",\"Type\":\"\",\"Category\":\"\",\"Rank\":0,\"IsManual\":false,\"DHCardID\":\"\",\"CardName\":\"\",\"SetName\":\"\",\"CardNumber\":\"\",\"ImageURL\":\"\",\"CurrentPriceCents\":0,\"ConfidenceScore\":0,\"Reasoning\":\"\",\"StructuredReasoning\":\"\",\"Metrics\":\"\",\"SentimentScore\":0,\"SentimentTrend\":0,\"SentimentMentions\":0,\"FetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"suggestionDate\" = <nil>, want \"\"\n        types_json_test.go:152: field \"setName\" = <nil>, want \"\"\n        types_json_test.go:152: field \"structuredReasoning\" = <nil>, want \"\"\n        types_json_test.go:152: field \"metrics\" = <nil>, want \"\"\n        types_json_test.go:152: field \"sentimentTrend\" = <nil>, want 0\n        types_json_test.go:152: field \"sentimentMentions\" = <nil>, want 0\n        types_json_test.go:152: field \"fetchedAt\" = <nil>, want \"0001-01-01T00:00:00Z\"\n        types_json_test.go:152: field \"type\" = <nil>, want \"\"\n        types_json_test.go:152: field \"category\" = <nil>, want \"\"\n        types_json_test.go:152: field \"isManual\" = <nil>, want false\n        types_json_test.go:152: field \"dhCardId\" = <nil>, want \"\"\n        types_json_test.go:152: field \"cardName\" = <nil>, want \"\"\n        types_json_test.go:152: field \"cardNumber\" = <nil>, want \"\"\n        types_json_test.go:152: field \"imageUrl\" = <nil>, want \"\"\n        types_json_test.go:152: field \"currentPriceCents\" = <nil>, want 0\n        types_json_test.go:152: field \"rank\" = <nil>, want 0\n        types_json_test.go:152: field \"confidenceScore\" = <nil>, want 0\n        types_json_test.go:152: field \"reasoning\" = <nil>, want \"\"\n        types_json_test.go:152: field \"sentimentScore\" = <nil>, want 0\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.005s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-cardName": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"cardName\" in {\"suggestionDate\":\"2026-04-14\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":3,\"isManual\":true,\"dhCardId\":\"dh-12345\",\"mutated-cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4\",\"imageUrl\":\"https://example.com/charizard.png\",\"currentPriceCents\":123456,\"confidenceScore\":0.87,\"reasoning\":\"Strong sell-through momentum.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"sentimentScore\":0.65,\"sentimentTrend\":1.5,\"sentimentMentions\":7,\"fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"cardName\" = <nil>, want \"Charizard\"\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"cardName\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"mutated-cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"cardName\" = <nil>, want \"\"\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-cardNumber": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"cardNumber\" in {\"suggestionDate\":\"2026-04-14\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":3,\"isManual\":true,\"dhCardId\":\"dh-12345\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"mutated-cardNumber\":\"4\",\"imageUrl\":\"https://example.com/charizard.png\",\"currentPriceCents\":123456,\"confidenceScore\":0.87,\"reasoning\":\"Strong sell-through momentum.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"sentimentScore\":0.65,\"sentimentTrend\":1.5,\"sentimentMentions\":7,\"fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"cardNumber\" = <nil>, want \"4\"\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"cardNumber\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"mutated-cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"cardNumber\" = <nil>, want \"\"\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-category": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"category\" in {\"suggestionDate\":\"2026-04-14\",\"type\":\"cards\",\"mutated-category\":\"hottest_cards\",\"rank\":3,\"isManual\":true,\"dhCardId\":\"dh-12345\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4\",\"imageUrl\":\"https://example.com/charizard.png\",\"currentPriceCents\":123456,\"confidenceScore\":0.87,\"reasoning\":\"Strong sell-through momentum.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"sentimentScore\":0.65,\"sentimentTrend\":1.5,\"sentimentMentions\":7,\"fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"category\" = <nil>, want \"hottest_cards\"\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"category\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"mutated-category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"category\" = <nil>, want \"\"\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-confidenceScore": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"confidenceScore\" in {\"suggestionDate\":\"2026-04-14\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":3,\"isManual\":true,\"dhCardId\":\"dh-12345\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4\",\"imageUrl\":\"https://example.com/charizard.png\",\"currentPriceCents\":123456,\"mutated-confidenceScore\":0.87,\"reasoning\":\"Strong sell-through momentum.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"sentimentScore\":0.65,\"sentimentTrend\":1.5,\"sentimentMentions\":7,\"fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"confidenceScore\" = <nil>, want 0.87\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"confidenceScore\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"mutated-confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"confidenceScore\" = <nil>, want 0\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-currentPriceCents": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"currentPriceCents\" in {\"suggestionDate\":\"2026-04-14\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":3,\"isManual\":true,\"dhCardId\":\"dh-12345\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4\",\"imageUrl\":\"https://example.com/charizard.png\",\"mutated-currentPriceCents\":123456,\"confidenceScore\":0.87,\"reasoning\":\"Strong sell-through momentum.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"sentimentScore\":0.65,\"sentimentTrend\":1.5,\"sentimentMentions\":7,\"fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"currentPriceCents\" = <nil>, want 123456\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"currentPriceCents\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"mutated-currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"currentPriceCents\" = <nil>, want 0\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-dhCardId": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"dhCardId\" in {\"suggestionDate\":\"2026-04-14\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":3,\"isManual\":true,\"mutated-dhCardId\":\"dh-12345\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4\",\"imageUrl\":\"https://example.com/charizard.png\",\"currentPriceCents\":123456,\"confidenceScore\":0.87,\"reasoning\":\"Strong sell-through momentum.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"sentimentScore\":0.65,\"sentimentTrend\":1.5,\"sentimentMentions\":7,\"fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"dhCardId\" = <nil>, want \"dh-12345\"\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"dhCardId\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"mutated-dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"dhCardId\" = <nil>, want \"\"\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-fetchedAt": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"fetchedAt\" in {\"suggestionDate\":\"2026-04-14\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":3,\"isManual\":true,\"dhCardId\":\"dh-12345\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4\",\"imageUrl\":\"https://example.com/charizard.png\",\"currentPriceCents\":123456,\"confidenceScore\":0.87,\"reasoning\":\"Strong sell-through momentum.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"sentimentScore\":0.65,\"sentimentTrend\":1.5,\"sentimentMentions\":7,\"mutated-fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"fetchedAt\" = <nil>, want \"2026-04-14T12:30:00Z\"\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"fetchedAt\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"mutated-fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"fetchedAt\" = <nil>, want \"0001-01-01T00:00:00Z\"\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-imageUrl": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"imageUrl\" in {\"suggestionDate\":\"2026-04-14\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":3,\"isManual\":true,\"dhCardId\":\"dh-12345\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4\",\"mutated-imageUrl\":\"https://example.com/charizard.png\",\"currentPriceCents\":123456,\"confidenceScore\":0.87,\"reasoning\":\"Strong sell-through momentum.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"sentimentScore\":0.65,\"sentimentTrend\":1.5,\"sentimentMentions\":7,\"fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"imageUrl\" = <nil>, want \"https://example.com/charizard.png\"\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"imageUrl\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"mutated-imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"imageUrl\" = <nil>, want \"\"\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-isManual": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"isManual\" in {\"suggestionDate\":\"2026-04-14\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":3,\"mutated-isManual\":true,\"dhCardId\":\"dh-12345\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4\",\"imageUrl\":\"https://example.com/charizard.png\",\"currentPriceCents\":123456,\"confidenceScore\":0.87,\"reasoning\":\"Strong sell-through momentum.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"sentimentScore\":0.65,\"sentimentTrend\":1.5,\"sentimentMentions\":7,\"fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"isManual\" = <nil>, want true\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"isManual\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"mutated-isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"isManual\" = <nil>, want false\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-metrics": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"metrics\" in {\"suggestionDate\":\"2026-04-14\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":3,\"isManual\":true,\"dhCardId\":\"dh-12345\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4\",\"imageUrl\":\"https://example.com/charizard.png\",\"currentPriceCents\":123456,\"confidenceScore\":0.87,\"reasoning\":\"Strong sell-through momentum.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"mutated-metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"sentimentScore\":0.65,\"sentimentTrend\":1.5,\"sentimentMentions\":7,\"fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"metrics\" = <nil>, want \"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\"\n        types_json_test.go:96: field \"metrics\" = <nil>, want string (pre-encoded JSON)\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"metrics\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"mutated-metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"metrics\" = <nil>, want \"\"\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-rank": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"rank\" in {\"suggestionDate\":\"2026-04-14\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"mutated-rank\":3,\"isManual\":true,\"dhCardId\":\"dh-12345\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4\",\"imageUrl\":\"https://example.com/charizard.png\",\"currentPriceCents\":123456,\"confidenceScore\":0.87,\"reasoning\":\"Strong sell-through momentum.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"sentimentScore\":0.65,\"sentimentTrend\":1.5,\"sentimentMentions\":7,\"fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"rank\" = <nil>, want 3\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"rank\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"mutated-rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"rank\" = <nil>, want 0\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-reasoning": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"reasoning\" in {\"suggestionDate\":\"2026-04-14\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":3,\"isManual\":true,\"dhCardId\":\"dh-12345\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4\",\"imageUrl\":\"https://example.com/charizard.png\",\"currentPriceCents\":123456,\"confidenceScore\":0.87,\"mutated-reasoning\":\"Strong sell-through momentum.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"sentimentScore\":0.65,\"sentimentTrend\":1.5,\"sentimentMentions\":7,\"fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"reasoning\" = <nil>, want \"Strong sell-through momentum.\"\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"reasoning\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"mutated-reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"reasoning\" = <nil>, want \"\"\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-sentimentMentions": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"sentimentMentions\" in {\"suggestionDate\":\"2026-04-14\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":3,\"isManual\":true,\"dhCardId\":\"dh-12345\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4\",\"imageUrl\":\"https://example.com/charizard.png\",\"currentPriceCents\":123456,\"confidenceScore\":0.87,\"reasoning\":\"Strong sell-through momentum.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"sentimentScore\":0.65,\"sentimentTrend\":1.5,\"mutated-sentimentMentions\":7,\"fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"sentimentMentions\" = <nil>, want 7\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"sentimentMentions\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"mutated-sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"sentimentMentions\" = <nil>, want 0\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-sentimentScore": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"sentimentScore\" in {\"suggestionDate\":\"2026-04-14\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":3,\"isManual\":true,\"dhCardId\":\"dh-12345\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4\",\"imageUrl\":\"https://example.com/charizard.png\",\"currentPriceCents\":123456,\"confidenceScore\":0.87,\"reasoning\":\"Strong sell-through momentum.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"mutated-sentimentScore\":0.65,\"sentimentTrend\":1.5,\"sentimentMentions\":7,\"fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"sentimentScore\" = <nil>, want 0.65\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"sentimentScore\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"mutated-sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"sentimentScore\" = <nil>, want 0\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-sentimentTrend": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"sentimentTrend\" in {\"suggestionDate\":\"2026-04-14\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":3,\"isManual\":true,\"dhCardId\":\"dh-12345\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4\",\"imageUrl\":\"https://example.com/charizard.png\",\"currentPriceCents\":123456,\"confidenceScore\":0.87,\"reasoning\":\"Strong sell-through momentum.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"sentimentScore\":0.65,\"mutated-sentimentTrend\":1.5,\"sentimentMentions\":7,\"fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"sentimentTrend\" = <nil>, want 1.5\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"sentimentTrend\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"mutated-sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"sentimentTrend\" = <nil>, want 0\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-setName": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"setName\" in {\"suggestionDate\":\"2026-04-14\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":3,\"isManual\":true,\"dhCardId\":\"dh-12345\",\"cardName\":\"Charizard\",\"mutated-setName\":\"Base Set\",\"cardNumber\":\"4\",\"imageUrl\":\"https://example.com/charizard.png\",\"currentPriceCents\":123456,\"confidenceScore\":0.87,\"reasoning\":\"Strong sell-through momentum.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"sentimentScore\":0.65,\"sentimentTrend\":1.5,\"sentimentMentions\":7,\"fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"setName\" = <nil>, want \"Base Set\"\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"setName\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"mutated-setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"setName\" = <nil>, want \"\"\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-structuredReasoning": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"structuredReasoning\" in {\"suggestionDate\":\"2026-04-14\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":3,\"isManual\":true,\"dhCardId\":\"dh-12345\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4\",\"imageUrl\":\"https://example.com/charizard.png\",\"currentPriceCents\":123456,\"confidenceScore\":0.87,\"reasoning\":\"Strong sell-through momentum.\",\"mutated-structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"sentimentScore\":0.65,\"sentimentTrend\":1.5,\"sentimentMentions\":7,\"fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"structuredReasoning\" = <nil>, want \"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\"\n        types_json_test.go:96: field \"structuredReasoning\" = <nil>, want string (pre-encoded JSON)\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"structuredReasoning\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"mutated-structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"structuredReasoning\" = <nil>, want \"\"\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-suggestionDate": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"suggestionDate\" in {\"mutated-suggestionDate\":\"2026-04-14\",\"type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":3,\"isManual\":true,\"dhCardId\":\"dh-12345\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4\",\"imageUrl\":\"https://example.com/charizard.png\",\"currentPriceCents\":123456,\"confidenceScore\":0.87,\"reasoning\":\"Strong sell-through momentum.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"sentimentScore\":0.65,\"sentimentTrend\":1.5,\"sentimentMentions\":7,\"fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"suggestionDate\" = <nil>, want \"2026-04-14\"\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"suggestionDate\" in zero-value output {\"mutated-suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"suggestionDate\" = <nil>, want \"\"\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-key-type": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:61: missing key \"type\" in {\"suggestionDate\":\"2026-04-14\",\"mutated-type\":\"cards\",\"category\":\"hottest_cards\",\"rank\":3,\"isManual\":true,\"dhCardId\":\"dh-12345\",\"cardName\":\"Charizard\",\"setName\":\"Base Set\",\"cardNumber\":\"4\",\"imageUrl\":\"https://example.com/charizard.png\",\"currentPriceCents\":123456,\"confidenceScore\":0.87,\"reasoning\":\"Strong sell-through momentum.\",\"structuredReasoning\":\"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\",\"metrics\":\"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\",\"sentimentScore\":0.65,\"sentimentTrend\":1.5,\"sentimentMentions\":7,\"fetchedAt\":\"2026-04-14T12:30:00Z\"}\n        types_json_test.go:88: field \"type\" = <nil>, want \"cards\"\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:125: missing key \"type\" in zero-value output {\"suggestionDate\":\"\",\"mutated-type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"structuredReasoning\":\"\",\"metrics\":\"\",\"sentimentScore\":0,\"sentimentTrend\":0,\"sentimentMentions\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"type\" = <nil>, want \"\"\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-populated": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:88: field \"suggestionDate\" = \"1999-01-01\", want \"2026-04-14\"\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-strings": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/fully_populated_value (0.00s)\n        types_json_test.go:88: field \"structuredReasoning\" = <nil>, want \"{\\\"summary\\\":\\\"momentum\\\",\\\"signals\\\":[\\\"velocity\\\"]}\"\n        types_json_test.go:88: field \"metrics\" = <nil>, want \"{\\\"sellThrough30dPct\\\":42.5,\\\"sampleSize\\\":12}\"\n        types_json_test.go:96: field \"structuredReasoning\" = <nil>, want string (pre-encoded JSON)\n        types_json_test.go:96: field \"metrics\" = <nil>, want string (pre-encoded JSON)\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:152: field \"structuredReasoning\" = <nil>, want \"\"\n        types_json_test.go:152: field \"metrics\" = <nil>, want \"\"\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.003s\nFAIL\n",
+                "timed_out": false
+              }
+            ],
+            "mutant-zero": [
+              {
+                "command": [
+                  "go",
+                  "test",
+                  "./internal/domain/intelligence"
+                ],
+                "returncode": 1,
+                "stderr": "",
+                "stdout": "--- FAIL: TestSuggestionJSONWireContract (0.00s)\n    --- FAIL: TestSuggestionJSONWireContract/zero_value (0.00s)\n        types_json_test.go:121: key count = 15, want 19; got keys: [confidenceScore rank isManual cardName setName reasoning suggestionDate type dhCardId imageUrl category cardNumber currentPriceCents sentimentTrend fetchedAt]\n        types_json_test.go:125: missing key \"structuredReasoning\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"sentimentTrend\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"metrics\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"sentimentTrend\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"sentimentScore\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"sentimentTrend\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:125: missing key \"sentimentMentions\" in zero-value output {\"suggestionDate\":\"\",\"type\":\"\",\"category\":\"\",\"rank\":0,\"isManual\":false,\"dhCardId\":\"\",\"cardName\":\"\",\"setName\":\"\",\"cardNumber\":\"\",\"imageUrl\":\"\",\"currentPriceCents\":0,\"confidenceScore\":0,\"reasoning\":\"\",\"sentimentTrend\":0,\"fetchedAt\":\"0001-01-01T00:00:00Z\"}\n        types_json_test.go:152: field \"metrics\" = <nil>, want \"\"\n        types_json_test.go:152: field \"sentimentScore\" = <nil>, want 0\n        types_json_test.go:152: field \"sentimentMentions\" = <nil>, want 0\n        types_json_test.go:152: field \"structuredReasoning\" = <nil>, want \"\"\nFAIL\nFAIL\texample.invalid/slabledger/internal/domain/intelligence\t0.004s\nFAIL\n",
+                "timed_out": false
+              }
+            ]
+          },
+          "commands_on_reference_code": [
+            {
+              "command": [
+                "go",
+                "test",
+                "./internal/domain/intelligence"
+              ],
+              "returncode": 0,
+              "stderr": "",
+              "stdout": "ok  \texample.invalid/slabledger/internal/domain/intelligence\t0.004s\n",
+              "timed_out": false
+            }
+          ],
+          "failing_criteria": []
+        },
+        "changed_paths": [
+          "internal/domain/intelligence/types_json_test.go"
+        ],
+        "expected_start_failure": "test_generation_no_diff",
+        "failing_criteria": [],
+        "ignored_files": {
+          "removed": [],
+          "removed_count": 0,
+          "rule": "remove_new"
+        },
+        "out_of_scope_paths": [],
+        "pass": true,
+        "protected_file_mismatches": [],
+        "unnecessary_changes": [],
+        "unnecessary_line_count": 77
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:18081/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-20T00:15:55.789950+00:00",
+  "fixture": "evals/tasks/real/testgen-intelligence-json",
+  "harness": {
+    "compaction": {
+      "enabled": true,
+      "keepRecentTokens": 12000,
+      "reserveTokens": 8192
+    },
+    "context_files": true,
+    "context_window": 32768,
+    "max_tokens": 8192,
+    "pi_source": "sandbox_release",
+    "pi_version": "1.8.0",
+    "timeout_seconds": 900
+  },
+  "held_out": false,
+  "language": "go",
+  "local_headroom": {
+    "logical_cpus": 24,
+    "sample_interval_seconds": 60,
+    "thresholds": {
+      "max_load_per_cpu": 0.5,
+      "min_available_memory_bytes": 17179869184
+    }
+  },
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "qwen4-35b-a3b-ud-iq2m-hybrid",
+  "note": "Server: report 67's exact flags plus --load-mode none, on the configuration that passed its second 30-minute controlled-hybrid soak. Hybrid gates measured on the server machine every 5 s during this suite (2,133 s): trunk-drive reads 46.2 MiB (44.4 then 1.8 MiB, pass; 42.2 MB of it in one 5-second burst, whose reader could not be attributed); Engram drive 13.8 MB/s (pass); compressor -695 MiB (pass); swap 942 to 959 MiB, peak 999 MiB (fail); memory pressure normal in 72% of samples (fail: warning in 120 of 427). The same 7 tasks passed as with the trunk mmapped; recover-migration-index and refactor-shared-helpers now fail as tool_error, not out_of_scope, with no out-of-scope files in their diffs.",
+  "record_type": "task_run",
+  "run_id": "20261220T001428Z-54f63775-testgen-intelligence-json",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b13034-04a0341f2",
+    "evidence": "measured",
+    "launch": {
+      "alias": "qwen4-35b-a3b-ud-iq2m-hybrid",
+      "batch": 2048,
+      "build": "b13034-04a0341f2",
+      "cpu_moe": null,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q4_0",
+      "kv_type_v": "q4_0",
+      "lazy_mode": "on",
+      "load_mode": "none",
+      "mtp": null,
+      "n_ctx": 32768,
+      "ple": "Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf",
+      "reasoning_budget": null,
+      "slots": 1,
+      "spec_draft_n_max": 1,
+      "spec_type": "draft-mtp",
+      "ubatch": 256
+    },
+    "model_alias": "qwen4-35b-a3b-ud-iq2m-hybrid",
+    "n_ctx": 32768,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 32768,
+    "id": "ec4128eda932c2540c942241271c65d18a7632f18555d9363cf8123bf254e122",
+    "model": "qwen4-35b-a3b-ud-iq2m-hybrid",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-ud-iq2m-hybrid-32768-pi-local"
+  },
+  "started_at": "2026-12-20T00:14:28.571245+00:00",
+  "summary": {
+    "attempt_count": 1,
+    "fail_count": 0,
+    "intervention_count": 0,
+    "pass_count": 1
+  },
+  "task": "testgen-intelligence-json",
+  "task_set": {
+    "id": "real-tasks",
+    "version": "017437cb6bccb5ff60ce1ce3b9a7435a8d8297c038436d0f3b1b16bd130a7077"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

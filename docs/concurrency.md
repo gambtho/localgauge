@@ -259,6 +259,8 @@ The method cannot separate everything:
 - swap-ins land on the internal drive, so when the Engram is internal, swap traffic and Engram reads share one device counter, and only the swap gate tells them apart;
 - a model shipped as one file, with the Engram inside, cannot be split by device; its reads count as uncontrolled unless the per-process counters are first shown to tell them apart on a split model.
 
+**Trunk load mode.** Record the trunk's llama.cpp `--load-mode` with every soak, because it changes which gate is at risk. With the default mmap load, macOS can evict clean trunk pages to make room for Engram reads and read them back later, which the uncontrolled-reads gate catches. With `--load-mode none` (the Engram stays mmapped and lazy under `--lazy-mode on`), the trunk sits in anonymous memory that the file cache cannot evict, so trunk-drive reads stay near zero. Memory pressure then lands on compression and swap instead. On the 24 GiB Mac, `--load-mode mmap+mlock` could not lock the trunk at the default wire limit, so the server ran it as a plain mmap load. A soak runs with the prompt cache off, so it does not cover the longer, cached prompts of an agent run. Sample the same gates during coding runs as well.
+
 ## Evidence and limits
 
 - [Caveling fit and restoration](../results/reference/20261205T022000Z-caveling-64k-concurrency-fit.json)

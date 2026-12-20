@@ -1,0 +1,302 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": true,
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261219T233518Z-c1027a6a-python-two-bucket/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 140.168,
+      "failing_criteria": [
+        "test_failed",
+        "no_implementation_diff"
+      ],
+      "failure_category": "out_of_tokens",
+      "failure_modes": [
+        "never_ran_tests"
+      ],
+      "intervention_reasons": [],
+      "limit_stop": "token_limit",
+      "local_headroom": {
+        "available_memory_bytes": {
+          "max": 81673699328,
+          "median": 81638166528,
+          "min": 81570689024
+        },
+        "load_per_cpu": {
+          "max": 0.1046,
+          "median": 0.0949,
+          "min": 0.0758
+        },
+        "low": false,
+        "low_reasons": [],
+        "samples": 4
+      },
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 61.037,
+        "cached_prompt_tokens": 4803,
+        "failed_requests": 0,
+        "generated_tokens": 8277,
+        "initial_prompt_tokens": 2199,
+        "new_prompt_tokens": 3066,
+        "requests": 3,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "draft_n": 27,
+                "draft_n_accepted": 27,
+                "predicted_ms": 817.748,
+                "predicted_n": 55,
+                "predicted_per_second": 66.03501323146006,
+                "predicted_per_token_ms": 15.143481481481482,
+                "prompt_ms": 3719.934,
+                "prompt_n": 2199,
+                "prompt_per_second": 591.1395202172941,
+                "prompt_per_token_ms": 1.6916480218281038
+              },
+              "usage": {
+                "completion_tokens": 55,
+                "prompt_tokens": 2199,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 2254
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-19T23:35:20.677797+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.551
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2253,
+                "draft_n": 15,
+                "draft_n_accepted": 15,
+                "predicted_ms": 458.386,
+                "predicted_n": 30,
+                "predicted_per_second": 63.2654574965204,
+                "predicted_per_token_ms": 15.806413793103449,
+                "prompt_ms": 571.654,
+                "prompt_n": 267,
+                "prompt_per_second": 467.06574256455826,
+                "prompt_per_token_ms": 2.141026217228464
+              },
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 2520,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2253
+                },
+                "total_tokens": 2550
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-19T23:35:25.312733+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.037
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 2550,
+                "draft_n": 4217,
+                "draft_n_accepted": 3974,
+                "predicted_ms": 131093.38,
+                "predicted_n": 8192,
+                "predicted_per_second": 62.482178733968105,
+                "predicted_per_token_ms": 16.004563545354657,
+                "prompt_ms": 1234.235,
+                "prompt_n": 600,
+                "prompt_per_second": 486.1310852471369,
+                "prompt_per_token_ms": 2.057058333333333
+              },
+              "usage": {
+                "completion_tokens": 8192,
+                "prompt_tokens": 3150,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2550
+                },
+                "total_tokens": 11342
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-19T23:35:26.424685+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 132.345
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 7869,
+        "wall_seconds": 140.168
+      },
+      "needed_intervention": false,
+      "pass": false,
+      "pi_returncode": 0,
+      "prepared_sha256": "605607887f4bdc24872d4d51ba3a078e092ba94279f8f2198fe3b670a237232f",
+      "ran_tests": false,
+      "sent_settings": [
+        {
+          "max_tokens": 8192,
+          "temperature": 0
+        }
+      ],
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.0,
+      "submitted_patch": {
+        "bytes": 0,
+        "file": "20261219T233518Z-c1027a6a-python-two-bucket-attempt-1.patch",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 2,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 1,
+        "read": 1
+      },
+      "verification": {
+        "changed_paths": [],
+        "failing_criteria": [
+          "test_failed",
+          "no_implementation_diff"
+        ],
+        "git_diff": "",
+        "git_diff_error": null,
+        "git_diff_stat": "",
+        "out_of_scope_paths": [],
+        "pass": false,
+        "test": {
+          "command": [
+            "python3",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "returncode": 1,
+          "stderr": "",
+          "stdout": "FFFFFFFFF                                                                [100%]\n=================================== FAILURES ===================================\n________ TwoBucketTest.test_goal_larger_than_both_buckets_is_impossible ________\n\nself = <two_bucket_test.TwoBucketTest testMethod=test_goal_larger_than_both_buckets_is_impossible>\n\n    def test_goal_larger_than_both_buckets_is_impossible(self):\n>       with self.assertRaisesWithMessage(ValueError):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: ValueError not raised\n\ntwo_bucket_test.py:51: AssertionError\n_ TwoBucketTest.test_measure_one_step_using_bucket_one_of_size_1_and_bucket_two_of_size_3_start_with_bucket_two _\n\nself = <two_bucket_test.TwoBucketTest testMethod=test_measure_one_step_using_bucket_one_of_size_1_and_bucket_two_of_size_3_start_with_bucket_two>\n\n    def test_measure_one_step_using_bucket_one_of_size_1_and_bucket_two_of_size_3_start_with_bucket_two(\n        self,\n    ):\n>       self.assertEqual(measure(1, 3, 3, \"two\"), (1, \"two\", 0))\nE       AssertionError: None != (1, 'two', 0)\n\ntwo_bucket_test.py:36: AssertionError\n_ TwoBucketTest.test_measure_using_bucket_one_of_size_2_and_bucket_two_of_size_3_start_with_bucket_one_and_end_with_bucket_two _\n\nself = <two_bucket_test.TwoBucketTest testMethod=test_measure_using_bucket_one_of_size_2_and_bucket_two_of_size_3_start_with_bucket_one_and_end_with_bucket_two>\n\n    def test_measure_using_bucket_one_of_size_2_and_bucket_two_of_size_3_start_with_bucket_one_and_end_with_bucket_two(\n        self,\n    ):\n>       self.assertEqual(measure(2, 3, 3, \"one\"), (2, \"two\", 2))\nE       AssertionError: None != (2, 'two', 2)\n\ntwo_bucket_test.py:41: AssertionError\n_ TwoBucketTest.test_measure_using_bucket_one_of_size_3_and_bucket_two_of_size_5_start_with_bucket_one _\n\nself = <two_bucket_test.TwoBucketTest testMethod=test_measure_using_bucket_one_of_size_3_and_bucket_two_of_size_5_start_with_bucket_one>\n\n    def test_measure_using_bucket_one_of_size_3_and_bucket_two_of_size_5_start_with_bucket_one(\n        self,\n    ):\n>       self.assertEqual(measure(3, 5, 1, \"one\"), (4, \"one\", 5))\nE       AssertionError: None != (4, 'one', 5)\n\ntwo_bucket_test.py:16: AssertionError\n_ TwoBucketTest.test_measure_using_bucket_one_of_size_3_and_bucket_two_of_size_5_start_with_bucket_two _\n\nself = <two_bucket_test.TwoBucketTest testMethod=test_measure_using_bucket_one_of_size_3_and_bucket_two_of_size_5_start_with_bucket_two>\n\n    def test_measure_using_bucket_one_of_size_3_and_bucket_two_of_size_5_start_with_bucket_two(\n        self,\n    ):\n>       self.assertEqual(measure(3, 5, 1, \"two\"), (8, \"two\", 3))\nE       AssertionError: None != (8, 'two', 3)\n\ntwo_bucket_test.py:21: AssertionError\n_ TwoBucketTest.test_measure_using_bucket_one_of_size_7_and_bucket_two_of_size_11_start_with_bucket_one _\n\nself = <two_bucket_test.TwoBucketTest testMethod=test_measure_using_bucket_one_of_size_7_and_bucket_two_of_size_11_start_with_bucket_one>\n\n    def test_measure_using_bucket_one_of_size_7_and_bucket_two_of_size_11_start_with_bucket_one(\n        self,\n    ):\n>       self.assertEqual(measure(7, 11, 2, \"one\"), (14, \"one\", 11))\nE       AssertionError: None != (14, 'one', 11)\n\ntwo_bucket_test.py:26: AssertionError\n_ TwoBucketTest.test_measure_using_bucket_one_of_size_7_and_bucket_two_of_size_11_start_with_bucket_two _\n\nself = <two_bucket_test.TwoBucketTest testMethod=test_measure_using_bucket_one_of_size_7_and_bucket_two_of_size_11_start_with_bucket_two>\n\n    def test_measure_using_bucket_one_of_size_7_and_bucket_two_of_size_11_start_with_bucket_two(\n        self,\n    ):\n>       self.assertEqual(measure(7, 11, 2, \"two\"), (18, \"two\", 7))\nE       AssertionError: None != (18, 'two', 7)\n\ntwo_bucket_test.py:31: AssertionError\n______________ TwoBucketTest.test_not_possible_to_reach_the_goal _______________\n\nself = <two_bucket_test.TwoBucketTest testMethod=test_not_possible_to_reach_the_goal>\n\n    def test_not_possible_to_reach_the_goal(self):\n>       with self.assertRaisesWithMessage(ValueError):\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: ValueError not raised\n\ntwo_bucket_test.py:44: AssertionError\n_ TwoBucketTest.test_with_the_same_buckets_but_a_different_goal_then_it_is_possible _\n\nself = <two_bucket_test.TwoBucketTest testMethod=test_with_the_same_buckets_but_a_different_goal_then_it_is_possible>\n\n    def test_with_the_same_buckets_but_a_different_goal_then_it_is_possible(self):\n>       self.assertEqual(measure(6, 15, 9, \"one\"), (10, \"two\", 0))\nE       AssertionError: None != (10, 'two', 0)\n\ntwo_bucket_test.py:48: AssertionError\n=========================== short test summary info ============================\nFAILED two_bucket_test.py::TwoBucketTest::test_goal_larger_than_both_buckets_is_impossible\nFAILED two_bucket_test.py::TwoBucketTest::test_measure_one_step_using_bucket_one_of_size_1_and_bucket_two_of_size_3_start_with_bucket_two\nFAILED two_bucket_test.py::TwoBucketTest::test_measure_using_bucket_one_of_size_2_and_bucket_two_of_size_3_start_with_bucket_one_and_end_with_bucket_two\nFAILED two_bucket_test.py::TwoBucketTest::test_measure_using_bucket_one_of_size_3_and_bucket_two_of_size_5_start_with_bucket_one\nFAILED two_bucket_test.py::TwoBucketTest::test_measure_using_bucket_one_of_size_3_and_bucket_two_of_size_5_start_with_bucket_two\nFAILED two_bucket_test.py::TwoBucketTest::test_measure_using_bucket_one_of_size_7_and_bucket_two_of_size_11_start_with_bucket_one\nFAILED two_bucket_test.py::TwoBucketTest::test_measure_using_bucket_one_of_size_7_and_bucket_two_of_size_11_start_with_bucket_two\nFAILED two_bucket_test.py::TwoBucketTest::test_not_possible_to_reach_the_goal\nFAILED two_bucket_test.py::TwoBucketTest::test_with_the_same_buckets_but_a_different_goal_then_it_is_possible\n9 failed in 0.02s\n",
+          "timed_out": false
+        },
+        "test_hash_mismatches": []
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:18081/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-19T23:37:40.072320+00:00",
+  "fixture": "evals/tasks/polyglot/python-two-bucket",
+  "harness": {
+    "compaction": {
+      "enabled": true,
+      "keepRecentTokens": 12000,
+      "reserveTokens": 8192
+    },
+    "context_files": true,
+    "context_window": 32768,
+    "max_tokens": 8192,
+    "pi_source": "sandbox_release",
+    "pi_version": "1.8.0",
+    "timeout_seconds": 900
+  },
+  "held_out": false,
+  "language": "python",
+  "local_headroom": {
+    "logical_cpus": 24,
+    "sample_interval_seconds": 60,
+    "thresholds": {
+      "max_load_per_cpu": 0.5,
+      "min_available_memory_bytes": 17179869184
+    }
+  },
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "qwen4-35b-a3b-ud-iq2m-hybrid",
+  "note": "Server: report 67's exact flags plus --load-mode none, on the configuration that passed its second 30-minute controlled-hybrid soak. Hybrid gates measured on the server machine every 5 s during this suite (661 s): trunk-drive reads 3.4 MiB (3.3 then 0.1 MiB, pass); Engram drive 11.2 MB/s (pass); compressor +703 MiB (pass); swap grew 681 to 942 MiB (fail); memory pressure normal in 71% of samples (fail: warning in 38 of 133). The server's footprint rose from 15.7 GB to peaks of 17.2-18.0 GB during long prompts.",
+  "record_type": "task_run",
+  "run_id": "20261219T233518Z-c1027a6a-python-two-bucket",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b13034-04a0341f2",
+    "evidence": "measured",
+    "launch": {
+      "alias": "qwen4-35b-a3b-ud-iq2m-hybrid",
+      "batch": 2048,
+      "build": "b13034-04a0341f2",
+      "cpu_moe": null,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q4_0",
+      "kv_type_v": "q4_0",
+      "lazy_mode": "on",
+      "load_mode": "none",
+      "mtp": null,
+      "n_ctx": 32768,
+      "ple": "Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf",
+      "reasoning_budget": null,
+      "slots": 1,
+      "spec_draft_n_max": 1,
+      "spec_type": "draft-mtp",
+      "ubatch": 256
+    },
+    "model_alias": "qwen4-35b-a3b-ud-iq2m-hybrid",
+    "n_ctx": 32768,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 32768,
+    "id": "ec4128eda932c2540c942241271c65d18a7632f18555d9363cf8123bf254e122",
+    "model": "qwen4-35b-a3b-ud-iq2m-hybrid",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-ud-iq2m-hybrid-32768-pi-local"
+  },
+  "started_at": "2026-12-19T23:35:18.502936+00:00",
+  "summary": {
+    "attempt_count": 1,
+    "fail_count": 1,
+    "intervention_count": 0,
+    "pass_count": 0
+  },
+  "task": "python-two-bucket",
+  "task_set": {
+    "id": "polyglot-10",
+    "version": "7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

@@ -299,6 +299,7 @@ The one smoke miss was `python-two-bucket`, which used up its tokens before writ
 - **Repetition loops:** across all five runs the harness found no tool-call loops. Model text was not kept, so repeated text cannot be counted directly. Four M6 responses and one 4060 response ran to within 130 tokens of the 8,192-token cap. **Inferred:** these are runaway reasoning, not useful work.
 - **Noise:** one-attempt smoke runs are noisy. A second default run on the 4060 accepted all 8 tasks at 81 tasks/hour. The sampling change produced no measurable gain in this sample.
 
+
 - [Qwen4 UD-IQ2_M hybrid C1 smoke](../results/reference/20261212T033725Z-qwen4-35b-a3b-ud-iq2-m-mtp-hybrid-c1-8-task-smoke-suite.json), [real-repo-10](../results/reference/20261212T034726Z-qwen4-35b-a3b-ud-iq2-m-mtp-hybrid-c1-real-repo-10-suite.json) and [sampling variant](../results/reference/20261212T042346Z-qwen4-35b-a3b-ud-iq2-m-mtp-hybrid-presence-1.5-low-effort-c1-8-task-smoke-suite.json)
 - [4060 default smoke](../results/reference/20261212T022650Z-qwen4-4060-default-sampling-c1-8-task-smoke-suite.json) and [4060 sampling variant](../results/reference/20261212T025811Z-qwen4-4060-presence-1.5-low-effort-c1-8-task-smoke-suite.json)
 - [UD-IQ2_S screens](../results/reference/20261212T015123Z-apple-m6-qwen4-35b-a3b-ud-iq2-s-controlled-hybrid-screen.json), [UD-IQ2_M screens](../results/reference/20261212T015421Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-controlled-hybrid-screen.json) and [Bartowski IQ2_XS screens](../results/reference/20261212T020027Z-apple-m6-qwen4-35b-a3b-bartowski-iq2-xs-controlled-hybrid-screen.json)
@@ -307,6 +308,66 @@ The one smoke miss was `python-two-bucket`, which used up its tokens before writ
 A dedicated-GPU fit requires at least 300 MiB measured VRAM margin. A multi-slot fit also requires one-stream warm decode at least 85% of the C1 reference with the same per-slot context. Coding rows require that the candidate pass rate fall inside the 95% Wilson interval for C1 at the same context: concurrent rows preserve raw tasks/hour but are quality-qualified only when their pass rate remains in that interval. The fit command creates a separate 1×32K denominator before testing 4×32K.
 
 For a 128 GiB Mac, each fit row must say whether the measured footprint would fit inside a 64 GiB budget. Do not infer that answer from model file size alone.
+
+#### Trunk loaded without mmap
+
+The soak above failed on trunk pages read back from disk. llama.cpp maps lazy tensors even when mmap is off, and `mlock` skips them ([#27837](https://github.com/ggml-org/llama.cpp/pull/27837), in b13034). So two launch options should keep the trunk in memory while the Engram stays lazy. `--load-mode none` copies the trunk into anonymous memory that the file cache cannot evict. `--load-mode mmap+mlock` tries to lock only the trunk; on this Mac the lock failed (below). This rerun used the same files (SHA-256 checked), the same b13034 binary and the server flags above, plus one of those options. The probe, the placement (trunk external, Engram internal) and the thresholds were the same.
+
+**Load modes (measured).**
+
+- **`none`** loaded in 10 seconds. The server's own memory footprint was 16.0 GB, against 0.6–0.9 GB with the mmapped trunk, so the trunk was in anonymous memory. GPU memory in use peaked at 14.8–15.0 GiB.
+- **`mmap+mlock`** did not lock. The server logged `failed to mlock 15092744192-byte buffer ... Resource temporarily unavailable` and ran with the trunk mmapped and unlocked. `memlock` is unlimited. The kernel's user wire limit is 19.59 GB, and 17.8 GB was already wired with the model loaded. **Inferred:** locking another 15.09 GB would cross that wire limit. Its screen read 265 MiB from the trunk drive in the warm-up cycle and 2.3 MiB in the measured cycle. That is the same mmapped server as the soak above, so no soak was run for it.
+
+| Load mode, screen | Decode t/s (median) | Long-prompt TTFT | GPU memory in use | Trunk-drive reads | Engram-drive reads | Swap |
+|---|---:|---:|---:|---:|---:|---|
+| `none` | 55.6 | 25.3 s | 14.8 GiB | 0.4 MiB | 1,592 MiB | no growth |
+| `mmap+mlock` (ran unlocked) | 59.8 | 26.0 s | 15.0 GiB | 2.3 MiB | 179 MiB | no growth |
+
+**Soaks with `--load-mode none` (measured).** The first soak failed one gate, for a reason outside the server. The trunk drive read 45.5 MB in one 2-second window at 1,660 s. In that window, the server's own disk reads, from both drives, were 7.1 MB. So at least 38 MB of the burst came from another process. Without that burst, the trunk drive read about 8 MB in 30 minutes. The gate counts device reads, so the verdict stands. The soak was run once more, unchanged. A per-process read sampler ran beside it, for attribution only.
+
+| Gate | Mmapped trunk (soak above) | `none`, first soak | `none`, second soak |
+|---|---|---|---|
+| Decode drift | 57.4 → 56.6 t/s | 55.2 → 58.8 t/s | 58.3 → 58.2 t/s |
+| Decode speed | p50 57.1, p5 54.3 | p50 57.7, p5 54.0 | p50 58.2, p5 55.5 |
+| Time to first token | p50 5.0 s, p95 24.7 s | p50 5.0 s, p95 25.1 s | p50 4.9 s, p95 24.4 s |
+| Uncontrolled reads (total: first half then second half) | 83.6 MiB: 28.1 then 55.5 (**fail**) | 50.9 MiB: 6.7 then 44.2 (**fail**) | 2.6 MiB: 1.6 then 1.0 (pass) |
+| Engram reads | 7.2 MB/s | 20.4 MB/s | 17.9 MB/s |
+| Swap | 0 MiB change | 0 MiB change | 0 MiB change |
+| Memory pressure | normal 100% | normal 100% | normal 100% |
+| Compressor | −208 MiB | +158 MiB | +199 MiB |
+| Stability | pass | pass | pass |
+| Verdict | not qualified | not qualified | **controlled hybrid** |
+
+Every soak ran 102–108 measured requests over 30–31 minutes, with MTP accepting 81% of drafts. The Engram drive read two to three times as much with the trunk in anonymous memory. **Inferred:** less file cache is left for the Engram table, so more of its rows are read again from disk. That is still far under the 100 MB/s limit.
+
+**Coding with `--load-mode none` (measured).** The server was the soaked configuration on a fresh load. The settings matched the coding rows above: temperature 0, one attempt per task, 8,192 output tokens, 900 seconds, concurrency 1, and Pi 1.8.0. The desktop's local-headroom check passed before each suite, and no attempt was flagged.
+
+| Suite | Score (95% Wilson) | Wall | Tasks/hour | Mmapped trunk |
+|---|---:|---:|---:|---|
+| C1 smoke | 7/8 (53–98%) | 606 s | 41.57 | 7/8, 45.96/h |
+| real-repo-10 | 7/10 (40–89%) | 1,931 s | 13.05 | 7/10, 12.48/h |
+
+Both suites passed the same tasks as with the mmapped trunk. The smoke miss is again `python-two-bucket`, after 8,277 generated tokens across the task's responses, one of which hit the 8,192-token cap. On `real-repo-10`, `ci-paths-filter` again ran out of tokens. `recover-migration-index` and `refactor-shared-helpers` failed their task checks again. This time the harness files them under `tool_error`, not `out_of_scope`, because their diffs held no files outside the task. **Inferred:** this follows from the later gofmt-clean Go baselines, not from the load mode.
+
+Decode was 61.2 t/s median (responses of 50 tokens or more), against 59.1 with the mmapped trunk. Prefill was 517 t/s and MTP acceptance 91%, against 507 t/s and 90%.
+
+**Gates during coding (measured, every 5 seconds).** The soak gates were also applied to each suite's window, from suite start to suite end. The window is a little longer than the wall time above, which sums the task attempts only. Read counts show the total, then the first half, then the second half.
+
+| Gate | Smoke (661 s) | real-repo-10 (2,133 s) | Mmapped trunk, real-repo-10 |
+|---|---|---|---|
+| Trunk-drive reads | 3.4 MiB: 3.3 then 0.1 (pass) | 46.2 MiB: 44.4 then 1.8 (pass) | 325.7 MiB: 165.5 then 160.1 (**fail**) |
+| Engram drive | 11.2 MB/s | 13.8 MB/s | 10.4 MB/s |
+| Swap | 681 → 942 MiB (**fail**) | 942 → 959 MiB, peak 999 (**fail**) | no growth |
+| Memory pressure | normal 71% (**fail**) | normal 72% (**fail**) | normal 99.8% |
+| Compressor | +703 MiB | −695 MiB | +1,694 MiB (**fail**) |
+
+The real-repo-10 trunk reads include one 42 MB burst. A per-process sampler could not say which process read it, because it does not split reads by drive. During coding, the server's footprint rose from 15.7 GB to peaks of 17.2–18.0 GB on long prompts, and swap grew at one of those peaks. In the soaks it stayed at 16.0 GB. **Inferred:** agent prompts are longer than the soak's, and with the prompt cache on they need more working memory. With the trunk pinned, macOS has no clean trunk pages to drop, so it compresses and swaps instead.
+
+**Assessment.** `--load-mode none` fixes the failure it was meant to fix: trunk-drive reads stay under the gate in the second soak and in both coding suites. The one large burst during coding could not be attributed to a process. Coding holds at the earlier level, with the same tasks passed and slightly faster. It is still not a qualified M6 coding route, because swap and memory pressure fail during the coding runs. The soak alone did not show that.
+
+- [Load-mode none screen](../results/reference/20261219T221608Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-load-mode-none-controlled-hybrid-screen.json) and [mmap+mlock screen](../results/reference/20261219T225158Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-load-mode-mmap-mlock-controlled-hybrid-screen.json)
+- [First soak](../results/reference/20261219T221923Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-load-mode-none-controlled-hybrid-soak.json) and [second soak](../results/reference/20261219T225457Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-load-mode-none-controlled-hybrid-soak.json)
+- [C1 smoke](../results/reference/20261219T232842Z-qwen4-35b-a3b-ud-iq2-m-mtp-hybrid-load-mode-none-c1-8-task-smoke-suite.json) and [real-repo-10](../results/reference/20261219T234020Z-qwen4-35b-a3b-ud-iq2-m-mtp-hybrid-load-mode-none-c1-real-repo-10-suite.json)
 
 ### Supporting job: summarising developer text
 
