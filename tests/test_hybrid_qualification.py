@@ -70,6 +70,30 @@ class HybridQualificationTests(unittest.TestCase):
         run = make_run(swap=lambda index: 1146.56 + (1.0 if index > 100 else 0.0))
         verdict = qualify(run, trunk_disk="disk6", engram_disk="disk0")
         self.assertFalse(verdict["gates"]["swap"]["passed"])
+        self.assertEqual(verdict["gates"]["swap"]["reason"], "grew 1 MiB")
+
+    def test_swap_shrink_passes(self):
+        run = make_run(swap=lambda index: 1699.0 - (48.0 if index > 100 else 0.0))
+        verdict = qualify(run, trunk_disk="disk6", engram_disk="disk0")
+        gate = verdict["gates"]["swap"]
+        self.assertTrue(gate["passed"], gate)
+        self.assertEqual(gate["value"]["delta_mib"], -48.0)
+        self.assertEqual(gate["reason"], "no growth (shrank 48 MiB)")
+        self.assertTrue(verdict["passed"], verdict["gates"])
+
+    def test_swap_unchanged_passes(self):
+        verdict = qualify(make_run(), trunk_disk="disk6", engram_disk="disk0")
+        gate = verdict["gates"]["swap"]
+        self.assertTrue(gate["passed"], gate)
+        self.assertEqual(gate["value"]["delta_mib"], 0.0)
+
+    def test_swap_peak_above_start_fails_even_when_end_is_lower(self):
+        run = make_run(swap=lambda index: 1146.56 + (64.0 if 100 < index < 200 else 0.0) - (32.0 if index >= 200 else 0.0))
+        verdict = qualify(run, trunk_disk="disk6", engram_disk="disk0")
+        gate = verdict["gates"]["swap"]
+        self.assertFalse(gate["passed"], gate)
+        self.assertLess(gate["value"]["delta_mib"], 0)
+        self.assertEqual(gate["reason"], "peaked 64 MiB above start")
 
     def test_trunk_reads_over_budget_fail(self):
         verdict = qualify(make_run(trunk_step=MiB), trunk_disk="disk6", engram_disk="disk0")

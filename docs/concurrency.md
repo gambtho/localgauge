@@ -234,10 +234,12 @@ A configuration passes only when all of these hold over the soak. `bench/hybrid_
 | Time to first token | p50 ≤ 10 s and p95 ≤ 60 s across all soak requests, including the long prompts. |
 | Uncontrolled reads | Bytes read from the device that holds the trunk (everything except the Engram) total at most 128 MiB after warm-up, and the second half of the soak reads at most 16 MiB more than the first half. |
 | Intentional Engram reads | Recorded as MB/s from the Engram's device; average at most 100 MB/s over the soak. |
-| Swap | `vm.swapusage` used grows by exactly 0 between soak start and end, and never exceeds the start value at any sample. |
+| Swap | `vm.swapusage` used does not grow: the end value is at or below the start value, and no sample exceeds the start value. A shrink passes, because the gate exists to catch the server pushing memory out to swap, and a falling reading shows macOS reclaiming swap instead. |
 | Memory pressure | Never critical, and normal in at least 95% of samples. |
 | Compressor | Compressed pages grow by at most 1 GiB from soak start to end. |
 | Stability | Same server process from start to end, every request returns HTTP 200, no out-of-memory or Metal error in the server log, and `/health` is OK at the end. |
+
+Stored verdicts are not rewritten when a rule changes. Rescored under the no-growth swap rule, no published soak verdict changes, because no published soak's swap shrank. Two screen attempts did shrink, by 8 MiB each (UD-IQ2_M 1×16K with MTP off, and Bartowski IQ2_XS 1×16K with MTP depth 1), but screens are not scored; the two coding windows with `--ctx-checkpoints 8` in [Remote benchmarking](remote-benchmarking.md) now pass the swap gate.
 
 A soak with incomplete data does not pass. Every measured request must report a decode rate and a time to first token. The resource samples must start within 10 seconds of the end of warm-up, end within 10 seconds of the last request, and have no gap longer than 30 seconds.
 
