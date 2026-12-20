@@ -369,6 +369,68 @@ The real-repo-10 trunk reads include one 42 MB burst. A per-process sampler coul
 - [First soak](../results/reference/20261219T221923Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-load-mode-none-controlled-hybrid-soak.json) and [second soak](../results/reference/20261219T225457Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-load-mode-none-controlled-hybrid-soak.json)
 - [C1 smoke](../results/reference/20261219T232842Z-qwen4-35b-a3b-ud-iq2-m-mtp-hybrid-load-mode-none-c1-8-task-smoke-suite.json) and [real-repo-10](../results/reference/20261219T234020Z-qwen4-35b-a3b-ud-iq2-m-mtp-hybrid-load-mode-none-c1-real-repo-10-suite.json)
 
+#### Memory growth on long prompts: context checkpoints
+
+The coding runs above swapped when the server's footprint reached about 18 GB on long prompts. This pass measured what grows, tried small launch changes on the same files, binary and flags, and reran coding on the one that stayed lowest.
+
+**Probe (measured).** Each configuration was loaded fresh and sent the same requests at temperature 0:
+
+- a short warm-up, the 13,367-token soak prompt and a 24,000-token prompt, all with the prompt cache off;
+- three agent-shaped requests in a row with the cache on, each a longer copy of the same prompt (16,000, then 24,000, then 26,000 tokens), on the one slot;
+- a fill: 37 cache-on turns that extend the same prompt from 16,000 to 25,000 tokens in 250-token steps, as an agent run's turns do.
+
+Samples were taken every second. The server log ran at verbosity 4 (`-lv 4`) so it listed every allocation. The default verbosity hides them, which is why the coding run above logged no checkpoint lines.
+
+| Configuration | After load | 24K prompt, cache off | Peak during fill | Fill samples with pressure normal | Decode t/s | MTP acceptance | 24K prefill t/s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A: the flags above | 15.7 GB | 16.0 GB | **18.0 GB** | 85% | 56.9 | 0.82 | 543 |
+| A, repeated | 15.7 GB | 16.0 GB | **18.0 GB** | 100% | 57.4 | 0.82 | 544 |
+| B: A with `--ubatch-size 128` | 15.7 GB | 16.0 GB | **18.0 GB** | 100% | 57.7 | 0.82 | 444 |
+| C: UD-IQ2_S trunk, A's flags | 14.6 GB | 15.0 GB | 16.9 GB | 100% | 58.2 | 0.81 | 541 |
+| E: A with `--ctx-checkpoints 8` | 15.7 GB | 16.0 GB | **16.3 GB** | 100% | 57.8 | 0.82 | 541 |
+
+Footprint is the server's own `phys_footprint`. Swap did not grow during any fill. The C row uses the older UD-IQ2_S file already on the Mac (its MTP layer predates Unsloth's December 7 update).
+
+**What grows (measured).** Long prompts alone barely move the footprint: a cold 24,000-token prompt peaked only 0.01 GB above the 13,367-token one. The growth comes from **context checkpoints**. Qwen4's linear-attention layers keep a recurrent state that cannot be rolled back token by token, so llama.cpp saves a copy of it near the end of each prompt. Each copy is 66.5 MiB of host memory, and the server keeps up to 32 per slot by default (`--ctx-checkpoints`), so they can add 2.1 GB. During the fill, the server's large heap allocations grew from 75 MB to 2,142 MB. A prompt that no longer shares the cached prefix, like the first prompt of the next task, erases them. **Inferred:** this is the 16.3–18.0 GB swing seen during coding above.
+
+The Metal allocations stay fixed:
+
+- the trunk takes 14,110 MiB (UD-IQ2_S: 13,087 MiB);
+- KV cache and recurrent state take 371 MiB in total;
+- compute buffers take 155 MiB for the model and 145 MiB for the MTP draft.
+
+`--ubatch-size 128` cuts the compute buffers to 126 and 115 MiB, which saves about 60 MiB of the 2.3 GB of growth, and costs 18% of prefill speed. The UD-IQ2_S trunk lowers the whole curve by 1.07 GB but leaves the same growth. Capping checkpoints at 8 stops the growth at about 0.5 GB and keeps the trunk that has coding results. A fourth option, UD-IQ2_S with `--ubatch-size 128`, was not run.
+
+**Coding with `--ctx-checkpoints 8` (measured).** The server ran the flags above plus `--ctx-checkpoints 8`, on a fresh load. A short screen first decoded at a median of 59.5 t/s, with a 24.8-second time to first token on the long prompt. The coding settings matched the earlier rows: temperature 0, one attempt per task, 8,192 output tokens, 900 seconds, concurrency 1, and Pi 1.8.0. The desktop's local-headroom check passed before each suite.
+
+| Suite | Score (95% Wilson) | Wall | Tasks/hour | 32 checkpoints (above) |
+|---|---:|---:|---:|---|
+| C1 smoke | 7/8 (53–98%) | 501 s | 50.25 | 7/8, 41.57/h |
+| real-repo-10 | 7/10 (40–89%) | 2,177 s | 11.58 | 7/10, 13.05/h |
+
+Both suites passed the same tasks as before. On `real-repo-10`, the seven passing tasks took 825 seconds against 839, and the lower rate comes from two failing tasks that ran longer: `refactor-shared-helpers` (684 s against 522, now `out_of_scope`) and `ci-paths-filter` (253 s against 178, out of tokens again). `recover-migration-index` failed as `tool_error` again, and the smoke miss was `python-two-bucket` again. Decode was 61.4 t/s median (responses of 50 tokens or more), prefill 536 t/s and MTP acceptance 90%, against 61.2, 517 and 91%. The server made 552 checkpoints during coding and restored only 3. **Inferred:** keeping fewer checkpoints costs little reprocessing; the extra prefill was not measured directly.
+
+**Gates during coding (measured, every 5 seconds).** Each window runs from suite start to suite end, so it is a little longer than the wall time above, which sums the task attempts only. Read counts show the total, then the first half, then the second half.
+
+| Gate | Smoke (559 s) | real-repo-10 (2,383 s) | 32 checkpoints, real-repo-10 |
+|---|---|---|---|
+| Trunk-drive reads | 4.4 MiB: 4.17 then 0.25 (pass) | 4.3 MiB: 1.0 then 3.3 (pass) | 46.2 MiB: 44.4 then 1.8 (pass) |
+| Engram drive | 6.4 MB/s | 8.5 MB/s | 13.8 MB/s |
+| Swap | 1,699 → 1,651 MiB, never above the start | 1,651 → 1,571 MiB, never above the start | 942 → 959 MiB, peak 999 (**fail**) |
+| Memory pressure | normal 100% | normal 100% | normal 72% (**fail**) |
+| Compressor | +268 MiB | +293 MiB | −695 MiB |
+| Server footprint | 15.7–16.4 GB | 15.9–16.4 GB | 16.3–18.0 GB |
+
+Swap only shrank. `bench/hybrid_qualification.py` requires end swap minus start swap to equal exactly 0, and the peak to stay at or below the start, so a decrease also fails by the letter. Read as "swap never grew", which is the gate's purpose, both suites pass every gate. Swap started high because of a measurement step: an earlier probe ran `vmmap` and `footprint` on the 16 GB server, and wired memory, the compressor and swap jumped while the server's own footprint stayed flat. **Inferred:** do not inspect a large server process with `vmmap` during a measured run.
+
+**Soak after coding (measured).** An optional soak on the coding configuration stopped at 1,726 seconds, short of 30 minutes, when swap rose 1.4 MiB above its value after load. Swap had been shrinking. At 1,697 s, host wired memory rose from 16.9 to 20.1 GiB in 6 seconds, while the server's footprint stayed at 16.0 GB and Metal memory in use at 14.6 GiB. Swap rose 57 MiB in those same samples. The process behind the jump was not identified, so the soak was not rerun. Up to that point decode held 59.1 t/s with no drift, time to first token was 4.9 s at p50 and 24.3 s at p95, and pressure stayed normal in 99.4% of samples. The trunk drive read 47 MiB in total, 46 MB of it in one burst, while the server process read 10 MB from both drives.
+
+**Assessment.** Context checkpoints were what grew. With `--ctx-checkpoints 8`, the server stayed at or below 16.4 GB through both coding suites, memory pressure stayed normal throughout, and swap never grew. Coding passed the same tasks. The smoke was faster and `real-repo-10` was 11% slower, all of it on failing tasks. The result is a candidate M6 coding route if a swap reading that only shrank counts as a pass. The scorer's exact-zero rule says it does not, and the only soak on this configuration was cut short by an unidentified process.
+
+- [Long-prompt memory probe, UD-IQ2_M](../results/reference/20261220T011232Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-long-prompt-memory-probe.json) and [UD-IQ2_S](../results/reference/20261220T013546Z-apple-m6-qwen4-35b-a3b-ud-iq2-s-long-prompt-memory-probe.json)
+- [Screen](../results/reference/20261220T015214Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-ctx-checkpoints-8-controlled-hybrid-screen.json) and [soak](../results/reference/20261220T024626Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-ctx-checkpoints-8-controlled-hybrid-soak.json) with `--ctx-checkpoints 8`
+- [C1 smoke](../results/reference/20261220T015525Z-qwen4-35b-a3b-ud-iq2-m-mtp-hybrid-ctx-checkpoints-8-c1-8-task-smoke-suite.json) and [real-repo-10](../results/reference/20261220T020459Z-qwen4-35b-a3b-ud-iq2-m-mtp-hybrid-ctx-checkpoints-8-c1-real-repo-10-suite.json) with `--ctx-checkpoints 8`
+
 ### Supporting job: summarising developer text
 
 This pass asked whether the M6 can do one supporting job for coding agents: summarise a long failed CI log or a merged pull-request diff well enough that an agent can act on the summary. The inputs, prompts, rubric and pass bar were fixed before any summary was generated.
