@@ -84,6 +84,61 @@ The IQ3_XXS `wrong patch` group comprises six out-of-scope submissions. Its thre
 
 Raw evidence: [Caveling suite](../results/reference/20261202T080000Z-caveling-real-suite.json), [IQ3_XXS suite](../results/reference/20261209T000000Z-qwen4-35b-a3b-iq3-xxs-real-repo-10-suite.json), and [Q4_K_M suite](../results/reference/20261210T003556Z-qwen4-35b-a3b-q4-k-m-real-repo-10-suite.json).
 
+### Swift fine-tune and Sharp template against the standard server
+
+On 2026-12-20 I tried two changes that claim shorter reasoning on the standard desktop setup. Each arm changed one thing:
+
+- **Swift:** [`ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF`](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF) at revision `7c3e26bf91a5d7614306330505bbfb381cc55022`, file `Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf` (15,537,914,080 bytes, SHA-256 `f16bc2bd2fec98d1b9157920e7d02cd7aa7aa5f6d7fa950d97e5a02ca3ec1a8c`). It is a Qwen4 fine-tune. Its second shard has the same SHA-256 as ISTA's `ngram/Qwen4-35B-A3B-ngram-BF16.gguf` (`7acac59c…`), so it reused the local n-gram table. Its embedded chat template is byte-identical to the standard model's.
+- **Sharp template:** the standard model with [`peculiar-ragdoll/Qwen-Sharp-Chat-Templates`](https://huggingface.co/peculiar-ragdoll/Qwen-Sharp-Chat-Templates) `qwen4/chat_template.jinja` v1.0.0, at revision `553ae5d46cc2e28554ff525d54fde7be60f54498` (SHA-256 `d673296f198fb2249f7ab665e477249e2590093599f0a19efea8fa8139508002`), passed with `--chat-template-file`. Against the model's own template it adds a "terse" block to the end of the agent's system prompt (lead with the answer, no preamble, and "ask a sharp question, don't guess" when a request is ambiguous). It also escapes control-token strings inside message data and accepts more effort names. The thinking default (`high`) and the tool-call format are unchanged.
+- **Same-day baseline:** the standard model and template as served.
+
+Every arm used the standard server's flags (llama.cpp `b12969-74e7f4465`, all experts on GPU, one 65,536-token slot, Q8 K/V, batch 2,048, ubatch 64, flash attention, Jinja, MTP off) and the settings of the 21/30 run: Pi 1.8.0, temperature 0, 8,192 tokens per request, 900 s per attempt, template-default reasoning, concurrency 1. Each task ran once. At temperature 0 the 21/30 run gave every task 3/3 or 0/3, so one attempt is close to a repeat of the others.
+
+**Measured, `real-repo-10`, one attempt per task:**
+
+| Run | Pass · 95% Wilson | Accepted tasks/hour | Generated tokens / success | Generated tokens | Thinking tokens | Failures | Decode / prefill (median t/s) |
+|---|---:|---:|---:|---:|---:|---|---:|
+| Standard, 21/30 run (2026-12-09, 3 attempts) | 21/30 · 52.1–83.3% | 21.16 | 2,496.4 | 146,382 | not recorded | out of scope 6, out of tokens 3 | — |
+| Standard, same-day baseline | 7/10 · 39.7–89.2% | 24.22 | 2,458.9 | 41,035 | 20,019 | out of tokens 1, tool error 1, out of scope 1 | 61.5 / 690 |
+| Swift | **8/10 · 49.0–94.3%** | **29.73** | 3,105.0 | 38,720 | 17,723 | tool error 1, out of scope 1 | 62.0 / 693 |
+| Sharp template | 8/10 · 49.0–94.3% | 19.51 | 3,606.9 | 60,105 | 37,839 | out of tokens 1, tool error 1 | 60.5 / 674 |
+
+| Task | 21/30 run | Baseline | Swift | Sharp |
+|---|---:|---:|---:|---:|
+| `bugfix-dhlisting-json` | 3/3 | pass | pass | pass |
+| `bugfix-intelligence-json` | 3/3 | pass | pass | pass |
+| `ci-paths-filter` | 0/3 | out of tokens | **pass** | out of tokens |
+| `feature-config-default-port` | 3/3 | pass | pass | pass |
+| `plan-dh-cert-resolution` | 3/3 | pass | pass | pass |
+| `recover-migration-index` | 0/3 | tool error | tool error | **pass** |
+| `refactor-sell-sheet-cents` | 3/3 | pass | pass | pass |
+| `refactor-shared-helpers` | 0/3 | out of scope | out of scope | tool error |
+| `review-config-default-port` | 3/3 | pass | pass | pass |
+| `testgen-intelligence-json` | 3/3 | pass | pass | pass |
+
+The baseline passed the same seven tasks as the 21/30 run. Swift and the Sharp template each kept all seven and added one: Swift `ci-paths-filter`, which no Qwen4 run had passed before, and Sharp `recover-migration-index`. One extra task on one attempt is well inside the intervals.
+
+Thinking tokens are the server's token count of each response's reasoning text, read from the agent's event log. On the seven tasks all three runs passed:
+
+| Run | Generated tokens | Thinking tokens | Summed attempt wall |
+|---|---:|---:|---:|
+| Baseline | 17,212 | 4,768 | 504 s |
+| Swift | 16,151 (−6%) | 3,987 (−16%) | 484 s |
+| Sharp template | 22,463 (+31%) | 8,522 (+79%) | 614 s |
+
+Median thinking tokens per request were 27.5 for the baseline, 25 for Swift and 37 for the Sharp template; most requests are short tool calls with little or no thinking. For scale, the baseline's seven passes differ from the 21/30 run's first attempts by about 1% in total generated tokens, and by up to 7% on a single task.
+
+**Measured, C1 smoke (eight Polyglot tasks, one attempt):** Swift passed 7/8 (52.9–97.8%) at 57.5 accepted tasks/hour. It failed `python-two-bucket` at the output cap, with 8,991 thinking tokens. The Sharp template passed 8/8 (67.6–100%) at 49.9/hour; its `go-alphametics` pass took 16,551 generated tokens over 29 requests. Neither arm had a tool call that failed to parse. No same-day baseline smoke was run; the [2026-12-12 desktop smoke](../results/reference/20261212T022650Z-qwen4-4060-default-sampling-c1-8-task-smoke-suite.json) passed 7/8 and failed `go-poker` at the output cap.
+
+**Inferred:**
+
+- Swift cut thinking on this corpus, but by far less than the publisher's 54% (that figure is at BF16 and `xhigh` effort; this run used IQ3_XXS and `high`). The 6% cut in generated tokens on shared passes is real but small. Its higher tasks/hour comes mostly from the extra pass.
+- The Sharp template made Qwen4 think and write more here, not less, which is the opposite of its [published result](https://huggingface.co/peculiar-ragdoll/Qwen-Sharp-Chat-Templates/tree/main/qwen4) at temperature 1.0 on Q4_K_M. Its tasks/hour fell by about a fifth.
+- Decode and prefill speed did not change; any speed difference comes from token counts.
+- Since the Go baselines were gofmt-ed, `recover-migration-index` now fails as `tool error` (missing recovery sequence) rather than `out of scope`. The pass count is unchanged.
+
+Raw evidence: [Swift smoke](../results/reference/20261220T180622Z-swift-qwen4-35b-a3b-gsq-rco-iq3-xxs-c1-8-task-smoke-suite.json), [Swift `real-repo-10`](../results/reference/20261220T181738Z-swift-qwen4-35b-a3b-gsq-rco-iq3-xxs-real-repo-10-suite.json), [Sharp smoke](../results/reference/20261220T184443Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-sharp-template-c1-8-task-smoke-suite.json), [Sharp `real-repo-10`](../results/reference/20261220T190237Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-sharp-template-real-repo-10-suite.json), and [same-day baseline](../results/reference/20261220T193812Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-same-day-baseline-real-repo-10-suite.json).
+
 ### PLE and unified-memory reconciliation
 
 The scouting sum for GSQ-RCO IQ3_XXS mixed the download footprint with resident memory. Its arithmetic is `15.54 + 21.76 + 2.00 = 39.30 GB` with the Q8_0 table, or `15.54 + 40.96 + 2.00 = 58.50 GB` with BF16—not 48–64 GB as a single required resident size. Even 58.50 GB remains a file-plus-cache arithmetic total, not a measurement of resident memory.
