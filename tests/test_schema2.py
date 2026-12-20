@@ -661,7 +661,7 @@ class Schema2AdapterTests(unittest.TestCase):
                 self.assertEqual(setup["id"], expected["id"])
                 self.assertNotIn("route", setup)
         self.assertEqual(report["clean"], 500)
-        self.assertEqual(report["partial"], 82)
+        self.assertEqual(report["partial"], 84)
         self.assertEqual(report["failed"], 0)
 
     def test_adapter_reads_every_committed_reference_json_without_writes(self):
