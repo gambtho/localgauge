@@ -425,11 +425,38 @@ Swap only shrank. `bench/hybrid_qualification.py` now requires only that swap do
 
 **Soak after coding (measured).** An optional soak on the coding configuration stopped at 1,726 seconds, short of 30 minutes, when swap rose 1.4 MiB above its value after load. Swap had been shrinking. At 1,697 s, host wired memory rose from 16.9 to 20.1 GiB in 6 seconds, while the server's footprint stayed at 16.0 GB and Metal memory in use at 14.6 GiB. Swap rose 57 MiB in those same samples. The process behind the jump was not identified, so the soak was not rerun. Up to that point decode held 59.1 t/s with no drift, time to first token was 4.9 s at p50 and 24.3 s at p95, and pressure stayed normal in 99.4% of samples. The trunk drive read 47 MiB in total, 46 MB of it in one burst, while the server process read 10 MB from both drives.
 
-**Assessment.** Context checkpoints were what grew. With `--ctx-checkpoints 8`, the server stayed at or below 16.4 GB through both coding suites, memory pressure stayed normal throughout, and swap never grew. Coding passed the same tasks. The smoke was faster and `real-repo-10` was 11% slower, all of it on failing tasks. The result is a candidate M6 coding route: under the no-growth swap rule a reading that only shrank passes. The only soak on this configuration was cut short by an unidentified process, so it still needs a full soak.
+**Assessment.** Context checkpoints were what grew. With `--ctx-checkpoints 8`, the server stayed at or below 16.4 GB through both coding suites, memory pressure stayed normal throughout, and swap never grew. Coding passed the same tasks. The smoke was faster and `real-repo-10` was 11% slower, all of it on failing tasks. The result is a candidate M6 coding route: under the no-growth swap rule a reading that only shrank passes. The soak above was cut short by an unidentified process; the clean soak below completed and qualified.
 
 - [Long-prompt memory probe, UD-IQ2_M](../results/reference/20261220T011232Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-long-prompt-memory-probe.json) and [UD-IQ2_S](../results/reference/20261220T013546Z-apple-m6-qwen4-35b-a3b-ud-iq2-s-long-prompt-memory-probe.json)
 - [Screen](../results/reference/20261220T015214Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-ctx-checkpoints-8-controlled-hybrid-screen.json) and [soak](../results/reference/20261220T024626Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-ctx-checkpoints-8-controlled-hybrid-soak.json) with `--ctx-checkpoints 8`
 - [C1 smoke](../results/reference/20261220T015525Z-qwen4-35b-a3b-ud-iq2-m-mtp-hybrid-ctx-checkpoints-8-c1-8-task-smoke-suite.json) and [real-repo-10](../results/reference/20261220T020459Z-qwen4-35b-a3b-ud-iq2-m-mtp-hybrid-ctx-checkpoints-8-c1-real-repo-10-suite.json) with `--ctx-checkpoints 8`
+
+#### Clean soak with `--ctx-checkpoints 8`
+
+The same server flags, in a newly started server process, ran a screen and then a full soak with the same workload as every soak above. Nothing inspected the server process during the run. A process listing (`top -l 1` every 5 seconds, system-wide) ran beside the usual 2-second sampler, to name the source of any wired-memory jump.
+
+**Screen (measured).** Load 10.1 s, decode median 59.6 t/s, 24.4 s to first token on the long prompt, MTP acceptance 81%. The trunk drive read 0.1 MiB, swap stayed at 859 MiB and pressure stayed normal.
+
+**Soak (measured).** 150 gated requests over 1,824 seconds, scored by `bench/hybrid_qualification.py` with the no-growth swap rule. **Verdict: controlled hybrid**, every gate passing.
+
+| Gate | Clean soak | Cut-short soak (above) |
+|---|---|---|
+| Duration | 1,824 s | 1,726 s (**fail**) |
+| Decode median, first → last quarter | 59.5 → 58.7 t/s | 59.1 → 59.1 t/s |
+| Decode p50 / p5 | 59.3 / 56.3 t/s | 59.0 / 55.9 t/s |
+| Time to first token p50 / p95 | 4.9 / 24.2 s | 4.9 / 24.3 s |
+| Trunk-drive reads: total, first half, second half | 4.42, 0.57, 3.85 MiB | 46.9, 45.9, 0.95 MiB |
+| Engram drive | 3.3 MB/s | 9.0 MB/s |
+| Swap | 859 → 851 MiB, never above the start | grew 1.4 MiB (**fail**) |
+| Memory pressure | normal 100% | normal 99.4% |
+| Compressor | +20 MiB | −51 MiB |
+| Stability | same process, all HTTP 200, healthy at the end | stopped early (**fail**) |
+
+Host wired memory stayed between 16.43 and 16.74 GiB, so there was no jump like the 3.2 GiB one that cut the earlier soak short. The largest step was +0.29 GiB at 1,133 s. That step could not be attributed to a process: in the listing, no process's memory changed by more than about 30 MiB around it, and the server's own footprint stayed at 16.0 GB throughout the soak. Metal memory in use peaked at 14.6 GiB. MTP acceptance was 80% and prefill on prompts over 1,000 tokens had a median of 580 t/s.
+
+**Assessment.** With this soak and the coding-time gates above, the `--ctx-checkpoints 8` configuration qualifies as a controlled hybrid on the 24 GiB Mac. It is a candidate production coding server for the M6; switching to it is a separate decision. **Inferred:** the earlier soak's wired-memory jump came from outside the server. It did not recur on the same flags, but one clean run cannot rule out an intermittent cause inside the server. The lower Engram read rate in this soak is not explained.
+
+- [Screen](../results/reference/20261220T050724Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-ctx-checkpoints-8-controlled-hybrid-screen.json) and [clean soak](../results/reference/20261220T051006Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-ctx-checkpoints-8-controlled-hybrid-soak.json) with `--ctx-checkpoints 8`
 
 ### Supporting job: summarising developer text
 
