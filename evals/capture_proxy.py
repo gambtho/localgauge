@@ -198,6 +198,11 @@ class RecordingProxy:
                     recorder._record(200, error.body, started, started_at=started_at, error="proxy client disconnected", **observed)
                     return
                 except (AttributeError, OSError, TimeoutError, http.client.HTTPException) as error:
+                    if disconnected.is_set():
+                        # Closing upstream after the client left makes the read fail, often as IncompleteRead:
+                        # that is the same disconnect, not an upstream failure.
+                        recorder._record(200, b"", started, started_at=started_at, error="proxy client disconnected", **observed)
+                        return
                     response_body = json.dumps({"error": str(error)}).encode()
                     recorder._record(502, response_body, started, started_at=started_at, error=str(error), **observed)
                     self._safe_reply(502, "application/json", response_body)

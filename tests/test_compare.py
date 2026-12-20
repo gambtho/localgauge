@@ -6,6 +6,7 @@ import json
 import math
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from evals import compare
@@ -308,6 +309,45 @@ class InfrastructureStopTests(CompareTestCase):
         lost = {"started_at": "s", "response_status": None, "error": "connection refused"}
         self.save("local", self.name, 0, attempts=[
             attempt(False, timed_out=True, limit_stop="time_limit", metrics=None, request_errors=[lost, lost])])
+        self.assertEqual(len(self.report()["infrastructure_stops"]), 1)
+
+    def timed_out(self, *last, ends=1798.0):
+        """A timed-out attempt: a good request at 0 s, then the ``last`` requests a minute apart, the final one
+        ending ``ends`` seconds after the first began."""
+        start = datetime(2026, 12, 1, tzinfo=timezone.utc)
+        requests = [{"started_at": start.isoformat(), "response_status": 200, "wall_seconds": 50.0}]
+        for number, changes in enumerate(last, 1):
+            requests.append({"started_at": (start + timedelta(minutes=number)).isoformat(), "response_status": 200,
+                             "wall_seconds": 50.0, **changes})
+        requests[-1]["wall_seconds"] = ends - 60 * len(last)
+        return attempt(False, timed_out=True, limit_stop="time_limit", timeout_seconds=1800,
+                       elapsed_wall_seconds=1800.5, metrics={"generated_tokens": 1, "server_requests": requests},
+                       request_errors=[{key: request[key] for key in ("started_at", "response_status", "error")}
+                                       for request in requests if "error" in request])
+
+    def test_a_request_cut_off_by_the_time_limit_is_a_failure_whatever_status_the_proxy_logged(self):
+        disconnected = {"error": "proxy client disconnected"}
+        read_failed = {"response_status": 502, "error": "IncompleteRead(0 bytes read)"}
+        self.save("local", self.name, 0, attempts=[
+            self.timed_out(disconnected), self.timed_out(read_failed), self.timed_out({}, read_failed)])
+
+        report = self.report()
+
+        self.assertEqual(report["infrastructure_stops"], [])
+        self.assertEqual(report["overall"]["local_rate"], 0)
+
+    def test_a_provider_failure_well_before_the_time_limit_is_still_a_stop(self):
+        busy, slow = {"response_status": 503, "error": "busy"}, {"response_status": 429, "error": "slow down"}
+        lost = {"error": "connection reset"}
+        self.save("local", self.name, 0, attempts=[self.timed_out(failed, ends=1000.0) for failed in (busy, slow, lost)])
+        self.assertEqual([stop["reason"] for stop in self.report()["infrastructure_stops"]],
+                         ["the last request failed (503)", "the last request failed (429)",
+                          "the last request failed (connection or stream error)"])
+
+    def test_two_failed_requests_in_a_row_at_the_time_limit_stay_a_stop(self):
+        failed = {"response_status": 503, "error": "busy"}
+        read_failed = {"response_status": 502, "error": "IncompleteRead(0 bytes read)"}
+        self.save("local", self.name, 0, attempts=[self.timed_out(failed, read_failed)])
         self.assertEqual(len(self.report()["infrastructure_stops"]), 1)
 
     def test_an_attempt_with_no_request_at_all_is_a_setup_stop(self):
