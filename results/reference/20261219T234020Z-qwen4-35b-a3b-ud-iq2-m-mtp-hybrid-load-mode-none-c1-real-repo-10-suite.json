@@ -1,0 +1,367 @@
+{
+  "attempts": [],
+  "benchmark_commit": "f1ea01061872c2024a7947d6317fd0c8c6dfd63e2a50470f8c7800ed6a283f41",
+  "evidence": "measured",
+  "failed_attempts": [
+    {
+      "attempt": 1,
+      "category": "out_of_tokens",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "ci-paths-filter"
+    },
+    {
+      "attempt": 1,
+      "category": "tool_error",
+      "failing_criteria": [
+        "missing_recovery_sequence"
+      ],
+      "task": "recover-migration-index"
+    },
+    {
+      "attempt": 1,
+      "category": "tool_error",
+      "failing_criteria": [
+        "structural_check_failed"
+      ],
+      "task": "refactor-shared-helpers"
+    }
+  ],
+  "finished_at": "2026-12-20T00:15:55.789950+00:00",
+  "held_out": false,
+  "languages": [
+    {
+      "attempts": 10,
+      "cached_prompt_tokens": 2310086,
+      "failure_categories": {
+        "out_of_tokens": 1,
+        "tool_error": 2
+      },
+      "failures": 3,
+      "generated_tokens": 71720,
+      "language": "go",
+      "mean_wall_seconds": 193.132,
+      "new_prompt_tokens": 238825,
+      "pass_rate": 0.7,
+      "passes": 7,
+      "requests": 203,
+      "tool_calls": 230,
+      "tool_errors": 14,
+      "wall_seconds": 1931.318
+    }
+  ],
+  "local_headroom": {
+    "attempts_sampled": 10,
+    "available_memory_bytes": {
+      "max": 83878547456,
+      "median": 82216079360,
+      "min": 80308568064
+    },
+    "load_per_cpu": {
+      "max": 0.2753,
+      "median": 0.1021,
+      "min": 0.0581
+    },
+    "logical_cpus": 24,
+    "low": false,
+    "low_reasons": [],
+    "override_used": false,
+    "rerun_candidates": [],
+    "sample_interval_seconds": 60,
+    "samples": 36,
+    "thresholds": {
+      "max_load_per_cpu": 0.5,
+      "min_available_memory_bytes": 17179869184
+    }
+  },
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "qwen4-35b-a3b-ud-iq2m-hybrid",
+  "note": "Server: report 67's exact flags plus --load-mode none, on the configuration that passed its second 30-minute controlled-hybrid soak. Hybrid gates measured on the server machine every 5 s during this suite (2,133 s): trunk-drive reads 46.2 MiB (44.4 then 1.8 MiB, pass; 42.2 MB of it in one 5-second burst, whose reader could not be attributed); Engram drive 13.8 MB/s (pass); compressor -695 MiB (pass); swap 942 to 959 MiB, peak 999 MiB (fail); memory pressure normal in 72% of samples (fail: warning in 120 of 427). The same 7 tasks passed as with the trunk mmapped; recover-migration-index and refactor-shared-helpers now fail as tool_error, not out_of_scope, with no out-of-scope files in their diffs.",
+  "overall": {
+    "attempts": 10,
+    "cached_prompt_tokens": 2310086,
+    "failure_categories": {
+      "out_of_tokens": 1,
+      "tool_error": 2
+    },
+    "failures": 3,
+    "generated_tokens": 71720,
+    "mean_wall_seconds": 193.132,
+    "new_prompt_tokens": 238825,
+    "pass_rate": 0.7,
+    "passes": 7,
+    "requests": 203,
+    "tool_calls": 230,
+    "tool_errors": 14,
+    "wall_seconds": 1931.318
+  },
+  "profile": "pi-local",
+  "question": "Holding the trunk out of the page cache with --load-mode none (the Engram still read lazily), how many of the ten real-repository tasks does UD-IQ2_M with MTP at 1x32K accept in one attempt each, against 7/10 with the trunk mmapped?",
+  "record_type": "suite_summary",
+  "run_id": "20261219T234020Z-qwen4-35b-a3b-ud-iq2-m-mtp-hybrid-load-mode-none-c1-real-repo-10-suite",
+  "schema_version": 2,
+  "selection_seed": 0,
+  "server": {
+    "build_info": "b13034-04a0341f2",
+    "evidence": "measured",
+    "launch": {
+      "alias": "qwen4-35b-a3b-ud-iq2m-hybrid",
+      "batch": 2048,
+      "build": "b13034-04a0341f2",
+      "cpu_moe": null,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q4_0",
+      "kv_type_v": "q4_0",
+      "lazy_mode": "on",
+      "load_mode": "none",
+      "mtp": null,
+      "n_ctx": 32768,
+      "ple": "Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf",
+      "reasoning_budget": null,
+      "slots": 1,
+      "spec_draft_n_max": 1,
+      "spec_type": "draft-mtp",
+      "ubatch": 256
+    },
+    "model_alias": "qwen4-35b-a3b-ud-iq2m-hybrid",
+    "n_ctx": 32768,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 32768,
+    "id": "ec4128eda932c2540c942241271c65d18a7632f18555d9363cf8123bf254e122",
+    "model": "qwen4-35b-a3b-ud-iq2m-hybrid",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-ud-iq2m-hybrid-32768-pi-local"
+  },
+  "started_at": "2026-12-19T23:40:20.783427+00:00",
+  "task_count": 10,
+  "task_set": {
+    "id": "real-tasks",
+    "version": "f1ea01061872c2024a7947d6317fd0c8c6dfd63e2a50470f8c7800ed6a283f41"
+  },
+  "tasks": [
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 58206,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/bugfix-dhlisting-json",
+      "generated_tokens": 1888,
+      "language": "go",
+      "mean_wall_seconds": 65.237,
+      "new_prompt_tokens": 7514,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 10,
+      "result": "20261219T234020Z-991dcd41-bugfix-dhlisting-json.json",
+      "task": "bugfix-dhlisting-json",
+      "tool_calls": 9,
+      "tool_errors": 0,
+      "wall_seconds": 65.237
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 133702,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/bugfix-intelligence-json",
+      "generated_tokens": 3310,
+      "language": "go",
+      "mean_wall_seconds": 101.073,
+      "new_prompt_tokens": 9075,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 20,
+      "result": "20261219T234144Z-ea0f07be-bugfix-intelligence-json.json",
+      "task": "bugfix-intelligence-json",
+      "tool_calls": 19,
+      "tool_errors": 1,
+      "wall_seconds": 101.073
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 13132,
+      "failure_categories": {
+        "out_of_tokens": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/ci-paths-filter",
+      "generated_tokens": 10264,
+      "language": "go",
+      "mean_wall_seconds": 178.096,
+      "new_prompt_tokens": 4184,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 4,
+      "result": "20261219T234340Z-60f1bc72-ci-paths-filter.json",
+      "task": "ci-paths-filter",
+      "tool_calls": 3,
+      "tool_errors": 0,
+      "wall_seconds": 178.096
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 237756,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/feature-config-default-port",
+      "generated_tokens": 9269,
+      "language": "go",
+      "mean_wall_seconds": 292.84,
+      "new_prompt_tokens": 65255,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 21,
+      "result": "20261219T234651Z-c0b8e581-feature-config-default-port.json",
+      "task": "feature-config-default-port",
+      "tool_calls": 26,
+      "tool_errors": 0,
+      "wall_seconds": 292.84
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 209664,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/plan-dh-cert-resolution",
+      "generated_tokens": 5362,
+      "language": "go",
+      "mean_wall_seconds": 151.693,
+      "new_prompt_tokens": 14047,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 17,
+      "result": "20261219T235159Z-3f067e86-plan-dh-cert-resolution.json",
+      "task": "plan-dh-cert-resolution",
+      "tool_calls": 20,
+      "tool_errors": 1,
+      "wall_seconds": 151.693
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 967911,
+      "failure_categories": {
+        "tool_error": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/recover-migration-index",
+      "generated_tokens": 14421,
+      "language": "go",
+      "mean_wall_seconds": 392.774,
+      "new_prompt_tokens": 38679,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 64,
+      "result": "20261219T235512Z-effb4810-recover-migration-index.json",
+      "task": "recover-migration-index",
+      "tool_calls": 68,
+      "tool_errors": 5,
+      "wall_seconds": 392.774
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 130475,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/refactor-sell-sheet-cents",
+      "generated_tokens": 3420,
+      "language": "go",
+      "mean_wall_seconds": 105.889,
+      "new_prompt_tokens": 8277,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 19,
+      "result": "20261220T000154Z-4743b2fa-refactor-sell-sheet-cents.json",
+      "task": "refactor-sell-sheet-cents",
+      "tool_calls": 20,
+      "tool_errors": 3,
+      "wall_seconds": 105.889
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 478361,
+      "failure_categories": {
+        "tool_error": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/refactor-shared-helpers",
+      "generated_tokens": 19406,
+      "language": "go",
+      "mean_wall_seconds": 521.906,
+      "new_prompt_tokens": 72559,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 35,
+      "result": "20261220T000358Z-51081de1-refactor-shared-helpers.json",
+      "task": "refactor-shared-helpers",
+      "tool_calls": 50,
+      "tool_errors": 4,
+      "wall_seconds": 521.906
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 63809,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/review-config-default-port",
+      "generated_tokens": 2168,
+      "language": "go",
+      "mean_wall_seconds": 73.034,
+      "new_prompt_tokens": 15972,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 7,
+      "result": "20261220T001306Z-969329c3-review-config-default-port.json",
+      "task": "review-config-default-port",
+      "tool_calls": 10,
+      "tool_errors": 0,
+      "wall_seconds": 73.034
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 17070,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/testgen-intelligence-json",
+      "generated_tokens": 2212,
+      "language": "go",
+      "mean_wall_seconds": 48.776,
+      "new_prompt_tokens": 3263,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 6,
+      "result": "20261220T001428Z-54f63775-testgen-intelligence-json.json",
+      "task": "testgen-intelligence-json",
+      "tool_calls": 5,
+      "tool_errors": 0,
+      "wall_seconds": 48.776
+    }
+  ],
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
