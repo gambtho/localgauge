@@ -195,7 +195,16 @@ def qualify(
         gates["swap"] = _missing("no gated swap samples")
     else:
         delta = swaps[-1] - swaps[0]
-        gates["swap"] = _gate(delta == 0 and max(swaps) <= swaps[0], {"delta_mib": delta, "max_mib": max(swaps)})
+        peak = max(swaps)
+        # No growth: a shrink passes, and no sample may rise above the start value.
+        passed = delta <= 0 and peak <= swaps[0]
+        if not passed:
+            reason = f"grew {delta:g} MiB" if delta > 0 else f"peaked {peak - swaps[0]:g} MiB above start"
+        elif delta < 0:
+            reason = f"no growth (shrank {-delta:g} MiB)"
+        else:
+            reason = "no growth"
+        gates["swap"] = _gate(passed, {"delta_mib": delta, "max_mib": peak}, reason)
 
     levels = [item.get("pressure_level") for item in samples]
     if not samples or any(not isinstance(value, int) for value in levels):
