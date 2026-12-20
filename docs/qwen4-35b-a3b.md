@@ -137,7 +137,7 @@ Median thinking tokens per request were 27.5 for the baseline, 25 for Swift and 
 - Decode and prefill speed did not change; any speed difference comes from token counts.
 - Since the Go baselines were gofmt-ed, `recover-migration-index` now fails as `tool error` (missing recovery sequence) rather than `out of scope`. The pass count is unchanged.
 
-Raw evidence: [Swift smoke](../results/reference/20261220T180622Z-swift-qwen4-35b-a3b-gsq-rco-iq3-xxs-c1-8-task-smoke-suite.json), [Swift `real-repo-10`](../results/reference/20261220T181738Z-swift-qwen4-35b-a3b-gsq-rco-iq3-xxs-real-repo-10-suite.json), [Sharp smoke](../results/reference/20261220T184443Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-sharp-template-c1-8-task-smoke-suite.json), [Sharp `real-repo-10`](../results/reference/20261220T190237Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-sharp-template-real-repo-10-suite.json), and [same-day baseline](../results/reference/20261220T193812Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-same-day-baseline-real-repo-10-suite.json).
+Raw evidence: [Swift smoke](../results/reference/20261220T180622Z-swift-qwen4-35b-a3b-gsq-rco-iq3-xxs-c1-8-task-smoke-suite.json), [Swift real-repo-10](../results/reference/20261220T181738Z-swift-qwen4-35b-a3b-gsq-rco-iq3-xxs-real-repo-10-suite.json), [Sharp smoke](../results/reference/20261220T184443Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-sharp-template-c1-8-task-smoke-suite.json), [Sharp real-repo-10](../results/reference/20261220T190237Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-sharp-template-real-repo-10-suite.json), and [same-day baseline](../results/reference/20261220T193812Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-same-day-baseline-real-repo-10-suite.json).
 
 ### PLE and unified-memory reconciliation
 
