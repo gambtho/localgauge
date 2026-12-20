@@ -550,6 +550,41 @@ Ranges are 95% Wilson intervals for the acceptable share. The bar, fixed before 
 
 **Assessment.** **Measured:** Flint meets the 12/15 bar on both lists, 13/15 and 12/15, at the same time per input as MiniCPM5. It made one critical error, on the first list; MiniCPM5 made none in either run. **Inferred:** these runs do not establish a difference between the two models' acceptable shares, and they do not establish that the models are equivalent; the intervals overlap almost entirely. Flint's second-list result sits on the minimum with no margin, and its one critical error is a wrong file name on a long diff, which is the failure the route already excludes ("not for very long diffs"). Whether one critical error in 30 is acceptable for the route is a decision, not a measurement.
 
+#### MiniCPM5 on the desktop CPU
+
+The M6's Qwen4 coding configuration needs the whole M6, so the summary job needs another home if the M6 switches to coding. This pass asked whether the same MiniCPM5 file can do the job on the desktop's CPU, with no GPU, fast enough and cheaply enough to stay resident beside other work. It ran both input lists, 30 inputs, with the same prompts, rubric, critical-error rule, truncation rule, scorer and bar. All 30 prompts were byte-identical to the ones the M6 got.
+
+**Setup (measured).** The same MiniCPM5-15B-A2.5B Q4_K_M file (SHA-256 checked against the plan) on an AMD Ryzen 9 5900X (12 cores, 24 threads) with 94 GB of memory. The desktop's CUDA build of llama.cpp aborted at start whenever the GPU was hidden, even when only listing devices, so the server was a CPU-only build of the same llama.cpp commit (no CUDA libraries; it lists no devices). The VRAM in use stayed at the shared server's own figure for the whole pass. The server flags matched the M6's: one 32K slot, batch 2,048, `--ubatch-size 256`, q8_0 K and V cache, flash attention, thinking off in the template, temperature 0 and 1,024 output tokens. It listened on loopback beside the desktop's shared GPU server, which was not restarted.
+
+**Thread count (measured).** A screen of 3 inputs from the first list (a short log, a short diff and a 40,000-character log) ran at 8 and at 12 threads:
+
+| Threads | Short log | Short diff | Long log | Server CPU use | Load per CPU (median, max) |
+|---:|---:|---:|---:|---:|---:|
+| 8 | 52.6 s | 74.3 s | 801.6 s | 7.8 CPUs | 0.37, 0.42 |
+| 12 | 44.6 s | 62.2 s | 621.2 s | 11.6 CPUs | 0.51, 0.59 |
+
+Twelve threads were 1.2–1.3 times faster for 1.5 times the CPU, and they put the desktop past the 0.5-per-CPU limit of the [local headroom check](#local-headroom) that coding runs use. The full job ran at 8 threads. Its outputs for the three screen inputs are the 8-thread screen's, from the same server command.
+
+| Model | Inputs | Acceptable | Critical errors | Mean total / 20 | Mean accuracy | Median time per input | Slowest input | Bar |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| MiniCPM5-15B-A2.5B Q4_K_M, desktop CPU, 8 threads, 1×32K | first list | 13/15 · 62–96% | 0 | 16.7 | 4.1 | 317.3 s | 839.7 s | meets 12/15 |
+| MiniCPM5-15B-A2.5B Q4_K_M, M6, 1×32K | first list | 12/15 · 55–93% | 0 | 16.3 | 3.9 | 14.4 s | 24.9 s | **pass** |
+| MiniCPM5-15B-A2.5B Q4_K_M, desktop CPU, 8 threads, 1×32K | second list | 13/15 · 62–96% | 1 | 16.6 | 4.1 | 234.0 s | 906.3 s | meets 12/15; 1 critical error |
+| MiniCPM5-15B-A2.5B Q4_K_M, M6, 1×32K | second list | 14/15 · 70–99% | 0 | 17.1 | 4.2 | 12.6 s | 25.7 s | **pass** |
+
+Ranges are 95% Wilson intervals. The calibration is the earlier Haiku 5.5 result on each list (13/15 and 12/15), not scored again, so the CPU runs meet both parts of the bar on both lists.
+
+- **First list:** all 8 logs and 5 of 7 diffs passed. The misses are #49 and #69, both long cut diffs, at accuracy 3. On the M6 the misses were a log, #21 and #69.
+- **Second list:** 7 of 8 logs and 6 of 7 diffs passed. The critical error is a Dependabot log: the summary told the agent to look at `run.py` in the repository, but the log shows `run.py` is Dependabot's own script inside its container. I checked this against the log and agree with the scorer. Qwen3-14B made the same mistake on the first list. The M6's MiniCPM5 summary of the same log passed. The other miss is #44 at accuracy 3, the M6's one miss on this list too.
+- **Speed:** the 8 inputs over 8K tokens on the first list took a median of 677 seconds, and the 7 on the second list 482 seconds, against 23 and 19 seconds on the M6. Prompt processing ran at 18–80 tokens per second, slower on longer prompts, against 740–1,170 on the M6. Decoding ran at 6.5–17.6 t/s, also slower on longer prompts, against 43–72 on the M6. The largest prompt was 15.9K tokens. The 30 inputs took 2 hours 48 minutes in all, one after another.
+- **Scoring:** Sonnet 5.5 scored the 30 summaries blind, one per call, in the driver's shuffled order, through the same subscription route as before. Two replies (a log on the first list and #44 on the second) failed to parse on both of the driver's attempts. A second pass of the score step re-scored only those two, and both parsed. This was scored on its own, a week or more after the M6 runs, with no hand-check.
+
+**Cost to other work (measured).** Over the run the server used an average of 7.8 CPUs, 32% of the desktop's 24. The desktop's one-minute load was a median of 0.36 per CPU (at most 0.44), and its CPUs were 36% busy at the median (at most 52%). Its resident memory was 18.3 GiB at the end of the run: 9.9 GiB of its own memory plus 8.4 GiB of the mapped model file. During the 3-input screen it was 15.4–15.7 GiB. A one-minute probe sent a short request (64 output tokens) to the shared GPU server. It decoded at a median of 68.1 t/s before the run (8 probes, 65.5–69.2), 66.8 t/s during it (154 probes, 61.9–69.3) and 68.1 t/s after it (7 probes, 66.7–69.1). That is a 2% drop at the median while summaries ran. **Inferred:** the drop is small next to the summary job's own speed, and probably comes from the two servers sharing memory bandwidth and the shared server's CPU-side work. It was not tested.
+
+**Both lists pooled (30 inputs, information only):** 26/30 acceptable (70–95%) with 1 critical error: 15/16 on logs and 11/14 on diffs. MiniCPM5 on the M6 was 26/30 with none.
+
+**Assessment.** **Measured:** on the desktop CPU, MiniCPM5 meets the 12/15 bar on both lists, 13/15 each, with one critical error on the second list. It takes 234–317 seconds per input at the median, about 20 times the M6's 12.6–14.4 seconds, and up to 15 minutes for a 40,000-character input. It uses about 8 of the desktop's 24 CPUs while it works, and the shared GPU server decoded 2% slower meanwhile. **Inferred:** this does not qualify the desktop CPU as the summary job's home. The scores are close to the M6's, but the time per input is too long for a first pass that an agent waits on, and the critical error means the second list falls short of MiniCPM5's record of none on the M6. Prompt processing on the CPU is the limit: it runs at 18–80 tokens per second, and the long inputs spend most of their time there. Other CPU settings, such as an unquantized cache, were not tried.
+
 ### Recursive Flint 1.1 as the coding model on the 24 GiB Mac
 
 This pass tried one newer model for the M6's coding job: Recursive Flint 1.1, a 39.8B mixture-of-experts model with about 2.5B active parameters, at Unsloth's UD-IQ3_XXS quant (14.58 GB). Its vendor publishes SWE-bench Verified 76.6 ([model card](https://huggingface.co/RecursiveSI/flint-v1.1)); that score was not reproduced here. The file is pinned by revision and SHA-256 in [its plan](https://github.com/gambtho/localgauge/blob/main/plans/remote-m6-flint-v1.1-ud-iq3-xxs.json). The stages and their gates were fixed before any run: residency at 1×32K and 1×64K, then the C1 smoke (continue at 4/8 or more), then `real-repo-10` once (continue at 3/10 or more), then two more `real-repo-10` runs, all inside a six-hour window. Two `real-repo-10` runs fitted. A follow-up pass the next day ran the third with one launch change, the host prompt cache off (`--cache-ram 0`), after a residency check with the same flag.
