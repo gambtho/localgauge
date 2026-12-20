@@ -1,0 +1,1431 @@
+{
+  "assessment": {
+    "qualification": "not applied; a memory probe is not a 30-minute soak",
+    "screen_only": true
+  },
+  "attempts": [
+    {
+      "aborted": null,
+      "context_checkpoints_created": 97,
+      "fill": {
+        "compressor_gib_start_end": [
+          2.028,
+          3.219
+        ],
+        "draft_tokens": 136,
+        "draft_tokens_accepted": 109,
+        "metal_in_use_system_memory_peak_gib": 14.598,
+        "pressure_levels": [
+          1,
+          2
+        ],
+        "pressure_normal_share": 0.8472,
+        "process_footprint_end_bytes": 17954000000,
+        "process_footprint_peak_bytes": 18001000000,
+        "samples": 72,
+        "seconds": 70.2,
+        "swap_used_mib_start_end_max": [
+          943.38,
+          943.38,
+          943.38
+        ],
+        "turns": 37
+      },
+      "label": "A: the earlier load-mode-none coding configuration",
+      "launch": {
+        "alias": null,
+        "batch": 2048,
+        "build": "b13034-04a0341f2",
+        "cpu_moe": null,
+        "ctx_checkpoints": null,
+        "draft": null,
+        "flash_attention": true,
+        "gpu_layers": 999,
+        "kv_type_k": "q4_0",
+        "kv_type_v": "q4_0",
+        "lazy_mode": "on",
+        "load_mode": "none",
+        "mtp": null,
+        "n_ctx": 32768,
+        "ple": "Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf",
+        "reasoning_budget": null,
+        "slots": 1,
+        "spec_draft_n_max": 1,
+        "spec_type": "draft-mtp",
+        "ubatch": 256
+      },
+      "load_seconds": 10.1,
+      "loaded": true,
+      "metal_allocations": {
+        "context_checkpoint_mib": 66.485,
+        "context_checkpoints_max": 32,
+        "cpu_compute_mib_target_then_draft": [
+          14.53,
+          14.51
+        ],
+        "cpu_mapped_engram_mib": 10986.57,
+        "cpu_model_mib": 272.81,
+        "metal_compute_mib_target_then_draft": [
+          154.7,
+          145.25
+        ],
+        "metal_kv_and_recurrent_mib": 371.45,
+        "metal_model_mib": 14110.25,
+        "source": "server log at verbosity 4"
+      },
+      "post_load": {
+        "metal_in_use_system_memory_bytes": 15585247232,
+        "pressure_level": 1,
+        "process_footprint_bytes": 15665541792,
+        "swap_used_mib": 943.38
+      },
+      "requests": [
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "warm-small",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 35,
+            "draft_tokens_accepted": 28,
+            "generated_tokens": 64,
+            "generation_tokens_per_second": 60.932676163137074,
+            "input_tokens": 684,
+            "prefill_tokens_per_second": 591.5844517075947,
+            "wall_seconds": 2.192
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.102,
+              2.295
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.568,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16018000000,
+            "process_footprint_peak_bytes": 16023000000,
+            "swap_used_mib_start_end_max": [
+              943.38,
+              943.38,
+              943.38
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "long-13k",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 135,
+            "draft_tokens_accepted": 119,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 60.50308672512451,
+            "input_tokens": 13367,
+            "prefill_tokens_per_second": 553.5073992017766,
+            "wall_seconds": 28.372
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.331,
+              2.034
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.598,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16026000000,
+            "process_footprint_peak_bytes": 16030999999,
+            "swap_used_mib_start_end_max": [
+              943.38,
+              943.38,
+              943.38
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "p24k-cold",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 56.90013423968925,
+            "input_tokens": 24022,
+            "prefill_tokens_per_second": 542.7275736446772,
+            "wall_seconds": 48.751
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.032,
+              1.985
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.598,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16036000000,
+            "process_footprint_peak_bytes": 16045000000,
+            "swap_used_mib_start_end_max": [
+              943.38,
+              943.38,
+              943.38
+            ]
+          }
+        },
+        {
+          "cache_prompt": true,
+          "error": null,
+          "label": "agent-16k",
+          "metrics": {
+            "cached_tokens": 13,
+            "draft_tokens": 142,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 56.52790949150152,
+            "input_tokens": 16009,
+            "prefill_tokens_per_second": 543.5468487711016,
+            "wall_seconds": 33.97
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.978,
+              1.992
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.568,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16036000000,
+            "process_footprint_peak_bytes": 16046000000,
+            "swap_used_mib_start_end_max": [
+              943.38,
+              943.38,
+              943.38
+            ]
+          }
+        },
+        {
+          "cache_prompt": true,
+          "error": null,
+          "label": "agent-24k",
+          "metrics": {
+            "cached_tokens": 15762,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 57.67591833632795,
+            "input_tokens": 8260,
+            "prefill_tokens_per_second": 520.6826691908219,
+            "wall_seconds": 20.292
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.991,
+              1.948
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.598,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16106000000,
+            "process_footprint_peak_bytes": 16114999999,
+            "swap_used_mib_start_end_max": [
+              943.38,
+              943.38,
+              943.38
+            ]
+          }
+        },
+        {
+          "cache_prompt": true,
+          "error": null,
+          "label": "agent-26k",
+          "metrics": {
+            "cached_tokens": 23762,
+            "draft_tokens": 133,
+            "draft_tokens_accepted": 122,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 61.197821357559675,
+            "input_tokens": 2260,
+            "prefill_tokens_per_second": 521.0969320994557,
+            "wall_seconds": 8.512
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.948,
+              1.941
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.568,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16177000000,
+            "process_footprint_peak_bytes": 16187000000,
+            "swap_used_mib_start_end_max": [
+              943.38,
+              943.38,
+              943.38
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "p24k-cold-again",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 56.54144621045923,
+            "input_tokens": 24022,
+            "prefill_tokens_per_second": 543.1317785065106,
+            "wall_seconds": 48.745
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.935,
+              2.041
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.598,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16177000000,
+            "process_footprint_peak_bytes": 16183000000,
+            "swap_used_mib_start_end_max": [
+              943.38,
+              943.38,
+              943.38
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "p24k-cold-after-fill",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 55.62104054533922,
+            "input_tokens": 24022,
+            "prefill_tokens_per_second": 540.0068850765449,
+            "wall_seconds": 49.078
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              3.425,
+              2.359
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.632,
+            "pressure_levels": [
+              1,
+              2
+            ],
+            "process_footprint_end_bytes": 16018000000,
+            "process_footprint_peak_bytes": 17997000000,
+            "swap_used_mib_start_end_max": [
+              943.38,
+              943.38,
+              943.38
+            ]
+          }
+        }
+      ],
+      "server_command": "llama-server --model Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf --ple Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf --lazy-mode on --ctx-size 32768 --parallel 1 --cache-type-k q4_0 --cache-type-v q4_0 --flash-attn on --gpu-layers 999 --batch-size 2048 --ubatch-size 256 --cache-ram 0 --fit off --jinja --host 127.0.0.1 --port 8081 --alias qwen4-35b-a3b-ud-iq2m-hybrid --spec-type draft-mtp --spec-draft-n-max 1 --load-mode none"
+    },
+    {
+      "aborted": null,
+      "context_checkpoints_created": 97,
+      "fill": {
+        "compressor_gib_start_end": [
+          2.005,
+          2.564
+        ],
+        "draft_tokens": 136,
+        "draft_tokens_accepted": 109,
+        "metal_in_use_system_memory_peak_gib": 14.599,
+        "pressure_levels": [
+          1
+        ],
+        "pressure_normal_share": 1.0,
+        "process_footprint_end_bytes": 17968000000,
+        "process_footprint_peak_bytes": 18001000000,
+        "samples": 72,
+        "seconds": 70.3,
+        "swap_used_mib_start_end_max": [
+          943.38,
+          943.38,
+          943.38
+        ],
+        "turns": 37
+      },
+      "label": "A, repeated",
+      "launch": {
+        "alias": null,
+        "batch": 2048,
+        "build": "b13034-04a0341f2",
+        "cpu_moe": null,
+        "ctx_checkpoints": null,
+        "draft": null,
+        "flash_attention": true,
+        "gpu_layers": 999,
+        "kv_type_k": "q4_0",
+        "kv_type_v": "q4_0",
+        "lazy_mode": "on",
+        "load_mode": "none",
+        "mtp": null,
+        "n_ctx": 32768,
+        "ple": "Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf",
+        "reasoning_budget": null,
+        "slots": 1,
+        "spec_draft_n_max": 1,
+        "spec_type": "draft-mtp",
+        "ubatch": 256
+      },
+      "load_seconds": 10.1,
+      "loaded": true,
+      "metal_allocations": {
+        "context_checkpoint_mib": 66.485,
+        "context_checkpoints_max": 32,
+        "cpu_compute_mib_target_then_draft": [
+          14.53,
+          14.51
+        ],
+        "cpu_mapped_engram_mib": 10986.57,
+        "cpu_model_mib": 272.81,
+        "metal_compute_mib_target_then_draft": [
+          154.7,
+          145.25
+        ],
+        "metal_kv_and_recurrent_mib": 371.45,
+        "metal_model_mib": 14110.25,
+        "source": "server log at verbosity 4"
+      },
+      "post_load": {
+        "metal_in_use_system_memory_bytes": 15585247232,
+        "pressure_level": 1,
+        "process_footprint_bytes": 15664542392,
+        "swap_used_mib": 943.38
+      },
+      "requests": [
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "warm-small",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 35,
+            "draft_tokens_accepted": 28,
+            "generated_tokens": 64,
+            "generation_tokens_per_second": 61.174254378086026,
+            "input_tokens": 684,
+            "prefill_tokens_per_second": 594.218875831711,
+            "wall_seconds": 2.182
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.022,
+              2.074
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.568,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16017000000,
+            "process_footprint_peak_bytes": 16021999999,
+            "swap_used_mib_start_end_max": [
+              943.38,
+              943.38,
+              943.38
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "long-13k",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 135,
+            "draft_tokens_accepted": 119,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 60.73832073549105,
+            "input_tokens": 13367,
+            "prefill_tokens_per_second": 550.8499127467255,
+            "wall_seconds": 28.472
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.072,
+              2.157
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.598,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16027000000,
+            "process_footprint_peak_bytes": 16030000000,
+            "swap_used_mib_start_end_max": [
+              943.38,
+              943.38,
+              943.38
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "p24k-cold",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 55.343946348927304,
+            "input_tokens": 24022,
+            "prefill_tokens_per_second": 543.5969039099127,
+            "wall_seconds": 48.808
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.154,
+              2.099
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.6,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16033999999,
+            "process_footprint_peak_bytes": 16044000000,
+            "swap_used_mib_start_end_max": [
+              943.38,
+              943.38,
+              943.38
+            ]
+          }
+        },
+        {
+          "cache_prompt": true,
+          "error": null,
+          "label": "agent-16k",
+          "metrics": {
+            "cached_tokens": 13,
+            "draft_tokens": 142,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 57.40573359462322,
+            "input_tokens": 16009,
+            "prefill_tokens_per_second": 547.6719171192341,
+            "wall_seconds": 33.68
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.08,
+              1.993
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.559,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16035000000,
+            "process_footprint_peak_bytes": 16040000000,
+            "swap_used_mib_start_end_max": [
+              943.38,
+              943.38,
+              943.38
+            ]
+          }
+        },
+        {
+          "cache_prompt": true,
+          "error": null,
+          "label": "agent-24k",
+          "metrics": {
+            "cached_tokens": 15762,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 57.813664066789975,
+            "input_tokens": 8260,
+            "prefill_tokens_per_second": 514.1453460260424,
+            "wall_seconds": 20.484
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.997,
+              1.994
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.598,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16105000000,
+            "process_footprint_peak_bytes": 16114000000,
+            "swap_used_mib_start_end_max": [
+              943.38,
+              943.38,
+              943.38
+            ]
+          }
+        },
+        {
+          "cache_prompt": true,
+          "error": null,
+          "label": "agent-26k",
+          "metrics": {
+            "cached_tokens": 23762,
+            "draft_tokens": 133,
+            "draft_tokens_accepted": 122,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 61.10525752031989,
+            "input_tokens": 2260,
+            "prefill_tokens_per_second": 520.4236340491537,
+            "wall_seconds": 8.524
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.022,
+              2.017
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.568,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16175999999,
+            "process_footprint_peak_bytes": 16186000000,
+            "swap_used_mib_start_end_max": [
+              943.38,
+              943.38,
+              943.38
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "p24k-cold-again",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 56.97001299586532,
+            "input_tokens": 24022,
+            "prefill_tokens_per_second": 543.0752837264288,
+            "wall_seconds": 48.715
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.022,
+              2.007
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.601,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16175999999,
+            "process_footprint_peak_bytes": 16181999999,
+            "swap_used_mib_start_end_max": [
+              943.38,
+              943.38,
+              943.38
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "p24k-cold-after-fill",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 57.29755090044786,
+            "input_tokens": 24022,
+            "prefill_tokens_per_second": 540.8196959770215,
+            "wall_seconds": 48.877
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.558,
+              1.866
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.598,
+            "pressure_levels": [
+              1,
+              2
+            ],
+            "process_footprint_end_bytes": 16020000000,
+            "process_footprint_peak_bytes": 18000000000,
+            "swap_used_mib_start_end_max": [
+              943.38,
+              1063.81,
+              1063.81
+            ]
+          }
+        }
+      ],
+      "server_command": "llama-server --model Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf --ple Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf --lazy-mode on --ctx-size 32768 --parallel 1 --cache-type-k q4_0 --cache-type-v q4_0 --flash-attn on --gpu-layers 999 --batch-size 2048 --ubatch-size 256 --cache-ram 0 --fit off --jinja --host 127.0.0.1 --port 8081 --alias qwen4-35b-a3b-ud-iq2m-hybrid --spec-type draft-mtp --spec-draft-n-max 1 --load-mode none"
+    },
+    {
+      "aborted": null,
+      "context_checkpoints_created": 97,
+      "fill": {
+        "compressor_gib_start_end": [
+          2.016,
+          2.913
+        ],
+        "draft_tokens": 138,
+        "draft_tokens_accepted": 106,
+        "metal_in_use_system_memory_peak_gib": 14.552,
+        "pressure_levels": [
+          1
+        ],
+        "pressure_normal_share": 1.0,
+        "process_footprint_end_bytes": 17939000000,
+        "process_footprint_peak_bytes": 17987000000,
+        "samples": 75,
+        "seconds": 73.1,
+        "swap_used_mib_start_end_max": [
+          1055.81,
+          1055.81,
+          1055.81
+        ],
+        "turns": 37
+      },
+      "label": "B: A with --ubatch-size 128",
+      "launch": {
+        "alias": null,
+        "batch": 2048,
+        "build": "b13034-04a0341f2",
+        "cpu_moe": null,
+        "ctx_checkpoints": null,
+        "draft": null,
+        "flash_attention": true,
+        "gpu_layers": 999,
+        "kv_type_k": "q4_0",
+        "kv_type_v": "q4_0",
+        "lazy_mode": "on",
+        "load_mode": "none",
+        "mtp": null,
+        "n_ctx": 32768,
+        "ple": "Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf",
+        "reasoning_budget": null,
+        "slots": 1,
+        "spec_draft_n_max": 1,
+        "spec_type": "draft-mtp",
+        "ubatch": 128
+      },
+      "load_seconds": 10.1,
+      "loaded": true,
+      "metal_allocations": {
+        "context_checkpoint_mib": 66.485,
+        "context_checkpoints_max": 32,
+        "cpu_compute_mib_target_then_draft": [
+          7.5,
+          7.49
+        ],
+        "cpu_mapped_engram_mib": 10986.57,
+        "cpu_model_mib": 272.81,
+        "metal_compute_mib_target_then_draft": [
+          126.0,
+          115.1
+        ],
+        "metal_kv_and_recurrent_mib": 371.45,
+        "metal_model_mib": 14110.25,
+        "source": "server log at verbosity 4"
+      },
+      "post_load": {
+        "metal_in_use_system_memory_bytes": 15523512320,
+        "pressure_level": 1,
+        "process_footprint_bytes": 15664263840,
+        "swap_used_mib": 1055.81
+      },
+      "requests": [
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "warm-small",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 34,
+            "draft_tokens_accepted": 28,
+            "generated_tokens": 64,
+            "generation_tokens_per_second": 61.857856536902624,
+            "input_tokens": 684,
+            "prefill_tokens_per_second": 452.98463229767185,
+            "wall_seconds": 2.53
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.042,
+              2.277
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.502,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16010000000,
+            "process_footprint_peak_bytes": 16012000000,
+            "swap_used_mib_start_end_max": [
+              1055.81,
+              1055.81,
+              1055.81
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "long-13k",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 135,
+            "draft_tokens_accepted": 119,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 61.679093593066014,
+            "input_tokens": 13367,
+            "prefill_tokens_per_second": 455.90931910094974,
+            "wall_seconds": 33.461
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.269,
+              2.07
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.508,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16014000000,
+            "process_footprint_peak_bytes": 16020000000,
+            "swap_used_mib_start_end_max": [
+              1055.81,
+              1055.81,
+              1055.81
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "p24k-cold",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 56.087198657778345,
+            "input_tokens": 24022,
+            "prefill_tokens_per_second": 444.1432624010671,
+            "wall_seconds": 58.642
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.069,
+              2.152
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.548,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16021000000,
+            "process_footprint_peak_bytes": 16027000000,
+            "swap_used_mib_start_end_max": [
+              1055.81,
+              1055.81,
+              1055.81
+            ]
+          }
+        },
+        {
+          "cache_prompt": true,
+          "error": null,
+          "label": "agent-16k",
+          "metrics": {
+            "cached_tokens": 13,
+            "draft_tokens": 142,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 57.74108715371764,
+            "input_tokens": 16009,
+            "prefill_tokens_per_second": 449.8436927342502,
+            "wall_seconds": 40.011
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.155,
+              2.228
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.542,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16021000000,
+            "process_footprint_peak_bytes": 16029000000,
+            "swap_used_mib_start_end_max": [
+              1055.81,
+              1055.81,
+              1055.81
+            ]
+          }
+        },
+        {
+          "cache_prompt": true,
+          "error": null,
+          "label": "agent-24k",
+          "metrics": {
+            "cached_tokens": 15890,
+            "draft_tokens": 138,
+            "draft_tokens_accepted": 117,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 58.869294007105864,
+            "input_tokens": 8132,
+            "prefill_tokens_per_second": 441.12397216405753,
+            "wall_seconds": 22.777
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.227,
+              2.141
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.551,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16091000000,
+            "process_footprint_peak_bytes": 16101000000,
+            "swap_used_mib_start_end_max": [
+              1055.81,
+              1055.81,
+              1055.81
+            ]
+          }
+        },
+        {
+          "cache_prompt": true,
+          "error": null,
+          "label": "agent-26k",
+          "metrics": {
+            "cached_tokens": 23890,
+            "draft_tokens": 136,
+            "draft_tokens_accepted": 118,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 57.58617714953392,
+            "input_tokens": 2132,
+            "prefill_tokens_per_second": 426.3260750585848,
+            "wall_seconds": 9.438
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.14,
+              2.102
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.501,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16161999999,
+            "process_footprint_peak_bytes": 16168000000,
+            "swap_used_mib_start_end_max": [
+              1055.81,
+              1055.81,
+              1055.81
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "p24k-cold-again",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 58.603014447136864,
+            "input_tokens": 24022,
+            "prefill_tokens_per_second": 451.0341180404466,
+            "wall_seconds": 57.62
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.275,
+              2.018
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.54,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16163000000,
+            "process_footprint_peak_bytes": 16172000000,
+            "swap_used_mib_start_end_max": [
+              1055.81,
+              1055.81,
+              1055.81
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "p24k-cold-after-fill",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 57.309024418363975,
+            "input_tokens": 24022,
+            "prefill_tokens_per_second": 449.26656139767493,
+            "wall_seconds": 57.928
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.947,
+              1.998
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.54,
+            "pressure_levels": [
+              1,
+              2
+            ],
+            "process_footprint_end_bytes": 16075000000,
+            "process_footprint_peak_bytes": 17987000000,
+            "swap_used_mib_start_end_max": [
+              1055.81,
+              1055.81,
+              1055.81
+            ]
+          }
+        }
+      ],
+      "server_command": "llama-server --model Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf --ple Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf --lazy-mode on --ctx-size 32768 --parallel 1 --cache-type-k q4_0 --cache-type-v q4_0 --flash-attn on --gpu-layers 999 --batch-size 2048 --ubatch-size 128 --cache-ram 0 --fit off --jinja --host 127.0.0.1 --port 8081 --alias qwen4-35b-a3b-ud-iq2m-hybrid --spec-type draft-mtp --spec-draft-n-max 1 --load-mode none"
+    },
+    {
+      "aborted": null,
+      "context_checkpoints_created": 97,
+      "fill": {
+        "compressor_gib_start_end": [
+          1.106,
+          1.055
+        ],
+        "draft_tokens": 136,
+        "draft_tokens_accepted": 109,
+        "metal_in_use_system_memory_peak_gib": 14.6,
+        "pressure_levels": [
+          1
+        ],
+        "pressure_normal_share": 1.0,
+        "process_footprint_end_bytes": 16294000000,
+        "process_footprint_peak_bytes": 16327000000,
+        "samples": 71,
+        "seconds": 69.9,
+        "swap_used_mib_start_end_max": [
+          1739.12,
+          1723.12,
+          1739.12
+        ],
+        "turns": 37
+      },
+      "label": "E: A with --ctx-checkpoints 8",
+      "launch": {
+        "alias": null,
+        "batch": 2048,
+        "build": "b13034-04a0341f2",
+        "cpu_moe": null,
+        "ctx_checkpoints": 8,
+        "draft": null,
+        "flash_attention": true,
+        "gpu_layers": 999,
+        "kv_type_k": "q4_0",
+        "kv_type_v": "q4_0",
+        "lazy_mode": "on",
+        "load_mode": "none",
+        "mtp": null,
+        "n_ctx": 32768,
+        "ple": "Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf",
+        "reasoning_budget": null,
+        "slots": 1,
+        "spec_draft_n_max": 1,
+        "spec_type": "draft-mtp",
+        "ubatch": 256
+      },
+      "load_seconds": 10.1,
+      "loaded": true,
+      "metal_allocations": {
+        "context_checkpoint_mib": 66.485,
+        "context_checkpoints_max": 8,
+        "cpu_compute_mib_target_then_draft": [
+          14.53,
+          14.51
+        ],
+        "cpu_mapped_engram_mib": 10986.57,
+        "cpu_model_mib": 272.81,
+        "metal_compute_mib_target_then_draft": [
+          154.7,
+          145.25
+        ],
+        "metal_kv_and_recurrent_mib": 371.45,
+        "metal_model_mib": 14110.25,
+        "source": "server log at verbosity 4"
+      },
+      "post_load": {
+        "metal_in_use_system_memory_bytes": 15585247232,
+        "pressure_level": 1,
+        "process_footprint_bytes": 15666524832,
+        "swap_used_mib": 1747.12
+      },
+      "requests": [
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "warm-small",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 35,
+            "draft_tokens_accepted": 28,
+            "generated_tokens": 64,
+            "generation_tokens_per_second": 57.983339453796944,
+            "input_tokens": 684,
+            "prefill_tokens_per_second": 589.3442425203255,
+            "wall_seconds": 2.248
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.161,
+              1.27
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.565,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16018999999,
+            "process_footprint_peak_bytes": 16024000000,
+            "swap_used_mib_start_end_max": [
+              1747.12,
+              1747.12,
+              1747.12
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "long-13k",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 135,
+            "draft_tokens_accepted": 119,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 61.47767745531598,
+            "input_tokens": 13367,
+            "prefill_tokens_per_second": 552.1281780001436,
+            "wall_seconds": 28.364
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.269,
+              1.189
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.565,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16026000000,
+            "process_footprint_peak_bytes": 16030999999,
+            "swap_used_mib_start_end_max": [
+              1747.12,
+              1747.12,
+              1747.12
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "p24k-cold",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 57.06330737586885,
+            "input_tokens": 24022,
+            "prefill_tokens_per_second": 540.5333400298083,
+            "wall_seconds": 48.919
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.188,
+              1.153
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.606,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16036000000,
+            "process_footprint_peak_bytes": 16046000000,
+            "swap_used_mib_start_end_max": [
+              1747.12,
+              1739.12,
+              1747.12
+            ]
+          }
+        },
+        {
+          "cache_prompt": true,
+          "error": null,
+          "label": "agent-16k",
+          "metrics": {
+            "cached_tokens": 13,
+            "draft_tokens": 142,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 57.81016456853554,
+            "input_tokens": 16009,
+            "prefill_tokens_per_second": 536.7745019336825,
+            "wall_seconds": 34.242
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.153,
+              1.108
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.598,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16036000000,
+            "process_footprint_peak_bytes": 16046000000,
+            "swap_used_mib_start_end_max": [
+              1739.12,
+              1739.12,
+              1739.12
+            ]
+          }
+        },
+        {
+          "cache_prompt": true,
+          "error": null,
+          "label": "agent-24k",
+          "metrics": {
+            "cached_tokens": 15762,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 57.8874880621244,
+            "input_tokens": 8260,
+            "prefill_tokens_per_second": 527.8294229118228,
+            "wall_seconds": 20.062
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.108,
+              1.09
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.568,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16106000000,
+            "process_footprint_peak_bytes": 16116000000,
+            "swap_used_mib_start_end_max": [
+              1739.12,
+              1739.12,
+              1739.12
+            ]
+          }
+        },
+        {
+          "cache_prompt": true,
+          "error": null,
+          "label": "agent-26k",
+          "metrics": {
+            "cached_tokens": 23762,
+            "draft_tokens": 133,
+            "draft_tokens_accepted": 122,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 60.77720459180123,
+            "input_tokens": 2260,
+            "prefill_tokens_per_second": 518.4668247761072,
+            "wall_seconds": 8.562
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.09,
+              1.083
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.566,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16178000000,
+            "process_footprint_peak_bytes": 16187000000,
+            "swap_used_mib_start_end_max": [
+              1739.12,
+              1739.12,
+              1739.12
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "p24k-cold-again",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 56.309091422999195,
+            "input_tokens": 24022,
+            "prefill_tokens_per_second": 543.2800764165426,
+            "wall_seconds": 48.753
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.083,
+              1.106
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.606,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16178000000,
+            "process_footprint_peak_bytes": 16187000000,
+            "swap_used_mib_start_end_max": [
+              1739.12,
+              1739.12,
+              1739.12
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "p24k-cold-after-fill",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 57.76550783017122,
+            "input_tokens": 24022,
+            "prefill_tokens_per_second": 542.7549679126796,
+            "wall_seconds": 48.698
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.055,
+              1.045
+            ],
+            "metal_in_use_system_memory_peak_gib": 14.568,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16320000000,
+            "process_footprint_peak_bytes": 16329999999,
+            "swap_used_mib_start_end_max": [
+              1723.12,
+              1723.12,
+              1723.12
+            ]
+          }
+        }
+      ],
+      "server_command": "llama-server --model Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf --ple Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf --lazy-mode on --ctx-size 32768 --parallel 1 --cache-type-k q4_0 --cache-type-v q4_0 --flash-attn on --gpu-layers 999 --batch-size 2048 --ubatch-size 256 --cache-ram 0 --fit off --jinja --host 127.0.0.1 --port 8081 --alias qwen4-35b-a3b-ud-iq2m-hybrid --spec-type draft-mtp --spec-draft-n-max 1 --load-mode none --ctx-checkpoints 8"
+    }
+  ],
+  "configuration": {
+    "metal_limits": "default; iogpu.wired_limit_mb=0 (Metal working set 18,186 MiB)",
+    "model_files": [
+      {
+        "path": "UD-IQ2_M/Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf",
+        "sha256": "8d1e8959bfc6d8311ddb67caf71b3334fccff0d74550abccf89b92babd1327cd",
+        "size_bytes": 15092736096
+      },
+      {
+        "path": "UD-IQ2_S/Qwen4-35B-A3B-UD-IQ2_S-00002-of-00002.gguf (IQ4_NL Engram, identical in UD-IQ2_S and UD-IQ2_M)",
+        "role": "engram via --ple",
+        "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+        "size_bytes": 11520258240
+      }
+    ],
+    "model_repository": "unsloth/Qwen4-35B-A3B-GGUF",
+    "model_revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+    "placement": "Engram internal (lazy, mmapped); trunk on the external drive",
+    "probe": "after load: a 684-token warm-up, the 13,367-token long prompt and a 24,000-token prompt with the prompt cache off; then agent-shaped requests with the cache on that extend one prompt from 16,000 to 24,000 and 26,000 tokens; the 24,000-token prompt again with the cache off; then a fill of 37 cache-on turns that extend the same prompt from 16,000 to 25,000 tokens in 250-token steps with 8 output tokens each, as an agent run's turns do; then the 24,000-token prompt once more with the cache off. Temperature 0, 256 output tokens unless stated. Samples every second; footprint is the server's phys_footprint from proc_pid_rusage.",
+    "trunk_load_mode": "--load-mode none with --lazy-mode on"
+  },
+  "evidence": "measured",
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_M",
+  "model_quant": "UD-IQ2_M",
+  "note": "Attempts share one probe. The setup identity follows the first attempt; each attempt carries its own launch facts. -lv 4 was added to every probe launch to log allocations and is left out of the launch facts. An earlier run of E stopped at the probe's swap guard before its fill: a vmmap and footprint breakdown of the server ran just before, and wired memory, the compressor and swap jumped while the server's own footprint stayed flat at 16.2 GB. E was rerun without the breakdown tools; that rerun is the attempt here. The A, A-repeat and B attempts ran the breakdown tools after load, after the agent requests and after the fill; their fill windows end before the after-fill breakdown.",
+  "profile": "direct-http",
+  "question": "Which part of the UD-IQ2_M hybrid server's memory grows on long, agent-shaped prompts, and which small launch change keeps its footprint furthest below the level where the earlier load-mode-none coding run swapped?",
+  "record_type": "fit_probe",
+  "run_id": "20261220T011232Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-long-prompt-memory-probe",
+  "runtime": {
+    "backend": "Metal",
+    "build": "b13034-04a0341f2",
+    "load_mode": "none",
+    "name": "llama.cpp"
+  },
+  "schema_version": 2,
+  "server": {
+    "build_info": "b13034-04a0341f2",
+    "evidence": "measured",
+    "launch": {
+      "alias": null,
+      "batch": 2048,
+      "build": "b13034-04a0341f2",
+      "cpu_moe": null,
+      "ctx_checkpoints": null,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q4_0",
+      "kv_type_v": "q4_0",
+      "lazy_mode": "on",
+      "load_mode": "none",
+      "mtp": null,
+      "n_ctx": 32768,
+      "ple": "Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf",
+      "reasoning_budget": null,
+      "slots": 1,
+      "spec_draft_n_max": 1,
+      "spec_type": "draft-mtp",
+      "ubatch": 256
+    }
+  },
+  "setup": {
+    "context": 32768,
+    "id": "59b4b04706190ddac923677d1f42727a0fa11762db5f30011b5c7ac571fd2ed6",
+    "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_M",
+    "profile": "direct-http",
+    "quant": "UD-IQ2_M",
+    "sampling": {
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-ud-iq2-m-32768-direct-http"
+  },
+  "task_set": {
+    "id": "controlled-hybrid",
+    "version": "m6-long-prompt-memory-probe-v1"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {
+    "metal.in_use": "ioreg Metal system-memory counters are device-wide, not attributed to one process",
+    "reads.attribution": "block-device read counters include every process that reads the same drive"
+  }
+}

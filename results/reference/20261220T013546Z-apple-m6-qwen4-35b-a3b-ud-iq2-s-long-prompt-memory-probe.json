@@ -1,0 +1,426 @@
+{
+  "assessment": {
+    "qualification": "not applied; a memory probe is not a 30-minute soak",
+    "screen_only": true
+  },
+  "attempts": [
+    {
+      "aborted": null,
+      "context_checkpoints_created": 97,
+      "fill": {
+        "compressor_gib_start_end": [
+          1.809,
+          2.568
+        ],
+        "draft_tokens": 144,
+        "draft_tokens_accepted": 94,
+        "metal_in_use_system_memory_peak_gib": 13.607,
+        "pressure_levels": [
+          1
+        ],
+        "pressure_normal_share": 1.0,
+        "process_footprint_end_bytes": 16882000000,
+        "process_footprint_peak_bytes": 16930000000,
+        "samples": 72,
+        "seconds": 70.4,
+        "swap_used_mib_start_end_max": [
+          1055.81,
+          1055.81,
+          1055.81
+        ],
+        "turns": 37
+      },
+      "label": "C: UD-IQ2_S trunk with A's flags",
+      "launch": {
+        "alias": null,
+        "batch": 2048,
+        "build": "b13034-04a0341f2",
+        "cpu_moe": null,
+        "ctx_checkpoints": null,
+        "draft": null,
+        "flash_attention": true,
+        "gpu_layers": 999,
+        "kv_type_k": "q4_0",
+        "kv_type_v": "q4_0",
+        "lazy_mode": "on",
+        "load_mode": "none",
+        "mtp": null,
+        "n_ctx": 32768,
+        "ple": "Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf",
+        "reasoning_budget": null,
+        "slots": 1,
+        "spec_draft_n_max": 1,
+        "spec_type": "draft-mtp",
+        "ubatch": 256
+      },
+      "load_seconds": 10.1,
+      "loaded": true,
+      "metal_allocations": {
+        "context_checkpoint_mib": 66.485,
+        "context_checkpoints_max": 32,
+        "cpu_compute_mib_target_then_draft": [
+          14.53,
+          14.51
+        ],
+        "cpu_mapped_engram_mib": 10986.57,
+        "cpu_model_mib": 272.81,
+        "metal_compute_mib_target_then_draft": [
+          154.7,
+          145.25
+        ],
+        "metal_kv_and_recurrent_mib": 371.45,
+        "metal_model_mib": 13087.28,
+        "source": "server log at verbosity 4"
+      },
+      "post_load": {
+        "metal_in_use_system_memory_bytes": 14555725824,
+        "pressure_level": 1,
+        "process_footprint_bytes": 14594420712,
+        "swap_used_mib": 1055.81
+      },
+      "requests": [
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "warm-small",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 34,
+            "draft_tokens_accepted": 28,
+            "generated_tokens": 64,
+            "generation_tokens_per_second": 62.5410736019092,
+            "input_tokens": 684,
+            "prefill_tokens_per_second": 593.0652978765835,
+            "wall_seconds": 2.162
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.959,
+              2.1
+            ],
+            "metal_in_use_system_memory_peak_gib": 13.592,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 14947000000,
+            "process_footprint_peak_bytes": 14952000000,
+            "swap_used_mib_start_end_max": [
+              1055.81,
+              1055.81,
+              1055.81
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "long-13k",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 137,
+            "draft_tokens_accepted": 118,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 62.05791341825939,
+            "input_tokens": 13367,
+            "prefill_tokens_per_second": 551.8301527310804,
+            "wall_seconds": 28.339
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.11,
+              1.946
+            ],
+            "metal_in_use_system_memory_peak_gib": 13.566,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 14954000000,
+            "process_footprint_peak_bytes": 14960000000,
+            "swap_used_mib_start_end_max": [
+              1055.81,
+              1055.81,
+              1055.81
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "p24k-cold",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 57.45913022199279,
+            "input_tokens": 24022,
+            "prefill_tokens_per_second": 541.4524544360727,
+            "wall_seconds": 48.814
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.944,
+              1.88
+            ],
+            "metal_in_use_system_memory_peak_gib": 13.599,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 14964000000,
+            "process_footprint_peak_bytes": 14969000000,
+            "swap_used_mib_start_end_max": [
+              1055.81,
+              1055.81,
+              1055.81
+            ]
+          }
+        },
+        {
+          "cache_prompt": true,
+          "error": null,
+          "label": "agent-16k",
+          "metrics": {
+            "cached_tokens": 13,
+            "draft_tokens": 134,
+            "draft_tokens_accepted": 120,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 62.364586306350986,
+            "input_tokens": 16009,
+            "prefill_tokens_per_second": 550.0747371828876,
+            "wall_seconds": 33.199
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.879,
+              1.844
+            ],
+            "metal_in_use_system_memory_peak_gib": 13.594,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 14964000000,
+            "process_footprint_peak_bytes": 14973000000,
+            "swap_used_mib_start_end_max": [
+              1055.81,
+              1055.81,
+              1055.81
+            ]
+          }
+        },
+        {
+          "cache_prompt": true,
+          "error": null,
+          "label": "agent-24k",
+          "metrics": {
+            "cached_tokens": 15762,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 57.362292818083475,
+            "input_tokens": 8260,
+            "prefill_tokens_per_second": 528.7345123515519,
+            "wall_seconds": 20.075
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.846,
+              1.856
+            ],
+            "metal_in_use_system_memory_peak_gib": 13.583,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 15034000000,
+            "process_footprint_peak_bytes": 15044000000,
+            "swap_used_mib_start_end_max": [
+              1055.81,
+              1055.81,
+              1055.81
+            ]
+          }
+        },
+        {
+          "cache_prompt": true,
+          "error": null,
+          "label": "agent-26k",
+          "metrics": {
+            "cached_tokens": 23762,
+            "draft_tokens": 133,
+            "draft_tokens_accepted": 121,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 60.24466421277943,
+            "input_tokens": 2260,
+            "prefill_tokens_per_second": 520.3071746215342,
+            "wall_seconds": 8.584
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.855,
+              1.857
+            ],
+            "metal_in_use_system_memory_peak_gib": 13.569,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 15106000000,
+            "process_footprint_peak_bytes": 15116000000,
+            "swap_used_mib_start_end_max": [
+              1055.81,
+              1055.81,
+              1055.81
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "p24k-cold-again",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 58.20384309704703,
+            "input_tokens": 24022,
+            "prefill_tokens_per_second": 542.2493800881025,
+            "wall_seconds": 48.688
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              1.864,
+              1.809
+            ],
+            "metal_in_use_system_memory_peak_gib": 13.599,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 15106000000,
+            "process_footprint_peak_bytes": 15116000000,
+            "swap_used_mib_start_end_max": [
+              1055.81,
+              1055.81,
+              1055.81
+            ]
+          }
+        },
+        {
+          "cache_prompt": false,
+          "error": null,
+          "label": "p24k-cold-after-fill",
+          "metrics": {
+            "cached_tokens": 0,
+            "draft_tokens": 141,
+            "draft_tokens_accepted": 113,
+            "generated_tokens": 256,
+            "generation_tokens_per_second": 57.120764047339904,
+            "input_tokens": 24022,
+            "prefill_tokens_per_second": 545.1418009772203,
+            "wall_seconds": 48.537
+          },
+          "window": {
+            "compressor_gib_start_end": [
+              2.603,
+              3.861
+            ],
+            "metal_in_use_system_memory_peak_gib": 13.599,
+            "pressure_levels": [
+              1
+            ],
+            "process_footprint_end_bytes": 16920000000,
+            "process_footprint_peak_bytes": 16930000000,
+            "swap_used_mib_start_end_max": [
+              1055.81,
+              1055.81,
+              1055.81
+            ]
+          }
+        }
+      ],
+      "server_command": "llama-server --model Qwen4-35B-A3B-UD-IQ2_S-00001-of-00002.gguf --ple Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf --lazy-mode on --ctx-size 32768 --parallel 1 --cache-type-k q4_0 --cache-type-v q4_0 --flash-attn on --gpu-layers 999 --batch-size 2048 --ubatch-size 256 --cache-ram 0 --fit off --jinja --host 127.0.0.1 --port 8081 --alias qwen4-35b-a3b-ud-iq2s-hybrid --spec-type draft-mtp --spec-draft-n-max 1 --load-mode none"
+    }
+  ],
+  "configuration": {
+    "metal_limits": "default; iogpu.wired_limit_mb=0 (Metal working set 18,186 MiB)",
+    "model_files": [
+      {
+        "note": "the older Unsloth revision already on the Mac, with the MTP layer from before the December 7 update",
+        "path": "UD-IQ2_S/Qwen4-35B-A3B-UD-IQ2_S-00001-of-00002.gguf",
+        "sha256": "532ceb5d5b32f90d3a75abc52d574440c1eef7bc4b8c32449e26bd33865157fc",
+        "size_bytes": 14020075616
+      },
+      {
+        "path": "UD-IQ2_S/Qwen4-35B-A3B-UD-IQ2_S-00002-of-00002.gguf (IQ4_NL Engram, identical in UD-IQ2_S and UD-IQ2_M)",
+        "role": "engram via --ple",
+        "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+        "size_bytes": 11520258240
+      }
+    ],
+    "model_repository": "unsloth/Qwen4-35B-A3B-GGUF",
+    "model_revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+    "placement": "Engram internal (lazy, mmapped); trunk on the external drive",
+    "probe": "after load: a 684-token warm-up, the 13,367-token long prompt and a 24,000-token prompt with the prompt cache off; then agent-shaped requests with the cache on that extend one prompt from 16,000 to 24,000 and 26,000 tokens; the 24,000-token prompt again with the cache off; then a fill of 37 cache-on turns that extend the same prompt from 16,000 to 25,000 tokens in 250-token steps with 8 output tokens each, as an agent run's turns do; then the 24,000-token prompt once more with the cache off. Temperature 0, 256 output tokens unless stated. Samples every second; footprint is the server's phys_footprint from proc_pid_rusage.",
+    "trunk_load_mode": "--load-mode none with --lazy-mode on"
+  },
+  "evidence": "measured",
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_S",
+  "model_quant": "UD-IQ2_S",
+  "note": "Same probe as the UD-IQ2_M memory-probe record. -lv 4 was added to log allocations and is left out of the launch facts.",
+  "profile": "direct-http",
+  "question": "With the smaller UD-IQ2_S trunk and the earlier load-mode-none coding flags, how far below the UD-IQ2_M footprint does the hybrid server stay on long, agent-shaped prompts?",
+  "record_type": "fit_probe",
+  "run_id": "20261220T013546Z-apple-m6-qwen4-35b-a3b-ud-iq2-s-long-prompt-memory-probe",
+  "runtime": {
+    "backend": "Metal",
+    "build": "b13034-04a0341f2",
+    "load_mode": "none",
+    "name": "llama.cpp"
+  },
+  "schema_version": 2,
+  "server": {
+    "build_info": "b13034-04a0341f2",
+    "evidence": "measured",
+    "launch": {
+      "alias": null,
+      "batch": 2048,
+      "build": "b13034-04a0341f2",
+      "cpu_moe": null,
+      "ctx_checkpoints": null,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q4_0",
+      "kv_type_v": "q4_0",
+      "lazy_mode": "on",
+      "load_mode": "none",
+      "mtp": null,
+      "n_ctx": 32768,
+      "ple": "Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf",
+      "reasoning_budget": null,
+      "slots": 1,
+      "spec_draft_n_max": 1,
+      "spec_type": "draft-mtp",
+      "ubatch": 256
+    }
+  },
+  "setup": {
+    "context": 32768,
+    "id": "8fb4eee587418e19b15afb9cab6aa0b1eb0767ab087d1baa06160d00c8067f06",
+    "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_S",
+    "profile": "direct-http",
+    "quant": "UD-IQ2_S",
+    "sampling": {
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-ud-iq2-s-32768-direct-http"
+  },
+  "task_set": {
+    "id": "controlled-hybrid",
+    "version": "m6-long-prompt-memory-probe-v1"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {
+    "metal.in_use": "ioreg Metal system-memory counters are device-wide, not attributed to one process",
+    "reads.attribution": "block-device read counters include every process that reads the same drive"
+  }
+}
