@@ -1033,6 +1033,59 @@ class RecordingProxyTests(unittest.TestCase):
             upstream.server_close()
             thread.join(timeout=2)
 
+    def test_records_a_disconnect_during_a_chunked_stream_as_a_disconnect_not_a_502(self):
+        release = threading.Event()
+
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Transfer-Encoding", "chunked")
+                self.end_headers()
+                chunk = b'data: {"index":0}\n\n'
+                self.wfile.write(b"%x\r\n%s\r\n" % (len(chunk), chunk))
+                self.wfile.flush()
+                release.wait(5)
+
+            def log_message(self, format, *args):
+                pass
+
+        upstream = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temporary_dir, RecordingProxy(
+                f"http://127.0.0.1:{upstream.server_port}/v1",
+                Path(temporary_dir) / "capture.jsonl",
+            ) as proxy:
+                connection = socket.create_connection(("127.0.0.1", int(proxy.base_url.split(":")[-1].split("/")[0])), timeout=5)
+                connection.sendall(
+                    b"POST /v1/chat/completions HTTP/1.1\r\n"
+                    b"Host: localhost\r\nContent-Length: 2\r\nContent-Type: application/json\r\n\r\n{}"
+                )
+                # Wait for the streamed chunk, so the proxy is blocked reading upstream when the client leaves.
+                received = b""
+                while b'"index":0' not in received and (data := connection.recv(4096)):
+                    received += data
+                connection.close()
+                deadline = time.monotonic() + 2
+                records = []
+                while time.monotonic() < deadline and not records:
+                    text = proxy.capture_path.read_text()
+                    records = [json.loads(line) for line in text.splitlines()]
+                    time.sleep(0.02)
+        finally:
+            release.set()
+            upstream.shutdown()
+            upstream.server_close()
+            thread.join(timeout=2)
+
+        self.assertEqual(len(records), 1)
+        self.assertEqual((records[0]["response_status"], records[0]["error"]), (200, "proxy client disconnected"))
+
     def test_records_upstream_result_when_client_disconnects_before_reply(self):
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self):
