@@ -1,0 +1,304 @@
+{
+  "attempts": [],
+  "benchmark_commit": "7a77393147de6331b114b881cc46a121a535ecd406197d6a731eab382e0dbbd4",
+  "evidence": "measured",
+  "failed_attempts": [
+    {
+      "attempt": 1,
+      "category": "out_of_scope",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "diff_out_of_scope"
+      ],
+      "task": "babel-po-concat-context"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "lipgloss-32bit-style-flags"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed"
+      ],
+      "task": "protobom-cyclonedx-license-roundtrip"
+    },
+    {
+      "attempt": 1,
+      "category": "out_of_tokens",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "bubbletea-program-resume"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "opa-lucene-solr-filters"
+    }
+  ],
+  "finished_at": "2026-12-21T05:53:36.258519+00:00",
+  "held_out": false,
+  "languages": [
+    {
+      "attempts": 4,
+      "cached_prompt_tokens": 19917228,
+      "failure_categories": {
+        "out_of_tokens": 1,
+        "timeout": 3
+      },
+      "failures": 4,
+      "generated_tokens": 104400,
+      "language": "go",
+      "mean_wall_seconds": 730.625,
+      "new_prompt_tokens": 528930,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 561,
+      "tool_calls": 585,
+      "tool_errors": 3,
+      "wall_seconds": 2922.501
+    },
+    {
+      "attempts": 2,
+      "cached_prompt_tokens": 4015998,
+      "failure_categories": {
+        "out_of_scope": 1
+      },
+      "failures": 1,
+      "generated_tokens": 71600,
+      "language": "python",
+      "mean_wall_seconds": 757.214,
+      "new_prompt_tokens": 87226,
+      "pass_rate": 0.5,
+      "passes": 1,
+      "requests": 134,
+      "tool_calls": 144,
+      "tool_errors": 12,
+      "wall_seconds": 1514.428
+    }
+  ],
+  "machine_id": "personal-4060ti",
+  "model": "ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS",
+  "overall": {
+    "attempts": 6,
+    "cached_prompt_tokens": 23933226,
+    "failure_categories": {
+      "out_of_scope": 1,
+      "out_of_tokens": 1,
+      "timeout": 3
+    },
+    "failures": 5,
+    "generated_tokens": 176000,
+    "mean_wall_seconds": 739.488,
+    "new_prompt_tokens": 616156,
+    "pass_rate": 0.16666666666666666,
+    "passes": 1,
+    "requests": 695,
+    "tool_calls": 729,
+    "tool_errors": 15,
+    "wall_seconds": 4436.929
+  },
+  "profile": "pi-local",
+  "record_type": "suite_summary",
+  "run_id": "20261221T041154Z-swift-qwen4-35b-a3b-gsq-rco-iq3-xxs-real-hard-suite",
+  "schema_version": 2,
+  "selection_seed": 0,
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "alias": "ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS",
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "lazy_mode": "on",
+      "mtp": null,
+      "n_ctx": 65536,
+      "ple": "Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf",
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 64
+    },
+    "model_alias": "ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "8c181052b8cea696eb5091338163a611f585d26dd66b34a12e4349f21da5c3e6",
+    "model": "ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "swift-qwen4-35b-a3b-gsq-rco-iq3-xxs-65536-pi-local"
+  },
+  "started_at": "2026-12-21T04:11:54.549789+00:00",
+  "task_count": 6,
+  "task_set": {
+    "id": "real-tasks",
+    "version": "7a77393147de6331b114b881cc46a121a535ecd406197d6a731eab382e0dbbd4"
+  },
+  "tasks": [
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 1519379,
+      "failure_categories": {
+        "out_of_scope": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/babel-po-concat-context",
+      "generated_tokens": 42203,
+      "language": "python",
+      "mean_wall_seconds": 900.207,
+      "new_prompt_tokens": 61227,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 60,
+      "result": "20261221T041154Z-e5d7c949-babel-po-concat-context.json",
+      "task": "babel-po-concat-context",
+      "tool_calls": 61,
+      "tool_errors": 5,
+      "wall_seconds": 900.207
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 68374,
+      "failure_categories": {
+        "out_of_tokens": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/bubbletea-program-resume",
+      "generated_tokens": 8860,
+      "language": "go",
+      "mean_wall_seconds": 221.361,
+      "new_prompt_tokens": 31999,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 8,
+      "result": "20261221T050338Z-77d8b5be-bubbletea-program-resume.json",
+      "task": "bubbletea-program-resume",
+      "tool_calls": 13,
+      "tool_errors": 0,
+      "wall_seconds": 221.361
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 2496619,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/isort-semicolon-directives",
+      "generated_tokens": 29397,
+      "language": "python",
+      "mean_wall_seconds": 614.221,
+      "new_prompt_tokens": 25999,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 74,
+      "result": "20261221T052514Z-04542564-isort-semicolon-directives.json",
+      "task": "isort-semicolon-directives",
+      "tool_calls": 83,
+      "tool_errors": 7,
+      "wall_seconds": 614.221
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 5759059,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/lipgloss-32bit-style-flags",
+      "generated_tokens": 27376,
+      "language": "go",
+      "mean_wall_seconds": 900.432,
+      "new_prompt_tokens": 241682,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 187,
+      "result": "20261221T042657Z-16b4339b-lipgloss-32bit-style-flags.json",
+      "task": "lipgloss-32bit-style-flags",
+      "tool_calls": 186,
+      "tool_errors": 1,
+      "wall_seconds": 900.432
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 13030549,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/opa-lucene-solr-filters",
+      "generated_tokens": 27636,
+      "language": "go",
+      "mean_wall_seconds": 900.492,
+      "new_prompt_tokens": 182564,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 327,
+      "result": "20261221T053531Z-2e911f31-opa-lucene-solr-filters.json",
+      "task": "opa-lucene-solr-filters",
+      "tool_calls": 331,
+      "tool_errors": 0,
+      "wall_seconds": 900.492
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 1059246,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/protobom-cyclonedx-license-roundtrip",
+      "generated_tokens": 40528,
+      "language": "go",
+      "mean_wall_seconds": 900.216,
+      "new_prompt_tokens": 72685,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 39,
+      "result": "20261221T044821Z-e9f9693a-protobom-cyclonedx-license-roundtrip.json",
+      "task": "protobom-cyclonedx-license-roundtrip",
+      "tool_calls": 55,
+      "tool_errors": 2,
+      "wall_seconds": 900.216
+    }
+  ],
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

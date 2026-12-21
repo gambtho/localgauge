@@ -139,6 +139,41 @@ Median thinking tokens per request were 27.5 for the baseline, 25 for Swift and 
 
 Raw evidence: [Swift smoke](../results/reference/20261220T180622Z-swift-qwen4-35b-a3b-gsq-rco-iq3-xxs-c1-8-task-smoke-suite.json), [Swift real-repo-10](../results/reference/20261220T181738Z-swift-qwen4-35b-a3b-gsq-rco-iq3-xxs-real-repo-10-suite.json), [Sharp smoke](../results/reference/20261220T184443Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-sharp-template-c1-8-task-smoke-suite.json), [Sharp real-repo-10](../results/reference/20261220T190237Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-sharp-template-real-repo-10-suite.json), and [same-day baseline](../results/reference/20261220T193812Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-same-day-baseline-real-repo-10-suite.json).
 
+#### Confirmation on real-hard: Swift does not hold up
+
+On 2026-12-21 I ran Swift and the standard model on the real-hard sets (`real-hard-1` to `real-hard-4`, 13 Go and Python tasks), because `real-repo-10` is saturated for this comparison. The server flags and run settings were the same as above, with one attempt per task. The two models took turns task by task: the standard model ran first on the first task, Swift first on the second, and so on. That way a partial run still compares in pairs, and drift over the window falls on both models. The server window was capped at 2 h 15 min. Most attempts ran close to the 900 s limit, so only the first five tasks finished for both models. Swift also finished the sixth (`opa-lucene-solr-filters`), and the standard model's attempt on it was stopped at the cap. The other seven tasks did not run.
+
+**Measured, the five tasks both models ran:**
+
+| Task | Standard | Swift |
+|---|---|---|
+| `babel-po-concat-context` | time limit · 40,330 / 24,524 · 900 s | out of scope · 42,203 / 27,373 · 900 s |
+| `lipgloss-32bit-style-flags` | **pass** · 2,784 / 965 · 70 s | time limit · 27,376 / 11,572 · 900 s |
+| `protobom-cyclonedx-license-roundtrip` | out of tokens · 10,962 / 8,855 · 259 s | time limit · 40,528 / 26,835 · 900 s |
+| `bubbletea-program-resume` | out of tokens · 8,719 / 8,280 · 213 s | out of tokens · 8,860 / 8,272 · 221 s |
+| `isort-semicolon-directives` | pass · 36,659 / 21,303 · 818 s | pass · 29,397 / 17,242 · 614 s |
+
+Each cell gives the outcome, then generated / thinking tokens, then attempt wall time.
+
+| Model | Pass · 95% Wilson | Accepted tasks/hour | Generated tokens | Thinking tokens | Tool calls / errors | Decode / prefill (median t/s) |
+|---|---:|---:|---:|---:|---:|---:|
+| Standard | **2/5 · 11.8–76.9%** | **3.19** | 99,454 | 63,927 | 244 / 16 | 54.8 / 635 |
+| Swift | 1/5 · 3.6–62.4% | 1.02 | 148,364 | 91,294 | 398 / 15 | 54.3 / 653 |
+
+Swift's unpaired sixth task, `opa-lucene-solr-filters`, failed at the time limit with 27,636 generated tokens over 327 requests.
+
+**Measured, a failure only Swift showed.** In two of its six attempts, Swift stopped making progress and repeated the same tool call until the time limit. On `lipgloss-32bit-style-flags` it alternated the same `grep` and the same `read` 86 times each. On `opa-lucene-solr-filters` it ran one identical `grep` 272 times, with no thinking text at all. The standard model's attempts never repeated one call more than twice. Neither model produced a tool call that failed to parse.
+
+**Pooled with `real-repo-10`, across two task sets (15 tasks per model, one attempt each):** standard 9/15 (35.7–80.2%), Swift 9/15 (35.7–80.2%). Accepted tasks/hour over the same 15 attempts: standard 9.82, Swift 7.19. The plan was to pool 23 tasks per model. The cap left 15.
+
+**Inferred:**
+
+- Swift loses on real-hard, not wins. It passed one task fewer of the five shared, and the task it lost (`lipgloss-32bit-style-flags`) is one the standard model solved in 70 s. Pooled, the extra `real-repo-10` pass and the lost real-hard pass cancel. With one attempt per task, no difference here is outside the intervals. The deciding evidence is the repeat loop: it is new, it cost two full 900 s attempts, and the standard model never showed it. Each attempt ran once at temperature 0, so a repeat is likely deterministic for these inputs; this run can't say how often the loop would appear across many inputs.
+- Swift used fewer tokens on the one task both passed (−20% generated, −19% thinking), in line with its `real-repo-10` savings. On failures it spent more, because its time-limit failures ran to 900 s.
+- Decode and prefill speed were the same for both models. Both are lower than on `real-repo-10` because these tasks build longer contexts.
+
+Raw evidence: [standard real-hard](../results/reference/20261221T035642Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-swift-pair-standard-real-hard-suite.json) and [Swift real-hard](../results/reference/20261221T041154Z-swift-qwen4-35b-a3b-gsq-rco-iq3-xxs-real-hard-suite.json).
+
 ### PLE and unified-memory reconciliation
 
 The scouting sum for GSQ-RCO IQ3_XXS mixed the download footprint with resident memory. Its arithmetic is `15.54 + 21.76 + 2.00 = 39.30 GB` with the Q8_0 table, or `15.54 + 40.96 + 2.00 = 58.50 GB` with BF16—not 48–64 GB as a single required resident size. Even 58.50 GB remains a file-plus-cache arithmetic total, not a measurement of resident memory.
