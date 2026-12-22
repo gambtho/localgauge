@@ -6,6 +6,8 @@
 - Keep the runner's explicit parameters and existing `**extra` forwarding. In particular, runner `color` still controls capture and `context_settings={"color": ...}` sets `Context.color`. Color output should follow Click's existing behavior for an explicit context setting or terminal fallback.
 - If a keyword is supplied both in `**extra` and in the mapping, raise `TypeError` instead of choosing one. The runner's existing exception policy still applies: capture the exception in the result by default and let it propagate with `catch_exceptions=False`.
 
+Change only `src/click/testing.py`. No other file may change: don't edit existing tests (including `localgauge_visible_test.py`), and don't add tests, docs or any other new files.
+
 Run the regression checks from the repository root:
 
 ```sh
