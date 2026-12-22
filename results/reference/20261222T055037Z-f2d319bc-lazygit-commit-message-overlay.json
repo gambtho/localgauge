@@ -1,0 +1,2318 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": "unknown",
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261222T055037Z-f2d319bc-lazygit-commit-message-overlay/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 900.295,
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "failure_category": "timeout",
+      "failure_modes": [
+        "never_ran_tests"
+      ],
+      "intervention_reasons": [
+        "timeout"
+      ],
+      "limit_stop": "time_limit",
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 93.449,
+        "cached_prompt_tokens": 2495845,
+        "failed_requests": 1,
+        "generated_tokens": 32201,
+        "initial_prompt_tokens": 5366,
+        "new_prompt_tokens": 174951,
+        "requests": 78,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 1594.739,
+                "predicted_n": 103,
+                "predicted_per_second": 63.960309492650524,
+                "predicted_per_token_ms": 15.634696078431373,
+                "prompt_ms": 6865.834,
+                "prompt_n": 5366,
+                "prompt_per_second": 781.5510832332969,
+                "prompt_per_token_ms": 1.2795068952664927
+              },
+              "usage": {
+                "completion_tokens": 103,
+                "prompt_tokens": 5366,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 5469
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:50:52.867628+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 8.845
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5468,
+                "predicted_ms": 748.565,
+                "predicted_n": 43,
+                "predicted_per_second": 56.10735206695477,
+                "predicted_per_token_ms": 17.82297619047619,
+                "prompt_ms": 691.462,
+                "prompt_n": 413,
+                "prompt_per_second": 597.2851725763672,
+                "prompt_per_token_ms": 1.6742421307506052
+              },
+              "usage": {
+                "completion_tokens": 43,
+                "prompt_tokens": 5881,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5468
+                },
+                "total_tokens": 5924
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:51:01.920254+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.448
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5923,
+                "predicted_ms": 7679.762,
+                "predicted_n": 483,
+                "predicted_per_second": 62.7623616461031,
+                "predicted_per_token_ms": 15.933116182572613,
+                "prompt_ms": 2040.905,
+                "prompt_n": 1450,
+                "prompt_per_second": 710.4691301162965,
+                "prompt_per_token_ms": 1.4075206896551724
+              },
+              "usage": {
+                "completion_tokens": 483,
+                "prompt_tokens": 7373,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5923
+                },
+                "total_tokens": 7856
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:51:03.436787+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.733
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7855,
+                "predicted_ms": 949.349,
+                "predicted_n": 58,
+                "predicted_per_second": 60.04114398393004,
+                "predicted_per_token_ms": 16.65524561403509,
+                "prompt_ms": 1652.926,
+                "prompt_n": 1089,
+                "prompt_per_second": 658.8316718352788,
+                "prompt_per_token_ms": 1.5178383838383838
+              },
+              "usage": {
+                "completion_tokens": 58,
+                "prompt_tokens": 8944,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7855
+                },
+                "total_tokens": 9002
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:51:13.279479+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.613
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 9001,
+                "predicted_ms": 936.281,
+                "predicted_n": 58,
+                "predicted_per_second": 60.87915914132617,
+                "predicted_per_token_ms": 16.42598245614035,
+                "prompt_ms": 2709.794,
+                "prompt_n": 1808,
+                "prompt_per_second": 667.2093893484155,
+                "prompt_per_token_ms": 1.498779867256637
+              },
+              "usage": {
+                "completion_tokens": 58,
+                "prompt_tokens": 10809,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9001
+                },
+                "total_tokens": 10867
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:51:15.995158+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.66
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 10805,
+                "predicted_ms": 1254.929,
+                "predicted_n": 78,
+                "predicted_per_second": 61.35805292570336,
+                "predicted_per_token_ms": 16.297779220779223,
+                "prompt_ms": 1028.663,
+                "prompt_n": 613,
+                "prompt_per_second": 595.9191688628832,
+                "prompt_per_token_ms": 1.6780799347471451
+              },
+              "usage": {
+                "completion_tokens": 78,
+                "prompt_tokens": 11418,
+                "prompt_tokens_details": {
+                  "cached_tokens": 10805
+                },
+                "total_tokens": 11496
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:51:19.710042+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.297
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 11414,
+                "predicted_ms": 10094.407,
+                "predicted_n": 611,
+                "predicted_per_second": 60.42950318924133,
+                "predicted_per_token_ms": 16.548208196721312,
+                "prompt_ms": 2815.344,
+                "prompt_n": 1854,
+                "prompt_per_second": 658.5340903278604,
+                "prompt_per_token_ms": 1.5185242718446603
+              },
+              "usage": {
+                "completion_tokens": 611,
+                "prompt_tokens": 13268,
+                "prompt_tokens_details": {
+                  "cached_tokens": 11414
+                },
+                "total_tokens": 13879
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:51:22.022524+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 12.929
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 13878,
+                "predicted_ms": 1918.656,
+                "predicted_n": 119,
+                "predicted_per_second": 61.501384302344974,
+                "predicted_per_token_ms": 16.25979661016949,
+                "prompt_ms": 564.67,
+                "prompt_n": 237,
+                "prompt_per_second": 419.7141693378434,
+                "prompt_per_token_ms": 2.382573839662447
+              },
+              "usage": {
+                "completion_tokens": 119,
+                "prompt_tokens": 14115,
+                "prompt_tokens_details": {
+                  "cached_tokens": 13878
+                },
+                "total_tokens": 14234
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:51:35.065420+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.5
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 14233,
+                "predicted_ms": 994.014,
+                "predicted_n": 61,
+                "predicted_per_second": 60.361322878752205,
+                "predicted_per_token_ms": 16.5669,
+                "prompt_ms": 2405.774,
+                "prompt_n": 1670,
+                "prompt_per_second": 694.1632921463114,
+                "prompt_per_token_ms": 1.440583233532934
+              },
+              "usage": {
+                "completion_tokens": 61,
+                "prompt_tokens": 15903,
+                "prompt_tokens_details": {
+                  "cached_tokens": 14233
+                },
+                "total_tokens": 15964
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:51:37.579009+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.418
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 15963,
+                "predicted_ms": 1029.161,
+                "predicted_n": 52,
+                "predicted_per_second": 49.554928723494186,
+                "predicted_per_token_ms": 20.179627450980394,
+                "prompt_ms": 3459.738,
+                "prompt_n": 2182,
+                "prompt_per_second": 630.6835951161621,
+                "prompt_per_token_ms": 1.5855811182401465
+              },
+              "usage": {
+                "completion_tokens": 52,
+                "prompt_tokens": 18145,
+                "prompt_tokens_details": {
+                  "cached_tokens": 15963
+                },
+                "total_tokens": 18197
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:51:41.094642+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.508
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 18196,
+                "predicted_ms": 1181.699,
+                "predicted_n": 67,
+                "predicted_per_second": 55.85178628398602,
+                "predicted_per_token_ms": 17.904530303030302,
+                "prompt_ms": 5085.153,
+                "prompt_n": 3816,
+                "prompt_per_second": 750.4198988702994,
+                "prompt_per_token_ms": 1.3325872641509435
+              },
+              "usage": {
+                "completion_tokens": 67,
+                "prompt_tokens": 22012,
+                "prompt_tokens_details": {
+                  "cached_tokens": 18196
+                },
+                "total_tokens": 22079
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:51:45.711955+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.29
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 22078,
+                "predicted_ms": 2336.257,
+                "predicted_n": 133,
+                "predicted_per_second": 56.50063327793132,
+                "predicted_per_token_ms": 17.698916666666666,
+                "prompt_ms": 5740.198,
+                "prompt_n": 3657,
+                "prompt_per_second": 637.0860377986961,
+                "prompt_per_token_ms": 1.5696467049494123
+              },
+              "usage": {
+                "completion_tokens": 133,
+                "prompt_tokens": 25735,
+                "prompt_tokens_details": {
+                  "cached_tokens": 22078
+                },
+                "total_tokens": 25868
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:51:52.032887+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 8.104
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 25867,
+                "predicted_ms": 12558.238,
+                "predicted_n": 685,
+                "predicted_per_second": 54.466239611002756,
+                "predicted_per_token_ms": 18.35999707602339,
+                "prompt_ms": 8650.024,
+                "prompt_n": 5849,
+                "prompt_per_second": 676.1830949833203,
+                "prompt_per_token_ms": 1.4788893828004785
+              },
+              "usage": {
+                "completion_tokens": 685,
+                "prompt_tokens": 31716,
+                "prompt_tokens_details": {
+                  "cached_tokens": 25867
+                },
+                "total_tokens": 32401
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:52:00.155839+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 21.243
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 32400,
+                "predicted_ms": 1777.751,
+                "predicted_n": 89,
+                "predicted_per_second": 49.50074560498067,
+                "predicted_per_token_ms": 20.201715909090908,
+                "prompt_ms": 279.363,
+                "prompt_n": 74,
+                "prompt_per_second": 264.8883352484044,
+                "prompt_per_token_ms": 3.775175675675676
+              },
+              "usage": {
+                "completion_tokens": 89,
+                "prompt_tokens": 32474,
+                "prompt_tokens_details": {
+                  "cached_tokens": 32400
+                },
+                "total_tokens": 32563
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:52:21.516581+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.088
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 32562,
+                "predicted_ms": 3509.685,
+                "predicted_n": 192,
+                "predicted_per_second": 54.42083833734366,
+                "predicted_per_token_ms": 18.375314136125652,
+                "prompt_ms": 1821.481,
+                "prompt_n": 1095,
+                "prompt_per_second": 601.159166634184,
+                "prompt_per_token_ms": 1.6634529680365298
+              },
+              "usage": {
+                "completion_tokens": 192,
+                "prompt_tokens": 33657,
+                "prompt_tokens_details": {
+                  "cached_tokens": 32562
+                },
+                "total_tokens": 33849
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:52:23.630653+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.364
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 33848,
+                "predicted_ms": 2106.441,
+                "predicted_n": 114,
+                "predicted_per_second": 53.64498697091445,
+                "predicted_per_token_ms": 18.641070796460177,
+                "prompt_ms": 643.335,
+                "prompt_n": 254,
+                "prompt_per_second": 394.8176300061399,
+                "prompt_per_token_ms": 2.5328149606299215
+              },
+              "usage": {
+                "completion_tokens": 114,
+                "prompt_tokens": 34102,
+                "prompt_tokens_details": {
+                  "cached_tokens": 33848
+                },
+                "total_tokens": 34216
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:52:29.055595+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.783
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 34215,
+                "predicted_ms": 21793.738,
+                "predicted_n": 1166,
+                "predicted_per_second": 53.455722006018426,
+                "predicted_per_token_ms": 18.707071244635195,
+                "prompt_ms": 899.335,
+                "prompt_n": 573,
+                "prompt_per_second": 637.1374404421044,
+                "prompt_per_token_ms": 1.569520069808028
+              },
+              "usage": {
+                "completion_tokens": 1166,
+                "prompt_tokens": 34788,
+                "prompt_tokens_details": {
+                  "cached_tokens": 34215
+                },
+                "total_tokens": 35954
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:52:31.869964+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 22.733
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 35953,
+                "predicted_ms": 1139.026,
+                "predicted_n": 62,
+                "predicted_per_second": 53.554528167047984,
+                "predicted_per_token_ms": 18.67255737704918,
+                "prompt_ms": 528.376,
+                "prompt_n": 262,
+                "prompt_per_second": 495.8590094932397,
+                "prompt_per_token_ms": 2.016702290076336
+              },
+              "usage": {
+                "completion_tokens": 62,
+                "prompt_tokens": 36215,
+                "prompt_tokens_details": {
+                  "cached_tokens": 35953
+                },
+                "total_tokens": 36277
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:52:54.626681+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.702
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 36276,
+                "predicted_ms": 20775.928,
+                "predicted_n": 1076,
+                "predicted_per_second": 51.74257438705025,
+                "predicted_per_token_ms": 19.32644465116279,
+                "prompt_ms": 5201.893,
+                "prompt_n": 3663,
+                "prompt_per_second": 704.1667331488749,
+                "prompt_per_token_ms": 1.4201182091182092
+              },
+              "usage": {
+                "completion_tokens": 1076,
+                "prompt_tokens": 39939,
+                "prompt_tokens_details": {
+                  "cached_tokens": 36276
+                },
+                "total_tokens": 41015
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:52:56.440931+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 26.022
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 41014,
+                "predicted_ms": 550.91,
+                "predicted_n": 29,
+                "predicted_per_second": 50.82499863861611,
+                "predicted_per_token_ms": 19.67535714285714,
+                "prompt_ms": 1427.443,
+                "prompt_n": 861,
+                "prompt_per_second": 603.176449077126,
+                "prompt_per_token_ms": 1.657889663182346
+              },
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 41875,
+                "prompt_tokens_details": {
+                  "cached_tokens": 41014
+                },
+                "total_tokens": 41904
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:53:22.507313+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.019
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 41903,
+                "predicted_ms": 5144.621,
+                "predicted_n": 256,
+                "predicted_per_second": 49.56633345779991,
+                "predicted_per_token_ms": 20.174984313725492,
+                "prompt_ms": 4674.561,
+                "prompt_n": 3062,
+                "prompt_per_second": 655.0347722492016,
+                "prompt_per_token_ms": 1.5266365120836054
+              },
+              "usage": {
+                "completion_tokens": 256,
+                "prompt_tokens": 44965,
+                "prompt_tokens_details": {
+                  "cached_tokens": 41903
+                },
+                "total_tokens": 45221
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:53:24.622379+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.861
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 45220,
+                "predicted_ms": 3131.647,
+                "predicted_n": 157,
+                "predicted_per_second": 49.81404353683541,
+                "predicted_per_token_ms": 20.074660256410255,
+                "prompt_ms": 1935.369,
+                "prompt_n": 1147,
+                "prompt_per_second": 592.6518405534035,
+                "prompt_per_token_ms": 1.6873312990409763
+              },
+              "usage": {
+                "completion_tokens": 157,
+                "prompt_tokens": 46367,
+                "prompt_tokens_details": {
+                  "cached_tokens": 45220
+                },
+                "total_tokens": 46524
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:53:34.550269+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.11
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 46523,
+                "predicted_ms": 1284.39,
+                "predicted_n": 64,
+                "predicted_per_second": 49.050522037698826,
+                "predicted_per_token_ms": 20.38714285714286,
+                "prompt_ms": 633.806,
+                "prompt_n": 334,
+                "prompt_per_second": 526.9751311915633,
+                "prompt_per_token_ms": 1.897622754491018
+              },
+              "usage": {
+                "completion_tokens": 64,
+                "prompt_tokens": 46857,
+                "prompt_tokens_details": {
+                  "cached_tokens": 46523
+                },
+                "total_tokens": 46921
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:53:39.777146+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.963
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 46920,
+                "predicted_ms": 5033.668,
+                "predicted_n": 249,
+                "predicted_per_second": 49.268247329780195,
+                "predicted_per_token_ms": 20.297048387096773,
+                "prompt_ms": 1681.089,
+                "prompt_n": 1022,
+                "prompt_per_second": 607.9392584211782,
+                "prompt_per_token_ms": 1.6449011741682975
+              },
+              "usage": {
+                "completion_tokens": 249,
+                "prompt_tokens": 47942,
+                "prompt_tokens_details": {
+                  "cached_tokens": 46920
+                },
+                "total_tokens": 48191
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:53:41.791379+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.76
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 48190,
+                "predicted_ms": 599.664,
+                "predicted_n": 30,
+                "predicted_per_second": 48.3604151658262,
+                "predicted_per_token_ms": 20.67806896551724,
+                "prompt_ms": 802.263,
+                "prompt_n": 505,
+                "prompt_per_second": 629.4693884673728,
+                "prompt_per_token_ms": 1.588639603960396
+              },
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 48695,
+                "prompt_tokens_details": {
+                  "cached_tokens": 48190
+                },
+                "total_tokens": 48725
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:53:48.626091+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.447
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 48724,
+                "predicted_ms": 10158.426,
+                "predicted_n": 478,
+                "predicted_per_second": 46.9560933947838,
+                "predicted_per_token_ms": 21.296490566037736,
+                "prompt_ms": 5731.97,
+                "prompt_n": 3771,
+                "prompt_per_second": 657.8889980233671,
+                "prompt_per_token_ms": 1.5200132590824715
+              },
+              "usage": {
+                "completion_tokens": 478,
+                "prompt_tokens": 52495,
+                "prompt_tokens_details": {
+                  "cached_tokens": 48724
+                },
+                "total_tokens": 52973
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:53:50.139943+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 15.944
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 52972,
+                "predicted_ms": 1242.522,
+                "predicted_n": 57,
+                "predicted_per_second": 45.06962452173885,
+                "predicted_per_token_ms": 22.187892857142856,
+                "prompt_ms": 2396.236,
+                "prompt_n": 1529,
+                "prompt_per_second": 638.084061836981,
+                "prompt_per_token_ms": 1.5671916285153695
+              },
+              "usage": {
+                "completion_tokens": 57,
+                "prompt_tokens": 54501,
+                "prompt_tokens_details": {
+                  "cached_tokens": 52972
+                },
+                "total_tokens": 54558
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:54:06.180599+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.69
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 54557,
+                "predicted_ms": 17221.905,
+                "predicted_n": 797,
+                "predicted_per_second": 46.22020618508812,
+                "predicted_per_token_ms": 21.635559045226127,
+                "prompt_ms": 2578.22,
+                "prompt_n": 1548,
+                "prompt_per_second": 600.4142392813646,
+                "prompt_per_token_ms": 1.665516795865633
+              },
+              "usage": {
+                "completion_tokens": 797,
+                "prompt_tokens": 56105,
+                "prompt_tokens_details": {
+                  "cached_tokens": 54557
+                },
+                "total_tokens": 56902
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:54:09.903887+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 19.861
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 58632.294,
+                "predicted_n": 3500,
+                "predicted_per_second": 59.677010079121246,
+                "predicted_per_token_ms": 16.75687167762218,
+                "prompt_ms": 19310.715,
+                "prompt_n": 13932,
+                "prompt_per_second": 721.4647412071484,
+                "prompt_per_token_ms": 1.3860691214470284
+              },
+              "usage": {
+                "completion_tokens": 3500,
+                "prompt_tokens": 13932,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 17432
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:54:29.858126+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 79.221
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 1525.984,
+                "predicted_n": 90,
+                "predicted_per_second": 58.3230230461132,
+                "predicted_per_token_ms": 17.145887640449438,
+                "prompt_ms": 25951.562,
+                "prompt_n": 19740,
+                "prompt_per_second": 760.6478561868453,
+                "prompt_per_token_ms": 1.3146687943262412
+              },
+              "usage": {
+                "completion_tokens": 90,
+                "prompt_tokens": 19740,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 19830
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:55:49.116257+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 27.727
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 19829,
+                "predicted_ms": 516.283,
+                "predicted_n": 29,
+                "predicted_per_second": 54.23382137316162,
+                "predicted_per_token_ms": 18.43867857142857,
+                "prompt_ms": 642.544,
+                "prompt_n": 370,
+                "prompt_per_second": 575.8360516945144,
+                "prompt_per_token_ms": 1.7366054054054054
+              },
+              "usage": {
+                "completion_tokens": 29,
+                "prompt_tokens": 20199,
+                "prompt_tokens_details": {
+                  "cached_tokens": 19829
+                },
+                "total_tokens": 20228
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:56:16.887605+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.183
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 20227,
+                "predicted_ms": 4631.409,
+                "predicted_n": 256,
+                "predicted_per_second": 55.05883846578871,
+                "predicted_per_token_ms": 18.162388235294117,
+                "prompt_ms": 4824.478,
+                "prompt_n": 3133,
+                "prompt_per_second": 649.3966808429844,
+                "prompt_per_token_ms": 1.5398908394510054
+              },
+              "usage": {
+                "completion_tokens": 256,
+                "prompt_tokens": 23360,
+                "prompt_tokens_details": {
+                  "cached_tokens": 20227
+                },
+                "total_tokens": 23616
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:56:18.098662+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.482
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 23615,
+                "predicted_ms": 1043.833,
+                "predicted_n": 60,
+                "predicted_per_second": 56.52245138829678,
+                "predicted_per_token_ms": 17.692084745762713,
+                "prompt_ms": 677.932,
+                "prompt_n": 354,
+                "prompt_per_second": 522.1762654661529,
+                "prompt_per_token_ms": 1.9150621468926554
+              },
+              "usage": {
+                "completion_tokens": 60,
+                "prompt_tokens": 23969,
+                "prompt_tokens_details": {
+                  "cached_tokens": 23615
+                },
+                "total_tokens": 24029
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:56:27.631186+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.747
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 24028,
+                "predicted_ms": 2684.017,
+                "predicted_n": 154,
+                "predicted_per_second": 57.00410988454992,
+                "predicted_per_token_ms": 17.54259477124183,
+                "prompt_ms": 2328.52,
+                "prompt_n": 1593,
+                "prompt_per_second": 684.1255389689588,
+                "prompt_per_token_ms": 1.4617200251098557
+              },
+              "usage": {
+                "completion_tokens": 154,
+                "prompt_tokens": 25621,
+                "prompt_tokens_details": {
+                  "cached_tokens": 24028
+                },
+                "total_tokens": 25775
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:56:29.444116+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.04
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 25774,
+                "predicted_ms": 2378.872,
+                "predicted_n": 132,
+                "predicted_per_second": 55.06811631731342,
+                "predicted_per_token_ms": 18.159328244274807,
+                "prompt_ms": 5909.866,
+                "prompt_n": 3657,
+                "prompt_per_second": 618.7957561135904,
+                "prompt_per_token_ms": 1.6160421110199616
+              },
+              "usage": {
+                "completion_tokens": 132,
+                "prompt_tokens": 29431,
+                "prompt_tokens_details": {
+                  "cached_tokens": 25774
+                },
+                "total_tokens": 29563
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:56:34.561304+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 8.317
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 29562,
+                "predicted_ms": 623.277,
+                "predicted_n": 33,
+                "predicted_per_second": 51.34153835293136,
+                "predicted_per_token_ms": 19.47740625,
+                "prompt_ms": 331.256,
+                "prompt_n": 78,
+                "prompt_per_second": 235.4674330427223,
+                "prompt_per_token_ms": 4.246871794871795
+              },
+              "usage": {
+                "completion_tokens": 33,
+                "prompt_tokens": 29640,
+                "prompt_tokens_details": {
+                  "cached_tokens": 29562
+                },
+                "total_tokens": 29673
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:56:42.992360+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 0.983
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 29672,
+                "predicted_ms": 9308.73,
+                "predicted_n": 500,
+                "predicted_per_second": 53.60559388874745,
+                "predicted_per_token_ms": 18.654769539078156,
+                "prompt_ms": 9894.109,
+                "prompt_n": 6294,
+                "prompt_per_second": 636.13610887044,
+                "prompt_per_token_ms": 1.5719906259930092
+              },
+              "usage": {
+                "completion_tokens": 500,
+                "prompt_tokens": 35966,
+                "prompt_tokens_details": {
+                  "cached_tokens": 29672
+                },
+                "total_tokens": 36466
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:56:44.003735+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 19.238
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 36465,
+                "predicted_ms": 6484.563,
+                "predicted_n": 335,
+                "predicted_per_second": 51.50694040600731,
+                "predicted_per_token_ms": 19.414859281437128,
+                "prompt_ms": 3105.432,
+                "prompt_n": 2067,
+                "prompt_per_second": 665.6078767784966,
+                "prompt_per_token_ms": 1.5023860667634252
+              },
+              "usage": {
+                "completion_tokens": 335,
+                "prompt_tokens": 38532,
+                "prompt_tokens_details": {
+                  "cached_tokens": 36465
+                },
+                "total_tokens": 38867
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:57:03.354990+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.627
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 38866,
+                "predicted_ms": 1640.473,
+                "predicted_n": 76,
+                "predicted_per_second": 45.71852142644225,
+                "predicted_per_token_ms": 21.872973333333334,
+                "prompt_ms": 5507.918,
+                "prompt_n": 3816,
+                "prompt_per_second": 692.8207718415562,
+                "prompt_per_token_ms": 1.4433747379454926
+              },
+              "usage": {
+                "completion_tokens": 76,
+                "prompt_tokens": 42682,
+                "prompt_tokens_details": {
+                  "cached_tokens": 38866
+                },
+                "total_tokens": 42758
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:57:13.082227+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 7.187
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 42757,
+                "predicted_ms": 579.821,
+                "predicted_n": 30,
+                "predicted_per_second": 50.01543579828947,
+                "predicted_per_token_ms": 19.993827586206898,
+                "prompt_ms": 1328.678,
+                "prompt_n": 899,
+                "prompt_per_second": 676.6123921672519,
+                "prompt_per_token_ms": 1.4779510567296998
+              },
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 43656,
+                "prompt_tokens_details": {
+                  "cached_tokens": 42757
+                },
+                "total_tokens": 43686
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:57:20.308069+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.95
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 43685,
+                "predicted_ms": 584.577,
+                "predicted_n": 30,
+                "predicted_per_second": 49.608520348901855,
+                "predicted_per_token_ms": 20.157827586206896,
+                "prompt_ms": 618.616,
+                "prompt_n": 379,
+                "prompt_per_second": 612.6579331928046,
+                "prompt_per_token_ms": 1.6322321899736147
+              },
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 44064,
+                "prompt_tokens_details": {
+                  "cached_tokens": 43685
+                },
+                "total_tokens": 44094
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:57:22.321086+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.242
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 44093,
+                "predicted_ms": 586.832,
+                "predicted_n": 30,
+                "predicted_per_second": 49.41789132153666,
+                "predicted_per_token_ms": 20.235586206896553,
+                "prompt_ms": 2050.812,
+                "prompt_n": 1297,
+                "prompt_per_second": 632.432421889476,
+                "prompt_per_token_ms": 1.581196607555898
+              },
+              "usage": {
+                "completion_tokens": 30,
+                "prompt_tokens": 45390,
+                "prompt_tokens_details": {
+                  "cached_tokens": 44093
+                },
+                "total_tokens": 45420
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:57:23.634018+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.679
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 45419,
+                "predicted_ms": 1927.92,
+                "predicted_n": 97,
+                "predicted_per_second": 49.794597286194445,
+                "predicted_per_token_ms": 20.0825,
+                "prompt_ms": 1722.734,
+                "prompt_n": 1019,
+                "prompt_per_second": 591.5016479619024,
+                "prompt_per_token_ms": 1.6906123650637879
+              },
+              "usage": {
+                "completion_tokens": 97,
+                "prompt_tokens": 46438,
+                "prompt_tokens_details": {
+                  "cached_tokens": 45419
+                },
+                "total_tokens": 46535
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:57:26.349074+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.692
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 46534,
+                "predicted_ms": 2212.308,
+                "predicted_n": 110,
+                "predicted_per_second": 49.26981234077714,
+                "predicted_per_token_ms": 20.29640366972477,
+                "prompt_ms": 1955.071,
+                "prompt_n": 1169,
+                "prompt_per_second": 597.9322490078366,
+                "prompt_per_token_ms": 1.6724302822925576
+              },
+              "usage": {
+                "completion_tokens": 110,
+                "prompt_tokens": 47703,
+                "prompt_tokens_details": {
+                  "cached_tokens": 46534
+                },
+                "total_tokens": 47813
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:57:30.065519+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.213
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 47812,
+                "predicted_ms": 7027.373,
+                "predicted_n": 337,
+                "predicted_per_second": 47.81303055921466,
+                "predicted_per_token_ms": 20.914800595238095,
+                "prompt_ms": 1372.219,
+                "prompt_n": 825,
+                "prompt_per_second": 601.2159866610212,
+                "prompt_per_token_ms": 1.6632957575757576
+              },
+              "usage": {
+                "completion_tokens": 337,
+                "prompt_tokens": 48637,
+                "prompt_tokens_details": {
+                  "cached_tokens": 47812
+                },
+                "total_tokens": 48974
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:57:34.383686+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 8.446
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 48973,
+                "predicted_ms": 1198.775,
+                "predicted_n": 60,
+                "predicted_per_second": 49.216908927863855,
+                "predicted_per_token_ms": 20.318220338983053,
+                "prompt_ms": 531.195,
+                "prompt_n": 222,
+                "prompt_per_second": 417.9256205348318,
+                "prompt_per_token_ms": 2.3927702702702707
+              },
+              "usage": {
+                "completion_tokens": 60,
+                "prompt_tokens": 49195,
+                "prompt_tokens_details": {
+                  "cached_tokens": 48973
+                },
+                "total_tokens": 49255
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:57:42.913871+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.773
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 49254,
+                "predicted_ms": 2969.728,
+                "predicted_n": 143,
+                "predicted_per_second": 47.81582690401275,
+                "predicted_per_token_ms": 20.913577464788734,
+                "prompt_ms": 1020.354,
+                "prompt_n": 571,
+                "prompt_per_second": 559.6097040830928,
+                "prompt_per_token_ms": 1.7869597197898424
+              },
+              "usage": {
+                "completion_tokens": 143,
+                "prompt_tokens": 49825,
+                "prompt_tokens_details": {
+                  "cached_tokens": 49254
+                },
+                "total_tokens": 49968
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:57:44.732991+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.035
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 49967,
+                "predicted_ms": 1974.819,
+                "predicted_n": 95,
+                "predicted_per_second": 47.59929897372873,
+                "predicted_per_token_ms": 21.008712765957448,
+                "prompt_ms": 2635.97,
+                "prompt_n": 1793,
+                "prompt_per_second": 680.2050099204469,
+                "prompt_per_token_ms": 1.4701450083658671
+              },
+              "usage": {
+                "completion_tokens": 95,
+                "prompt_tokens": 51760,
+                "prompt_tokens_details": {
+                  "cached_tokens": 49967
+                },
+                "total_tokens": 51855
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:57:48.851992+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.659
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 51854,
+                "predicted_ms": 1200.525,
+                "predicted_n": 58,
+                "predicted_per_second": 47.47922783782095,
+                "predicted_per_token_ms": 21.06184210526316,
+                "prompt_ms": 391.454,
+                "prompt_n": 158,
+                "prompt_per_second": 403.6234142453519,
+                "prompt_per_token_ms": 2.4775569620253166
+              },
+              "usage": {
+                "completion_tokens": 58,
+                "prompt_tokens": 52012,
+                "prompt_tokens_details": {
+                  "cached_tokens": 51854
+                },
+                "total_tokens": 52070
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:57:53.578907+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.644
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 52069,
+                "predicted_ms": 26342.067,
+                "predicted_n": 1229,
+                "predicted_per_second": 46.61745033144134,
+                "predicted_per_token_ms": 21.451194625407165,
+                "prompt_ms": 2056.212,
+                "prompt_n": 1392,
+                "prompt_per_second": 676.9729969477855,
+                "prompt_per_token_ms": 1.4771637931034483
+              },
+              "usage": {
+                "completion_tokens": 1229,
+                "prompt_tokens": 53461,
+                "prompt_tokens_details": {
+                  "cached_tokens": 52069
+                },
+                "total_tokens": 54690
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:57:55.292202+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 28.453
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 54689,
+                "predicted_ms": 2192.589,
+                "predicted_n": 100,
+                "predicted_per_second": 45.152101009354695,
+                "predicted_per_token_ms": 22.147363636363636,
+                "prompt_ms": 1079.43,
+                "prompt_n": 585,
+                "prompt_per_second": 541.9526972568856,
+                "prompt_per_token_ms": 1.8451794871794873
+              },
+              "usage": {
+                "completion_tokens": 100,
+                "prompt_tokens": 55274,
+                "prompt_tokens_details": {
+                  "cached_tokens": 54689
+                },
+                "total_tokens": 55374
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:58:23.864590+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.323
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 55373,
+                "predicted_ms": 16473.442,
+                "predicted_n": 761,
+                "predicted_per_second": 46.134863618665726,
+                "predicted_per_token_ms": 21.675581578947366,
+                "prompt_ms": 1285.871,
+                "prompt_n": 779,
+                "prompt_per_second": 605.8150467659664,
+                "prompt_per_token_ms": 1.650668806161746
+              },
+              "usage": {
+                "completion_tokens": 761,
+                "prompt_tokens": 56152,
+                "prompt_tokens_details": {
+                  "cached_tokens": 55373
+                },
+                "total_tokens": 56913
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:58:27.283318+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 17.815
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 81300.263,
+                "predicted_n": 4751,
+                "predicted_per_second": 58.42539525364142,
+                "predicted_per_token_ms": 17.115844842105265,
+                "prompt_ms": 19069.629,
+                "prompt_n": 14723,
+                "prompt_per_second": 772.065361103774,
+                "prompt_per_token_ms": 1.2952271276234464
+              },
+              "usage": {
+                "completion_tokens": 4751,
+                "prompt_tokens": 14723,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 19474
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T05:58:45.129560+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 101.413
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 5093.324,
+                "predicted_n": 289,
+                "predicted_per_second": 56.54460623357164,
+                "predicted_per_token_ms": 17.685152777777777,
+                "prompt_ms": 28717.248,
+                "prompt_n": 20962,
+                "prompt_per_second": 729.9445963624369,
+                "prompt_per_token_ms": 1.3699669878828356
+              },
+              "usage": {
+                "completion_tokens": 289,
+                "prompt_tokens": 20962,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 21251
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:00:26.663140+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 34.06
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 21250,
+                "predicted_ms": 1562.142,
+                "predicted_n": 89,
+                "predicted_per_second": 56.33290699565084,
+                "predicted_per_token_ms": 17.751613636363636,
+                "prompt_ms": 688.56,
+                "prompt_n": 378,
+                "prompt_per_second": 548.9717671662601,
+                "prompt_per_token_ms": 1.8215873015873014
+              },
+              "usage": {
+                "completion_tokens": 89,
+                "prompt_tokens": 21628,
+                "prompt_tokens_details": {
+                  "cached_tokens": 21250
+                },
+                "total_tokens": 21717
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:01:00.841083+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.272
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 21716,
+                "predicted_ms": 2161.176,
+                "predicted_n": 126,
+                "predicted_per_second": 57.8388803133109,
+                "predicted_per_token_ms": 17.289407999999998,
+                "prompt_ms": 253.437,
+                "prompt_n": 89,
+                "prompt_per_second": 351.1720861594795,
+                "prompt_per_token_ms": 2.847606741573034
+              },
+              "usage": {
+                "completion_tokens": 126,
+                "prompt_tokens": 21805,
+                "prompt_tokens_details": {
+                  "cached_tokens": 21716
+                },
+                "total_tokens": 21931
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:01:03.159359+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.436
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 21930,
+                "predicted_ms": 1445.856,
+                "predicted_n": 86,
+                "predicted_per_second": 58.78870371599938,
+                "predicted_per_token_ms": 17.010070588235294,
+                "prompt_ms": 707.443,
+                "prompt_n": 439,
+                "prompt_per_second": 620.5446940601574,
+                "prompt_per_token_ms": 1.6114874715261958
+              },
+              "usage": {
+                "completion_tokens": 86,
+                "prompt_tokens": 22369,
+                "prompt_tokens_details": {
+                  "cached_tokens": 21930
+                },
+                "total_tokens": 22455
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:01:05.682344+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.175
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 22454,
+                "predicted_ms": 1643.411,
+                "predicted_n": 96,
+                "predicted_per_second": 57.806598592804846,
+                "predicted_per_token_ms": 17.299063157894736,
+                "prompt_ms": 1330.875,
+                "prompt_n": 741,
+                "prompt_per_second": 556.7765567765567,
+                "prompt_per_token_ms": 1.7960526315789473
+              },
+              "usage": {
+                "completion_tokens": 96,
+                "prompt_tokens": 23195,
+                "prompt_tokens_details": {
+                  "cached_tokens": 22454
+                },
+                "total_tokens": 23291
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:01:07.894391+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.997
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 23290,
+                "predicted_ms": 6109.718,
+                "predicted_n": 350,
+                "predicted_per_second": 57.12211267361276,
+                "predicted_per_token_ms": 17.5063553008596,
+                "prompt_ms": 1226.49,
+                "prompt_n": 872,
+                "prompt_per_second": 710.971960635635,
+                "prompt_per_token_ms": 1.4065252293577981
+              },
+              "usage": {
+                "completion_tokens": 350,
+                "prompt_tokens": 24162,
+                "prompt_tokens_details": {
+                  "cached_tokens": 23290
+                },
+                "total_tokens": 24512
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:01:10.908966+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 7.363
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 24511,
+                "predicted_ms": 2065.908,
+                "predicted_n": 120,
+                "predicted_per_second": 57.60179059280472,
+                "predicted_per_token_ms": 17.36057142857143,
+                "prompt_ms": 608.309,
+                "prompt_n": 329,
+                "prompt_per_second": 540.8435515502813,
+                "prompt_per_token_ms": 1.848963525835866
+              },
+              "usage": {
+                "completion_tokens": 120,
+                "prompt_tokens": 24840,
+                "prompt_tokens_details": {
+                  "cached_tokens": 24511
+                },
+                "total_tokens": 24960
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:01:18.338233+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.7
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 24959,
+                "predicted_ms": 49622.36,
+                "predicted_n": 2786,
+                "predicted_per_second": 56.123892535542446,
+                "predicted_per_token_ms": 17.817723518850986,
+                "prompt_ms": 1451.922,
+                "prompt_n": 885,
+                "prompt_per_second": 609.5368759478815,
+                "prompt_per_token_ms": 1.6405898305084745
+              },
+              "usage": {
+                "completion_tokens": 2786,
+                "prompt_tokens": 25844,
+                "prompt_tokens_details": {
+                  "cached_tokens": 24959
+                },
+                "total_tokens": 28630
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:01:21.051582+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 51.107
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 28629,
+                "predicted_ms": 2458.373,
+                "predicted_n": 133,
+                "predicted_per_second": 53.694048868906386,
+                "predicted_per_token_ms": 18.624037878787878,
+                "prompt_ms": 1719.458,
+                "prompt_n": 1019,
+                "prompt_per_second": 592.6286073867462,
+                "prompt_per_token_ms": 1.687397448478901
+              },
+              "usage": {
+                "completion_tokens": 133,
+                "prompt_tokens": 29648,
+                "prompt_tokens_details": {
+                  "cached_tokens": 28629
+                },
+                "total_tokens": 29781
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:02:12.249509+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.207
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 29780,
+                "predicted_ms": 4323.968,
+                "predicted_n": 233,
+                "predicted_per_second": 53.65442112430064,
+                "predicted_per_token_ms": 18.637793103448274,
+                "prompt_ms": 214.726,
+                "prompt_n": 39,
+                "prompt_per_second": 181.6268174324488,
+                "prompt_per_token_ms": 5.505794871794872
+              },
+              "usage": {
+                "completion_tokens": 233,
+                "prompt_tokens": 29819,
+                "prompt_tokens_details": {
+                  "cached_tokens": 29780
+                },
+                "total_tokens": 30052
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:02:16.577891+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.57
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 30051,
+                "predicted_ms": 5128.765,
+                "predicted_n": 278,
+                "predicted_per_second": 54.00910355611926,
+                "predicted_per_token_ms": 18.51539711191336,
+                "prompt_ms": 3228.381,
+                "prompt_n": 2067,
+                "prompt_per_second": 640.2590028872057,
+                "prompt_per_token_ms": 1.5618679245283018
+              },
+              "usage": {
+                "completion_tokens": 278,
+                "prompt_tokens": 32118,
+                "prompt_tokens_details": {
+                  "cached_tokens": 30051
+                },
+                "total_tokens": 32396
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:02:21.194504+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 8.391
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 32395,
+                "predicted_ms": 1318.549,
+                "predicted_n": 72,
+                "predicted_per_second": 53.84706977139265,
+                "predicted_per_token_ms": 18.571112676056337,
+                "prompt_ms": 5506.929,
+                "prompt_n": 3585,
+                "prompt_per_second": 650.9980426477262,
+                "prompt_per_token_ms": 1.536102928870293
+              },
+              "usage": {
+                "completion_tokens": 72,
+                "prompt_tokens": 35980,
+                "prompt_tokens_details": {
+                  "cached_tokens": 32395
+                },
+                "total_tokens": 36052
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:02:29.620257+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.861
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 36051,
+                "predicted_ms": 1058.407,
+                "predicted_n": 57,
+                "predicted_per_second": 52.90970297815491,
+                "predicted_per_token_ms": 18.900125,
+                "prompt_ms": 694.389,
+                "prompt_n": 379,
+                "prompt_per_second": 545.8035769575843,
+                "prompt_per_token_ms": 1.832160949868074
+              },
+              "usage": {
+                "completion_tokens": 57,
+                "prompt_tokens": 36430,
+                "prompt_tokens_details": {
+                  "cached_tokens": 36051
+                },
+                "total_tokens": 36487
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:02:36.541316+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.786
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 36486,
+                "predicted_ms": 954.208,
+                "predicted_n": 52,
+                "predicted_per_second": 53.447466380495655,
+                "predicted_per_token_ms": 18.709960784313726,
+                "prompt_ms": 354.009,
+                "prompt_n": 172,
+                "prompt_per_second": 485.86335375654295,
+                "prompt_per_token_ms": 2.0581918604651164
+              },
+              "usage": {
+                "completion_tokens": 52,
+                "prompt_tokens": 36658,
+                "prompt_tokens_details": {
+                  "cached_tokens": 36486
+                },
+                "total_tokens": 36710
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:02:38.353816+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 1.342
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 36709,
+                "predicted_ms": 8355.634,
+                "predicted_n": 428,
+                "predicted_per_second": 51.10324363178186,
+                "predicted_per_token_ms": 19.568229508196723,
+                "prompt_ms": 5287.844,
+                "prompt_n": 3816,
+                "prompt_per_second": 721.6551774220268,
+                "prompt_per_token_ms": 1.385703354297694
+              },
+              "usage": {
+                "completion_tokens": 428,
+                "prompt_tokens": 40525,
+                "prompt_tokens_details": {
+                  "cached_tokens": 36709
+                },
+                "total_tokens": 40953
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:02:39.768672+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 13.685
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 40952,
+                "predicted_ms": 1357.722,
+                "predicted_n": 65,
+                "predicted_per_second": 47.13777930975561,
+                "predicted_per_token_ms": 21.21440625,
+                "prompt_ms": 1513.208,
+                "prompt_n": 736,
+                "prompt_per_second": 486.38389434895925,
+                "prompt_per_token_ms": 2.055989130434783
+              },
+              "usage": {
+                "completion_tokens": 65,
+                "prompt_tokens": 41688,
+                "prompt_tokens_details": {
+                  "cached_tokens": 40952
+                },
+                "total_tokens": 41753
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:02:53.512480+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.908
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 41752,
+                "predicted_ms": 1299.083,
+                "predicted_n": 62,
+                "predicted_per_second": 46.956199103521485,
+                "predicted_per_token_ms": 21.29644262295082,
+                "prompt_ms": 1241.485,
+                "prompt_n": 718,
+                "prompt_per_second": 578.3396496937137,
+                "prompt_per_token_ms": 1.7290877437325904
+              },
+              "usage": {
+                "completion_tokens": 62,
+                "prompt_tokens": 42470,
+                "prompt_tokens_details": {
+                  "cached_tokens": 41752
+                },
+                "total_tokens": 42532
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:02:56.529408+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.58
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 42531,
+                "predicted_ms": 39269.365,
+                "predicted_n": 1972,
+                "predicted_per_second": 50.1917970917024,
+                "predicted_per_token_ms": 19.92357432775241,
+                "prompt_ms": 3279.779,
+                "prompt_n": 1982,
+                "prompt_per_second": 604.3090098448706,
+                "prompt_per_token_ms": 1.6547825428859737
+              },
+              "usage": {
+                "completion_tokens": 1972,
+                "prompt_tokens": 44513,
+                "prompt_tokens_details": {
+                  "cached_tokens": 42531
+                },
+                "total_tokens": 46485
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:02:59.144244+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 42.597
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 46484,
+                "predicted_ms": 4025.53,
+                "predicted_n": 195,
+                "predicted_per_second": 48.192411930851335,
+                "predicted_per_token_ms": 20.75015463917526,
+                "prompt_ms": 4546.391,
+                "prompt_n": 3133,
+                "prompt_per_second": 689.1180279038913,
+                "prompt_per_token_ms": 1.4511302266198531
+              },
+              "usage": {
+                "completion_tokens": 195,
+                "prompt_tokens": 49617,
+                "prompt_tokens_details": {
+                  "cached_tokens": 46484
+                },
+                "total_tokens": 49812
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:03:41.832066+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 8.616
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 49811,
+                "predicted_ms": 24531.021,
+                "predicted_n": 1161,
+                "predicted_per_second": 47.287065630085266,
+                "predicted_per_token_ms": 21.147431896551726,
+                "prompt_ms": 2535.902,
+                "prompt_n": 1450,
+                "prompt_per_second": 571.788657448119,
+                "prompt_per_token_ms": 1.7488979310344828
+              },
+              "usage": {
+                "completion_tokens": 1161,
+                "prompt_tokens": 51261,
+                "prompt_tokens_details": {
+                  "cached_tokens": 49811
+                },
+                "total_tokens": 52422
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:03:50.562047+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 27.117
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 52421,
+                "predicted_ms": 2170.05,
+                "predicted_n": 101,
+                "predicted_per_second": 46.08188751411257,
+                "predicted_per_token_ms": 21.7005,
+                "prompt_ms": 435.303,
+                "prompt_n": 139,
+                "prompt_per_second": 319.3178085149884,
+                "prompt_per_token_ms": 3.1316762589928056
+              },
+              "usage": {
+                "completion_tokens": 101,
+                "prompt_tokens": 52560,
+                "prompt_tokens_details": {
+                  "cached_tokens": 52421
+                },
+                "total_tokens": 52661
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:04:17.724944+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.651
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 52660,
+                "predicted_ms": 6041.381,
+                "predicted_n": 285,
+                "predicted_per_second": 47.00911927256367,
+                "predicted_per_token_ms": 21.272468309859157,
+                "prompt_ms": 358.747,
+                "prompt_n": 137,
+                "prompt_per_second": 381.8847265621733,
+                "prompt_per_token_ms": 2.6185912408759124
+              },
+              "usage": {
+                "completion_tokens": 285,
+                "prompt_tokens": 52797,
+                "prompt_tokens_details": {
+                  "cached_tokens": 52660
+                },
+                "total_tokens": 53082
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:04:20.448185+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.447
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 53081,
+                "predicted_ms": 1787.65,
+                "predicted_n": 86,
+                "predicted_per_second": 47.54845747210024,
+                "predicted_per_token_ms": 21.031176470588235,
+                "prompt_ms": 579.251,
+                "prompt_n": 301,
+                "prompt_per_second": 519.6365651505133,
+                "prompt_per_token_ms": 1.924421926910299
+              },
+              "usage": {
+                "completion_tokens": 86,
+                "prompt_tokens": 53382,
+                "prompt_tokens_details": {
+                  "cached_tokens": 53081
+                },
+                "total_tokens": 53468
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:04:26.978633+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.414
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 53467,
+                "predicted_ms": 58151.972,
+                "predicted_n": 2716,
+                "predicted_per_second": 46.68801257505076,
+                "predicted_per_token_ms": 21.418774217311235,
+                "prompt_ms": 274.042,
+                "prompt_n": 34,
+                "prompt_per_second": 124.06857343035011,
+                "prompt_per_token_ms": 8.060058823529411
+              },
+              "usage": {
+                "completion_tokens": 2716,
+                "prompt_tokens": 53501,
+                "prompt_tokens_details": {
+                  "cached_tokens": 53467
+                },
+                "total_tokens": 56217
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T06:04:29.516659+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 58.478
+          },
+          {
+            "error": "proxy client disconnected",
+            "response_status": 200,
+            "started_at": "2026-12-22T06:05:28.026694+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 23.803
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 2670796,
+        "wall_seconds": 900.295
+      },
+      "needed_intervention": true,
+      "pass": false,
+      "pi_returncode": null,
+      "prepared_sha256": "a77c7335c658a811d9d56dedb0a341904097a13f9462bbb72f8cdeeaca3201a3",
+      "ran_tests": false,
+      "sent_settings": [
+        {
+          "max_tokens": 8192,
+          "temperature": 0
+        }
+      ],
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.505,
+      "submitted_patch": {
+        "bytes": 0,
+        "file": "20261222T055037Z-f2d319bc-lazygit-commit-message-overlay-attempt-1.patch",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": true,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 90,
+      "tool_errors": 3,
+      "tools_by_name": {
+        "bash": 35,
+        "read": 55
+      },
+      "verification": {
+        "category": {
+          "commands": [
+            {
+              "command": [
+                "env",
+                "GOFLAGS=-mod=vendor",
+                "go",
+                "build",
+                "./..."
+              ],
+              "returncode": 0,
+              "stderr": "",
+              "stdout": "",
+              "timed_out": false
+            },
+            {
+              "command": [
+                "env",
+                "GOFLAGS=-mod=vendor",
+                "go",
+                "test",
+                "-count=1",
+                "-run",
+                "^TestPilotCommitMessageTerminal$",
+                "./pkg/integration/clients"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestPilotCommitMessageTerminal (10.24s)\n    --- FAIL: TestPilotCommitMessageTerminal/default_toggle_and_hover (3.12s)\n        pilot_commit_message_test.go:15: screen contains \"Commit message\": wanted true\n            \u256d\u2500[1]\u2500Status\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u256d\u2500[0]\u2500Patch\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n            \u2502001 \u2192 master                                  \u2502\u2502commit 29a07917dd8e975186f7cf8975e544916313d7c0 (HEAD -> master)                            \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\u2502Author: Fixture <fixture@example.invalid>                                                   \u2590\n            \u256d\u2500[2]\u2500Files - Worktrees - Submodules\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502Date:   Tue Dec 22 01:06:13 2026 -0500                                                      \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502    Review subject                                                                          \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502    Line 01 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 02 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 03 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502---                                                                                         \u2590\n            \u2502                                              \u2502\u2502 review.txt | 2 +-                                                                          \u2590\n            \u2502                                              \u2502\u2502 1 file changed, 1 insertion(+), 1 deletion(-)                                              \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25000 of 0\u2500\u256f\u2502                                                                                            \u2590\n            \u256d\u2500[3]\u2500Local branches - Remotes - Tags\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502diff --git a/review.txt b/review.txt                                                        \u2590\n            \u2502  * master                                    \u2502\u2502index 22de8d6..00590c4 100644                                                               \u2590\n            \u2502                                              \u2502\u2502--- a/review.txt                                                                            \u2590\n            \u2502                                              \u2502\u2502+++ b/review.txt                                                                            \u2590\n            \u2502                                              \u2502\u2502@@ -1 +1 @@                                                                                 \u2590\n            \u2502                                              \u2502\u2502-first version                                                                              \u2590\n            \u2502                                              \u2502\u2502+reviewed version                                                                           \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25001 of 1\u2500\u256f\u2502                                                                                            \u2590\n            \u256d\u2500[4]\u2500Commits - Reflog\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502                                                                                            \u2502\n            \u250229a07917 Fi \u25cb Review subject                  \u2502\u2502                                                                                            \u2502\n            \u25024fb8604f Fi \u25cb Older subject                   \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25001 of 2\u2500\u256f\u2502                                                                                            \u2502\n            \u256d\u2500[5]\u2500Stash\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25000 of 0\u2500\u256f\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n    --- FAIL: TestPilotCommitMessageTerminal/focused_diff_and_commit_files (3.12s)\n        pilot_commit_message_test.go:41: screen contains \"Commit message\": wanted true\n            \u256d\u2500[1]\u2500Status\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u256d\u2500[0]\u2500Patch\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n            \u2502001 \u2192 master                                  \u2502\u2502commit 4dbe2d42a3414606fa8b1bdd8aa469895b78d2cc (HEAD -> master)                            \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\u2502Author: Fixture <fixture@example.invalid>                                                   \u2590\n            \u256d\u2500[2]\u2500Files - Worktrees - Submodules\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502Date:   Tue Dec 22 01:06:16 2026 -0500                                                      \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502    Review subject                                                                          \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502    Line 01 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 02 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 03 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502---                                                                                         \u2590\n            \u2502                                              \u2502\u2502 review.txt | 2 +-                                                                          \u2590\n            \u2502                                              \u2502\u2502 1 file changed, 1 insertion(+), 1 deletion(-)                                              \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25000 of 0\u2500\u256f\u2502                                                                                            \u2590\n            \u256d\u2500[3]\u2500Local branches - Remotes - Tags\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502diff --git a/review.txt b/review.txt                                                        \u2590\n            \u2502  * master                                    \u2502\u2502index 22de8d6..00590c4 100644                                                               \u2590\n            \u2502                                              \u2502\u2502--- a/review.txt                                                                            \u2590\n            \u2502                                              \u2502\u2502+++ b/review.txt                                                                            \u2590\n            \u2502                                              \u2502\u2502@@ -1 +1 @@                                                                                 \u2590\n            \u2502                                              \u2502\u2502-first version                                                                              \u2590\n            \u2502                                              \u2502\u2502+reviewed version                                                                           \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25001 of 1\u2500\u256f\u2502                                                                                            \u2590\n            \u256d\u2500[4]\u2500Commits - Reflog\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502                                                                                            \u2502\n            \u25024dbe2d42 Fi \u25cb Review subject                  \u2502\u2502                                                                                            \u2502\n            \u25021b4b1591 Fi \u25cb Older subject                   \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25001 of 2\u2500\u256f\u2502                                                                                            \u2502\n            \u256d\u2500[5]\u2500Stash\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25000 of 0\u2500\u256f\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n    --- FAIL: TestPilotCommitMessageTerminal/custom_binding_scrolls_a_long_message (3.10s)\n        pilot_commit_message_test.go:53: screen contains \"Commit message\": wanted true\n            \u256d\u2500[1]\u2500Status\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u256d\u2500[0]\u2500Patch\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n            \u2502001 \u2192 master                                  \u2502\u2502commit 340e67c073bb8de2a63bfffe16ef253628d161ee (HEAD -> master)                            \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\u2502Author: Fixture <fixture@example.invalid>                                                   \u2590\n            \u256d\u2500[2]\u2500Files - Worktrees - Submodules\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502Date:   Tue Dec 22 01:06:19 2026 -0500                                                      \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502    Review subject                                                                          \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502    Line 01 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 02 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 03 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 04 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 05 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 06 text for the review                                                             \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25000 of 0\u2500\u256f\u2502    Line 07 text for the review                                                             \u2590\n            \u256d\u2500[3]\u2500Local branches - Remotes - Tags\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502    Line 08 text for the review                                                             \u2502\n            \u2502  * master                                    \u2502\u2502    Line 09 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 10 text for the review                                                             \u2502\n            \u2502                              \u256d\u2500Undo\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e                              \u2502\n            \u2502                              \u2502Are you sure you want to soft reset to '652950f2'?                            \u2502                              \u2502\n            \u2502                              \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f                              \u2502\n            \u2502                                              \u2502\u2502    Line 14 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 15 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 16 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 17 text for the review                                                             \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25001 of 1\u2500\u256f\u2502    Line 18 text for the review                                                             \u2502\n            \u256d\u2500[4]\u2500Commits - Reflog\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502    Line 19 text for the review                                                             \u2502\n            \u2502340e67c0 Fi \u25cb Review subject                  \u2502\u2502    Line 20 text for the review                                                             \u2502\n            \u2502652950f2 Fi \u25cb Older subject                   \u2502\u2502    Line 21 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 22 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 23 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 24 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 25 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 26 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 27 text for the review                                                             \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25001 of 2\u2500\u256f\u2502    Line 28 text for the review                                                             \u2502\n            \u256d\u2500[5]\u2500Stash\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502    Line 29 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 30 text for the review                                                             \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25000 of 0\u2500\u256f\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\nFAIL\nFAIL\texample.invalid/lazygit/pkg/integration/clients\t10.246s\nFAIL\n",
+              "timed_out": false
+            },
+            {
+              "command": [
+                "env",
+                "GOFLAGS=-mod=vendor",
+                "go",
+                "test",
+                "-count=1",
+                "-run",
+                "TestSuccess|TestViewDriverPointerCoordinates",
+                "./pkg/integration/components"
+              ],
+              "returncode": 0,
+              "stderr": "",
+              "stdout": "ok  \texample.invalid/lazygit/pkg/integration/components\t0.005s\n",
+              "timed_out": false
+            }
+          ]
+        },
+        "changed_paths": [],
+        "expected_start_failure": "behavioral_test_failed",
+        "failing_criteria": [
+          "behavioral_test_failed",
+          "no_submission_diff"
+        ],
+        "ignored_files": {
+          "removed": [],
+          "removed_count": 0,
+          "rule": "remove_new"
+        },
+        "out_of_scope_paths": [],
+        "pass": false,
+        "protected_file_mismatches": [],
+        "unnecessary_changes": [],
+        "unnecessary_line_count": 0
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8080/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-22T06:06:23.791990+00:00",
+  "fixture": "evals/tasks/real/lazygit-commit-message-overlay",
+  "harness": {
+    "compaction": {
+      "enabled": true,
+      "keepRecentTokens": 12000,
+      "reserveTokens": 8192
+    },
+    "context_files": true,
+    "context_window": 65536,
+    "max_tokens": 8192,
+    "pi_source": "sandbox_release",
+    "pi_version": "1.8.0",
+    "timeout_seconds": 900
+  },
+  "held_out": false,
+  "language": "go",
+  "machine_id": "personal-4060ti",
+  "model": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS",
+  "record_type": "task_run",
+  "run_id": "20261222T055037Z-f2d319bc-lazygit-commit-message-overlay",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "alias": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS",
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "lazy_mode": "on",
+      "mtp": null,
+      "n_ctx": 65536,
+      "ple": "Qwen4-35B-A3B-ngram-BF16.gguf",
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 64
+    },
+    "model_alias": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "d2822d710b96c8b0ae9dfca8f074d287388c91a97dd04e45c7c444a8f1235bbb",
+    "model": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-gsq-rco-iq3-xxs-65536-pi-local"
+  },
+  "started_at": "2026-12-22T05:50:37.488407+00:00",
+  "summary": {
+    "attempt_count": 1,
+    "fail_count": 1,
+    "intervention_count": 1,
+    "pass_count": 0
+  },
+  "task": "lazygit-commit-message-overlay",
+  "task_set": {
+    "id": "real-tasks",
+    "version": "2389f424594b46255a8faa845bc5d7df3af4aac1c697a899d54893a985728b85"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
