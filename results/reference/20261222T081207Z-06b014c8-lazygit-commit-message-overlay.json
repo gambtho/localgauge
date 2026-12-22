@@ -1,0 +1,1056 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": "unknown",
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261222T081207Z-06b014c8-lazygit-commit-message-overlay/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 900.463,
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "failure_category": "timeout",
+      "failure_modes": [
+        "never_ran_tests"
+      ],
+      "intervention_reasons": [
+        "timeout"
+      ],
+      "limit_stop": "time_limit",
+      "max_tokens": 8192,
+      "metrics": {
+        "cache_reuse_percent": 60.566,
+        "cached_prompt_tokens": 252179,
+        "failed_requests": 1,
+        "generated_tokens": 32740,
+        "initial_prompt_tokens": 5485,
+        "new_prompt_tokens": 164195,
+        "requests": 29,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "draft_n": 110,
+                "draft_n_accepted": 107,
+                "predicted_ms": 3676.242,
+                "predicted_n": 217,
+                "predicted_per_second": 58.75565319149283,
+                "predicted_per_token_ms": 17.01963888888889,
+                "prompt_ms": 10021.747,
+                "prompt_n": 5485,
+                "prompt_per_second": 547.3097654530693,
+                "prompt_per_token_ms": 1.8271188696444849
+              },
+              "usage": {
+                "completion_tokens": 217,
+                "prompt_tokens": 5485,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 5702
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:12:20.146421+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 13.727
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5702,
+                "draft_n": 42,
+                "draft_n_accepted": 42,
+                "predicted_ms": 1343.998,
+                "predicted_n": 84,
+                "predicted_per_second": 61.75604427982779,
+                "predicted_per_token_ms": 16.192746987951807,
+                "prompt_ms": 914.932,
+                "prompt_n": 433,
+                "prompt_per_second": 473.2592148924729,
+                "prompt_per_token_ms": 2.1130069284064668
+              },
+              "usage": {
+                "completion_tokens": 84,
+                "prompt_tokens": 6135,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5702
+                },
+                "total_tokens": 6219
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:12:33.971803+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.283
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 6219,
+                "draft_n": 332,
+                "draft_n_accepted": 283,
+                "predicted_ms": 10811.45,
+                "predicted_n": 616,
+                "predicted_per_second": 56.88413672541611,
+                "predicted_per_token_ms": 17.57959349593496,
+                "prompt_ms": 2887.209,
+                "prompt_n": 1449,
+                "prompt_per_second": 501.86875976072395,
+                "prompt_per_token_ms": 1.9925527950310558
+              },
+              "usage": {
+                "completion_tokens": 616,
+                "prompt_tokens": 7668,
+                "prompt_tokens_details": {
+                  "cached_tokens": 6219
+                },
+                "total_tokens": 8284
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:12:36.364841+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 13.73
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8283,
+                "draft_n": 47,
+                "draft_n_accepted": 47,
+                "predicted_ms": 1522.532,
+                "predicted_n": 95,
+                "predicted_per_second": 61.73926065264967,
+                "predicted_per_token_ms": 16.197148936170212,
+                "prompt_ms": 869.372,
+                "prompt_n": 407,
+                "prompt_per_second": 468.1540238240937,
+                "prompt_per_token_ms": 2.13604914004914
+              },
+              "usage": {
+                "completion_tokens": 95,
+                "prompt_tokens": 8690,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8283
+                },
+                "total_tokens": 8785
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:12:50.215613+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.421
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 8784,
+                "draft_n": 175,
+                "draft_n_accepted": 154,
+                "predicted_ms": 5773.891,
+                "predicted_n": 329,
+                "predicted_per_second": 56.80744579348658,
+                "predicted_per_token_ms": 17.603326219512194,
+                "prompt_ms": 3260.835,
+                "prompt_n": 1655,
+                "prompt_per_second": 507.5387132436937,
+                "prompt_per_token_ms": 1.9702930513595167
+              },
+              "usage": {
+                "completion_tokens": 329,
+                "prompt_tokens": 10439,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8784
+                },
+                "total_tokens": 10768
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:12:52.684541+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.05
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 10768,
+                "draft_n": 301,
+                "draft_n_accepted": 268,
+                "predicted_ms": 10008.209,
+                "predicted_n": 569,
+                "predicted_per_second": 56.75341112480764,
+                "predicted_per_token_ms": 17.620086267605636,
+                "prompt_ms": 317.062,
+                "prompt_n": 101,
+                "prompt_per_second": 318.54968428887724,
+                "prompt_per_token_ms": 3.139227722772277
+              },
+              "usage": {
+                "completion_tokens": 569,
+                "prompt_tokens": 10869,
+                "prompt_tokens_details": {
+                  "cached_tokens": 10768
+                },
+                "total_tokens": 11438
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:13:02.457829+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 10.367
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 11438,
+                "draft_n": 542,
+                "draft_n_accepted": 443,
+                "predicted_ms": 17452.05,
+                "predicted_n": 985,
+                "predicted_per_second": 56.3830610157546,
+                "predicted_per_token_ms": 17.735823170731706,
+                "prompt_ms": 1494.285,
+                "prompt_n": 724,
+                "prompt_per_second": 484.512659900889,
+                "prompt_per_token_ms": 2.0639295580110497
+              },
+              "usage": {
+                "completion_tokens": 985,
+                "prompt_tokens": 12162,
+                "prompt_tokens_details": {
+                  "cached_tokens": 11438
+                },
+                "total_tokens": 13147
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:13:12.947784+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 18.99
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 13147,
+                "draft_n": 378,
+                "draft_n_accepted": 325,
+                "predicted_ms": 12043.874,
+                "predicted_n": 703,
+                "predicted_per_second": 58.28689340323554,
+                "predicted_per_token_ms": 17.15651566951567,
+                "prompt_ms": 2588.028,
+                "prompt_n": 1297,
+                "prompt_per_second": 501.1537742250085,
+                "prompt_per_token_ms": 1.9953955281418656
+              },
+              "usage": {
+                "completion_tokens": 703,
+                "prompt_tokens": 14444,
+                "prompt_tokens_details": {
+                  "cached_tokens": 13147
+                },
+                "total_tokens": 15147
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:13:32.080623+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 14.671
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 15147,
+                "draft_n": 440,
+                "draft_n_accepted": 377,
+                "predicted_ms": 13960.869,
+                "predicted_n": 817,
+                "predicted_per_second": 58.44908364944904,
+                "predicted_per_token_ms": 17.108908088235296,
+                "prompt_ms": 985.055,
+                "prompt_n": 477,
+                "prompt_per_second": 484.23692078107314,
+                "prompt_per_token_ms": 2.065104821802935
+              },
+              "usage": {
+                "completion_tokens": 817,
+                "prompt_tokens": 15624,
+                "prompt_tokens_details": {
+                  "cached_tokens": 15147
+                },
+                "total_tokens": 16441
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:13:46.831968+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 14.988
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 16441,
+                "draft_n": 175,
+                "draft_n_accepted": 158,
+                "predicted_ms": 5631.842,
+                "predicted_n": 333,
+                "predicted_per_second": 58.950517432839916,
+                "predicted_per_token_ms": 16.963379518072287,
+                "prompt_ms": 3418.913,
+                "prompt_n": 1769,
+                "prompt_per_second": 517.4159155263676,
+                "prompt_per_token_ms": 1.9326811758055398
+              },
+              "usage": {
+                "completion_tokens": 333,
+                "prompt_tokens": 18210,
+                "prompt_tokens_details": {
+                  "cached_tokens": 16441
+                },
+                "total_tokens": 18543
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:14:01.922401+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.085
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 18543,
+                "draft_n": 166,
+                "draft_n_accepted": 152,
+                "predicted_ms": 5469.131,
+                "predicted_n": 319,
+                "predicted_per_second": 58.14452058288602,
+                "predicted_per_token_ms": 17.198525157232705,
+                "prompt_ms": 12143.632,
+                "prompt_n": 6198,
+                "prompt_per_second": 510.39096046388755,
+                "prompt_per_token_ms": 1.9592823491448854
+              },
+              "usage": {
+                "completion_tokens": 319,
+                "prompt_tokens": 24741,
+                "prompt_tokens_details": {
+                  "cached_tokens": 18543
+                },
+                "total_tokens": 25060
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:14:11.066761+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 17.635
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "draft_n": 1477,
+                "draft_n_accepted": 1356,
+                "predicted_ms": 47053.607,
+                "predicted_n": 2833,
+                "predicted_per_second": 60.1866717677988,
+                "predicted_per_token_ms": 16.61497422316384,
+                "prompt_ms": 14611.222,
+                "prompt_n": 7970,
+                "prompt_per_second": 545.4711453976951,
+                "prompt_per_token_ms": 1.8332775407779172
+              },
+              "usage": {
+                "completion_tokens": 2833,
+                "prompt_tokens": 7970,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 10803
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:14:28.746145+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 61.692
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "draft_n": 130,
+                "draft_n_accepted": 115,
+                "predicted_ms": 4226.635,
+                "predicted_n": 246,
+                "predicted_per_second": 57.96573397040435,
+                "predicted_per_token_ms": 17.25157142857143,
+                "prompt_ms": 37438.404,
+                "prompt_n": 20143,
+                "prompt_per_second": 538.0304139033277,
+                "prompt_per_token_ms": 1.8586309884327064
+              },
+              "usage": {
+                "completion_tokens": 246,
+                "prompt_tokens": 20143,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 20389
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:15:30.496382+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 41.695
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 20388,
+                "draft_n": 152,
+                "draft_n_accepted": 136,
+                "predicted_ms": 4819.71,
+                "predicted_n": 289,
+                "predicted_per_second": 59.75463254013208,
+                "predicted_per_token_ms": 16.735104166666666,
+                "prompt_ms": 4584.201,
+                "prompt_n": 2343,
+                "prompt_per_second": 511.10324350961054,
+                "prompt_per_token_ms": 1.95655185659411
+              },
+              "usage": {
+                "completion_tokens": 289,
+                "prompt_tokens": 22731,
+                "prompt_tokens_details": {
+                  "cached_tokens": 20388
+                },
+                "total_tokens": 23020
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:16:12.280867+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.441
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "draft_n": 1583,
+                "draft_n_accepted": 1508,
+                "predicted_ms": 49229.259,
+                "predicted_n": 3091,
+                "predicted_per_second": 62.767550492685665,
+                "predicted_per_token_ms": 15.931799029126212,
+                "prompt_ms": 5080.096,
+                "prompt_n": 2918,
+                "prompt_per_second": 574.3985940423173,
+                "prompt_per_token_ms": 1.740951336531871
+              },
+              "usage": {
+                "completion_tokens": 3091,
+                "prompt_tokens": 2918,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 6009
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:16:21.805778+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 54.326
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "draft_n": 149,
+                "draft_n_accepted": 139,
+                "predicted_ms": 4766.145,
+                "predicted_n": 289,
+                "predicted_per_second": 60.42619349600148,
+                "predicted_per_token_ms": 16.549114583333335,
+                "prompt_ms": 33099.579,
+                "prompt_n": 18139,
+                "prompt_per_second": 548.0130124917904,
+                "prompt_per_token_ms": 1.824774188213242
+              },
+              "usage": {
+                "completion_tokens": 289,
+                "prompt_tokens": 18139,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 18428
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:17:16.175350+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 37.889
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 18427,
+                "draft_n": 145,
+                "draft_n_accepted": 141,
+                "predicted_ms": 4573.179,
+                "predicted_n": 287,
+                "predicted_per_second": 62.53855359696176,
+                "predicted_per_token_ms": 15.990136363636363,
+                "prompt_ms": 8973.403,
+                "prompt_n": 4670,
+                "prompt_per_second": 520.4268659281211,
+                "prompt_per_token_ms": 1.9214995717344754
+              },
+              "usage": {
+                "completion_tokens": 287,
+                "prompt_tokens": 23097,
+                "prompt_tokens_details": {
+                  "cached_tokens": 18427
+                },
+                "total_tokens": 23384
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:17:54.157955+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 13.597
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "draft_n": 2380,
+                "draft_n_accepted": 2296,
+                "predicted_ms": 73878.424,
+                "predicted_n": 4676,
+                "predicted_per_second": 63.279638991757594,
+                "predicted_per_token_ms": 15.802871443850266,
+                "prompt_ms": 10489.259,
+                "prompt_n": 5946,
+                "prompt_per_second": 566.8655907914945,
+                "prompt_per_token_ms": 1.764086612848974
+              },
+              "usage": {
+                "completion_tokens": 4676,
+                "prompt_tokens": 5946,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 10622
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:18:07.887888+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 84.414
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "draft_n": 101,
+                "draft_n_accepted": 101,
+                "predicted_ms": 3191.059,
+                "predicted_n": 202,
+                "predicted_per_second": 62.98849378842572,
+                "predicted_per_token_ms": 15.875915422885573,
+                "prompt_ms": 39137.394,
+                "prompt_n": 21224,
+                "prompt_per_second": 542.2946658124453,
+                "prompt_per_token_ms": 1.8440159253675086
+              },
+              "usage": {
+                "completion_tokens": 202,
+                "prompt_tokens": 21224,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 21426
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:19:32.369918+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 42.364
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "draft_n": 3320,
+                "draft_n_accepted": 3243,
+                "predicted_ms": 104806.492,
+                "predicted_n": 6564,
+                "predicted_per_second": 62.62016669730727,
+                "predicted_per_token_ms": 15.969296358372695,
+                "prompt_ms": 12444.917,
+                "prompt_n": 7027,
+                "prompt_per_second": 564.6482013499971,
+                "prompt_per_token_ms": 1.7710142308239647
+              },
+              "usage": {
+                "completion_tokens": 6564,
+                "prompt_tokens": 7027,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 13591
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:20:14.776230+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 117.288
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "draft_n": 134,
+                "draft_n_accepted": 133,
+                "predicted_ms": 4374.589,
+                "predicted_n": 267,
+                "predicted_per_second": 60.80571226234053,
+                "predicted_per_token_ms": 16.445823308270676,
+                "prompt_ms": 44937.452,
+                "prompt_n": 24295,
+                "prompt_per_second": 540.6403549538145,
+                "prompt_per_token_ms": 1.8496584482403786
+              },
+              "usage": {
+                "completion_tokens": 267,
+                "prompt_tokens": 24295,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 24562
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:22:12.137213+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 49.353
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "draft_n": 2995,
+                "draft_n_accepted": 2975,
+                "predicted_ms": 93511.379,
+                "predicted_n": 5971,
+                "predicted_per_second": 63.84249771356703,
+                "predicted_per_token_ms": 15.66354757118928,
+                "prompt_ms": 12251.575,
+                "prompt_n": 6892,
+                "prompt_per_second": 562.5399183370301,
+                "prompt_per_token_ms": 1.777651625072548
+              },
+              "usage": {
+                "completion_tokens": 5971,
+                "prompt_tokens": 6892,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 12863
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:23:01.556044+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 105.8
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "draft_n": 129,
+                "draft_n_accepted": 120,
+                "predicted_ms": 4038.394,
+                "predicted_n": 249,
+                "predicted_per_second": 61.41055082787861,
+                "predicted_per_token_ms": 16.28384677419355,
+                "prompt_ms": 27205.86,
+                "prompt_n": 14950,
+                "prompt_per_second": 549.5139650060686,
+                "prompt_per_token_ms": 1.819789966555184
+              },
+              "usage": {
+                "completion_tokens": 249,
+                "prompt_tokens": 14950,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 15199
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:24:47.394759+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 31.265
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 15199,
+                "draft_n": 114,
+                "draft_n_accepted": 104,
+                "predicted_ms": 3663.948,
+                "predicted_n": 218,
+                "predicted_per_second": 59.22573136955001,
+                "predicted_per_token_ms": 16.884552995391704,
+                "prompt_ms": 3875.995,
+                "prompt_n": 2039,
+                "prompt_per_second": 526.0584701476653,
+                "prompt_per_token_ms": 1.9009293771456597
+              },
+              "usage": {
+                "completion_tokens": 218,
+                "prompt_tokens": 17238,
+                "prompt_tokens_details": {
+                  "cached_tokens": 15199
+                },
+                "total_tokens": 17456
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:25:18.704000+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 7.558
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 17456,
+                "draft_n": 90,
+                "draft_n_accepted": 87,
+                "predicted_ms": 2889.035,
+                "predicted_n": 177,
+                "predicted_per_second": 60.919995777136656,
+                "predicted_per_token_ms": 16.41497159090909,
+                "prompt_ms": 280.351,
+                "prompt_n": 75,
+                "prompt_per_second": 267.52178519070736,
+                "prompt_per_token_ms": 3.7380133333333334
+              },
+              "usage": {
+                "completion_tokens": 177,
+                "prompt_tokens": 17531,
+                "prompt_tokens_details": {
+                  "cached_tokens": 17456
+                },
+                "total_tokens": 17708
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:25:26.640900+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.212
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 17708,
+                "draft_n": 844,
+                "draft_n_accepted": 662,
+                "predicted_ms": 27125.993,
+                "predicted_n": 1506,
+                "predicted_per_second": 55.481839872184594,
+                "predicted_per_token_ms": 18.023915614617938,
+                "prompt_ms": 7645.637,
+                "prompt_n": 4009,
+                "prompt_per_second": 524.3513392016912,
+                "prompt_per_token_ms": 1.9071182339735595
+              },
+              "usage": {
+                "completion_tokens": 1506,
+                "prompt_tokens": 21717,
+                "prompt_tokens_details": {
+                  "cached_tokens": 17708
+                },
+                "total_tokens": 23223
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:25:29.888634+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 34.797
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 23223,
+                "draft_n": 343,
+                "draft_n_accepted": 291,
+                "predicted_ms": 11066.333,
+                "predicted_n": 635,
+                "predicted_per_second": 57.29088398117064,
+                "predicted_per_token_ms": 17.454783911671925,
+                "prompt_ms": 2928.096,
+                "prompt_n": 1449,
+                "prompt_per_second": 494.86082423527097,
+                "prompt_per_token_ms": 2.0207701863354037
+              },
+              "usage": {
+                "completion_tokens": 635,
+                "prompt_tokens": 24672,
+                "prompt_tokens_details": {
+                  "cached_tokens": 23223
+                },
+                "total_tokens": 25307
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:26:04.722597+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 14.018
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 25306,
+                "draft_n": 87,
+                "draft_n_accepted": 86,
+                "predicted_ms": 2818.257,
+                "predicted_n": 173,
+                "predicted_per_second": 61.03062992480813,
+                "predicted_per_token_ms": 16.38521511627907,
+                "prompt_ms": 332.57,
+                "prompt_n": 111,
+                "prompt_per_second": 333.76432029347205,
+                "prompt_per_token_ms": 2.9961261261261263
+              },
+              "usage": {
+                "completion_tokens": 173,
+                "prompt_tokens": 25417,
+                "prompt_tokens_details": {
+                  "cached_tokens": 25306
+                },
+                "total_tokens": 25590
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-22T08:26:18.851043+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 3.196
+          },
+          {
+            "error": "proxy client disconnected",
+            "response_status": 200,
+            "started_at": "2026-12-22T08:26:22.147931+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 57.245
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 416374,
+        "wall_seconds": 900.463
+      },
+      "needed_intervention": true,
+      "pass": false,
+      "pi_returncode": null,
+      "prepared_sha256": "a77c7335c658a811d9d56dedb0a341904097a13f9462bbb72f8cdeeaca3201a3",
+      "ran_tests": false,
+      "sent_settings": [
+        {
+          "max_tokens": 8192,
+          "temperature": 0
+        }
+      ],
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.008,
+      "submitted_patch": {
+        "bytes": 0,
+        "file": "20261222T081207Z-06b014c8-lazygit-commit-message-overlay-attempt-1.patch",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": true,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 40,
+      "tool_errors": 0,
+      "tools_by_name": {
+        "bash": 22,
+        "read": 18
+      },
+      "verification": {
+        "category": {
+          "commands": [
+            {
+              "command": [
+                "env",
+                "GOFLAGS=-mod=vendor",
+                "go",
+                "build",
+                "./..."
+              ],
+              "returncode": 0,
+              "stderr": "",
+              "stdout": "",
+              "timed_out": false
+            },
+            {
+              "command": [
+                "env",
+                "GOFLAGS=-mod=vendor",
+                "go",
+                "test",
+                "-count=1",
+                "-run",
+                "^TestPilotCommitMessageTerminal$",
+                "./pkg/integration/clients"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestPilotCommitMessageTerminal (10.23s)\n    --- FAIL: TestPilotCommitMessageTerminal/default_toggle_and_hover (3.44s)\n        pilot_commit_message_test.go:15: screen contains \"Commit message\": wanted true\n            \u256d\u2500[1]\u2500Status\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u256d\u2500[0]\u2500Patch\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n            \u2502001 \u2192 master                                  \u2502\u2502commit b5ecfd482f58ee7991951a4cccd4fc224c6f65f3 (HEAD -> master)                            \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\u2502Author: Fixture <fixture@example.invalid>                                                   \u2590\n            \u256d\u2500[2]\u2500Files - Worktrees - Submodules\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502Date:   Tue Dec 22 03:27:31 2026 -0500                                                      \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502    Review subject                                                                          \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502    Line 01 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 02 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 03 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502---                                                                                         \u2590\n            \u2502                                              \u2502\u2502 review.txt | 2 +-                                                                          \u2590\n            \u2502                                              \u2502\u2502 1 file changed, 1 insertion(+), 1 deletion(-)                                              \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25000 of 0\u2500\u256f\u2502                                                                                            \u2590\n            \u256d\u2500[3]\u2500Local branches - Remotes - Tags\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502diff --git a/review.txt b/review.txt                                                        \u2590\n            \u2502  * master                                    \u2502\u2502index 22de8d6..00590c4 100644                                                               \u2590\n            \u2502                                              \u2502\u2502--- a/review.txt                                                                            \u2590\n            \u2502                                              \u2502\u2502+++ b/review.txt                                                                            \u2590\n            \u2502                                              \u2502\u2502@@ -1 +1 @@                                                                                 \u2590\n            \u2502                                              \u2502\u2502-first version                                                                              \u2590\n            \u2502                                              \u2502\u2502+reviewed version                                                                           \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25001 of 1\u2500\u256f\u2502                                                                                            \u2590\n            \u256d\u2500[4]\u2500Commits - Reflog\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502                                                                                            \u2502\n            \u2502b5ecfd48 Fi \u25cb Review subject                  \u2502\u2502                                                                                            \u2502\n            \u25027ad290db Fi \u25cb Older subject                   \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25001 of 2\u2500\u256f\u2502                                                                                            \u2502\n            \u256d\u2500[5]\u2500Stash\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25000 of 0\u2500\u256f\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n    --- FAIL: TestPilotCommitMessageTerminal/focused_diff_and_commit_files (3.20s)\n        pilot_commit_message_test.go:41: screen contains \"Commit message\": wanted true\n            \u256d\u2500[1]\u2500Status\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u256d\u2500[0]\u2500Patch\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n            \u2502001 \u2192 master                                  \u2502\u2502commit 2e328fbf08ed34f4446748ecaf85e15b2c898bc5 (HEAD -> master)                            \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\u2502Author: Fixture <fixture@example.invalid>                                                   \u2590\n            \u256d\u2500[2]\u2500Files - Worktrees - Submodules\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502Date:   Tue Dec 22 03:27:34 2026 -0500                                                      \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502    Review subject                                                                          \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502    Line 01 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 02 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 03 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502---                                                                                         \u2590\n            \u2502                                              \u2502\u2502 review.txt | 2 +-                                                                          \u2590\n            \u2502                                              \u2502\u2502 1 file changed, 1 insertion(+), 1 deletion(-)                                              \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25000 of 0\u2500\u256f\u2502                                                                                            \u2590\n            \u256d\u2500[3]\u2500Local branches - Remotes - Tags\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502diff --git a/review.txt b/review.txt                                                        \u2590\n            \u2502  * master                                    \u2502\u2502index 22de8d6..00590c4 100644                                                               \u2590\n            \u2502                                              \u2502\u2502--- a/review.txt                                                                            \u2590\n            \u2502                                              \u2502\u2502+++ b/review.txt                                                                            \u2590\n            \u2502                                              \u2502\u2502@@ -1 +1 @@                                                                                 \u2590\n            \u2502                                              \u2502\u2502-first version                                                                              \u2590\n            \u2502                                              \u2502\u2502+reviewed version                                                                           \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25001 of 1\u2500\u256f\u2502                                                                                            \u2590\n            \u256d\u2500[4]\u2500Commits - Reflog\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502                                                                                            \u2502\n            \u25022e328fbf Fi \u25cb Review subject                  \u2502\u2502                                                                                            \u2502\n            \u25029b1ee55e Fi \u25cb Older subject                   \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25001 of 2\u2500\u256f\u2502                                                                                            \u2502\n            \u256d\u2500[5]\u2500Stash\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25000 of 0\u2500\u256f\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n    --- FAIL: TestPilotCommitMessageTerminal/custom_binding_scrolls_a_long_message (3.17s)\n        pilot_commit_message_test.go:53: screen contains \"Commit message\": wanted true\n            \u256d\u2500[1]\u2500Status\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u256d\u2500[0]\u2500Patch\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n            \u2502001 \u2192 master                                  \u2502\u2502commit e35c60bc03f118bc4e8a1a696181ef9e23d3808a (HEAD -> master)                            \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\u2502Author: Fixture <fixture@example.invalid>                                                   \u2590\n            \u256d\u2500[2]\u2500Files - Worktrees - Submodules\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502Date:   Tue Dec 22 03:27:37 2026 -0500                                                      \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502    Review subject                                                                          \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502    Line 01 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 02 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 03 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 04 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 05 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 06 text for the review                                                             \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25000 of 0\u2500\u256f\u2502    Line 07 text for the review                                                             \u2590\n            \u256d\u2500[3]\u2500Local branches - Remotes - Tags\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502    Line 08 text for the review                                                             \u2502\n            \u2502  * master                                    \u2502\u2502    Line 09 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 10 text for the review                                                             \u2502\n            \u2502                              \u256d\u2500Undo\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e                              \u2502\n            \u2502                              \u2502Are you sure you want to soft reset to 'ba91ea1d'?                            \u2502                              \u2502\n            \u2502                              \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f                              \u2502\n            \u2502                                              \u2502\u2502    Line 14 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 15 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 16 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 17 text for the review                                                             \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25001 of 1\u2500\u256f\u2502    Line 18 text for the review                                                             \u2502\n            \u256d\u2500[4]\u2500Commits - Reflog\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502    Line 19 text for the review                                                             \u2502\n            \u2502e35c60bc Fi \u25cb Review subject                  \u2502\u2502    Line 20 text for the review                                                             \u2502\n            \u2502ba91ea1d Fi \u25cb Older subject                   \u2502\u2502    Line 21 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 22 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 23 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 24 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 25 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 26 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 27 text for the review                                                             \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25001 of 2\u2500\u256f\u2502    Line 28 text for the review                                                             \u2502\n            \u256d\u2500[5]\u2500Stash\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502    Line 29 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 30 text for the review                                                             \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25000 of 0\u2500\u256f\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\nFAIL\nFAIL\texample.invalid/lazygit/pkg/integration/clients\t10.474s\nFAIL\n",
+              "timed_out": false
+            },
+            {
+              "command": [
+                "env",
+                "GOFLAGS=-mod=vendor",
+                "go",
+                "test",
+                "-count=1",
+                "-run",
+                "TestSuccess|TestViewDriverPointerCoordinates",
+                "./pkg/integration/components"
+              ],
+              "returncode": 0,
+              "stderr": "",
+              "stdout": "ok  \texample.invalid/lazygit/pkg/integration/components\t0.097s\n",
+              "timed_out": false
+            }
+          ]
+        },
+        "changed_paths": [],
+        "expected_start_failure": "behavioral_test_failed",
+        "failing_criteria": [
+          "behavioral_test_failed",
+          "no_submission_diff"
+        ],
+        "ignored_files": {
+          "removed": [],
+          "removed_count": 0,
+          "rule": "remove_new"
+        },
+        "out_of_scope_paths": [],
+        "pass": false,
+        "protected_file_mismatches": [],
+        "unnecessary_changes": [],
+        "unnecessary_line_count": 0
+      }
+    }
+  ],
+  "base_url": "http://<endpoint-host>:8080/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-22T08:27:42.035031+00:00",
+  "fixture": "evals/tasks/real/lazygit-commit-message-overlay",
+  "harness": {
+    "compaction": {
+      "enabled": true,
+      "keepRecentTokens": 12000,
+      "reserveTokens": 8192
+    },
+    "context_files": true,
+    "context_window": 32768,
+    "max_tokens": 8192,
+    "pi_source": "sandbox_release",
+    "pi_version": "1.8.0",
+    "timeout_seconds": 900
+  },
+  "held_out": false,
+  "language": "go",
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "qwen4-35b-a3b-ud-iq2-m-hybrid",
+  "note": "Pi, the sandbox and the tests ran on the Mac beside its own server, which kept serving throughout. macOS has no Bubblewrap: a stand-in outside this repository put similar limits in place with sandbox-exec and rewrote the sandbox paths, so the model saw long host paths and BSD tools instead of /workspace and GNU tools. Context was 32768 tokens (65536 in the desktop runs), so Pi compacted the conversation more often. lipgloss-32bit-style-flags cannot be graded on macOS: Go has no darwin/386 target, and the recorded failure is that error. Its submitted patch passes the same hidden test on Linux.",
+  "record_type": "task_run",
+  "run_id": "20261222T081207Z-06b014c8-lazygit-commit-message-overlay",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b13034-04a0341f2",
+    "evidence": "measured",
+    "launch": {
+      "alias": "qwen4-35b-a3b-ud-iq2-m-hybrid",
+      "batch": 2048,
+      "build": "b13034-04a0341f2",
+      "cpu_moe": null,
+      "ctx_checkpoints": 8,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q4_0",
+      "kv_type_v": "q4_0",
+      "lazy_mode": "on",
+      "load_mode": "none",
+      "mtp": null,
+      "n_ctx": 32768,
+      "ple": "Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf",
+      "reasoning_budget": null,
+      "slots": 1,
+      "spec_draft_n_max": 1,
+      "spec_type": "draft-mtp",
+      "ubatch": 256
+    },
+    "model_alias": "qwen4-35b-a3b-ud-iq2-m-hybrid",
+    "n_ctx": 32768,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 32768,
+    "id": "3be75e3501a5146d5afe3eb43c1018fb7366a4610cad7e1482a2516bd8ceb533",
+    "model": "qwen4-35b-a3b-ud-iq2-m-hybrid",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-ud-iq2-m-hybrid-32768-pi-local"
+  },
+  "started_at": "2026-12-22T08:12:07.289696+00:00",
+  "summary": {
+    "attempt_count": 1,
+    "fail_count": 1,
+    "intervention_count": 1,
+    "pass_count": 0
+  },
+  "task": "lazygit-commit-message-overlay",
+  "task_set": {
+    "id": "real-tasks",
+    "version": "2389f424594b46255a8faa845bc5d7df3af4aac1c697a899d54893a985728b85"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

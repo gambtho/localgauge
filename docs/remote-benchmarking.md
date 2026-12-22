@@ -458,6 +458,48 @@ Host wired memory stayed between 16.43 and 16.74 GiB, so there was no jump like 
 
 - [Screen](../results/reference/20261220T050724Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-ctx-checkpoints-8-controlled-hybrid-screen.json) and [clean soak](../results/reference/20261220T051006Z-apple-m6-qwen4-35b-a3b-ud-iq2-m-ctx-checkpoints-8-controlled-hybrid-soak.json) with `--ctx-checkpoints 8`
 
+#### Real-hard tasks, run on the Mac itself
+
+On 2026-12-22 the same `--ctx-checkpoints 8` configuration ran the 13 real-hard tasks (`real-hard-1` to `real-hard-4`), one attempt each. The smoke and `real-repo-10` scores above no longer separate good configurations, so this is the baseline for later models on this Mac. It is also the first coding run here with Pi, the sandbox and the tests on the Mac rather than on the desktop. The server had been running for a day and a half and was not restarted.
+
+Settings matched the [desktop's standard-model runs](qwen4-35b-a3b.md#confirmation-on-real-hard-swift-does-not-hold-up): Pi 1.8.0, temperature 0, 8,192 output tokens, 900 seconds, concurrency 1, and the same Python, Node and Go versions. Three things differed:
+
+- **Context:** 32,768 tokens, against 65,536 on the desktop.
+- **Sandbox:** macOS has no Bubblewrap. A stand-in that is not in this repository applied similar limits with `sandbox-exec`. It cannot remap folders, so the model saw long host paths instead of `/workspace`, and macOS's own command-line tools.
+- **One task can't be graded on macOS.** `lipgloss-32bit-style-flags` tests a 32-bit build, and Go has no 32-bit macOS target. The attempt ran on the Mac and its record is a failure for that reason. The patch it submitted passes the same hidden test on Linux, so the table counts it separately.
+
+**Score (measured).** The Mac accepted **2/13** (4.3–42.2% Wilson) as graded there, or **3/13** (8.2–50.3%) with the `lipgloss` patch graded on Linux. The desktop's standard model, IQ3_XXS on the RTX 4060 Ti, passed 3/13. The 13 attempts took 9,439 seconds, which is 0.76 accepted tasks/hour, or 1.14 with `lipgloss`. The desktop's rate was 1.47.
+
+| Task | M6 | Wall | Generated tokens | Decode / prefill t/s | MTP acceptance | Desktop standard model |
+|---|---|---:|---:|---:|---:|---|
+| `babel-po-concat-context` | time limit, no edit | 900 s | 40,398 | 59.8 / 520 | 87% | time limit |
+| `lipgloss-32bit-style-flags` | not gradable on macOS; **passes on Linux** | 91 s | 3,484 | 60.1 / 527 | 90% | **pass**, 70 s |
+| `protobom-cyclonedx-license-roundtrip` | time limit, no edit | 900 s | 32,157 | 60.3 / 527 | 95% | out of tokens |
+| `bubbletea-program-resume` | time limit, wrong fix | 900 s | 40,348 | 61.6 / 524 | 89% | out of tokens |
+| `isort-semicolon-directives` | time limit, no edit | 900 s | 41,300 | 60.8 / 531 | 91% | **pass**, 818 s |
+| `opa-lucene-solr-filters` | time limit, no edit | 900 s | 29,239 | 61.0 / 522 | 97% | out of scope |
+| `werkzeug-cookie-environment` | **pass**, cut at the time limit | 900 s | 37,941 | 59.9 / 551 | 89% | out of scope |
+| `werkzeug-http-exception-responses` | time limit, repeated call, no edit | 900 s | 33,448 | 62.7 / 556 | 98% | time limit |
+| `anyio-async-portal-call` | time limit, repeated call, no edit | 900 s | 35,360 | 63.7 / 546 | 98% | out of tokens |
+| `lazygit-commit-message-overlay` | time limit, no edit | 900 s | 32,740 | 60.1 / 538 | 94% | time limit |
+| `babel-zoneinfo-default` | **pass** | 66 s | 2,655 | 61.6 / 524 | 94% | **pass**, 79 s |
+| `go-git-fetch-have-order` | out of tokens, no edit | 279 s | 13,333 | 59.4 / 496 | 93% | time limit |
+| `pip-local-lock-groups` | time limit, repeated call, no edit | 900 s | 32,156 | 63.0 / 541 | 97% | out of tokens |
+
+Speeds are medians from the server log, for replies of at least 50 tokens and prompts of at least 1,000. Over the whole run they were 62.4 and 536 t/s, with 93% MTP acceptance. The desktop column comes from two runs: the first five rows, except `opa`, are in the [standard real-hard record](../results/reference/20261221T035642Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-swift-pair-standard-real-hard-suite.json), and the rest are in [#129](https://github.com/gambtho/localgauge/pull/129). Two task texts, `babel-po-concat-context` and `lipgloss-32bit-style-flags`, were made clearer after both machines had run them ([#128](https://github.com/gambtho/localgauge/pull/128)). A later model on the new texts needs a fresh baseline for those two.
+
+**How it failed (measured).** Ten attempts reached the time limit, including the `werkzeug-cookie-environment` pass, whose files were already correct when it was cut. On the desktop five did. Nine attempts ended without changing a file. Three got stuck repeating one identical shell command, 200, 146 and 51 times in a row, and none of those three produced any thinking text. The desktop standard model never made the same call more than three times on these tasks. Only one tool error came from macOS itself: the 32-bit build.
+
+**Context (measured, from Pi's event logs, which are not in the records).** Pi summarises older conversation once it passes about 24,600 tokens at this context size. It did so 46 times across the 13 attempts, and up to 6 times in one. **Inferred:** the smaller window is a likely reason why so many attempts read for 900 seconds and never edited. This run can't separate that from the smaller quantization.
+
+**Memory (measured, once a minute and every 10 seconds).** Swap fell from 1,723 to 1,102 MiB and never rose above its start. Memory pressure stayed normal except for one of 972 samples, which was at the warning level.
+
+**First request after a long idle (measured, one sample).** Before the run, the server had been idle for about 36 hours. macOS had compressed nearly all of its 15 GB, and 5,274 MiB of swap was in use. The first request, a 1,853-token coding prompt, took **16.1 seconds** to its first token. A similar one right after took 3.1 seconds. Swap fell to 820 MiB during the first request, and decode speed was normal at once (62 t/s). Later, about 7 minutes without requests while other work used memory was enough to push swap from 824 back to 3,357 MiB.
+
+**Assessment.** **Inferred:** on harder tasks this configuration passes about as many as the desktop's standard model, with one attempt per task and wide intervals. It takes longer to do it, because more attempts run into the time limit. The repeated commands are the clearest thing to fix or to watch for in the next model.
+
+- [Real-hard suite on the Mac](../results/reference/20261222T060634Z-qwen4-35b-a3b-ud-iq2-m-mtp-hybrid-ctx-checkpoints-8-on-mac-real-hard-suite.json)
+
 ### Supporting job: summarising developer text
 
 This pass asked whether the M6 can do one supporting job for coding agents: summarise a long failed CI log or a merged pull-request diff well enough that an agent can act on the summary. The inputs, prompts, rubric and pass bar were fixed before any summary was generated.

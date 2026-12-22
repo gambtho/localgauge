@@ -1,0 +1,509 @@
+{
+  "attempts": [],
+  "benchmark_commit": "f0ea6c8e24937ff753f46d994d68810929bae95408824fb4457a4aa9da361a10",
+  "evidence": "measured",
+  "failed_attempts": [
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "babel-po-concat-context"
+    },
+    {
+      "attempt": 1,
+      "category": "tool_error",
+      "failing_criteria": [
+        "behavioral_test_failed"
+      ],
+      "task": "lipgloss-32bit-style-flags"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "protobom-cyclonedx-license-roundtrip"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed"
+      ],
+      "task": "bubbletea-program-resume"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "isort-semicolon-directives"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "opa-lucene-solr-filters"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "werkzeug-http-exception-responses"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "anyio-async-portal-call"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "lazygit-commit-message-overlay"
+    },
+    {
+      "attempt": 1,
+      "category": "out_of_tokens",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "go-git-fetch-have-order"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "pip-local-lock-groups"
+    }
+  ],
+  "finished_at": "2026-12-22T08:48:52.780872+00:00",
+  "held_out": false,
+  "languages": [
+    {
+      "attempts": 6,
+      "cached_prompt_tokens": 1724669,
+      "failure_categories": {
+        "out_of_tokens": 1,
+        "timeout": 4,
+        "tool_error": 1
+      },
+      "failures": 6,
+      "generated_tokens": 151301,
+      "language": "go",
+      "mean_wall_seconds": 661.928,
+      "new_prompt_tokens": 642833,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 162,
+      "tool_calls": 183,
+      "tool_errors": 5,
+      "wall_seconds": 3971.566
+    },
+    {
+      "attempts": 7,
+      "cached_prompt_tokens": 11028048,
+      "failure_categories": {
+        "timeout": 5
+      },
+      "failures": 5,
+      "generated_tokens": 223258,
+      "language": "python",
+      "mean_wall_seconds": 781.076,
+      "new_prompt_tokens": 781878,
+      "pass_rate": 0.2857142857142857,
+      "passes": 2,
+      "requests": 649,
+      "tool_calls": 641,
+      "tool_errors": 15,
+      "wall_seconds": 5467.53
+    }
+  ],
+  "machine_id": "apple-m6-mac-mini-24gb",
+  "model": "qwen4-35b-a3b-ud-iq2-m-hybrid",
+  "note": "Pi, the sandbox and the tests ran on the Mac beside its own server, which kept serving throughout. macOS has no Bubblewrap: a stand-in outside this repository put similar limits in place with sandbox-exec and rewrote the sandbox paths, so the model saw long host paths and BSD tools instead of /workspace and GNU tools. Context was 32768 tokens (65536 in the desktop runs), so Pi compacted the conversation more often. lipgloss-32bit-style-flags cannot be graded on macOS: Go has no darwin/386 target, and the recorded failure is that error. Its submitted patch passes the same hidden test on Linux.",
+  "overall": {
+    "attempts": 13,
+    "cached_prompt_tokens": 12752717,
+    "failure_categories": {
+      "out_of_tokens": 1,
+      "timeout": 9,
+      "tool_error": 1
+    },
+    "failures": 11,
+    "generated_tokens": 374559,
+    "mean_wall_seconds": 726.084,
+    "new_prompt_tokens": 1424711,
+    "pass_rate": 0.15384615384615385,
+    "passes": 2,
+    "requests": 811,
+    "tool_calls": 824,
+    "tool_errors": 20,
+    "wall_seconds": 9439.096
+  },
+  "profile": "pi-local",
+  "question": "With UD-IQ2_M and MTP at 1x32K, how many of the 13 real-hard tasks does the 24 GiB M6 accept in one attempt each, with Pi and the tests on the same Mac?",
+  "record_type": "suite_summary",
+  "run_id": "20261222T060634Z-qwen4-35b-a3b-ud-iq2-m-mtp-hybrid-ctx-checkpoints-8-on-mac-real-hard-suite",
+  "schema_version": 2,
+  "selection_seed": 0,
+  "server": {
+    "build_info": "b13034-04a0341f2",
+    "evidence": "measured",
+    "launch": {
+      "alias": "qwen4-35b-a3b-ud-iq2-m-hybrid",
+      "batch": 2048,
+      "build": "b13034-04a0341f2",
+      "cpu_moe": null,
+      "ctx_checkpoints": 8,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q4_0",
+      "kv_type_v": "q4_0",
+      "lazy_mode": "on",
+      "load_mode": "none",
+      "mtp": null,
+      "n_ctx": 32768,
+      "ple": "Qwen4-35B-A3B-engram-IQ4_NL-00002-of-00002.gguf",
+      "reasoning_budget": null,
+      "slots": 1,
+      "spec_draft_n_max": 1,
+      "spec_type": "draft-mtp",
+      "ubatch": 256
+    },
+    "model_alias": "qwen4-35b-a3b-ud-iq2-m-hybrid",
+    "n_ctx": 32768,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 32768,
+    "id": "3be75e3501a5146d5afe3eb43c1018fb7366a4610cad7e1482a2516bd8ceb533",
+    "model": "qwen4-35b-a3b-ud-iq2-m-hybrid",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-ud-iq2-m-hybrid-32768-pi-local"
+  },
+  "started_at": "2026-12-22T06:06:34.094189+00:00",
+  "task_count": 13,
+  "task_set": {
+    "id": "real-tasks",
+    "version": "f0ea6c8e24937ff753f46d994d68810929bae95408824fb4457a4aa9da361a10"
+  },
+  "tasks": [
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 3894235,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/anyio-async-portal-call",
+      "generated_tokens": 35360,
+      "language": "python",
+      "mean_wall_seconds": 900.211,
+      "new_prompt_tokens": 140133,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 185,
+      "result": "20261222T075703Z-2014267d-anyio-async-portal-call.json",
+      "task": "anyio-async-portal-call",
+      "tool_calls": 182,
+      "tool_errors": 2,
+      "wall_seconds": 900.211
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 462908,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/babel-po-concat-context",
+      "generated_tokens": 40398,
+      "language": "python",
+      "mean_wall_seconds": 900.488,
+      "new_prompt_tokens": 99621,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 43,
+      "result": "20261222T060634Z-3e2792fc-babel-po-concat-context.json",
+      "task": "babel-po-concat-context",
+      "tool_calls": 38,
+      "tool_errors": 4,
+      "wall_seconds": 900.488
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 140085,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/babel-zoneinfo-default",
+      "generated_tokens": 2655,
+      "language": "python",
+      "mean_wall_seconds": 65.87,
+      "new_prompt_tokens": 9567,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 16,
+      "result": "20261222T082742Z-906814d1-babel-zoneinfo-default.json",
+      "task": "babel-zoneinfo-default",
+      "tool_calls": 19,
+      "tool_errors": 1,
+      "wall_seconds": 65.87
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 388715,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/bubbletea-program-resume",
+      "generated_tokens": 40348,
+      "language": "go",
+      "mean_wall_seconds": 900.474,
+      "new_prompt_tokens": 102492,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 32,
+      "result": "20261222T063822Z-e0d746d9-bubbletea-program-resume.json",
+      "task": "bubbletea-program-resume",
+      "tool_calls": 33,
+      "tool_errors": 0,
+      "wall_seconds": 900.474
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 165477,
+      "failure_categories": {
+        "out_of_tokens": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/go-git-fetch-have-order",
+      "generated_tokens": 13333,
+      "language": "go",
+      "mean_wall_seconds": 279.112,
+      "new_prompt_tokens": 26269,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 13,
+      "result": "20261222T082850Z-026d8712-go-git-fetch-have-order.json",
+      "task": "go-git-fetch-have-order",
+      "tool_calls": 15,
+      "tool_errors": 2,
+      "wall_seconds": 279.112
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 321842,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/isort-semicolon-directives",
+      "generated_tokens": 41300,
+      "language": "python",
+      "mean_wall_seconds": 900.464,
+      "new_prompt_tokens": 84525,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 30,
+      "result": "20261222T065329Z-cc2d6894-isort-semicolon-directives.json",
+      "task": "isort-semicolon-directives",
+      "tool_calls": 30,
+      "tool_errors": 0,
+      "wall_seconds": 900.464
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 252179,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/lazygit-commit-message-overlay",
+      "generated_tokens": 32740,
+      "language": "go",
+      "mean_wall_seconds": 900.463,
+      "new_prompt_tokens": 164195,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 29,
+      "result": "20261222T081207Z-06b014c8-lazygit-commit-message-overlay.json",
+      "task": "lazygit-commit-message-overlay",
+      "tool_calls": 40,
+      "tool_errors": 0,
+      "wall_seconds": 900.463
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 158071,
+      "failure_categories": {
+        "tool_error": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/lipgloss-32bit-style-flags",
+      "generated_tokens": 3484,
+      "language": "go",
+      "mean_wall_seconds": 91.062,
+      "new_prompt_tokens": 11599,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 17,
+      "result": "20261222T062137Z-823fce59-lipgloss-32bit-style-flags.json",
+      "task": "lipgloss-32bit-style-flags",
+      "tool_calls": 21,
+      "tool_errors": 2,
+      "wall_seconds": 91.062
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 284529,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/opa-lucene-solr-filters",
+      "generated_tokens": 29239,
+      "language": "go",
+      "mean_wall_seconds": 900.167,
+      "new_prompt_tokens": 170737,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 29,
+      "result": "20261222T070833Z-08b1d24f-opa-lucene-solr-filters.json",
+      "task": "opa-lucene-solr-filters",
+      "tool_calls": 32,
+      "tool_errors": 0,
+      "wall_seconds": 900.167
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 1355039,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/pip-local-lock-groups",
+      "generated_tokens": 32156,
+      "language": "python",
+      "mean_wall_seconds": 900.335,
+      "new_prompt_tokens": 201229,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 85,
+      "result": "20261222T083342Z-40437b96-pip-local-lock-groups.json",
+      "task": "pip-local-lock-groups",
+      "tool_calls": 87,
+      "tool_errors": 0,
+      "wall_seconds": 900.335
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 475698,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/protobom-cyclonedx-license-roundtrip",
+      "generated_tokens": 32157,
+      "language": "go",
+      "mean_wall_seconds": 900.288,
+      "new_prompt_tokens": 167541,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 42,
+      "result": "20261222T062312Z-2550aa71-protobom-cyclonedx-license-roundtrip.json",
+      "task": "protobom-cyclonedx-license-roundtrip",
+      "tool_calls": 42,
+      "tool_errors": 1,
+      "wall_seconds": 900.288
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 816391,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/werkzeug-cookie-environment",
+      "generated_tokens": 37941,
+      "language": "python",
+      "mean_wall_seconds": 900.082,
+      "new_prompt_tokens": 95992,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 56,
+      "result": "20261222T072656Z-6061fa4b-werkzeug-cookie-environment.json",
+      "task": "werkzeug-cookie-environment",
+      "tool_calls": 56,
+      "tool_errors": 6,
+      "wall_seconds": 900.082
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 4037548,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/werkzeug-http-exception-responses",
+      "generated_tokens": 33448,
+      "language": "python",
+      "mean_wall_seconds": 900.08,
+      "new_prompt_tokens": 150811,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 234,
+      "result": "20261222T074200Z-d41cd1d9-werkzeug-http-exception-responses.json",
+      "task": "werkzeug-http-exception-responses",
+      "tool_calls": 229,
+      "tool_errors": 2,
+      "wall_seconds": 900.08
+    }
+  ],
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
