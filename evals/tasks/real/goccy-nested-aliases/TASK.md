@@ -4,6 +4,8 @@ Decoding a YAML document should resolve a direct alias to the declared value eve
 
 Preserve the decoder's existing treatment of genuinely recursive aliases and unknown names. Ordinary typed and untyped destinations should keep their current representation.
 
+Change only `context.go` and `decode.go`. No other file may change: don't edit existing tests (including `localgauge_visible_test.go`), and don't add tests, docs or any other new files.
+
 Run the focused check with:
 
 ```bash

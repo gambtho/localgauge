@@ -174,6 +174,57 @@ Swift's unpaired sixth task, `opa-lucene-solr-filters`, failed at the time limit
 
 Raw evidence: [standard real-hard](../results/reference/20261221T035642Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-swift-pair-standard-real-hard-suite.json) and [Swift real-hard](../results/reference/20261221T041154Z-swift-qwen4-35b-a3b-gsq-rco-iq3-xxs-real-hard-suite.json).
 
+#### Standard server on all 13 real-hard tasks, and a raised token cap
+
+On 2026-12-22 I filled in the standard model's missing real-hard results and tested whether a 16,384-token cap per request rescues the attempts that ran out of tokens at 8,192. The server, flags and settings were the same as above: Pi 1.8.0, temperature 0, 900 s, one 65,536-token slot and one attempt per task. Only the cap changed in the raised-cap runs.
+
+**Measured, all 13 tasks at 8,192 tokens: 3/13 passed (8.2–50.3%), 1.47 accepted tasks/hour.** The first five rows are the standard model's results from the Swift comparison above. The other eight are new, including `opa-lucene-solr-filters`, whose earlier attempt was cut off before it finished.
+
+| Task | Outcome | Generated / thinking tokens | Wall time |
+|---|---|---:|---:|
+| `babel-po-concat-context` | time limit | 40,330 / 24,524 | 900 s |
+| `lipgloss-32bit-style-flags` | **pass** | 2,784 / 965 | 70 s |
+| `protobom-cyclonedx-license-roundtrip` | out of tokens | 10,962 / 8,855 | 259 s |
+| `bubbletea-program-resume` | out of tokens | 8,719 / 8,280 | 213 s |
+| `isort-semicolon-directives` | **pass** | 36,659 / 21,303 | 818 s |
+| `opa-lucene-solr-filters` | out of scope, behavior tests failed; hit the token cap just before 900 s | 35,902 / 23,340 | 900 s |
+| `werkzeug-cookie-environment` | out of scope; hit the time limit | 41,801 / 30,635 | 900 s |
+| `werkzeug-http-exception-responses` | time limit | 39,352 / 34,217 | 900 s |
+| `anyio-async-portal-call` | out of tokens | 10,569 / 10,067 | 210 s |
+| `lazygit-commit-message-overlay` | time limit | 32,201 / 19,321 | 900 s |
+| `babel-zoneinfo-default` | **pass** | 3,987 / 1,154 | 79 s |
+| `go-git-fetch-have-order` | time limit | 39,482 / 35,163 | 900 s |
+| `pip-local-lock-groups` | out of tokens | 17,174 / 15,482 | 322 s |
+
+Five attempts hit the time limit and five stopped at the token cap. The `werkzeug-cookie-environment` change passed the behavior tests. It failed only because the model left five `verify_*.py` files in the repository. No attempt repeated one tool call more than three times.
+
+**Measured, the raised cap on three tasks that ran out of tokens at 8,192:** the first is from `real-repo-10`, the other two are real-hard.
+
+| Task | 8,192 | 16,384 |
+|---|---|---|
+| `ci-paths-filter` | out of tokens · 8,295 / 8,202 · 139 s | **pass**, but still running at the time limit · 41,783 / 40,327 · 900 s |
+| `protobom-cyclonedx-license-roundtrip` | out of tokens · 10,962 / 8,855 · 259 s | time limit, behavior tests failed · 39,439 / 28,644 · 900 s |
+| `bubbletea-program-resume` | out of tokens · 8,719 / 8,280 · 213 s | out of tokens again, no edit · 32,429 / 30,460 · 732 s |
+
+Each cell gives the outcome, then generated / thinking tokens, then wall time.
+
+I had set a gate before the run: go on to the other real-hard tasks and `real-repo-10` only if at least one task converted and no new kind of failure appeared. One converted, but `protobom-cyclonedx-license-roundtrip` changed from an out-of-tokens failure to a time-limit failure. The gate failed, so there is no 13-task or `real-repo-10` result at 16,384.
+
+**Inferred:**
+
+- Keep the 8,192 cap. On these three tasks, doubling it bought one pass for about four times the generated tokens and wall time. Both real-hard tasks still failed. The model mostly spent the extra room on more thinking, and the 900 s limit became the next obstacle.
+- On real-hard, time and tokens limit this model about equally, so a higher cap alone can't help the five attempts that already ran to 900 s.
+- With one attempt per task, the 3/13 interval is wide. It is a baseline for paired comparisons, not a precise pass rate.
+
+**Limits of these records:**
+
+- The harness keeps only the first 4 MiB of each reply stream, so it lost the token counts of two replies near 16K tokens. The records for `protobom-cyclonedx-license-roundtrip` and `bubbletea-program-resume` at 16,384 therefore show 23,194 and 16,045 generated tokens. The table adds the missing replies from Pi's event log. The lost stop reason is also why the `bubbletea-program-resume` record says `no_edit`.
+- Thinking tokens were counted from Pi's event log with the server's tokenizer and can't be recomputed from the committed records. Replies cut off by the time limit are not counted.
+- Another job loaded the CPU during the last four minutes of `bubbletea-program-resume` at 16,384. That attempt ended at the token cap, not the time limit.
+- The texts of `babel-po-concat-context` and `lipgloss-32bit-style-flags` were clarified after these runs. A later model should be compared on those two only after the standard model reruns them.
+
+Raw evidence: [the eight new baseline tasks](../results/reference/20261222T043747Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-standard-real-hard-remaining-8-suite.json), [the first five](../results/reference/20261221T035642Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-swift-pair-standard-real-hard-suite.json), [the raised-cap tasks](../results/reference/20261222T035044Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-16384-token-cap-gate-suite.json) and [the same-day baseline with ci-paths-filter at 8,192](../results/reference/20261220T193812Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-same-day-baseline-real-repo-10-suite.json).
+
 ### PLE and unified-memory reconciliation
 
 The scouting sum for GSQ-RCO IQ3_XXS mixed the download footprint with resident memory. Its arithmetic is `15.54 + 21.76 + 2.00 = 39.30 GB` with the Q8_0 table, or `15.54 + 40.96 + 2.00 = 58.50 GB` with BF16—not 48–64 GB as a single required resident size. Even 58.50 GB remains a file-plus-cache arithmetic total, not a measurement of resident memory.

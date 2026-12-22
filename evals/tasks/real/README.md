@@ -66,6 +66,14 @@ Go baselines have been `gofmt`-clean since 2026-12-15. A task version hashes `ta
 
 The change affects all ten SlabLedger tasks, plus `gin-toml-format`, `goccy-nested-aliases`, `gomarkdown-unclosed-fence-term`, `goqu-custom-join`, `match-wildcard-escapes`, `urfave-required-arguments` and `yaml-tab-indentation`. In the committed results, ten earlier attempts failed scope only on files that preparation had left unformatted: six on `recover-migration-index`, two on `testgen-intelligence-json`, and one each on `bugfix-intelligence-json` and `refactor-sell-sheet-cents`. The committed scope failures on `refactor-shared-helpers` named other files, so the baseline does not explain them. Treat an earlier `out_of_scope` result on an affected task as possibly caused by the baseline, and rerun the task before comparing models on it.
 
+Ten tasks have had new versions since 2026-12-21, because their text left out a rule that scoring applied:
+
+- `babel-po-concat-context`, `click-runner-context`, `goccy-nested-aliases`, `goqu-custom-join`, `lipgloss-32bit-style-flags`, `pyparsing-repeated-expressions`, `rich-grapheme-spans`, `urfave-required-arguments` and `yaml-tab-indentation` now name the files that may change and say not to edit or add tests or docs.
+- `yaml-tab-indentation` also names the plugin options that the hidden test sets.
+- `refactor-shared-helpers` now names the files that may change and the helper names that its structural check needs.
+
+The hidden tests, patches and allowed paths are the same. Don't compare earlier results on these tasks with new ones; run both models again.
+
 ## Category acceptance
 
 - **Small bug fix / multi-file feature / plan following:** the pinned start fails the intended hidden behavior or plan-step command; the reference patch passes. Protected and scope checks always apply.

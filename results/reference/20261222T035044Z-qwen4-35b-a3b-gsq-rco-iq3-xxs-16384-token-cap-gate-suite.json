@@ -1,0 +1,195 @@
+{
+  "attempts": [],
+  "benchmark_commit": "22db08a04cbd46e7512b4d665ef1fdaa0ecca07ababbd0cc4181c6dd05316ca8",
+  "evidence": "measured",
+  "failed_attempts": [
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed"
+      ],
+      "task": "protobom-cyclonedx-license-roundtrip"
+    },
+    {
+      "attempt": 1,
+      "category": "no_edit",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "bubbletea-program-resume"
+    }
+  ],
+  "finished_at": "2026-12-22T04:33:35.724417+00:00",
+  "held_out": false,
+  "languages": [
+    {
+      "attempts": 3,
+      "cached_prompt_tokens": 1179503,
+      "failure_categories": {
+        "no_edit": 1,
+        "timeout": 1
+      },
+      "failures": 2,
+      "generated_tokens": 81022,
+      "language": "go",
+      "mean_wall_seconds": 844.275,
+      "new_prompt_tokens": 114224,
+      "pass_rate": 0.3333333333333333,
+      "passes": 1,
+      "requests": 62,
+      "tool_calls": 78,
+      "tool_errors": 2,
+      "wall_seconds": 2532.825
+    }
+  ],
+  "machine_id": "personal-4060ti",
+  "model": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS",
+  "overall": {
+    "attempts": 3,
+    "cached_prompt_tokens": 1179503,
+    "failure_categories": {
+      "no_edit": 1,
+      "timeout": 1
+    },
+    "failures": 2,
+    "generated_tokens": 81022,
+    "mean_wall_seconds": 844.275,
+    "new_prompt_tokens": 114224,
+    "pass_rate": 0.3333333333333333,
+    "passes": 1,
+    "requests": 62,
+    "tool_calls": 78,
+    "tool_errors": 2,
+    "wall_seconds": 2532.825
+  },
+  "profile": "pi-local",
+  "record_type": "suite_summary",
+  "run_id": "20261222T035044Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-16384-token-cap-gate-suite",
+  "schema_version": 2,
+  "selection_seed": 0,
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "alias": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS",
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "lazy_mode": "on",
+      "mtp": null,
+      "n_ctx": 65536,
+      "ple": "Qwen4-35B-A3B-ngram-BF16.gguf",
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 64
+    },
+    "model_alias": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 16384,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "56bf3a28a0b1086ab8bddbe5e115893b812506049f67f1db2cbac760627f25b1",
+    "model": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 16384,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-gsq-rco-iq3-xxs-65536-pi-local"
+  },
+  "started_at": "2026-12-22T03:50:44.434738+00:00",
+  "task_count": 3,
+  "task_set": {
+    "id": "real-tasks",
+    "version": "22db08a04cbd46e7512b4d665ef1fdaa0ecca07ababbd0cc4181c6dd05316ca8"
+  },
+  "tasks": [
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 122241,
+      "failure_categories": {
+        "no_edit": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/bubbletea-program-resume",
+      "generated_tokens": 16045,
+      "language": "go",
+      "mean_wall_seconds": 732.346,
+      "new_prompt_tokens": 40159,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 12,
+      "result": "20261222T042112Z-9f845dca-bubbletea-program-resume.json",
+      "task": "bubbletea-program-resume",
+      "tool_calls": 12,
+      "tool_errors": 0,
+      "wall_seconds": 732.346
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 150776,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/ci-paths-filter",
+      "generated_tokens": 41783,
+      "language": "go",
+      "mean_wall_seconds": 900.197,
+      "new_prompt_tokens": 5268,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 11,
+      "result": "20261222T035044Z-bb595c44-ci-paths-filter.json",
+      "task": "ci-paths-filter",
+      "tool_calls": 16,
+      "tool_errors": 0,
+      "wall_seconds": 900.197
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 906486,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/protobom-cyclonedx-license-roundtrip",
+      "generated_tokens": 23194,
+      "language": "go",
+      "mean_wall_seconds": 900.282,
+      "new_prompt_tokens": 68797,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 39,
+      "result": "20261222T040556Z-9d50b6b8-protobom-cyclonedx-license-roundtrip.json",
+      "task": "protobom-cyclonedx-license-roundtrip",
+      "tool_calls": 50,
+      "tool_errors": 2,
+      "wall_seconds": 900.282
+    }
+  ],
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
