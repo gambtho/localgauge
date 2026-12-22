@@ -4,6 +4,8 @@ A grammar can require the next occurrence of an expression to produce the same p
 
 Keep the parse actions already attached to the expression, and compare their parsed values rather than the original spelling. This contract is for ordinary parsing without packrat or left-recursion memoization.
 
+Change only `pyparsing/helpers.py`. No other file may change: don't edit existing tests (including `localgauge_visible_test.py`), and don't add tests, docs or any other new files.
+
 Run the focused check with:
 
 ```bash
