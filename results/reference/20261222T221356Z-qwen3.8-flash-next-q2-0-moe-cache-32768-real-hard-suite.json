@@ -1,0 +1,476 @@
+{
+  "attempts": [],
+  "benchmark_commit": "d090a07c5444d652539a6b5daefa695170fe06ed8aade4fa0144cb340fd012b4",
+  "evidence": "measured",
+  "failed_attempts": [
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "babel-po-concat-context"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "protobom-cyclonedx-license-roundtrip"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed"
+      ],
+      "task": "bubbletea-program-resume"
+    },
+    {
+      "attempt": 1,
+      "category": "out_of_scope",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "diff_out_of_scope"
+      ],
+      "task": "opa-lucene-solr-filters"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "werkzeug-http-exception-responses"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "anyio-async-portal-call"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "lazygit-commit-message-overlay"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "go-git-fetch-have-order"
+    }
+  ],
+  "finished_at": "2026-12-23T01:17:27.543211+00:00",
+  "held_out": false,
+  "languages": [
+    {
+      "attempts": 6,
+      "cached_prompt_tokens": 4577479,
+      "failure_categories": {
+        "out_of_scope": 1,
+        "timeout": 4
+      },
+      "failures": 5,
+      "generated_tokens": 131243,
+      "language": "go",
+      "mean_wall_seconds": 798.495,
+      "new_prompt_tokens": 442755,
+      "pass_rate": 0.16666666666666666,
+      "passes": 1,
+      "requests": 185,
+      "tool_calls": 226,
+      "tool_errors": 8,
+      "wall_seconds": 4790.97
+    },
+    {
+      "attempts": 7,
+      "cached_prompt_tokens": 5388338,
+      "failure_categories": {
+        "timeout": 3
+      },
+      "failures": 3,
+      "generated_tokens": 161636,
+      "language": "python",
+      "mean_wall_seconds": 869.636,
+      "new_prompt_tokens": 213779,
+      "pass_rate": 0.5714285714285714,
+      "passes": 4,
+      "requests": 210,
+      "tool_calls": 252,
+      "tool_errors": 22,
+      "wall_seconds": 6087.45
+    }
+  ],
+  "machine_id": "personal-4060ti",
+  "model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0",
+  "overall": {
+    "attempts": 13,
+    "cached_prompt_tokens": 9965817,
+    "failure_categories": {
+      "out_of_scope": 1,
+      "timeout": 7
+    },
+    "failures": 8,
+    "generated_tokens": 292879,
+    "mean_wall_seconds": 836.802,
+    "new_prompt_tokens": 656534,
+    "pass_rate": 0.38461538461538464,
+    "passes": 5,
+    "requests": 395,
+    "tool_calls": 478,
+    "tool_errors": 30,
+    "wall_seconds": 10878.42
+  },
+  "profile": "pi-local",
+  "record_type": "suite_summary",
+  "run_id": "20261222T221356Z-qwen3.8-flash-next-q2-0-moe-cache-32768-real-hard-suite",
+  "schema_version": 2,
+  "selection_seed": 0,
+  "server": {
+    "build_info": "b13584-30b3543c9",
+    "evidence": "measured",
+    "launch": {
+      "alias": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0",
+      "batch": null,
+      "build": "b13584-30b3543c9",
+      "cpu_moe": null,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": null,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "lazy_mode": "on",
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": null
+    },
+    "model_alias": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": "<cache>",
+    "cache_only": true,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 32768,
+    "request_sampling": {
+      "min_p": 0.0,
+      "top_k": 20,
+      "top_p": 0.95
+    },
+    "temperature": 1.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "68a5bdb34a20d81c7851b206839bf4867fe3233a57b5afb05a833d2404e82582",
+    "model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 32768,
+      "min_p": 0.0,
+      "temperature": 1.0,
+      "top_k": 20,
+      "top_p": 0.95
+    },
+    "slug": "qwen3-8-flash-next-gsq-rco-q2-0-65536-pi-local"
+  },
+  "started_at": "2026-12-22T22:13:56.975189+00:00",
+  "task_count": 13,
+  "task_set": {
+    "id": "real-tasks",
+    "version": "d090a07c5444d652539a6b5daefa695170fe06ed8aade4fa0144cb340fd012b4"
+  },
+  "tasks": [
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 131622,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/anyio-async-portal-call",
+      "generated_tokens": 21134,
+      "language": "python",
+      "mean_wall_seconds": 900.467,
+      "new_prompt_tokens": 35839,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 11,
+      "result": "20261223T000500Z-d3a74cf3-anyio-async-portal-call.json",
+      "task": "anyio-async-portal-call",
+      "tool_calls": 17,
+      "tool_errors": 2,
+      "wall_seconds": 900.467
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 462270,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/babel-po-concat-context",
+      "generated_tokens": 18386,
+      "language": "python",
+      "mean_wall_seconds": 900.301,
+      "new_prompt_tokens": 39998,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 20,
+      "result": "20261222T221356Z-fe18fcb0-babel-po-concat-context.json",
+      "task": "babel-po-concat-context",
+      "tool_calls": 23,
+      "tool_errors": 4,
+      "wall_seconds": 900.301
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 700991,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/babel-zoneinfo-default",
+      "generated_tokens": 20594,
+      "language": "python",
+      "mean_wall_seconds": 685.013,
+      "new_prompt_tokens": 31162,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 27,
+      "result": "20261223T003538Z-350e866f-babel-zoneinfo-default.json",
+      "task": "babel-zoneinfo-default",
+      "tool_calls": 41,
+      "tool_errors": 4,
+      "wall_seconds": 685.013
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 752610,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/bubbletea-program-resume",
+      "generated_tokens": 25391,
+      "language": "go",
+      "mean_wall_seconds": 900.587,
+      "new_prompt_tokens": 34877,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 26,
+      "result": "20261222T224906Z-dde0f732-bubbletea-program-resume.json",
+      "task": "bubbletea-program-resume",
+      "tool_calls": 34,
+      "tool_errors": 0,
+      "wall_seconds": 900.587
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 554879,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/go-git-fetch-have-order",
+      "generated_tokens": 25621,
+      "language": "go",
+      "mean_wall_seconds": 900.477,
+      "new_prompt_tokens": 84505,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 28,
+      "result": "20261223T004706Z-5b8752e1-go-git-fetch-have-order.json",
+      "task": "go-git-fetch-have-order",
+      "tool_calls": 38,
+      "tool_errors": 2,
+      "wall_seconds": 900.477
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 1262181,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/isort-semicolon-directives",
+      "generated_tokens": 26192,
+      "language": "python",
+      "mean_wall_seconds": 900.581,
+      "new_prompt_tokens": 32870,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 43,
+      "result": "20261222T230414Z-2bb3ec21-isort-semicolon-directives.json",
+      "task": "isort-semicolon-directives",
+      "tool_calls": 47,
+      "tool_errors": 4,
+      "wall_seconds": 900.581
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 1122225,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/lazygit-commit-message-overlay",
+      "generated_tokens": 22735,
+      "language": "go",
+      "mean_wall_seconds": 900.154,
+      "new_prompt_tokens": 140893,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 42,
+      "result": "20261223T002002Z-8357c3e5-lazygit-commit-message-overlay.json",
+      "task": "lazygit-commit-message-overlay",
+      "tool_calls": 51,
+      "tool_errors": 3,
+      "wall_seconds": 900.154
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 291600,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/lipgloss-32bit-style-flags",
+      "generated_tokens": 7426,
+      "language": "go",
+      "mean_wall_seconds": 288.827,
+      "new_prompt_tokens": 20043,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 17,
+      "result": "20261222T222858Z-733d8342-lipgloss-32bit-style-flags.json",
+      "task": "lipgloss-32bit-style-flags",
+      "tool_calls": 23,
+      "tool_errors": 1,
+      "wall_seconds": 288.827
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 873879,
+      "failure_categories": {
+        "out_of_scope": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/opa-lucene-solr-filters",
+      "generated_tokens": 26018,
+      "language": "go",
+      "mean_wall_seconds": 900.57,
+      "new_prompt_tokens": 74125,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 34,
+      "result": "20261222T231917Z-4904a484-opa-lucene-solr-filters.json",
+      "task": "opa-lucene-solr-filters",
+      "tool_calls": 38,
+      "tool_errors": 2,
+      "wall_seconds": 900.57
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 1100545,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/pip-local-lock-groups",
+      "generated_tokens": 21535,
+      "language": "python",
+      "mean_wall_seconds": 900.474,
+      "new_prompt_tokens": 24521,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 42,
+      "result": "20261223T010220Z-b4826465-pip-local-lock-groups.json",
+      "task": "pip-local-lock-groups",
+      "tool_calls": 46,
+      "tool_errors": 0,
+      "wall_seconds": 900.474
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 982286,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/protobom-cyclonedx-license-roundtrip",
+      "generated_tokens": 24052,
+      "language": "go",
+      "mean_wall_seconds": 900.355,
+      "new_prompt_tokens": 88312,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 38,
+      "result": "20261222T223354Z-b2031312-protobom-cyclonedx-license-roundtrip.json",
+      "task": "protobom-cyclonedx-license-roundtrip",
+      "tool_calls": 42,
+      "tool_errors": 0,
+      "wall_seconds": 900.355
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 1178692,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/werkzeug-cookie-environment",
+      "generated_tokens": 26168,
+      "language": "python",
+      "mean_wall_seconds": 900.313,
+      "new_prompt_tokens": 20160,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 45,
+      "result": "20261222T233454Z-c4425b80-werkzeug-cookie-environment.json",
+      "task": "werkzeug-cookie-environment",
+      "tool_calls": 51,
+      "tool_errors": 7,
+      "wall_seconds": 900.313
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 552037,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/werkzeug-http-exception-responses",
+      "generated_tokens": 27627,
+      "language": "python",
+      "mean_wall_seconds": 900.301,
+      "new_prompt_tokens": 29229,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 22,
+      "result": "20261222T234957Z-c7f70386-werkzeug-http-exception-responses.json",
+      "task": "werkzeug-http-exception-responses",
+      "tool_calls": 27,
+      "tool_errors": 1,
+      "wall_seconds": 900.301
+    }
+  ],
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

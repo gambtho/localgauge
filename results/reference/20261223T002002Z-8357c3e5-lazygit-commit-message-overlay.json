@@ -1,0 +1,1356 @@
+{
+  "aborted": null,
+  "attempts": [
+    {
+      "agent_settled": "unknown",
+      "artifacts": {
+        "attempt_dir": "<scratch>/attempt-1",
+        "capture": "<scratch>/host-capture-1.jsonl",
+        "pi_events": "<scratch>/pi-events-1.jsonl",
+        "pi_stderr": "<scratch>/pi-stderr-1.log",
+        "state_dir": "<scratch>",
+        "verification_state_dir": "<scratch>"
+      },
+      "attempt": 1,
+      "attempt_id": "20261223T002002Z-8357c3e5-lazygit-commit-message-overlay/1",
+      "capture_error": null,
+      "elapsed_wall_seconds": 900.154,
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "failure_category": "timeout",
+      "failure_modes": [
+        "never_ran_tests"
+      ],
+      "intervention_reasons": [
+        "timeout"
+      ],
+      "limit_stop": "time_limit",
+      "max_tokens": 32768,
+      "metrics": {
+        "cache_reuse_percent": 88.846,
+        "cached_prompt_tokens": 1122225,
+        "failed_requests": 1,
+        "generated_tokens": 22735,
+        "initial_prompt_tokens": 5501,
+        "new_prompt_tokens": 140893,
+        "requests": 42,
+        "server_requests": [
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 5500.161,
+                "predicted_n": 188,
+                "predicted_per_second": 33.99900475640622,
+                "predicted_per_token_ms": 29.4126256684492,
+                "prompt_ms": 9411.072,
+                "prompt_n": 5501,
+                "prompt_per_second": 584.5242709863446,
+                "prompt_per_token_ms": 1.710792946736957
+              },
+              "usage": {
+                "completion_tokens": 188,
+                "prompt_tokens": 5501,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 5689
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:20:09.188558+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 15.848
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 5688,
+                "predicted_ms": 7810.277,
+                "predicted_n": 278,
+                "predicted_per_second": 35.466091663586326,
+                "predicted_per_token_ms": 28.19594584837545,
+                "prompt_ms": 3049.153,
+                "prompt_n": 727,
+                "prompt_per_second": 238.426868051554,
+                "prompt_per_token_ms": 4.19415818431912
+              },
+              "usage": {
+                "completion_tokens": 278,
+                "prompt_tokens": 6415,
+                "prompt_tokens_details": {
+                  "cached_tokens": 5688
+                },
+                "total_tokens": 6693
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:20:25.257389+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 10.877
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 6692,
+                "predicted_ms": 7481.516,
+                "predicted_n": 261,
+                "predicted_per_second": 34.75231490516094,
+                "predicted_per_token_ms": 28.775061538461536,
+                "prompt_ms": 2448.338,
+                "prompt_n": 316,
+                "prompt_per_second": 129.06714677466917,
+                "prompt_per_token_ms": 7.74790506329114
+              },
+              "usage": {
+                "completion_tokens": 261,
+                "prompt_tokens": 7008,
+                "prompt_tokens_details": {
+                  "cached_tokens": 6692
+                },
+                "total_tokens": 7269
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:20:36.189646+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.945
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7268,
+                "predicted_ms": 3960.825,
+                "predicted_n": 132,
+                "predicted_per_second": 33.07391768129115,
+                "predicted_per_token_ms": 30.23530534351145,
+                "prompt_ms": 2588.181,
+                "prompt_n": 575,
+                "prompt_per_second": 222.163751298692,
+                "prompt_per_token_ms": 4.501184347826087
+              },
+              "usage": {
+                "completion_tokens": 132,
+                "prompt_tokens": 7843,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7268
+                },
+                "total_tokens": 7975
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:20:46.241634+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.564
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 7974,
+                "predicted_ms": 8883.858,
+                "predicted_n": 327,
+                "predicted_per_second": 36.69576888779627,
+                "predicted_per_token_ms": 27.2510981595092,
+                "prompt_ms": 6941.822,
+                "prompt_n": 4960,
+                "prompt_per_second": 714.5098217730157,
+                "prompt_per_token_ms": 1.3995608870967742
+              },
+              "usage": {
+                "completion_tokens": 327,
+                "prompt_tokens": 12934,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7974
+                },
+                "total_tokens": 13261
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:20:52.866197+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 15.847
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 13260,
+                "predicted_ms": 4837.619,
+                "predicted_n": 169,
+                "predicted_per_second": 34.727827883923894,
+                "predicted_per_token_ms": 28.79535119047619,
+                "prompt_ms": 6530.302,
+                "prompt_n": 4053,
+                "prompt_per_second": 620.6451095217343,
+                "prompt_per_token_ms": 1.611226745620528
+              },
+              "usage": {
+                "completion_tokens": 169,
+                "prompt_tokens": 17313,
+                "prompt_tokens_details": {
+                  "cached_tokens": 13260
+                },
+                "total_tokens": 17482
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:21:08.811233+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 11.399
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 17481,
+                "predicted_ms": 1858.246,
+                "predicted_n": 63,
+                "predicted_per_second": 33.36479669537833,
+                "predicted_per_token_ms": 29.971709677419355,
+                "prompt_ms": 4661.459,
+                "prompt_n": 1994,
+                "prompt_per_second": 427.7630673143323,
+                "prompt_per_token_ms": 2.3377427281845535
+              },
+              "usage": {
+                "completion_tokens": 63,
+                "prompt_tokens": 19475,
+                "prompt_tokens_details": {
+                  "cached_tokens": 17481
+                },
+                "total_tokens": 19538
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:21:20.244945+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 6.547
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 19537,
+                "predicted_ms": 11244.523,
+                "predicted_n": 397,
+                "predicted_per_second": 35.217145271524636,
+                "predicted_per_token_ms": 28.3952601010101,
+                "prompt_ms": 3259.2,
+                "prompt_n": 765,
+                "prompt_per_second": 234.72017673048603,
+                "prompt_per_token_ms": 4.2603921568627445
+              },
+              "usage": {
+                "completion_tokens": 397,
+                "prompt_tokens": 20302,
+                "prompt_tokens_details": {
+                  "cached_tokens": 19537
+                },
+                "total_tokens": 20699
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:21:26.868939+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 14.533
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 20698,
+                "predicted_ms": 10615.251,
+                "predicted_n": 369,
+                "predicted_per_second": 34.66710301998511,
+                "predicted_per_token_ms": 28.845790760869566,
+                "prompt_ms": 5080.237,
+                "prompt_n": 2595,
+                "prompt_per_second": 510.8029408864192,
+                "prompt_per_token_ms": 1.957702119460501
+              },
+              "usage": {
+                "completion_tokens": 369,
+                "prompt_tokens": 23293,
+                "prompt_tokens_details": {
+                  "cached_tokens": 20698
+                },
+                "total_tokens": 23662
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:21:41.509216+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 15.728
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 23661,
+                "predicted_ms": 3668.741,
+                "predicted_n": 118,
+                "predicted_per_second": 31.891049272761418,
+                "predicted_per_token_ms": 31.356760683760683,
+                "prompt_ms": 1717.522,
+                "prompt_n": 77,
+                "prompt_per_second": 44.832031263646115,
+                "prompt_per_token_ms": 22.30548051948052
+              },
+              "usage": {
+                "completion_tokens": 118,
+                "prompt_tokens": 23738,
+                "prompt_tokens_details": {
+                  "cached_tokens": 23661
+                },
+                "total_tokens": 23856
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:21:57.360862+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 5.426
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 23855,
+                "predicted_ms": 36063.271,
+                "predicted_n": 1309,
+                "predicted_per_second": 36.269588524013805,
+                "predicted_per_token_ms": 27.571308103975536,
+                "prompt_ms": 4026.644,
+                "prompt_n": 1454,
+                "prompt_per_second": 361.0947478843424,
+                "prompt_per_token_ms": 2.7693562585969738
+              },
+              "usage": {
+                "completion_tokens": 1309,
+                "prompt_tokens": 25309,
+                "prompt_tokens_details": {
+                  "cached_tokens": 23855
+                },
+                "total_tokens": 26618
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:22:02.882888+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 40.128
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 26617,
+                "predicted_ms": 3344.095,
+                "predicted_n": 111,
+                "predicted_per_second": 32.8938023590837,
+                "predicted_per_token_ms": 30.400863636363635,
+                "prompt_ms": 7693.062,
+                "prompt_n": 5623,
+                "prompt_per_second": 730.9183261489378,
+                "prompt_per_token_ms": 1.3681419171260893
+              },
+              "usage": {
+                "completion_tokens": 111,
+                "prompt_tokens": 32240,
+                "prompt_tokens_details": {
+                  "cached_tokens": 26617
+                },
+                "total_tokens": 32351
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:22:43.068686+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 11.075
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 32350,
+                "predicted_ms": 3924.091,
+                "predicted_n": 134,
+                "predicted_per_second": 33.89319972447122,
+                "predicted_per_token_ms": 29.504443609022555,
+                "prompt_ms": 5678.954,
+                "prompt_n": 3257,
+                "prompt_per_second": 573.5211096973139,
+                "prompt_per_token_ms": 1.7436149831132943
+              },
+              "usage": {
+                "completion_tokens": 134,
+                "prompt_tokens": 35607,
+                "prompt_tokens_details": {
+                  "cached_tokens": 32350
+                },
+                "total_tokens": 35741
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:22:54.202098+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.644
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 35740,
+                "predicted_ms": 23333.907,
+                "predicted_n": 880,
+                "predicted_per_second": 37.67050241521919,
+                "predicted_per_token_ms": 26.54596928327645,
+                "prompt_ms": 5084.876,
+                "prompt_n": 2418,
+                "prompt_per_second": 475.52782014743326,
+                "prompt_per_token_ms": 2.1029263854425144
+              },
+              "usage": {
+                "completion_tokens": 880,
+                "prompt_tokens": 38158,
+                "prompt_tokens_details": {
+                  "cached_tokens": 35740
+                },
+                "total_tokens": 39038
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:23:03.932626+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 28.468
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 39037,
+                "predicted_ms": 8080.637,
+                "predicted_n": 278,
+                "predicted_per_second": 34.27947573935075,
+                "predicted_per_token_ms": 29.171974729241875,
+                "prompt_ms": 5131.878,
+                "prompt_n": 2553,
+                "prompt_per_second": 497.4787007797146,
+                "prompt_per_token_ms": 2.0101363102232668
+              },
+              "usage": {
+                "completion_tokens": 278,
+                "prompt_tokens": 41590,
+                "prompt_tokens_details": {
+                  "cached_tokens": 39037
+                },
+                "total_tokens": 41868
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:23:32.496039+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 13.261
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 41867,
+                "predicted_ms": 3964.469,
+                "predicted_n": 124,
+                "predicted_per_second": 31.025592582512314,
+                "predicted_per_token_ms": 32.231455284552844,
+                "prompt_ms": 4788.646,
+                "prompt_n": 2058,
+                "prompt_per_second": 429.7665770240691,
+                "prompt_per_token_ms": 2.3268445092322643
+              },
+              "usage": {
+                "completion_tokens": 124,
+                "prompt_tokens": 43925,
+                "prompt_tokens_details": {
+                  "cached_tokens": 41867
+                },
+                "total_tokens": 44049
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:23:45.836431+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 8.803
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 44048,
+                "predicted_ms": 13968.703,
+                "predicted_n": 491,
+                "predicted_per_second": 35.0784178029986,
+                "predicted_per_token_ms": 28.50755714285714,
+                "prompt_ms": 4890.235,
+                "prompt_n": 2038,
+                "prompt_per_second": 416.7488883458566,
+                "prompt_per_token_ms": 2.39952649656526
+              },
+              "usage": {
+                "completion_tokens": 491,
+                "prompt_tokens": 46086,
+                "prompt_tokens_details": {
+                  "cached_tokens": 44048
+                },
+                "total_tokens": 46577
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:23:54.669738+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 18.914
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 46576,
+                "predicted_ms": 18663.299,
+                "predicted_n": 664,
+                "predicted_per_second": 35.524266101078915,
+                "predicted_per_token_ms": 28.14977224736048,
+                "prompt_ms": 4124.42,
+                "prompt_n": 1308,
+                "prompt_per_second": 317.1355002642796,
+                "prompt_per_token_ms": 3.1532262996941895
+              },
+              "usage": {
+                "completion_tokens": 664,
+                "prompt_tokens": 47884,
+                "prompt_tokens_details": {
+                  "cached_tokens": 46576
+                },
+                "total_tokens": 48548
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:24:13.623294+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 22.846
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 48547,
+                "predicted_ms": 39330.922,
+                "predicted_n": 1435,
+                "predicted_per_second": 36.4598622935918,
+                "predicted_per_token_ms": 27.42742119944212,
+                "prompt_ms": 2742.659,
+                "prompt_n": 305,
+                "prompt_per_second": 111.20595013816883,
+                "prompt_per_token_ms": 8.992324590163935
+              },
+              "usage": {
+                "completion_tokens": 1435,
+                "prompt_tokens": 48852,
+                "prompt_tokens_details": {
+                  "cached_tokens": 48547
+                },
+                "total_tokens": 50287
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:24:36.600125+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 42.137
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 50286,
+                "predicted_ms": 1841.993,
+                "predicted_n": 63,
+                "predicted_per_second": 33.65919414460316,
+                "predicted_per_token_ms": 29.70956451612903,
+                "prompt_ms": 553.107,
+                "prompt_n": 26,
+                "prompt_per_second": 47.00717944267565,
+                "prompt_per_token_ms": 21.273346153846152
+              },
+              "usage": {
+                "completion_tokens": 63,
+                "prompt_tokens": 50312,
+                "prompt_tokens_details": {
+                  "cached_tokens": 50286
+                },
+                "total_tokens": 50375
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:25:18.786849+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 2.455
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 50374,
+                "predicted_ms": 4620.854,
+                "predicted_n": 154,
+                "predicted_per_second": 33.110762642576454,
+                "predicted_per_token_ms": 30.201660130718956,
+                "prompt_ms": 2498.545,
+                "prompt_n": 394,
+                "prompt_per_second": 157.69177661398933,
+                "prompt_per_token_ms": 6.3414847715736045
+              },
+              "usage": {
+                "completion_tokens": 154,
+                "prompt_tokens": 50768,
+                "prompt_tokens_details": {
+                  "cached_tokens": 50374
+                },
+                "total_tokens": 50922
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:25:21.306763+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 7.177
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 50921,
+                "predicted_ms": 3805.036,
+                "predicted_n": 120,
+                "predicted_per_second": 31.274342739464224,
+                "predicted_per_token_ms": 31.97509243697479,
+                "prompt_ms": 3677.847,
+                "prompt_n": 1030,
+                "prompt_per_second": 280.05515183203653,
+                "prompt_per_token_ms": 3.5707252427184466
+              },
+              "usage": {
+                "completion_tokens": 120,
+                "prompt_tokens": 51951,
+                "prompt_tokens_details": {
+                  "cached_tokens": 50921
+                },
+                "total_tokens": 52071
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:25:28.533765+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 7.557
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 52070,
+                "predicted_ms": 4704.791,
+                "predicted_n": 159,
+                "predicted_per_second": 33.58278826838429,
+                "predicted_per_token_ms": 29.7771582278481,
+                "prompt_ms": 3426.62,
+                "prompt_n": 719,
+                "prompt_per_second": 209.82776030023757,
+                "prompt_per_token_ms": 4.765813630041724
+              },
+              "usage": {
+                "completion_tokens": 159,
+                "prompt_tokens": 52789,
+                "prompt_tokens_details": {
+                  "cached_tokens": 52070
+                },
+                "total_tokens": 52948
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:25:36.161423+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 8.19
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 52947,
+                "predicted_ms": 3084.534,
+                "predicted_n": 101,
+                "predicted_per_second": 32.41980798396128,
+                "predicted_per_token_ms": 30.84534,
+                "prompt_ms": 6203.121,
+                "prompt_n": 3661,
+                "prompt_per_second": 590.1867785587286,
+                "prompt_per_token_ms": 1.6943788582354549
+              },
+              "usage": {
+                "completion_tokens": 101,
+                "prompt_tokens": 56608,
+                "prompt_tokens_details": {
+                  "cached_tokens": 52947
+                },
+                "total_tokens": 56709
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:25:44.394811+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.349
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 67310.207,
+                "predicted_n": 2459,
+                "predicted_per_second": 36.51749280759157,
+                "predicted_per_token_ms": 27.384136289666394,
+                "prompt_ms": 16809.207,
+                "prompt_n": 12890,
+                "prompt_per_second": 766.8416481515161,
+                "prompt_per_token_ms": 1.3040501939487974
+              },
+              "usage": {
+                "completion_tokens": 2459,
+                "prompt_tokens": 12890,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 15349
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:25:53.827977+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 85.602
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 13787.985,
+                "predicted_n": 511,
+                "predicted_per_second": 36.98872605387952,
+                "predicted_per_token_ms": 27.035264705882355,
+                "prompt_ms": 23518.79,
+                "prompt_n": 19586,
+                "prompt_per_second": 832.7809381349975,
+                "prompt_per_token_ms": 1.200795976718064
+              },
+              "usage": {
+                "completion_tokens": 511,
+                "prompt_tokens": 19586,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 20097
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:27:19.483630+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 37.579
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 20096,
+                "predicted_ms": 19550.314,
+                "predicted_n": 705,
+                "predicted_per_second": 36.009651814288,
+                "predicted_per_token_ms": 27.770332386363634,
+                "prompt_ms": 3999.337,
+                "prompt_n": 1454,
+                "prompt_per_second": 363.56026011311377,
+                "prompt_per_token_ms": 2.7505756533700136
+              },
+              "usage": {
+                "completion_tokens": 705,
+                "prompt_tokens": 21550,
+                "prompt_tokens_details": {
+                  "cached_tokens": 20096
+                },
+                "total_tokens": 22255
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:27:57.158298+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 23.581
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 22254,
+                "predicted_ms": 3705.232,
+                "predicted_n": 120,
+                "predicted_per_second": 32.11674734537541,
+                "predicted_per_token_ms": 31.136403361344538,
+                "prompt_ms": 3411.187,
+                "prompt_n": 762,
+                "prompt_per_second": 223.38265243154365,
+                "prompt_per_token_ms": 4.476623359580052
+              },
+              "usage": {
+                "completion_tokens": 120,
+                "prompt_tokens": 23016,
+                "prompt_tokens_details": {
+                  "cached_tokens": 22254
+                },
+                "total_tokens": 23136
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:28:20.830557+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 7.147
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 23135,
+                "predicted_ms": 3997.572,
+                "predicted_n": 135,
+                "predicted_per_second": 33.520346850538274,
+                "predicted_per_token_ms": 29.832626865671642,
+                "prompt_ms": 4122.389,
+                "prompt_n": 1441,
+                "prompt_per_second": 349.5545907967443,
+                "prompt_per_token_ms": 2.860783483691881
+              },
+              "usage": {
+                "completion_tokens": 135,
+                "prompt_tokens": 24576,
+                "prompt_tokens_details": {
+                  "cached_tokens": 23135
+                },
+                "total_tokens": 24711
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:28:28.055443+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 8.159
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 24710,
+                "predicted_ms": 5226.461,
+                "predicted_n": 179,
+                "predicted_per_second": 34.05746259275636,
+                "predicted_per_token_ms": 29.362140449438204,
+                "prompt_ms": 4354.044,
+                "prompt_n": 1716,
+                "prompt_per_second": 394.11636630222387,
+                "prompt_per_token_ms": 2.5373216783216783
+              },
+              "usage": {
+                "completion_tokens": 179,
+                "prompt_tokens": 26426,
+                "prompt_tokens_details": {
+                  "cached_tokens": 24710
+                },
+                "total_tokens": 26605
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:28:36.283080+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.614
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 26604,
+                "predicted_ms": 3935.954,
+                "predicted_n": 137,
+                "predicted_per_second": 34.55324935199954,
+                "predicted_per_token_ms": 28.94083823529412,
+                "prompt_ms": 3852.341,
+                "prompt_n": 1259,
+                "prompt_per_second": 326.81426696131,
+                "prompt_per_token_ms": 3.0598419380460684
+              },
+              "usage": {
+                "completion_tokens": 137,
+                "prompt_tokens": 27863,
+                "prompt_tokens_details": {
+                  "cached_tokens": 26604
+                },
+                "total_tokens": 28000
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:28:45.914275+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 7.823
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 27999,
+                "predicted_ms": 3696.973,
+                "predicted_n": 121,
+                "predicted_per_second": 32.458987393199784,
+                "predicted_per_token_ms": 30.808108333333333,
+                "prompt_ms": 5674.265,
+                "prompt_n": 3137,
+                "prompt_per_second": 552.8469325983189,
+                "prompt_per_token_ms": 1.8088189352884922
+              },
+              "usage": {
+                "completion_tokens": 121,
+                "prompt_tokens": 31136,
+                "prompt_tokens_details": {
+                  "cached_tokens": 27999
+                },
+                "total_tokens": 31257
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:28:53.842112+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.409
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 31256,
+                "predicted_ms": 4918.257,
+                "predicted_n": 164,
+                "predicted_per_second": 33.14182239765023,
+                "predicted_per_token_ms": 30.173355828220856,
+                "prompt_ms": 4637.337,
+                "prompt_n": 1799,
+                "prompt_per_second": 387.93816364866296,
+                "prompt_per_token_ms": 2.5777304057809896
+              },
+              "usage": {
+                "completion_tokens": 164,
+                "prompt_tokens": 33055,
+                "prompt_tokens_details": {
+                  "cached_tokens": 31256
+                },
+                "total_tokens": 33219
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:29:03.273308+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 9.596
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 33218,
+                "predicted_ms": 24539.539,
+                "predicted_n": 902,
+                "predicted_per_second": 36.71625616112837,
+                "predicted_per_token_ms": 27.235892341842398,
+                "prompt_ms": 8910.138,
+                "prompt_n": 7006,
+                "prompt_per_second": 786.295341329169,
+                "prompt_per_token_ms": 1.2717867542106767
+              },
+              "usage": {
+                "completion_tokens": 902,
+                "prompt_tokens": 40224,
+                "prompt_tokens_details": {
+                  "cached_tokens": 33218
+                },
+                "total_tokens": 41126
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:29:12.906484+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 33.515
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 41125,
+                "predicted_ms": 9874.5,
+                "predicted_n": 341,
+                "predicted_per_second": 34.43212314547572,
+                "predicted_per_token_ms": 29.04264705882353,
+                "prompt_ms": 2460.941,
+                "prompt_n": 513,
+                "prompt_per_second": 208.45684638518355,
+                "prompt_per_token_ms": 4.797155945419103
+              },
+              "usage": {
+                "completion_tokens": 341,
+                "prompt_tokens": 41638,
+                "prompt_tokens_details": {
+                  "cached_tokens": 41125
+                },
+                "total_tokens": 41979
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:29:46.482510+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 12.39
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 41978,
+                "predicted_ms": 13273.367,
+                "predicted_n": 483,
+                "predicted_per_second": 36.313318240955745,
+                "predicted_per_token_ms": 27.53810580912863,
+                "prompt_ms": 4332.839,
+                "prompt_n": 1697,
+                "prompt_per_second": 391.6600639903767,
+                "prompt_per_token_ms": 2.553234531526223
+              },
+              "usage": {
+                "completion_tokens": 483,
+                "prompt_tokens": 43675,
+                "prompt_tokens_details": {
+                  "cached_tokens": 41978
+                },
+                "total_tokens": 44158
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:29:58.922168+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 17.659
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 44157,
+                "predicted_ms": 3661.407,
+                "predicted_n": 116,
+                "predicted_per_second": 31.408690702781744,
+                "predicted_per_token_ms": 31.838321739130436,
+                "prompt_ms": 4540.061,
+                "prompt_n": 1902,
+                "prompt_per_second": 418.93710238695036,
+                "prompt_per_token_ms": 2.3869931650893794
+              },
+              "usage": {
+                "completion_tokens": 116,
+                "prompt_tokens": 46059,
+                "prompt_tokens_details": {
+                  "cached_tokens": 44157
+                },
+                "total_tokens": 46175
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:30:16.667736+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 8.253
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 46174,
+                "predicted_ms": 3953.85,
+                "predicted_n": 131,
+                "predicted_per_second": 32.87934544810754,
+                "predicted_per_token_ms": 30.41423076923077,
+                "prompt_ms": 3012.49,
+                "prompt_n": 602,
+                "prompt_per_second": 199.83468824792783,
+                "prompt_per_token_ms": 5.0041362126245845
+              },
+              "usage": {
+                "completion_tokens": 131,
+                "prompt_tokens": 46776,
+                "prompt_tokens_details": {
+                  "cached_tokens": 46174
+                },
+                "total_tokens": 46907
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:30:25.014731+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 7.021
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 197566.006,
+                "predicted_n": 7098,
+                "predicted_per_second": 35.92217175256355,
+                "predicted_per_token_ms": 27.837960546709876,
+                "prompt_ms": 17926.84,
+                "prompt_n": 13934,
+                "prompt_per_second": 777.2702829946605,
+                "prompt_per_token_ms": 1.2865537534089277
+              },
+              "usage": {
+                "completion_tokens": 7098,
+                "prompt_tokens": 13934,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 21032
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:30:32.139796+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 216.75
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 0,
+                "predicted_ms": 15000.996,
+                "predicted_n": 546,
+                "predicted_per_second": 36.33092096018158,
+                "predicted_per_token_ms": 27.52476330275229,
+                "prompt_ms": 27143.298,
+                "prompt_n": 21480,
+                "prompt_per_second": 791.3555677721994,
+                "prompt_per_token_ms": 1.263654469273743
+              },
+              "usage": {
+                "completion_tokens": 546,
+                "prompt_tokens": 21480,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "total_tokens": 22026
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:34:09.023211+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 42.539
+          },
+          {
+            "payload": {
+              "timings": {
+                "cache_n": 22025,
+                "predicted_ms": 7344.3,
+                "predicted_n": 262,
+                "predicted_per_second": 35.53776398022957,
+                "predicted_per_token_ms": 28.139080459770117,
+                "prompt_ms": 4202.06,
+                "prompt_n": 1308,
+                "prompt_per_second": 311.27589801192744,
+                "prompt_per_token_ms": 3.2125840978593274
+              },
+              "usage": {
+                "completion_tokens": 262,
+                "prompt_tokens": 23333,
+                "prompt_tokens_details": {
+                  "cached_tokens": 22025
+                },
+                "total_tokens": 23595
+              }
+            },
+            "response_status": 200,
+            "started_at": "2026-12-23T00:34:51.603865+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 11.591
+          },
+          {
+            "error": "proxy client disconnected",
+            "response_status": 200,
+            "started_at": "2026-12-23T00:35:03.253999+00:00",
+            "ttft_seconds": null,
+            "wall_seconds": 4.886
+          }
+        ],
+        "time_to_first_token_seconds": null,
+        "total_prompt_tokens": 1263118,
+        "wall_seconds": 900.154
+      },
+      "needed_intervention": true,
+      "pass": false,
+      "pi_returncode": null,
+      "prepared_sha256": "a77c7335c658a811d9d56dedb0a341904097a13f9462bbb72f8cdeeaca3201a3",
+      "ran_tests": false,
+      "sent_settings": [
+        {
+          "max_tokens": 32768,
+          "min_p": 0,
+          "temperature": 1,
+          "top_k": 20,
+          "top_p": 0.95
+        }
+      ],
+      "slot_recovery_error": null,
+      "slot_wait_after_timeout_seconds": 0.002,
+      "submitted_patch": {
+        "bytes": 0,
+        "file": "20261223T002002Z-8357c3e5-lazygit-commit-message-overlay-attempt-1.patch",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": true,
+      "timeout_seconds": 900,
+      "token_source": "llama.cpp",
+      "tool_calls": 51,
+      "tool_errors": 3,
+      "tools_by_name": {
+        "bash": 47,
+        "read": 4
+      },
+      "verification": {
+        "category": {
+          "commands": [
+            {
+              "command": [
+                "env",
+                "GOFLAGS=-mod=vendor",
+                "go",
+                "build",
+                "./..."
+              ],
+              "returncode": 0,
+              "stderr": "",
+              "stdout": "",
+              "timed_out": false
+            },
+            {
+              "command": [
+                "env",
+                "GOFLAGS=-mod=vendor",
+                "go",
+                "test",
+                "-count=1",
+                "-run",
+                "^TestPilotCommitMessageTerminal$",
+                "./pkg/integration/clients"
+              ],
+              "returncode": 1,
+              "stderr": "",
+              "stdout": "--- FAIL: TestPilotCommitMessageTerminal (10.26s)\n    --- FAIL: TestPilotCommitMessageTerminal/default_toggle_and_hover (3.13s)\n        pilot_commit_message_test.go:15: screen contains \"Commit message\": wanted true\n            \u256d\u2500[1]\u2500Status\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u256d\u2500[0]\u2500Patch\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n            \u2502001 \u2192 master                                  \u2502\u2502commit fb2036c98393c3e57a7007a99530b9da6c52c346 (HEAD -> master)                            \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\u2502Author: Fixture <fixture@example.invalid>                                                   \u2590\n            \u256d\u2500[2]\u2500Files - Worktrees - Submodules\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502Date:   Tue Dec 22 19:35:28 2026 -0500                                                      \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502    Review subject                                                                          \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502    Line 01 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 02 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 03 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502---                                                                                         \u2590\n            \u2502                                              \u2502\u2502 review.txt | 2 +-                                                                          \u2590\n            \u2502                                              \u2502\u2502 1 file changed, 1 insertion(+), 1 deletion(-)                                              \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25000 of 0\u2500\u256f\u2502                                                                                            \u2590\n            \u256d\u2500[3]\u2500Local branches - Remotes - Tags\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502diff --git a/review.txt b/review.txt                                                        \u2590\n            \u2502  * master                                    \u2502\u2502index 22de8d6..00590c4 100644                                                               \u2590\n            \u2502                                              \u2502\u2502--- a/review.txt                                                                            \u2590\n            \u2502                                              \u2502\u2502+++ b/review.txt                                                                            \u2590\n            \u2502                                              \u2502\u2502@@ -1 +1 @@                                                                                 \u2590\n            \u2502                                              \u2502\u2502-first version                                                                              \u2590\n            \u2502                                              \u2502\u2502+reviewed version                                                                           \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25001 of 1\u2500\u256f\u2502                                                                                            \u2590\n            \u256d\u2500[4]\u2500Commits - Reflog\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502                                                                                            \u2502\n            \u2502fb2036c9 Fi \u25cb Review subject                  \u2502\u2502                                                                                            \u2502\n            \u2502275433f9 Fi \u25cb Older subject                   \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25001 of 2\u2500\u256f\u2502                                                                                            \u2502\n            \u256d\u2500[5]\u2500Stash\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25000 of 0\u2500\u256f\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n    --- FAIL: TestPilotCommitMessageTerminal/focused_diff_and_commit_files (3.15s)\n        pilot_commit_message_test.go:41: screen contains \"Commit message\": wanted true\n            \u256d\u2500[1]\u2500Status\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u256d\u2500[0]\u2500Patch\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n            \u2502001 \u2192 master                                  \u2502\u2502commit f27a3d0ef537fc9b49f8af0992cb642f7c387a31 (HEAD -> master)                            \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\u2502Author: Fixture <fixture@example.invalid>                                                   \u2590\n            \u256d\u2500[2]\u2500Files - Worktrees - Submodules\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502Date:   Tue Dec 22 19:35:31 2026 -0500                                                      \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502    Review subject                                                                          \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502    Line 01 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 02 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 03 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502---                                                                                         \u2590\n            \u2502                                              \u2502\u2502 review.txt | 2 +-                                                                          \u2590\n            \u2502                                              \u2502\u2502 1 file changed, 1 insertion(+), 1 deletion(-)                                              \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25000 of 0\u2500\u256f\u2502                                                                                            \u2590\n            \u256d\u2500[3]\u2500Local branches - Remotes - Tags\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502diff --git a/review.txt b/review.txt                                                        \u2590\n            \u2502  * master                                    \u2502\u2502index 22de8d6..00590c4 100644                                                               \u2590\n            \u2502                                              \u2502\u2502--- a/review.txt                                                                            \u2590\n            \u2502                                              \u2502\u2502+++ b/review.txt                                                                            \u2590\n            \u2502                                              \u2502\u2502@@ -1 +1 @@                                                                                 \u2590\n            \u2502                                              \u2502\u2502-first version                                                                              \u2590\n            \u2502                                              \u2502\u2502+reviewed version                                                                           \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25001 of 1\u2500\u256f\u2502                                                                                            \u2590\n            \u256d\u2500[4]\u2500Commits - Reflog\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502                                                                                            \u2502\n            \u2502f27a3d0e Fi \u25cb Review subject                  \u2502\u2502                                                                                            \u2502\n            \u25022e711f1c Fi \u25cb Older subject                   \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25001 of 2\u2500\u256f\u2502                                                                                            \u2502\n            \u256d\u2500[5]\u2500Stash\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502                                                                                            \u2502\n            \u2502                                              \u2502\u2502                                                                                            \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25000 of 0\u2500\u256f\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n    --- FAIL: TestPilotCommitMessageTerminal/custom_binding_scrolls_a_long_message (3.10s)\n        pilot_commit_message_test.go:53: screen contains \"Commit message\": wanted true\n            \u256d\u2500[1]\u2500Status\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u256d\u2500[0]\u2500Patch\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n            \u2502001 \u2192 master                                  \u2502\u2502commit a3794efc888316017ae5e083ab0f10012f87a591 (HEAD -> master)                            \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\u2502Author: Fixture <fixture@example.invalid>                                                   \u2590\n            \u256d\u2500[2]\u2500Files - Worktrees - Submodules\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502Date:   Tue Dec 22 19:35:34 2026 -0500                                                      \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502    Review subject                                                                          \u2590\n            \u2502                                              \u2502\u2502                                                                                            \u2590\n            \u2502                                              \u2502\u2502    Line 01 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 02 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 03 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 04 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 05 text for the review                                                             \u2590\n            \u2502                                              \u2502\u2502    Line 06 text for the review                                                             \u2590\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25000 of 0\u2500\u256f\u2502    Line 07 text for the review                                                             \u2590\n            \u256d\u2500[3]\u2500Local branches - Remotes - Tags\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502    Line 08 text for the review                                                             \u2502\n            \u2502  * master                                    \u2502\u2502    Line 09 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 10 text for the review                                                             \u2502\n            \u2502                              \u256d\u2500Undo\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e                              \u2502\n            \u2502                              \u2502Are you sure you want to soft reset to '144d9ae6'?                            \u2502                              \u2502\n            \u2502                              \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f                              \u2502\n            \u2502                                              \u2502\u2502    Line 14 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 15 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 16 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 17 text for the review                                                             \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25001 of 1\u2500\u256f\u2502    Line 18 text for the review                                                             \u2502\n            \u256d\u2500[4]\u2500Commits - Reflog\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502    Line 19 text for the review                                                             \u2502\n            \u2502a3794efc Fi \u25cb Review subject                  \u2502\u2502    Line 20 text for the review                                                             \u2502\n            \u2502144d9ae6 Fi \u25cb Older subject                   \u2502\u2502    Line 21 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 22 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 23 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 24 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 25 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 26 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 27 text for the review                                                             \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25001 of 2\u2500\u256f\u2502    Line 28 text for the review                                                             \u2502\n            \u256d\u2500[5]\u2500Stash\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\u2502    Line 29 text for the review                                                             \u2502\n            \u2502                                              \u2502\u2502    Line 30 text for the review                                                             \u2502\n            \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25000 of 0\u2500\u256f\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\nFAIL\nFAIL\texample.invalid/lazygit/pkg/integration/clients\t10.269s\nFAIL\n",
+              "timed_out": false
+            },
+            {
+              "command": [
+                "env",
+                "GOFLAGS=-mod=vendor",
+                "go",
+                "test",
+                "-count=1",
+                "-run",
+                "TestSuccess|TestViewDriverPointerCoordinates",
+                "./pkg/integration/components"
+              ],
+              "returncode": 0,
+              "stderr": "",
+              "stdout": "ok  \texample.invalid/lazygit/pkg/integration/components\t0.006s\n",
+              "timed_out": false
+            }
+          ]
+        },
+        "changed_paths": [],
+        "expected_start_failure": "behavioral_test_failed",
+        "failing_criteria": [
+          "behavioral_test_failed",
+          "no_submission_diff"
+        ],
+        "ignored_files": {
+          "removed": [],
+          "removed_count": 0,
+          "rule": "remove_new"
+        },
+        "out_of_scope_paths": [],
+        "pass": false,
+        "protected_file_mismatches": [],
+        "unnecessary_changes": [],
+        "unnecessary_line_count": 0
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:8081/v1",
+  "evidence": "measured",
+  "finished_at": "2026-12-23T00:35:38.721917+00:00",
+  "fixture": "evals/tasks/real/lazygit-commit-message-overlay",
+  "harness": {
+    "compaction": {
+      "enabled": true,
+      "keepRecentTokens": 12000,
+      "reserveTokens": 8192
+    },
+    "context_files": true,
+    "context_window": 65536,
+    "max_tokens": 32768,
+    "pi_source": "sandbox_release",
+    "pi_version": "1.8.0",
+    "timeout_seconds": 900
+  },
+  "held_out": false,
+  "language": "go",
+  "machine_id": "personal-4060ti",
+  "model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0",
+  "record_type": "task_run",
+  "run_id": "20261223T002002Z-8357c3e5-lazygit-commit-message-overlay",
+  "schema_version": 2,
+  "scratch_dir": "<scratch>",
+  "server": {
+    "build_info": "b13584-30b3543c9",
+    "evidence": "measured",
+    "launch": {
+      "alias": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0",
+      "batch": null,
+      "build": "b13584-30b3543c9",
+      "cpu_moe": null,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": null,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "lazy_mode": "on",
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": null
+    },
+    "model_alias": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": "<cache>",
+    "cache_only": true,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 32768,
+    "request_sampling": {
+      "min_p": 0.0,
+      "top_k": 20,
+      "top_p": 0.95
+    },
+    "temperature": 1.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "68a5bdb34a20d81c7851b206839bf4867fe3233a57b5afb05a833d2404e82582",
+    "model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 32768,
+      "min_p": 0.0,
+      "temperature": 1.0,
+      "top_k": 20,
+      "top_p": 0.95
+    },
+    "slug": "qwen3-8-flash-next-gsq-rco-q2-0-65536-pi-local"
+  },
+  "started_at": "2026-12-23T00:20:02.957385+00:00",
+  "summary": {
+    "attempt_count": 1,
+    "fail_count": 1,
+    "intervention_count": 1,
+    "pass_count": 0
+  },
+  "task": "lazygit-commit-message-overlay",
+  "task_set": {
+    "id": "real-tasks",
+    "version": "2389f424594b46255a8faa845bc5d7df3af4aac1c697a899d54893a985728b85"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
