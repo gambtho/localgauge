@@ -92,15 +92,15 @@ Eleven of the 13 attempts reached the 900 s limit, and three of those had alread
 
 I reran the standard server on `babel-po-concat-context` and `lipgloss-32bit-style-flags`, because their task texts had changed since the baseline. `babel-po-concat-context` hit the time limit again and `lipgloss-32bit-style-flags` passed again in 77 s. With those two results in place of the old ones, the standard server still has 3 of 13. The other 11 baseline results weren't rerun.
 
-On `real-repo-10` the standard server had passed 7 of 10 (39.7–89.2%) at the 8,192-token limit. Flash-Next passed `ci-paths-filter`, `recover-migration-index` and `refactor-shared-helpers`, which the standard server failed. It failed `bugfix-dhlisting-json` and `review-config-default-port`, which the standard server passed.
+On `real-repo-10`, nine tasks can be compared with the standard server's earlier run at the 8,192-token limit. Both models passed 7 of those 9 (45.3–93.7%). Only Flash-Next passed `ci-paths-filter` and `recover-migration-index`. Only the standard server passed `bugfix-dhlisting-json` and `review-config-default-port`. The tenth task, `refactor-shared-helpers`, got a clearer text after the standard server ran it, and I didn't rerun that server on it. Flash-Next passed the new version.
 
 No Flash-Next attempt made the same tool call more than twice. A separate 9,000-token reply showed no repeated passages.
 
 **Inferred:**
 
-- Time is what limits Flash-Next here. It took about three times as long as the standard server over `real-repo-10` (2,979 s against 1,041 s), and eight of its real-hard attempts failed at the 900 s limit.
+- Time is what limits Flash-Next here. It took about three and a half times as long as the standard server over the nine comparable `real-repo-10` tasks (2,666 s against 760 s), and eight of its real-hard attempts failed at the 900 s limit.
 - The higher reply limit probably didn't create the extra passes. No passing attempt sent a reply longer than 8,192 tokens.
-- Two more passes out of 13, with one attempt each, is within chance. Flash-Next is worth a repeat run, not a switch.
+- Two more passes out of 13, with one attempt each, is within chance, and the two models tie on `real-repo-10`. Flash-Next is worth a repeat run, not a switch.
 
 **Limits:**
 
