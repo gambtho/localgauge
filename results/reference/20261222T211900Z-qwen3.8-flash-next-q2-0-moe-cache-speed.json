@@ -1,0 +1,1064 @@
+{
+  "schema_version": 2,
+  "record_type": "speed_probe",
+  "run_id": "20261222T211900Z-qwen3.8-flash-next-q2-0-moe-cache-speed",
+  "evidence": "measured",
+  "machine_id": "personal-4060ti",
+  "model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0",
+  "model_files": {
+    "revision": "c3e6af47c7b11706ce9e81bf93044468c696c2aa",
+    "sha256": {
+      "Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf": "69820c02ec7d0b45ef2ebb19d6620299db749fe2aded7f39f93c6b88b199b720",
+      "Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00002-of-00002.gguf": "316b46f3a2dbd68c900f43136ab9449f9dcc3725dfd8c794847c204bc161e113"
+    }
+  },
+  "attempts": [
+    {
+      "name": "ncmoe34",
+      "loaded": true,
+      "load_seconds": 8.8,
+      "server_command": "llama-server --ctx-size 65536 --parallel 1 --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on --jinja --lazy-mode on --host 127.0.0.1 --port 8081 -m Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf --alias ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0 -ngl 999 --n-cpu-moe 34",
+      "memory_after_load": {
+        "ram_available_mib": 87654,
+        "ram_free_mib": 1548,
+        "page_cache_mib": 83283,
+        "vram_used_mib": 15639,
+        "vram_free_mib": 471,
+        "rssanon_mib": 402,
+        "rssfile_mib": 25232,
+        "rssshmem_mib": 125,
+        "process_read_mib": 9
+      },
+      "samples": [
+        {
+          "target": "700",
+          "input_tokens": 712,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 125.0,
+          "decode_tokens_per_second": 21.18,
+          "wall_seconds": 20.05,
+          "finish_reason": "length",
+          "process_read_mib": 46,
+          "disk_read_mib": 49,
+          "memory_after": {
+            "ram_available_mib": 86711,
+            "ram_free_mib": 1727,
+            "page_cache_mib": 82309,
+            "vram_used_mib": 15723,
+            "vram_free_mib": 387,
+            "rssanon_mib": 1303,
+            "rssfile_mib": 25338,
+            "rssshmem_mib": 125,
+            "process_read_mib": 98,
+            "disk_read_mib": 1182487
+          }
+        },
+        {
+          "target": "5000",
+          "input_tokens": 5012,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 192.41,
+          "decode_tokens_per_second": 20.3,
+          "wall_seconds": 41.03,
+          "finish_reason": "length",
+          "process_read_mib": 198,
+          "disk_read_mib": 204,
+          "memory_after": {
+            "ram_available_mib": 86213,
+            "ram_free_mib": 1557,
+            "page_cache_mib": 82006,
+            "vram_used_mib": 15723,
+            "vram_free_mib": 387,
+            "rssanon_mib": 1772,
+            "rssfile_mib": 25574,
+            "rssshmem_mib": 125,
+            "process_read_mib": 296,
+            "disk_read_mib": 1182691
+          }
+        },
+        {
+          "target": "13000",
+          "input_tokens": 13014,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 198.1,
+          "decode_tokens_per_second": 21.05,
+          "wall_seconds": 80.24,
+          "finish_reason": "length",
+          "process_read_mib": 356,
+          "disk_read_mib": 377,
+          "memory_after": {
+            "ram_available_mib": 85687,
+            "ram_free_mib": 1918,
+            "page_cache_mib": 81203,
+            "vram_used_mib": 15723,
+            "vram_free_mib": 387,
+            "rssanon_mib": 2311,
+            "rssfile_mib": 25984,
+            "rssshmem_mib": 125,
+            "process_read_mib": 652,
+            "disk_read_mib": 1183068
+          }
+        },
+        {
+          "target": "reply-2000",
+          "input_tokens": 79,
+          "generated_tokens": 2000,
+          "prefill_tokens_per_second": 37.83,
+          "decode_tokens_per_second": 21.29,
+          "wall_seconds": 96.39,
+          "finish_reason": "length",
+          "process_read_mib": 81,
+          "disk_read_mib": 123,
+          "memory_after": {
+            "ram_available_mib": 85337,
+            "ram_free_mib": 1709,
+            "page_cache_mib": 81085,
+            "vram_used_mib": 15725,
+            "vram_free_mib": 385,
+            "rssanon_mib": 2856,
+            "rssfile_mib": 26031,
+            "rssshmem_mib": 125,
+            "process_read_mib": 733,
+            "disk_read_mib": 1183191
+          }
+        }
+      ]
+    },
+    {
+      "name": "fit",
+      "loaded": true,
+      "load_seconds": 63.1,
+      "server_command": "llama-server --ctx-size 65536 --parallel 1 --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on --jinja --lazy-mode on --host 127.0.0.1 --port 8081 -m Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf --alias ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0 -ngl 999 --moe-cache-fit",
+      "arguments_picked_by_fit": "-cmoe --moe-cache-mib 6488 --moe-cache-cpu-share 0.00 -lm none -t 12 -tb 12 -ub 8192 -b 8192",
+      "memory_after_load": {
+        "ram_available_mib": 54206,
+        "ram_free_mib": 13966,
+        "page_cache_mib": 71879,
+        "vram_used_mib": 15453,
+        "vram_free_mib": 657,
+        "rssanon_mib": 409,
+        "rssfile_mib": 117,
+        "rssshmem_mib": 33479,
+        "process_read_mib": 21053
+      },
+      "samples": [
+        {
+          "target": "700",
+          "input_tokens": 712,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 164.35,
+          "decode_tokens_per_second": 35.71,
+          "wall_seconds": 13.0,
+          "finish_reason": "length",
+          "process_read_mib": 39,
+          "disk_read_mib": 76,
+          "memory_after": {
+            "ram_available_mib": 53519,
+            "ram_free_mib": 13087,
+            "page_cache_mib": 72068,
+            "vram_used_mib": 15535,
+            "vram_free_mib": 575,
+            "rssanon_mib": 1201,
+            "rssfile_mib": 214,
+            "rssshmem_mib": 33479,
+            "process_read_mib": 21149,
+            "disk_read_mib": 1204805
+          }
+        },
+        {
+          "target": "5000",
+          "input_tokens": 5012,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 621.21,
+          "decode_tokens_per_second": 36.01,
+          "wall_seconds": 16.64,
+          "finish_reason": "length",
+          "process_read_mib": 167,
+          "disk_read_mib": 185,
+          "memory_after": {
+            "ram_available_mib": 53131,
+            "ram_free_mib": 12509,
+            "page_cache_mib": 72251,
+            "vram_used_mib": 15655,
+            "vram_free_mib": 455,
+            "rssanon_mib": 1576,
+            "rssfile_mib": 423,
+            "rssshmem_mib": 33479,
+            "process_read_mib": 21316,
+            "disk_read_mib": 1204990
+          }
+        },
+        {
+          "target": "13000",
+          "input_tokens": 13014,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 762.4,
+          "decode_tokens_per_second": 36.21,
+          "wall_seconds": 25.73,
+          "finish_reason": "length",
+          "process_read_mib": 307,
+          "disk_read_mib": 502,
+          "memory_after": {
+            "ram_available_mib": 52455,
+            "ram_free_mib": 11319,
+            "page_cache_mib": 72729,
+            "vram_used_mib": 15743,
+            "vram_free_mib": 367,
+            "rssanon_mib": 2128,
+            "rssfile_mib": 781,
+            "rssshmem_mib": 33479,
+            "process_read_mib": 21623,
+            "disk_read_mib": 1205492
+          }
+        },
+        {
+          "target": "reply-2000",
+          "input_tokens": 79,
+          "generated_tokens": 2000,
+          "prefill_tokens_per_second": 32.25,
+          "decode_tokens_per_second": 38.34,
+          "wall_seconds": 55.05,
+          "finish_reason": "length",
+          "process_read_mib": 77,
+          "disk_read_mib": 114,
+          "memory_after": {
+            "ram_available_mib": 51954,
+            "ram_free_mib": 10701,
+            "page_cache_mib": 72844,
+            "vram_used_mib": 15743,
+            "vram_free_mib": 367,
+            "rssanon_mib": 2673,
+            "rssfile_mib": 859,
+            "rssshmem_mib": 33479,
+            "process_read_mib": 21700,
+            "disk_read_mib": 1205606
+          }
+        }
+      ]
+    },
+    {
+      "name": "c8192-default",
+      "loaded": true,
+      "load_seconds": 9.4,
+      "server_command": "llama-server --ctx-size 65536 --parallel 1 --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on --jinja --lazy-mode on --host 127.0.0.1 --port 8081 -m Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf --alias ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0 -ngl 999 -cmoe --moe-cache-mib 8192",
+      "memory_after_load": {
+        "ram_available_mib": 87174,
+        "ram_free_mib": 45629,
+        "page_cache_mib": 39753,
+        "vram_used_mib": 14341,
+        "vram_free_mib": 1769,
+        "rssanon_mib": 402,
+        "rssfile_mib": 35529,
+        "rssshmem_mib": 125,
+        "process_read_mib": 21
+      },
+      "samples": [
+        {
+          "target": "700",
+          "input_tokens": 712,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 96.14,
+          "decode_tokens_per_second": 21.58,
+          "wall_seconds": 21.53,
+          "finish_reason": "length",
+          "process_read_mib": 9,
+          "disk_read_mib": 14,
+          "memory_after": {
+            "ram_available_mib": 86683,
+            "ram_free_mib": 45111,
+            "page_cache_mib": 39779,
+            "vram_used_mib": 14455,
+            "vram_free_mib": 1655,
+            "rssanon_mib": 1330,
+            "rssfile_mib": 35642,
+            "rssshmem_mib": 125,
+            "process_read_mib": 30,
+            "disk_read_mib": 1205902
+          }
+        },
+        {
+          "target": "5000",
+          "input_tokens": 5012,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 148.18,
+          "decode_tokens_per_second": 24.55,
+          "wall_seconds": 46.27,
+          "finish_reason": "length",
+          "process_read_mib": 11,
+          "disk_read_mib": 14,
+          "memory_after": {
+            "ram_available_mib": 86184,
+            "ram_free_mib": 44593,
+            "page_cache_mib": 39798,
+            "vram_used_mib": 14455,
+            "vram_free_mib": 1655,
+            "rssanon_mib": 1800,
+            "rssfile_mib": 35887,
+            "rssshmem_mib": 125,
+            "process_read_mib": 41,
+            "disk_read_mib": 1205916
+          }
+        },
+        {
+          "target": "13000",
+          "input_tokens": 13014,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 156.12,
+          "decode_tokens_per_second": 24.12,
+          "wall_seconds": 96.09,
+          "finish_reason": "length",
+          "process_read_mib": 9,
+          "disk_read_mib": 22,
+          "memory_after": {
+            "ram_available_mib": 85798,
+            "ram_free_mib": 44195,
+            "page_cache_mib": 39805,
+            "vram_used_mib": 14455,
+            "vram_free_mib": 1655,
+            "rssanon_mib": 2338,
+            "rssfile_mib": 36221,
+            "rssshmem_mib": 125,
+            "process_read_mib": 50,
+            "disk_read_mib": 1205938
+          }
+        },
+        {
+          "target": "reply-2000",
+          "input_tokens": 79,
+          "generated_tokens": 2000,
+          "prefill_tokens_per_second": 30.15,
+          "decode_tokens_per_second": 25.73,
+          "wall_seconds": 80.78,
+          "finish_reason": "length",
+          "process_read_mib": 0,
+          "disk_read_mib": 15,
+          "memory_after": {
+            "ram_available_mib": 85298,
+            "ram_free_mib": 43677,
+            "page_cache_mib": 39822,
+            "vram_used_mib": 14457,
+            "vram_free_mib": 1653,
+            "rssanon_mib": 2884,
+            "rssfile_mib": 36278,
+            "rssshmem_mib": 125,
+            "process_read_mib": 50,
+            "disk_read_mib": 1205953
+          }
+        }
+      ]
+    },
+    {
+      "name": "c9216-none-ub2048",
+      "loaded": true,
+      "load_seconds": 75.1,
+      "server_command": "llama-server --ctx-size 65536 --parallel 1 --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on --jinja --lazy-mode on --host 127.0.0.1 --port 8081 -m Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf --alias ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0 -ngl 999 -cmoe -lm none --moe-cache-mib 9216 -ub 2048 -b 2048",
+      "memory_after_load": {
+        "ram_available_mib": 54905,
+        "ram_free_mib": 14096,
+        "page_cache_mib": 71891,
+        "vram_used_mib": 15621,
+        "vram_free_mib": 489,
+        "rssanon_mib": 407,
+        "rssfile_mib": 110,
+        "rssshmem_mib": 32925,
+        "process_read_mib": 12328
+      },
+      "samples": [
+        {
+          "target": "700",
+          "input_tokens": 712,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 155.04,
+          "decode_tokens_per_second": 36.65,
+          "wall_seconds": 13.04,
+          "finish_reason": "length",
+          "process_read_mib": 17,
+          "disk_read_mib": 20,
+          "memory_after": {
+            "ram_available_mib": 54048,
+            "ram_free_mib": 13240,
+            "page_cache_mib": 71926,
+            "vram_used_mib": 15703,
+            "vram_free_mib": 407,
+            "rssanon_mib": 1199,
+            "rssfile_mib": 218,
+            "rssshmem_mib": 32925,
+            "process_read_mib": 12348,
+            "disk_read_mib": 1218465
+          }
+        },
+        {
+          "target": "5000",
+          "input_tokens": 5012,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 358.6,
+          "decode_tokens_per_second": 37.38,
+          "wall_seconds": 22.32,
+          "finish_reason": "length",
+          "process_read_mib": 46,
+          "disk_read_mib": 55,
+          "memory_after": {
+            "ram_available_mib": 53479,
+            "ram_free_mib": 12671,
+            "page_cache_mib": 71896,
+            "vram_used_mib": 15745,
+            "vram_free_mib": 365,
+            "rssanon_mib": 1678,
+            "rssfile_mib": 444,
+            "rssshmem_mib": 32925,
+            "process_read_mib": 12394,
+            "disk_read_mib": 1218520
+          }
+        },
+        {
+          "target": "13000",
+          "input_tokens": 13014,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 403.15,
+          "decode_tokens_per_second": 38.06,
+          "wall_seconds": 40.54,
+          "finish_reason": "length",
+          "process_read_mib": 68,
+          "disk_read_mib": 224,
+          "memory_after": {
+            "ram_available_mib": 52888,
+            "ram_free_mib": 12049,
+            "page_cache_mib": 71931,
+            "vram_used_mib": 15747,
+            "vram_free_mib": 363,
+            "rssanon_mib": 2217,
+            "rssfile_mib": 770,
+            "rssshmem_mib": 32925,
+            "process_read_mib": 12462,
+            "disk_read_mib": 1218744
+          }
+        },
+        {
+          "target": "reply-2000",
+          "input_tokens": 79,
+          "generated_tokens": 2000,
+          "prefill_tokens_per_second": 28.04,
+          "decode_tokens_per_second": 39.39,
+          "wall_seconds": 54.03,
+          "finish_reason": "length",
+          "process_read_mib": 66,
+          "disk_read_mib": 139,
+          "memory_after": {
+            "ram_available_mib": 52487,
+            "ram_free_mib": 11995,
+            "page_cache_mib": 71565,
+            "vram_used_mib": 15747,
+            "vram_free_mib": 363,
+            "rssanon_mib": 2762,
+            "rssfile_mib": 845,
+            "rssshmem_mib": 32925,
+            "process_read_mib": 12528,
+            "disk_read_mib": 1218883
+          }
+        }
+      ]
+    },
+    {
+      "name": "c4096-none-ub2048",
+      "loaded": true,
+      "load_seconds": 73.1,
+      "server_command": "llama-server --ctx-size 65536 --parallel 1 --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on --jinja --lazy-mode on --host 127.0.0.1 --port 8081 -m Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf --alias ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0 -ngl 999 -cmoe -lm none --moe-cache-mib 4096 -ub 2048 -b 2048",
+      "memory_after_load": {
+        "ram_available_mib": 54956,
+        "ram_free_mib": 14031,
+        "page_cache_mib": 72027,
+        "vram_used_mib": 10501,
+        "vram_free_mib": 5609,
+        "rssanon_mib": 407,
+        "rssfile_mib": 110,
+        "rssshmem_mib": 32924,
+        "process_read_mib": 6912
+      },
+      "samples": [
+        {
+          "target": "700",
+          "input_tokens": 712,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 181.78,
+          "decode_tokens_per_second": 29.23,
+          "wall_seconds": 14.39,
+          "finish_reason": "length",
+          "process_read_mib": 0,
+          "disk_read_mib": 14,
+          "memory_after": {
+            "ram_available_mib": 54085,
+            "ram_free_mib": 14168,
+            "page_cache_mib": 71036,
+            "vram_used_mib": 10585,
+            "vram_free_mib": 5525,
+            "rssanon_mib": 1198,
+            "rssfile_mib": 223,
+            "rssshmem_mib": 32924,
+            "process_read_mib": 6912,
+            "disk_read_mib": 1226026
+          }
+        },
+        {
+          "target": "5000",
+          "input_tokens": 5012,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 396.15,
+          "decode_tokens_per_second": 29.18,
+          "wall_seconds": 23.22,
+          "finish_reason": "length",
+          "process_read_mib": 104,
+          "disk_read_mib": 131,
+          "memory_after": {
+            "ram_available_mib": 53606,
+            "ram_free_mib": 14412,
+            "page_cache_mib": 70298,
+            "vram_used_mib": 10625,
+            "vram_free_mib": 5485,
+            "rssanon_mib": 1678,
+            "rssfile_mib": 410,
+            "rssshmem_mib": 32924,
+            "process_read_mib": 7016,
+            "disk_read_mib": 1226158
+          }
+        },
+        {
+          "target": "13000",
+          "input_tokens": 13014,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 437.53,
+          "decode_tokens_per_second": 30.38,
+          "wall_seconds": 39.96,
+          "finish_reason": "length",
+          "process_read_mib": 206,
+          "disk_read_mib": 223,
+          "memory_after": {
+            "ram_available_mib": 53036,
+            "ram_free_mib": 14281,
+            "page_cache_mib": 69863,
+            "vram_used_mib": 10627,
+            "vram_free_mib": 5483,
+            "rssanon_mib": 2217,
+            "rssfile_mib": 767,
+            "rssshmem_mib": 32924,
+            "process_read_mib": 7222,
+            "disk_read_mib": 1226381
+          }
+        },
+        {
+          "target": "reply-2000",
+          "input_tokens": 79,
+          "generated_tokens": 2000,
+          "prefill_tokens_per_second": 32.2,
+          "decode_tokens_per_second": 32.3,
+          "wall_seconds": 64.82,
+          "finish_reason": "length",
+          "process_read_mib": 10,
+          "disk_read_mib": 16,
+          "memory_after": {
+            "ram_available_mib": 52618,
+            "ram_free_mib": 14337,
+            "page_cache_mib": 69385,
+            "vram_used_mib": 10627,
+            "vram_free_mib": 5483,
+            "rssanon_mib": 2762,
+            "rssfile_mib": 806,
+            "rssshmem_mib": 32924,
+            "process_read_mib": 7232,
+            "disk_read_mib": 1226397
+          }
+        }
+      ]
+    },
+    {
+      "name": "fit-share0.25",
+      "loaded": true,
+      "load_seconds": 60.1,
+      "server_command": "llama-server --ctx-size 65536 --parallel 1 --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on --jinja --lazy-mode on --host 127.0.0.1 --port 8081 -m Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf --alias ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0 -ngl 999 --moe-cache-fit --moe-cache-cpu-share 0.25",
+      "arguments_picked_by_fit": "-cmoe --moe-cache-mib 6488 --moe-cache-cpu-share 0.25 -lm none -t 12 -tb 12 -ub 8192 -b 8192",
+      "memory_after_load": {
+        "ram_available_mib": 54528,
+        "ram_free_mib": 15249,
+        "page_cache_mib": 70952,
+        "vram_used_mib": 15469,
+        "vram_free_mib": 641,
+        "rssanon_mib": 414,
+        "rssfile_mib": 111,
+        "rssshmem_mib": 33479,
+        "process_read_mib": 8055
+      },
+      "samples": [
+        {
+          "target": "700",
+          "input_tokens": 712,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 168.55,
+          "decode_tokens_per_second": 15.14,
+          "wall_seconds": 24.24,
+          "finish_reason": "length",
+          "process_read_mib": 29,
+          "disk_read_mib": 75,
+          "memory_after": {
+            "ram_available_mib": 53655,
+            "ram_free_mib": 15242,
+            "page_cache_mib": 70099,
+            "vram_used_mib": 15551,
+            "vram_free_mib": 559,
+            "rssanon_mib": 1205,
+            "rssfile_mib": 219,
+            "rssshmem_mib": 33479,
+            "process_read_mib": 8120,
+            "disk_read_mib": 1234670
+          }
+        },
+        {
+          "target": "5000",
+          "input_tokens": 5012,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 631.51,
+          "decode_tokens_per_second": 15.24,
+          "wall_seconds": 27.84,
+          "finish_reason": "length",
+          "process_read_mib": 72,
+          "disk_read_mib": 92,
+          "memory_after": {
+            "ram_available_mib": 53255,
+            "ram_free_mib": 15253,
+            "page_cache_mib": 69680,
+            "vram_used_mib": 15671,
+            "vram_free_mib": 439,
+            "rssanon_mib": 1578,
+            "rssfile_mib": 455,
+            "rssshmem_mib": 33479,
+            "process_read_mib": 8192,
+            "disk_read_mib": 1234762
+          }
+        },
+        {
+          "target": "13000",
+          "input_tokens": 13014,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 765.64,
+          "decode_tokens_per_second": 15.16,
+          "wall_seconds": 37.07,
+          "finish_reason": "length",
+          "process_read_mib": 114,
+          "disk_read_mib": 139,
+          "memory_after": {
+            "ram_available_mib": 52688,
+            "ram_free_mib": 15421,
+            "page_cache_mib": 68949,
+            "vram_used_mib": 15759,
+            "vram_free_mib": 351,
+            "rssanon_mib": 2133,
+            "rssfile_mib": 801,
+            "rssshmem_mib": 33479,
+            "process_read_mib": 8306,
+            "disk_read_mib": 1234901
+          }
+        },
+        {
+          "target": "reply-2000",
+          "input_tokens": 79,
+          "generated_tokens": 2000,
+          "prefill_tokens_per_second": 33.38,
+          "decode_tokens_per_second": 15.33,
+          "wall_seconds": 133.3,
+          "finish_reason": "length",
+          "process_read_mib": 73,
+          "disk_read_mib": 125,
+          "memory_after": {
+            "ram_available_mib": 52152,
+            "ram_free_mib": 14967,
+            "page_cache_mib": 68860,
+            "vram_used_mib": 15759,
+            "vram_free_mib": 351,
+            "rssanon_mib": 2679,
+            "rssfile_mib": 886,
+            "rssshmem_mib": 33479,
+            "process_read_mib": 8379,
+            "disk_read_mib": 1235026
+          }
+        }
+      ]
+    },
+    {
+      "name": "fit-share0.5",
+      "loaded": true,
+      "load_seconds": 57.1,
+      "server_command": "llama-server --ctx-size 65536 --parallel 1 --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on --jinja --lazy-mode on --host 127.0.0.1 --port 8081 -m Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf --alias ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0 -ngl 999 --moe-cache-fit --moe-cache-cpu-share 0.5",
+      "arguments_picked_by_fit": "-cmoe --moe-cache-mib 6488 --moe-cache-cpu-share 0.50 -lm none -t 12 -tb 12 -ub 8192 -b 8192",
+      "memory_after_load": {
+        "ram_available_mib": 54516,
+        "ram_free_mib": 14928,
+        "page_cache_mib": 71272,
+        "vram_used_mib": 15469,
+        "vram_free_mib": 641,
+        "rssanon_mib": 414,
+        "rssfile_mib": 111,
+        "rssshmem_mib": 33479,
+        "process_read_mib": 7428
+      },
+      "samples": [
+        {
+          "target": "700",
+          "input_tokens": 712,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 173.6,
+          "decode_tokens_per_second": 14.93,
+          "wall_seconds": 24.4,
+          "finish_reason": "length",
+          "process_read_mib": 11,
+          "disk_read_mib": 23,
+          "memory_after": {
+            "ram_available_mib": 53647,
+            "ram_free_mib": 15361,
+            "page_cache_mib": 69971,
+            "vram_used_mib": 15551,
+            "vram_free_mib": 559,
+            "rssanon_mib": 1205,
+            "rssfile_mib": 225,
+            "rssshmem_mib": 33479,
+            "process_read_mib": 7440,
+            "disk_read_mib": 1242487
+          }
+        },
+        {
+          "target": "5000",
+          "input_tokens": 5012,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 641.51,
+          "decode_tokens_per_second": 14.87,
+          "wall_seconds": 28.2,
+          "finish_reason": "length",
+          "process_read_mib": 12,
+          "disk_read_mib": 59,
+          "memory_after": {
+            "ram_available_mib": 53274,
+            "ram_free_mib": 15786,
+            "page_cache_mib": 69172,
+            "vram_used_mib": 15671,
+            "vram_free_mib": 439,
+            "rssanon_mib": 1579,
+            "rssfile_mib": 471,
+            "rssshmem_mib": 33479,
+            "process_read_mib": 7452,
+            "disk_read_mib": 1242546
+          }
+        },
+        {
+          "target": "13000",
+          "input_tokens": 13014,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 776.98,
+          "decode_tokens_per_second": 14.9,
+          "wall_seconds": 37.2,
+          "finish_reason": "length",
+          "process_read_mib": 9,
+          "disk_read_mib": 25,
+          "memory_after": {
+            "ram_available_mib": 52680,
+            "ram_free_mib": 16176,
+            "page_cache_mib": 68191,
+            "vram_used_mib": 15759,
+            "vram_free_mib": 351,
+            "rssanon_mib": 2134,
+            "rssfile_mib": 802,
+            "rssshmem_mib": 33479,
+            "process_read_mib": 7461,
+            "disk_read_mib": 1242571
+          }
+        },
+        {
+          "target": "reply-2000",
+          "input_tokens": 79,
+          "generated_tokens": 2000,
+          "prefill_tokens_per_second": 33.62,
+          "decode_tokens_per_second": 15.01,
+          "wall_seconds": 136.01,
+          "finish_reason": "length",
+          "process_read_mib": 69,
+          "disk_read_mib": 80,
+          "memory_after": {
+            "ram_available_mib": 52155,
+            "ram_free_mib": 16139,
+            "page_cache_mib": 67700,
+            "vram_used_mib": 15759,
+            "vram_free_mib": 351,
+            "rssanon_mib": 2680,
+            "rssfile_mib": 883,
+            "rssshmem_mib": 33479,
+            "process_read_mib": 7530,
+            "disk_read_mib": 1242651
+          }
+        }
+      ]
+    },
+    {
+      "name": "fit-share0.5-hostlookup",
+      "loaded": true,
+      "load_seconds": 65.1,
+      "server_command": "llama-server --ctx-size 65536 --parallel 1 --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on --jinja --lazy-mode on --host 127.0.0.1 --port 8081 -m Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf --alias ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0 -ngl 999 --moe-cache-fit --moe-cache-cpu-share 0.5",
+      "environment": {
+        "LLAMA_MOE_CACHE_IN_GRAPH": "0"
+      },
+      "arguments_picked_by_fit": "-cmoe --moe-cache-mib 6488 --moe-cache-cpu-share 0.50 -lm none -t 12 -tb 12 -ub 8192 -b 8192",
+      "memory_after_load": {
+        "ram_available_mib": 54496,
+        "ram_free_mib": 14858,
+        "page_cache_mib": 71336,
+        "vram_used_mib": 15439,
+        "vram_free_mib": 671,
+        "rssanon_mib": 408,
+        "rssfile_mib": 111,
+        "rssshmem_mib": 33479,
+        "process_read_mib": 7956
+      },
+      "samples": [
+        {
+          "target": "700",
+          "input_tokens": 712,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 183.45,
+          "decode_tokens_per_second": 21.51,
+          "wall_seconds": 18.04,
+          "finish_reason": "length",
+          "process_read_mib": 17,
+          "disk_read_mib": 27,
+          "memory_after": {
+            "ram_available_mib": 53626,
+            "ram_free_mib": 15095,
+            "page_cache_mib": 70233,
+            "vram_used_mib": 15561,
+            "vram_free_mib": 549,
+            "rssanon_mib": 1224,
+            "rssfile_mib": 222,
+            "rssshmem_mib": 33479,
+            "process_read_mib": 7974,
+            "disk_read_mib": 1250637
+          }
+        },
+        {
+          "target": "5000",
+          "input_tokens": 5012,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 632.98,
+          "decode_tokens_per_second": 22.28,
+          "wall_seconds": 21.62,
+          "finish_reason": "length",
+          "process_read_mib": 27,
+          "disk_read_mib": 49,
+          "memory_after": {
+            "ram_available_mib": 53233,
+            "ram_free_mib": 15489,
+            "page_cache_mib": 69447,
+            "vram_used_mib": 15681,
+            "vram_free_mib": 429,
+            "rssanon_mib": 1595,
+            "rssfile_mib": 465,
+            "rssshmem_mib": 33479,
+            "process_read_mib": 8001,
+            "disk_read_mib": 1250686
+          }
+        },
+        {
+          "target": "13000",
+          "input_tokens": 13014,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 783.72,
+          "decode_tokens_per_second": 22.49,
+          "wall_seconds": 30.25,
+          "finish_reason": "length",
+          "process_read_mib": 27,
+          "disk_read_mib": 31,
+          "memory_after": {
+            "ram_available_mib": 52686,
+            "ram_free_mib": 16103,
+            "page_cache_mib": 68296,
+            "vram_used_mib": 15769,
+            "vram_free_mib": 341,
+            "rssanon_mib": 2145,
+            "rssfile_mib": 793,
+            "rssshmem_mib": 33479,
+            "process_read_mib": 8028,
+            "disk_read_mib": 1250717
+          }
+        },
+        {
+          "target": "reply-2000",
+          "input_tokens": 79,
+          "generated_tokens": 2000,
+          "prefill_tokens_per_second": 32.84,
+          "decode_tokens_per_second": 22.91,
+          "wall_seconds": 90.15,
+          "finish_reason": "length",
+          "process_read_mib": 70,
+          "disk_read_mib": 88,
+          "memory_after": {
+            "ram_available_mib": 52092,
+            "ram_free_mib": 16135,
+            "page_cache_mib": 67662,
+            "vram_used_mib": 15769,
+            "vram_free_mib": 341,
+            "rssanon_mib": 2690,
+            "rssfile_mib": 685,
+            "rssshmem_mib": 33479,
+            "process_read_mib": 8098,
+            "disk_read_mib": 1250805
+          }
+        }
+      ]
+    },
+    {
+      "name": "ncmoe39-none-ub8192",
+      "loaded": true,
+      "load_seconds": 67.1,
+      "server_command": "llama-server --ctx-size 65536 --parallel 1 --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on --jinja --lazy-mode on --host 127.0.0.1 --port 8081 -m Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf --alias ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0 -ngl 999 --n-cpu-moe 39 -lm none -ub 8192 -b 8192",
+      "memory_after_load": {
+        "ram_available_mib": 61030,
+        "ram_free_mib": 2762,
+        "page_cache_mib": 84043,
+        "vram_used_mib": 14592,
+        "vram_free_mib": 1518,
+        "rssanon_mib": 401,
+        "rssfile_mib": 116,
+        "rssshmem_mib": 27403,
+        "process_read_mib": 32232
+      },
+      "samples": [
+        {
+          "target": "700",
+          "input_tokens": 712,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 236.27,
+          "decode_tokens_per_second": 19.37,
+          "wall_seconds": 18.72,
+          "finish_reason": "length",
+          "process_read_mib": 44,
+          "disk_read_mib": 65,
+          "memory_after": {
+            "ram_available_mib": 60065,
+            "ram_free_mib": 2106,
+            "page_cache_mib": 83734,
+            "vram_used_mib": 14680,
+            "vram_free_mib": 1430,
+            "rssanon_mib": 1189,
+            "rssfile_mib": 223,
+            "rssshmem_mib": 27403,
+            "process_read_mib": 32311,
+            "disk_read_mib": 1432807
+          }
+        },
+        {
+          "target": "5000",
+          "input_tokens": 5012,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 744.47,
+          "decode_tokens_per_second": 19.48,
+          "wall_seconds": 22.36,
+          "finish_reason": "length",
+          "process_read_mib": 193,
+          "disk_read_mib": 194,
+          "memory_after": {
+            "ram_available_mib": 59637,
+            "ram_free_mib": 1704,
+            "page_cache_mib": 83709,
+            "vram_used_mib": 14800,
+            "vram_free_mib": 1310,
+            "rssanon_mib": 1561,
+            "rssfile_mib": 466,
+            "rssshmem_mib": 27403,
+            "process_read_mib": 32504,
+            "disk_read_mib": 1433001
+          }
+        },
+        {
+          "target": "13000",
+          "input_tokens": 13014,
+          "generated_tokens": 300,
+          "prefill_tokens_per_second": 877.48,
+          "decode_tokens_per_second": 18.58,
+          "wall_seconds": 31.28,
+          "finish_reason": "length",
+          "process_read_mib": 351,
+          "disk_read_mib": 352,
+          "memory_after": {
+            "ram_available_mib": 59142,
+            "ram_free_mib": 2253,
+            "page_cache_mib": 82666,
+            "vram_used_mib": 14888,
+            "vram_free_mib": 1222,
+            "rssanon_mib": 2115,
+            "rssfile_mib": 888,
+            "rssshmem_mib": 27403,
+            "process_read_mib": 32855,
+            "disk_read_mib": 1433353
+          }
+        },
+        {
+          "target": "reply-2000",
+          "input_tokens": 79,
+          "generated_tokens": 2000,
+          "prefill_tokens_per_second": 51.8,
+          "decode_tokens_per_second": 18.91,
+          "wall_seconds": 107.75,
+          "finish_reason": "length",
+          "process_read_mib": 83,
+          "disk_read_mib": 85,
+          "memory_after": {
+            "ram_available_mib": 58670,
+            "ram_free_mib": 2751,
+            "page_cache_mib": 81694,
+            "vram_used_mib": 14888,
+            "vram_free_mib": 1222,
+            "rssanon_mib": 2661,
+            "rssfile_mib": 989,
+            "rssshmem_mib": 27403,
+            "process_read_mib": 32938,
+            "disk_read_mib": 1433438
+          }
+        }
+      ]
+    }
+  ],
+  "probe_method": {
+    "prompts": "source files from this repository, cut to about 700, 5,000 and 13,000 tokens, each followed by one question; plus one 79-token request for a long reply",
+    "request": "non-streaming chat completion, card sampling, seed 42, cache_prompt false, 300 tokens per prompt and 2,000 for the long reply",
+    "repetitions": "one per prompt size and setting, after one unmeasured 32-token request",
+    "memory": "whole-card VRAM from nvidia-smi and MemAvailable from /proc/meminfo, read after each reply; process_read_mib is the server's read_bytes and disk_read_mib counts every sd* disk"
+  },
+  "server": {
+    "evidence": "measured",
+    "launch": {
+      "build": "b13584-30b3543c9",
+      "n_ctx": 65536,
+      "slots": 1,
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "lazy_mode": "on",
+      "mtp": false
+    }
+  },
+  "setup": {
+    "id": "a122427d2e338966abd799784d2bd42b03b6940858846b31e9b5f625c7fe31cb",
+    "slug": "qwen3-8-flash-next-gsq-rco-q2-0-65536-direct-http",
+    "model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:Q2_0",
+    "quant": "GSQ-RCO Q2_0",
+    "context": 65536,
+    "profile": "direct-http",
+    "sampling": {
+      "max_tokens": 2000,
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0
+    }
+  },
+  "task_set": {
+    "id": "speed-probe",
+    "version": "moe-cache-offload-speed-v1"
+  },
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}

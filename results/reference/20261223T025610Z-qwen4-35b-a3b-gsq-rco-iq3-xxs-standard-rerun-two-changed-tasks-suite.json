@@ -1,0 +1,179 @@
+{
+  "attempts": [],
+  "benchmark_commit": "fc69356616f805f6bc4ec1ea53ce1a5334c58ca98842602ce4beae5ccdc939d5",
+  "evidence": "measured",
+  "failed_attempts": [
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed"
+      ],
+      "task": "babel-po-concat-context"
+    }
+  ],
+  "finished_at": "2026-12-23T03:12:50.332415+00:00",
+  "held_out": false,
+  "languages": [
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 84382,
+      "failure_categories": {},
+      "failures": 0,
+      "generated_tokens": 3108,
+      "language": "go",
+      "mean_wall_seconds": 77.417,
+      "new_prompt_tokens": 5938,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 18,
+      "tool_calls": 19,
+      "tool_errors": 2,
+      "wall_seconds": 77.417
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 2234012,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "generated_tokens": 39601,
+      "language": "python",
+      "mean_wall_seconds": 900.425,
+      "new_prompt_tokens": 83181,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 79,
+      "tool_calls": 82,
+      "tool_errors": 4,
+      "wall_seconds": 900.425
+    }
+  ],
+  "machine_id": "personal-4060ti",
+  "model": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS",
+  "overall": {
+    "attempts": 2,
+    "cached_prompt_tokens": 2318394,
+    "failure_categories": {
+      "timeout": 1
+    },
+    "failures": 1,
+    "generated_tokens": 42709,
+    "mean_wall_seconds": 488.921,
+    "new_prompt_tokens": 89119,
+    "pass_rate": 0.5,
+    "passes": 1,
+    "requests": 97,
+    "tool_calls": 101,
+    "tool_errors": 6,
+    "wall_seconds": 977.842
+  },
+  "profile": "pi-local",
+  "record_type": "suite_summary",
+  "run_id": "20261223T025610Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-standard-rerun-two-changed-tasks-suite",
+  "schema_version": 2,
+  "selection_seed": 0,
+  "server": {
+    "build_info": "b12969-74e7f4465",
+    "evidence": "measured",
+    "launch": {
+      "alias": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS",
+      "batch": 2048,
+      "build": "b12969-74e7f4465",
+      "cpu_moe": 0,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": 999,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "lazy_mode": "on",
+      "mtp": null,
+      "n_ctx": 65536,
+      "ple": "Qwen4-35B-A3B-ngram-BF16.gguf",
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": 64
+    },
+    "model_alias": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": null,
+    "cache_only": false,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "d2822d710b96c8b0ae9dfca8f074d287388c91a97dd04e45c7c444a8f1235bbb",
+    "model": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS",
+    "profile": "pi-local",
+    "quant": null,
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 8192,
+      "temperature": 0.0
+    },
+    "slug": "qwen4-35b-a3b-gsq-rco-iq3-xxs-65536-pi-local"
+  },
+  "started_at": "2026-12-23T02:56:10.296351+00:00",
+  "task_count": 2,
+  "task_set": {
+    "id": "real-tasks",
+    "version": "fc69356616f805f6bc4ec1ea53ce1a5334c58ca98842602ce4beae5ccdc939d5"
+  },
+  "tasks": [
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 2234012,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/babel-po-concat-context",
+      "generated_tokens": 39601,
+      "language": "python",
+      "mean_wall_seconds": 900.425,
+      "new_prompt_tokens": 83181,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 79,
+      "result": "20261223T025610Z-3e884a7e-babel-po-concat-context.json",
+      "task": "babel-po-concat-context",
+      "tool_calls": 82,
+      "tool_errors": 4,
+      "wall_seconds": 900.425
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 84382,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/lipgloss-32bit-style-flags",
+      "generated_tokens": 3108,
+      "language": "go",
+      "mean_wall_seconds": 77.417,
+      "new_prompt_tokens": 5938,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 18,
+      "result": "20261223T031121Z-7479242f-lipgloss-32bit-style-flags.json",
+      "task": "lipgloss-32bit-style-flags",
+      "tool_calls": 19,
+      "tool_errors": 2,
+      "wall_seconds": 77.417
+    }
+  ],
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
