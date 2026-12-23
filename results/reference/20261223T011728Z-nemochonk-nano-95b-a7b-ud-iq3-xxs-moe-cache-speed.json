@@ -1016,7 +1016,7 @@
     }
   ],
   "probe_method": {
-    "prompts": "source files from this repository, cut to about 700, 5,000 and 13,000 tokens, each followed by one question; plus one 79-token request for a long reply",
+    "prompts": "source files from this repository, cut to about 700, 5,000 and 13,000 tokens, each followed by one question; plus one 43-token request for a long reply",
     "request": "non-streaming chat completion, card sampling, seed 42, cache_prompt false, 300 tokens per prompt and 2,000 for the long reply",
     "repetitions": "one per prompt size and setting, after one unmeasured 32-token request",
     "memory": "whole-card VRAM from nvidia-smi and MemAvailable from /proc/meminfo, read after each reply; process_read_mib is the server's read_bytes and disk_read_mib counts every sd* disk"
