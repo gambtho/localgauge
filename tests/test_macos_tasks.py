@@ -145,6 +145,11 @@ class SeparateResultsTests(unittest.TestCase):
         row = next(row for row in index.overview("set")["rows"] if row["setup_id"] == mac)
         self.assertIsNone(row["verdict"])
         self.assertEqual(row["comparison_unknown_reason"], "tasks ran in a different sandbox")
+        elsewhere = {**records[1], "machine_id": "other-mac"}
+        index = ViewerIndex([records[0], elsewhere], {"failed": 0, "files": []}, machines={}, repo_root=REPO)
+        page = index.compare(linux, mac, "set")
+        self.assertEqual(page["status"], "different_machines")
+        self.assertNotIn("0 pts", render_compare(index, page, "set=set"))
 
 
 class RouteTests(test_route.RouteTestCase):
@@ -266,6 +271,7 @@ class SuiteTests(unittest.TestCase):
         page = render_suite(index, index.suite(run_id), "")
         self.assertIn(UNGRADABLE, page)
         self.assertIn("32-bit", page.split("Skipped tasks")[1])
+        self.assertNotIn("0.0 s", page)
 
     def test_a_mac_run_cannot_be_resumed_on_linux(self):
         with mock.patch.object(run_suite, "sandbox_record", return_value=MAC):
