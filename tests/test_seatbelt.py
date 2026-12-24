@@ -20,7 +20,7 @@ from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
-from evals import seatbelt
+from evals import seatbelt, seatbelt_probes
 from evals.sandbox import (
     Mount, OfflineSandboxPaths, SandboxPaths, build_bwrap_command, build_offline_bwrap_command, check_tools,
     plan_offline_verifier, plan_solver, sandbox_backend, with_sandbox_note,
@@ -482,6 +482,13 @@ class SupervisorTests(PlanCase):
         self.assertEqual(outside.stdout.splitlines(),
                          ["read", "write", "tmp", "listener", "wildcard listener", "launchd", "signal"])
         self.assertEqual((stdout, stderr), ("", ""))
+
+    @unittest.skipUnless(sys.platform == "darwin", "only macOS enforces the profile")
+    def test_doctors_probes_are_all_blocked_and_all_work_outside(self):
+        result = seatbelt_probes.run_probes(self.solver_paths())
+
+        self.assertEqual((result["reached"], result["works_outside"]), ([], seatbelt_probes.ESCAPES))
+        self.assertEqual(result["broken"].keys() & {"git", "a local test server", "$TMPDIR"}, set())
 
     def test_failed_start_says_why(self):
         argv = self.argv("/bin/sh", "-c", "true")

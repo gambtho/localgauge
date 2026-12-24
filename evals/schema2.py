@@ -50,6 +50,12 @@ def normalize_launch(launch: Mapping[str, Any]) -> dict[str, Any]:
     return normalized
 
 
+def sandbox_name(record: Mapping[str, Any]) -> str:
+    """Name where a record's tasks ran. Records without the field came from Bubblewrap on Linux."""
+    sandbox = record.get("sandbox") or {}
+    return f"{sandbox.get('os') or 'linux'}/{sandbox.get('backend') or 'bubblewrap'}"
+
+
 def build_setup(
     *,
     model: str,
@@ -60,6 +66,7 @@ def build_setup(
     launch: Mapping[str, Any],
     route: Mapping[str, str] | None = None,
     roles: Mapping[str, Mapping[str, str]] | None = None,
+    sandbox: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Return a deterministic setup identity from all setup-changing facts."""
     identity = {
@@ -74,6 +81,9 @@ def build_setup(
     role_identity = {"roles": {name: dict(role) for name, role in roles.items()}} if roles is not None else {}
     identity.update(route_identity)
     identity.update(role_identity)
+    # Another sandbox is another setup, so its results never pool. Bubblewrap on Linux keeps its old ids.
+    sandbox_identity = {"sandbox": dict(sandbox)} if sandbox_name({"sandbox": sandbox}) != sandbox_name({}) else {}
+    identity.update(sandbox_identity)
     encoded = json.dumps(
         identity,
         sort_keys=True,
@@ -103,6 +113,7 @@ def build_setup(
         "sampling": dict(sampling),
         **route_identity,
         **role_identity,
+        **sandbox_identity,
     }
 
 
@@ -700,6 +711,7 @@ def adapt_result(
             launch=launch,
             route=route,
             roles=roles,
+            sandbox=document.get("sandbox"),
         )
     token_source = _token_source(document)
     unknown_reasons: dict[str, str] = dict(document.get("unknown_reasons") or {}) if is_schema2 else {}

@@ -11,7 +11,7 @@ from typing import Any, Iterable
 
 from bench.portable import normalize_home_paths
 from evals import local_headroom
-from evals.schema2 import adapt_result
+from evals.schema2 import adapt_result, sandbox_name
 
 
 def _aggregate_counter(metrics: list[dict[str, Any]], field: str) -> tuple[int | None, int]:
@@ -85,6 +85,9 @@ def summarize_suite(
     """Compute measured task/language/overall aggregates from result documents."""
     rows = list(documents)
     task_set = _hosted_task_set(rows)
+    if len(sandboxes := {sandbox_name(document) for document in rows}) > 1:
+        raise ValueError(f"results from different sandboxes can't enter the same suite summary: {', '.join(sorted(sandboxes))}")
+    skipped: list[dict[str, Any]] = []
     tasks: list[dict[str, Any]] = []
     language_attempts: dict[str, list[dict[str, Any]]] = defaultdict(list)
     all_attempts: list[dict[str, Any]] = []
@@ -92,6 +95,9 @@ def summarize_suite(
     for document in rows:
         if document.get("aborted"):
             raise ValueError(f"aborted result cannot enter suite: {document.get('task')}")
+        if document.get("skipped"):
+            skipped.append({"task": document.get("task"), "reason": document["skipped"]})
+            continue
         attempts = list(document.get("attempts") or [])
         if not attempts:
             raise ValueError(f"result has no attempts: {document.get('task')}")
@@ -128,6 +134,7 @@ def summarize_suite(
         "languages": languages,
         "tasks": sorted(tasks, key=lambda row: str(row["task"])),
         "failed_attempts": failed_attempts,
+        **({"skipped_tasks": skipped} if skipped else {}),
     })
 
 
@@ -158,6 +165,9 @@ def markdown(summary: dict[str, Any]) -> str:
     ])
     for row in summary["tasks"]:
         lines.append(_table_row(row, str(row["task"])))
+    if skipped := summary.get("skipped_tasks"):
+        lines.extend(["", "## Skipped tasks", "", "These can't be graded on this system, so they count as neither a pass nor a fail.", "",
+                      *(f"- {row['task']}: {row['reason']}" for row in skipped)])
     if headroom := summary.get("local_headroom"):
         lines.extend(local_headroom.markdown(headroom))
     return "\n".join(lines) + "\n"

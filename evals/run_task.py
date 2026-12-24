@@ -39,7 +39,10 @@ from evals.real_tasks import (
 )
 from evals import compare_profile, private_tasks, settings
 from evals.compare_profile import CompareProfile
-from evals.sandbox import GO_MOD_CACHE, SandboxPaths, build_bwrap_command, pi_version, with_sandbox_note
+from evals.sandbox import (
+    GO_MOD_CACHE, SandboxPaths, attempt_turn, build_bwrap_command, pi_version, sandbox_record, ungradable_reason,
+    with_sandbox_note,
+)
 from evals.schema2 import adapt_result
 from evals.schema2 import failure_category as schema2_failure_category
 from evals.submission import SubmissionRecorder, prepared_tree_sha256
@@ -518,6 +521,11 @@ def summarize_attempts(attempts: Iterable[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _user_temp_folder() -> str | None:
+    """Return this user's macOS temp folder, whose name identifies the account."""
+    return os.confstr(65537) if sys.platform == "darwin" else None
+
+
 def make_result_portable(
     document: Any,
     *,
@@ -532,6 +540,7 @@ def make_result_portable(
         replacements.append((str(scratch_root.resolve()), "<scratch>"))
     replacements += [
         (str(Path.home().resolve()), "<home>"),
+        *([(os.path.realpath(folder), "<temp>")] if (folder := _user_temp_folder()) else []),
         ("/" + "home" + "/sandbox", "<sandbox-home>"),
     ]
 
@@ -558,7 +567,8 @@ def write_summary(path: Path, document: dict[str, Any]) -> None:
         f"- Model: `{document.get('model')}`",
         f"- Started: `{document.get('started_at')}`",
         f"- Max tokens: `{(document.get('settings') or {}).get('max_tokens', 'n/a')}`",
-        f"- Pass rate: {totals['pass_count']}/{totals['attempt_count']}",
+        f"- Skipped: {document['skipped']}" if document.get("skipped")
+        else f"- Pass rate: {totals['pass_count']}/{totals['attempt_count']}",
         "",
         "| Attempt | Result | Wall s | Tools | Tool errors | Requests | Prompt | Cached | New | Generated | Cache % | Intervention | Intervention reasons | Criteria |",
         "|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|",
@@ -1164,6 +1174,9 @@ def evaluate(args: argparse.Namespace) -> int:
     for reason in (comparison or {}).get("ineligible_reasons", ()):
         print(f"warning: this record can't be compared: {reason}", file=sys.stderr)
     headroom = getattr(args, "_headroom", None)
+    skipped = ungradable_reason(task_spec.name)
+    if skipped:
+        print(f"skipped {task_spec.name}: {skipped}", file=sys.stderr)
     document: dict[str, Any] = {
         "schema_version": 2,
         "record_type": "task_run",
@@ -1194,6 +1207,8 @@ def evaluate(args: argparse.Namespace) -> int:
             "PYTHONDONTWRITEBYTECODE": "1",
         },
         "harness": harness,
+        "sandbox": sandbox_record(),
+        **({"skipped": skipped} if skipped else {}),
         "server": metadata,
         **({"local_headroom": headroom.settings()} if headroom is not None else {}),
         "attempts": [],
@@ -1210,28 +1225,29 @@ def evaluate(args: argparse.Namespace) -> int:
         _write_bench_progress(output_dir, slug, progress_label, 0, "running")
         if getattr(args, "keep_scratch", False):
             (run_root / KEEP_MARKER).write_text("")
-        for number in range(1, args.attempts + 1):
-            if not bool(getattr(args, "_skip_slot_check", False)):
-                ensure_slot_available(args.base_url, args.model, api_key=api_key, adapter=adapter)
-            window = headroom.window() if headroom is not None else None
-            attempt = run_attempt(
-                number=number,
-                fixture=fixture,
-                run_root=run_root,
-                paths=paths,
-                base_url=args.base_url,
-                model=args.model,
-                context_window=metadata["n_ctx"],
-                max_tokens=args.max_tokens,
-                timeout_seconds=args.timeout_seconds,
-                patch_path=json_path.with_name(f"{json_path.stem}-attempt-{number}.patch"),
-                cache_dir=getattr(args, "cache_dir", None),
-                cache_only=bool(getattr(args, "cache_only", False)),
-                slot_recovery_busy_limit=int(getattr(args, "_slot_recovery_busy_limit", 0)),
-                run_control=getattr(args, "_run_control", None),
-                api_key=api_key,
-                **({"compare": compare} if compare is not None else {}),
-            )
+        for number in range(1, 1 if skipped else args.attempts + 1):
+            with attempt_turn():
+                if not bool(getattr(args, "_skip_slot_check", False)):
+                    ensure_slot_available(args.base_url, args.model, api_key=api_key, adapter=adapter)
+                window = headroom.window() if headroom is not None else None
+                attempt = run_attempt(
+                    number=number,
+                    fixture=fixture,
+                    run_root=run_root,
+                    paths=paths,
+                    base_url=args.base_url,
+                    model=args.model,
+                    context_window=metadata["n_ctx"],
+                    max_tokens=args.max_tokens,
+                    timeout_seconds=args.timeout_seconds,
+                    patch_path=json_path.with_name(f"{json_path.stem}-attempt-{number}.patch"),
+                    cache_dir=getattr(args, "cache_dir", None),
+                    cache_only=bool(getattr(args, "cache_only", False)),
+                    slot_recovery_busy_limit=int(getattr(args, "_slot_recovery_busy_limit", 0)),
+                    run_control=getattr(args, "_run_control", None),
+                    api_key=api_key,
+                    **({"compare": compare} if compare is not None else {}),
+                )
             attempt.setdefault("timeout_seconds", args.timeout_seconds)
             if window is not None:
                 attempt["local_headroom"] = window.close()

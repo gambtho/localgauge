@@ -36,7 +36,7 @@ if __name__ == "__main__":  # Started with -I, which leaves the repository off t
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from evals.sandbox import (
-    SANDBOX_EXEC, Mount, ModelBridge, SandboxPlan, toolchain_mount,
+    COMMAND_LINE_TOOLS, SANDBOX_EXEC, Mount, ModelBridge, SandboxPlan, toolchain_mount,
 )
 
 # Where servers that ask for any free port land. Every lower port stays closed.
@@ -52,7 +52,6 @@ COPIED_PARENTS = ("/opt/model", "/opt/python-deps")
 # The plan names Linux system folders; SYSTEM_FOLDERS and SYSTEM_FILES are the macOS ones.
 LINUX_SYSTEM = ("/usr", "/bin", "/lib", "/lib64", "/etc",
                 "/etc/hostname", "/etc/machine-id", "/etc/passwd", "/etc/group")
-COMMAND_LINE_TOOLS = "/Library/Developer/CommandLineTools"
 SYSTEM_FOLDERS = (
     "/usr/bin", "/usr/lib", "/usr/libexec", "/usr/sbin", "/usr/share", "/bin", "/sbin",
     "/System/Library", "/System/Cryptexes", "/System/Volumes/Preboot/Cryptexes", COMMAND_LINE_TOOLS,

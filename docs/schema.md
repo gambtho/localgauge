@@ -33,6 +33,10 @@ Every record has:
 
 A `task_run` from `evals.run_task` or `evals.run_suite`, and a suite's `summary.json`, also have `held_out`: true when the task came from a [private folder](getting-started.md#keep-held-out-tasks-private), false for a task in this repository. A held-out `task_run` adds `private_set_sha256`, which identifies the whole private set. Its `fixture` is `private/<task>`, and its `task_set` is `private-tasks` with the version of that one task. In a held-out `summary.json`, `task_set.version` is the hash of the whole set. Older records have none of these fields.
 
+A `task_run`, a delegation result, a hybrid run and a suite's `summary.json` also say where the tasks ran, in `sandbox`: its `os` (`linux` or `macos`) and its `backend` (`bubblewrap` or `seatbelt`). A record without it came from Bubblewrap on Linux. Any other sandbox is part of `setup`, so it has its own `setup.id` and its results are never pooled or compared with Linux ones, even on the same computer.
+
+Some tasks can't be graded on every system, whatever the model does; `evals/tasks/ungradable.json` lists them. There, a `task_run` has no attempts and gives the reason in `skipped`. A `summary.json` lists such tasks under `skipped_tasks` and leaves them out of every count.
+
 Legacy fields keep schema-1 readers compatible while new consumers get one normalized root. The adapter starts with the original object, then replaces normalized fields. `server` is merged: original facts remain beside normalized `launch`, `evidence` and `unknown_reasons`. Prefer the normalized field when they disagree.
 
 Common fields stay as root objects. Unavailable nested values are null with a dotted-path reason. A known task set without a version is `{"id":"real-tasks","version":null}`. Only an unclassifiable set uses `{"id":"unclassified","version":null}`. `unknown_reasons` keys are dotted paths, for example `{"machine_id": "writer did not receive a machine id from a completed probe"}`. Attempts carry `token_unknown_reason` beside `token_source`; counters stay under `metrics`.

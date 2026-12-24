@@ -762,6 +762,8 @@ def render_compare(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
         headline = "Choose two different models"
     elif data.get("status") == "different_machines":
         headline = "These ran on different machines, so pass rate and speed aren't compared"
+    elif data.get("status") == "different_sandboxes":
+        headline = "Their tasks ran in different sandboxes, so pass rate and speed aren't compared"
     elif data.get("status") == "no_shared_tasks":
         headline = "These models have no task in common"
     else:
@@ -774,6 +776,8 @@ def render_compare(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
     speed = verdict.get("speed_gap_seconds") or {}
     if data.get("status") == "different_machines":
         speed_text = '<b>Speed:</b> not compared across different hardware'
+    elif data.get("status") == "different_sandboxes":
+        speed_text = '<b>Speed:</b> not compared across different sandboxes'
     elif speed.get("estimate") is None:
         speed_reason = "need 5" if speed.get("unknown_reason") == "fewer than five shared passed tasks" else str(speed.get("unknown_reason") or "not reported")
         speed_text = f"<b>Speed:</b> <span class=\"tag caution\">▲ not enough tasks both passed</span> {esc(speed_reason)}"

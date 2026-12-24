@@ -56,4 +56,4 @@ jobs:
         with:
           python-version: "3.13"
       - name: Test the experimental macOS sandbox
-        run: python3 -m unittest -v tests.test_seatbelt
+        run: python3 -m unittest -v tests.test_seatbelt tests.test_macos_tasks

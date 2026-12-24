@@ -50,7 +50,9 @@ from evals.run_task import (
     wait_for_slot_idle,
 )
 from evals.real_tasks import stage_solver_go_modules
-from evals.sandbox import GO_MOD_CACHE, SandboxPaths, build_bwrap_command, with_sandbox_note
+from evals.sandbox import (
+    GO_MOD_CACHE, SandboxPaths, attempt_turn, build_bwrap_command, sandbox_record, with_sandbox_note,
+)
 from evals.schema2 import adapt_result
 from evals.task import _git_environment as _task_git_environment
 from evals.task import snapshot_tree
@@ -909,6 +911,7 @@ def _grade_attempt(
         "agent_settled": bool(worker.get("agent_settled")),
         "intervention_reasons": list(worker.get("intervention_reasons") or ()),
         "server": worker.get("server") or {},
+        "sandbox": sandbox_record(),
         "scope": {
             "within_allowed_paths": scope_ok,
             "allowed_paths": list(request.allowed_paths),
@@ -1125,19 +1128,20 @@ def delegate(
             solver_cache = stage_solver_go_modules(
                 request.solver_dependency_root or baseline_root, request.module_cache, run_root / "solver-go-mod",
             )
-        if hosted_executor is not None:
-            worker = run_hosted_worker(
-                attempt_root, _worker_prompt(request), hosted=hosted_executor,
-                timeout_seconds=request.timeout_seconds, max_tokens=request.max_tokens, module_cache=solver_cache,
-                include_pytest=request.solver_dependency_root is None,
+        with attempt_turn():
+            if hosted_executor is not None:
+                worker = run_hosted_worker(
+                    attempt_root, _worker_prompt(request), hosted=hosted_executor,
+                    timeout_seconds=request.timeout_seconds, max_tokens=request.max_tokens, module_cache=solver_cache,
+                    include_pytest=request.solver_dependency_root is None,
+                )
+            else:
+                worker_request = replace(request, module_cache=solver_cache)
+                worker = (worker_runner or _run_local_worker)(attempt_root, _worker_prompt(request), worker_request)
+            document = _grade_attempt(
+                request, prepared=prepared, run_root=run_root, attempt_root=attempt_root, baseline_root=baseline_root,
+                worker=worker, hosted_executor=hosted_executor, started=started,
             )
-        else:
-            worker_request = replace(request, module_cache=solver_cache)
-            worker = (worker_runner or _run_local_worker)(attempt_root, _worker_prompt(request), worker_request)
-        document = _grade_attempt(
-            request, prepared=prepared, run_root=run_root, attempt_root=attempt_root, baseline_root=baseline_root,
-            worker=worker, hosted_executor=hosted_executor, started=started,
-        )
         local_result = _delegation_result(request, document, run_id, hosted=hosted_executor)
         if escalation is None:
             return local_result

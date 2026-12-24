@@ -4,7 +4,9 @@
 asks each tool for its version, and sends GET requests to the endpoint's
 ``/v1/models`` and ``/props``. It never sends a completion and never touches
 the server process. Only ``--write`` changes anything: when no check failed, it
-saves the checked settings and tool paths to the settings file.
+saves the checked settings and tool paths to the settings file. With the
+experimental macOS sandbox it also runs a test in that sandbox, in a temporary
+folder.
 """
 
 from __future__ import annotations
@@ -27,7 +29,8 @@ from urllib.error import HTTPError, URLError
 from bench.http import get_json as http_get_json
 from bench.http import root_url, validate_api_key, validate_endpoint_transport
 from evals import settings
-from evals.sandbox import SANDBOX_ID, ToolCheck, check_tools
+from evals.sandbox import BACKEND_ENV, SANDBOX_ID, SEATBELT, ToolCheck, check_tools
+from evals.seatbelt_probes import macos_checks
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 HTTP_TIMEOUT_SECONDS = 3
@@ -136,11 +139,15 @@ def _tested(name: str, version: str | None) -> bool:
     return version is None or any(version == tested or version.startswith(tested + ".") for tested in TESTED[name])
 
 
-def platform_check(system: str, release: str) -> ToolCheck:
+def platform_check(system: str, release: str, *, macos_sandbox: bool = False) -> ToolCheck:
+    if macos_sandbox:
+        return _check("platform", "ok", f"macOS (Darwin {release}) with the experimental macOS sandbox")
     if system != "Linux":
+        opt_in = (f" Or run tasks here in the experimental, weaker macOS sandbox: read docs/run-on-mac.md, then "
+                  f"`export {BACKEND_ENV}={SEATBELT}`." if system == "Darwin" else "")
         return _check(
             "platform", "fail", f"{system or 'this system'} is not Linux; the task sandbox needs Linux with Bubblewrap",
-            "Run the model server here and Localgauge on a Linux machine: see docs/serve-on-mac.md.",
+            f"Run the model server here and Localgauge on a Linux machine: see docs/serve-on-mac.md.{opt_in}",
         )
     wsl = " (WSL2)" if "microsoft" in release.lower() else ""
     return _check("platform", "ok", f"Linux {release}{wsl}")
@@ -377,6 +384,14 @@ def server_checks(
     return checks, model
 
 
+def _mac_label(run: Runner) -> str:
+    try:
+        chip, memory = run(["/usr/sbin/sysctl", "-n", "machdep.cpu.brand_string", "hw.memsize"]).stdout.splitlines()
+        return f"{chip}-{round(int(memory) / 1024**3)}gb"
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return ""
+
+
 def suggest_machine_id(run: Runner) -> str | None:
     """Propose a label from the GPU name and memory, else the CPU model."""
     line = ""
@@ -401,7 +416,7 @@ def suggest_machine_id(run: Runner) -> str | None:
             label = next((row.split(":", 1)[1] for row in Path("/proc/cpuinfo").read_text().splitlines()
                           if row.startswith("model name")), "")
         except OSError:
-            label = ""
+            label = _mac_label(run)
     label = re.sub(r"\((r|tm)\)|\bcpu\b|\bprocessor\b|\b\d+-core\b|@.*$", " ", label, flags=re.IGNORECASE)
     slug = re.sub(r"[^a-z0-9.]+", "-", label.lower()).strip("-.")[:64]
     return slug if MACHINE_ID_PATTERN.fullmatch(slug) else None
@@ -435,14 +450,18 @@ def run_doctor(
     system: str | None = None,
     release: str | None = None,
     home: Path | None = None,
+    macos: Callable[..., list[ToolCheck]] = macos_checks,
 ) -> dict[str, Any]:
     """Run every check and return the doctor document (the --json output)."""
     environ = os.environ if environ is None else environ
     run = run or _run
-    checks = [platform_check(system if system is not None else platform.system(),
-                             release if release is not None else platform.release())]
     tools = check_tools(REPO_ROOT, which=which, probe=probe, environ=environ, home=home)
+    macos_sandbox = any(check.id == "sandbox-exec" for check in tools.checks)
+    checks = [platform_check(system if system is not None else platform.system(),
+                             release if release is not None else platform.release(), macos_sandbox=macos_sandbox)]
     checks.extend(_with_versions(list(tools.checks), tools.python_version, run))
+    if macos_sandbox:
+        checks.extend(macos(tools.checks, tools.paths))
     resolved, config = _resolve_settings(args, environ)
     checks.append(config)
     endpoint, model = server_checks(resolved, environ, get_json or http_get_json)

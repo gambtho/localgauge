@@ -235,6 +235,11 @@ class PairingTests(CompareTestCase):
         self.save("frontier", self.names[0], 3, attempts=[attempt(True, verification={})] * 3)
         self.refused("different scoring rule")
 
+    def test_attempts_from_different_sandboxes_are_not_paired(self):
+        self.save("local", self.names[0], 3, sandbox={"os": "macos", "backend": "seatbelt"})
+        self.save("frontier", self.names[0], 3)
+        self.refused("different sandbox")
+
     def test_one_side_with_mixed_files_is_not_scored(self):
         self.save("local", self.names[0], 3, attempts=[attempt(True), attempt(True), attempt(True, prepared_sha256="x")])
         self.save("frontier", self.names[0], 3)

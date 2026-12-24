@@ -21,6 +21,7 @@ from evals import settings as endpoint_settings
 from evals.run_task import RunControl, default_scratch_parent, ensure_slot_available, make_result_portable
 from evals.run_task import evaluate as evaluate_task
 from evals.run_task import parser as task_parser
+from evals.sandbox import BUBBLEWRAP, SEATBELT, sandbox_record
 from evals.schema2 import adapt_result, real_task_digest
 from evals.summarize_suite import markdown, summarize_suite
 from evals.verdicts import wilson_interval
@@ -169,6 +170,8 @@ def _settings(args: argparse.Namespace) -> dict[str, Any]:
         "machine_id": getattr(args, "machine_id", None),
         **({"concurrency": int(args.concurrency)} if int(getattr(args, "concurrency", 1)) > 1 else {}),
         **({"compare": compare.identity} if compare is not None else {}),
+        # A run can't be resumed in another sandbox. Bubblewrap runs keep the settings they always had.
+        **({"sandbox": sandbox} if (sandbox := sandbox_record())["backend"] != BUBBLEWRAP else {}),
     }
 
 
@@ -270,7 +273,7 @@ def _completed_documents(
             not isinstance(fixture, str)
             or document.get("aborted") is not None
             or not isinstance(attempts, list)
-            or len(attempts) < settings["attempts"]
+            or (len(attempts) < settings["attempts"] and not document.get("skipped"))
             or not _matches_settings(
                 document,
                 settings,
@@ -397,6 +400,7 @@ def _write_summary(
         "profile": (first.get("setup") or {}).get("profile") or first.get("profile", "pi-local"),
         "server": first.get("server") or {},
         "settings": settings,
+        **({"sandbox": first["sandbox"]} if first.get("sandbox") else {}),
         "held_out": bool(first.get("held_out")),
     })
     if comparison := compare_profile.suite_comparison(documents):
@@ -517,6 +521,8 @@ def _run(
         raise RuntimeError(f"API-key environment variable {args.api_key_env} is not set")
     validate_endpoint_transport(args.base_url, api_key)
     concurrency = int(getattr(args, "concurrency", 1))
+    if concurrency > 1 and sandbox_record()["backend"] == SEATBELT:
+        raise ValueError("the macOS sandbox runs one attempt at a time; use --concurrency 1")
     compare = getattr(args, "compare_profile", None)
     adapter = compare.adapter if compare is not None else None
     if compare is not None and compare.hosted:
