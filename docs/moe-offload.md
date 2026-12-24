@@ -114,7 +114,7 @@ On 2026-12-23 I ran NemoChonk UD-IQ3_XXS on the smoke and real-hard tasks. The s
 
 | Task set | Reply limit | NemoChonk | Flash-Next | Standard Qwen4 | NemoChonk accepted tasks/hour |
 |---|---:|---:|---:|---:|---:|
-| Eight-task Polyglot smoke | 8,192 | 8/8 (67.6–100%) | 7/8 (52.9–97.8%) | not compared here | 22.00 |
+| Eight-task Polyglot smoke | 8,192 | 8/8 (67.6–100%) | 7/8 (52.9–97.8%) | not compared here | 22.02 |
 | Real-hard, 13 tasks | 32,768 | **7/13 (29.1–76.8%)** | 5/13 (17.7–64.5%) | 3/13 (8.2–50.3%) | 2.35 |
 
 **Measured, real-hard:**
