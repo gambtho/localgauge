@@ -2,8 +2,9 @@
 
 This is weaker than the Bubblewrap sandbox. A task still sees the real user name,
 host name and paths. It can tell which local ports are in use, and can reach a local
-service that starts on a high port after the task does. The profile is the only wall:
-code that breaks out of it runs as you. Use it for the public tasks in this
+service that starts on a high port after the task does. Other programs on this Mac can
+connect to a server the task starts. The profile is the only wall: code that breaks
+out of it runs as you. Use it for the public tasks in this
 repository, not for hostile code or private repositories, one attempt at a time.
 
 ``sandbox-exec`` is deprecated and its profile language is not a public API, so a
@@ -28,7 +29,8 @@ HOST_PYTHON = "/opt/host-python"
 # Mounts under these are single files or packages whose real folder must stay hidden.
 COPIED_PARENTS = ("/opt/model", "/opt/python-deps")
 # The plan names Linux system folders; SYSTEM_FOLDERS and SYSTEM_FILES are the macOS ones.
-LINUX_SYSTEM = ("/usr", "/bin", "/lib", "/lib64", "/etc")
+LINUX_SYSTEM = ("/usr", "/bin", "/lib", "/lib64", "/etc",
+                "/etc/hostname", "/etc/machine-id", "/etc/passwd", "/etc/group")
 COMMAND_LINE_TOOLS = "/Library/Developer/CommandLineTools"
 SYSTEM_FOLDERS = (
     "/usr/bin", "/usr/lib", "/usr/libexec", "/usr/sbin", "/usr/share", "/bin", "/sbin",
@@ -63,13 +65,15 @@ def _below(path: str, folder: str) -> bool:
     return path == folder or path.startswith(folder.rstrip("/") + "/")
 
 
+def _is_copied(mount: Mount) -> bool:
+    return any(mount.target.startswith(parent + "/") for parent in COPIED_PARENTS)
+
+
 def host_path(mounts: Sequence[Mount], path: str) -> str | None:
     """Return the host path behind a sandbox path, or None if no mount shows it."""
-    shown = [mount for mount in mounts if _below(path, mount.target)]
-    if not shown:
+    mount = next((mount for mount in reversed(mounts) if _below(path, mount.target)), None)
+    if mount is None:
         return None
-    # The longest target wins, and the later of two mounts at the same target.
-    mount = max(reversed(shown), key=lambda mount: len(mount.target))
     rest = path[len(mount.target):].strip("/")
     return str(mount.source / rest) if rest else str(mount.source)
 
@@ -90,8 +94,10 @@ def localize(plan: SandboxPlan, root: Path, *, python: Path, python_root: Path,
     if home.is_relative_to(python_root.resolve()):
         raise ValueError("the Python install root would expose the home directory")
     kept = [mount for mount in plan.mounts
-            if not any(_below(mount.target, folder) for folder in (*LINUX_SYSTEM, *COPIED_PARENTS))]
-    host_tools = [toolchain_mount(python_root, HOST_PYTHON), Mount(root / "tools", HOST_TOOLS)]
+            if mount.target not in LINUX_SYSTEM and not _is_copied(mount)]
+    host_tools = [toolchain_mount(python_root, HOST_PYTHON), Mount(root / "tools", HOST_TOOLS),
+                  # The links' targets, which can be anywhere.
+                  *(Mount(path, f"{HOST_TOOLS}-files/{name}") for name, path in tools.items())]
     mounts = [
         *_homebrew_mounts([python_root, *tools.values(), *(mount.source for mount in kept)]),
         *host_tools,
@@ -153,7 +159,7 @@ def prepare_root(plan: SandboxPlan, root: Path, tools: dict[str, Path]) -> None:
     for name, target in tools.items():
         (root / "tools" / name).symlink_to(target)
     for mount in plan.mounts:
-        if any(_below(mount.target, parent) for parent in COPIED_PARENTS):
+        if _is_copied(mount):
             place = root / mount.target.strip("/")
             place.parent.mkdir(parents=True, exist_ok=True)
             if mount.source.is_dir():

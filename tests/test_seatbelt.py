@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from evals import seatbelt
-from evals.sandbox import OfflineSandboxPaths, SandboxPaths, plan_offline_verifier, plan_solver
+from evals.sandbox import Mount, OfflineSandboxPaths, SandboxPaths, plan_offline_verifier, plan_solver
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PRELOAD = "/opt/model/bench/pi_fetch_capture.cjs"
@@ -43,7 +43,8 @@ class PlanCase(unittest.TestCase):
 
     def localize(self, plan):
         return seatbelt.localize(plan, self.base / "attempt", python=self.python,
-                                 python_root=self.base / "python", tools={"python3": self.python})
+                                 python_root=self.base / "python",
+                                 tools={"python3": self.python, "rg": self.base / "elsewhere/rg"})
 
     def local_solver(self, **options):
         return self.localize(plan_solver(self.solver_paths(), **self.solver_options(**options)))
@@ -85,6 +86,25 @@ class LocalizeTests(PlanCase):
         self.assertEqual((root / PRELOAD.strip("/")).read_bytes(), (REPO_ROOT / "bench/pi_fetch_capture.cjs").read_bytes())
         self.assertEqual((root / "tools/python3").resolve(), self.python)
         self.assertEqual(list((root / "tmp").iterdir()), [])
+
+    def test_binds_beside_the_usual_ones_keep_their_place(self):
+        for name in ("deps", "certs"):
+            (self.base / name).mkdir()
+        options = self.solver_options(include_pytest=False, read_only_binds=(
+            (self.base / "deps", "/opt/python-deps"), (self.base / "certs", "/usr/share/certs")))
+        options["extra_env"]["CERTS"] = "/usr/share/certs/ca.pem"
+        plan = plan_solver(self.solver_paths(), **options)
+        seatbelt.prepare_root(plan, self.base / "attempt", {"python3": self.python})
+        environment = self.localize(plan).environment
+
+        self.assertEqual(environment["PYTHONPATH"], f"{self.base}/deps")
+        self.assertEqual(environment["CERTS"], f"{self.base}/certs/ca.pem")
+
+    def test_a_later_mount_hides_what_is_below_it(self):
+        mounts = [Mount(Path("/one"), "/a"), Mount(Path("/two"), "/a/b"), Mount(Path("/three"), "/a")]
+        self.assertEqual(seatbelt.host_path(mounts[:2], "/a/b/c"), "/two/c")
+        self.assertEqual(seatbelt.host_path(mounts, "/a/b/c"), "/three/b/c")
+        self.assertIsNone(seatbelt.host_path(mounts, "/ab"))
 
     def test_refuses_a_read_only_folder_a_rename_could_unlock(self):
         inside = self.base / "state/modules"
@@ -128,6 +148,8 @@ class ProfileTests(PlanCase):
             ("file-write-data", f"{base}/cache/mod.go"): "deny",
             ("file-write-create", f"{base}/attempt/tmp/x"): "allow",
             ("file-write-create", f"{base}/attempt/tools/x"): "deny",
+            ("process-exec", f"{base}/elsewhere/rg"): "allow",
+            ("process-exec", f"{base}/elsewhere/other"): "deny",
             ("file-read-data", f"{base}/attempt/profile.sb"): "deny",
             ("file-read-data", f"{base}/python/lib/python3.14/os.py"): "allow",
             ("file-read-data", f"{base}/python/lib/python3.14/site-packages/x.py"): "deny",
