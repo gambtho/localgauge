@@ -39,7 +39,7 @@ from evals.real_tasks import (
 )
 from evals import compare_profile, private_tasks, settings
 from evals.compare_profile import CompareProfile
-from evals.sandbox import GO_MOD_CACHE, SandboxPaths, build_bwrap_command, pi_version
+from evals.sandbox import GO_MOD_CACHE, SandboxPaths, build_bwrap_command, pi_version, with_sandbox_note
 from evals.schema2 import adapt_result
 from evals.schema2 import failure_category as schema2_failure_category
 from evals.submission import SubmissionRecorder, prepared_tree_sha256
@@ -930,7 +930,7 @@ def run_attempt(
                         "--mode",
                         "json",
                         "-p",
-                        spec.prompt if isinstance(spec, RealTaskManifest) else spec.task,
+                        with_sandbox_note(spec.prompt if isinstance(spec, RealTaskManifest) else spec.task, paths),
                     ],
                     extra_env=environment,
                     read_only_binds=((solver_cache, GO_MOD_CACHE),) if solver_cache else (),

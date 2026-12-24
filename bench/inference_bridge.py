@@ -48,6 +48,7 @@ def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
     result.add_argument("--socket", required=True)
     result.add_argument("--port", type=int, required=True)
+    result.add_argument("--listen-fd", type=int, help="An open listener on --port, inherited from the caller")
     result.add_argument("command", nargs=argparse.REMAINDER)
     return result
 
@@ -61,7 +62,10 @@ def main() -> int:
     class Handler(BridgeHandler):
         socket_path = args.socket
 
-    server = ThreadingBridge(("127.0.0.1", args.port), Handler)
+    server = ThreadingBridge(("127.0.0.1", args.port), Handler, bind_and_activate=args.listen_fd is None)
+    if args.listen_fd is not None:
+        server.socket.close()
+        server.socket = socket.socket(fileno=args.listen_fd)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     inherited_fd = os.environ.get("PI_BENCH_TOKEN_FD")

@@ -50,7 +50,7 @@ from evals.run_task import (
     wait_for_slot_idle,
 )
 from evals.real_tasks import stage_solver_go_modules
-from evals.sandbox import GO_MOD_CACHE, SandboxPaths, build_bwrap_command
+from evals.sandbox import GO_MOD_CACHE, SandboxPaths, build_bwrap_command, with_sandbox_note
 from evals.schema2 import adapt_result
 from evals.task import _git_environment as _task_git_environment
 from evals.task import snapshot_tree
@@ -605,7 +605,8 @@ def _run_local_worker(attempt: Path, prompt: str, request: DelegationRequest) ->
                     task_dir=attempt,
                     state_dir=state_dir,
                     inner_command=[
-                        "/opt/model/profiles/pi-local/pi-local", "--mode", "json", "-p", prompt,
+                        "/opt/model/profiles/pi-local/pi-local", "--mode", "json", "-p",
+                        with_sandbox_note(prompt, paths),
                     ],
                     extra_env=environment,
                     read_only_binds=((request.module_cache, GO_MOD_CACHE),) if request.module_cache else (),

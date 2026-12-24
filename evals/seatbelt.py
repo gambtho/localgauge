@@ -1,4 +1,4 @@
-"""Write a sandbox plan as a macOS Seatbelt (``sandbox-exec``) profile. Experimental; nothing uses it yet.
+"""Run a sandbox plan on macOS with Seatbelt (``sandbox-exec``). Experimental and off by default.
 
 This is weaker than the Bubblewrap sandbox. A task still sees the real user name,
 host name and paths. It can tell which local ports are in use, and can reach a local
@@ -14,15 +14,36 @@ exist because the obvious one failed on macOS 27.2.
 
 from __future__ import annotations
 
+import contextlib
+import ctypes
 import dataclasses
+import fcntl
+import json
 import os
+import random
+import select
 import shutil
-from collections.abc import Iterable, Iterator, Sequence
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from pathlib import Path
 
-from evals.sandbox import Mount, SandboxPlan, toolchain_mount
+if __name__ == "__main__":  # Started with -I, which leaves the repository off the path.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from evals.sandbox import (
+    SANDBOX_EXEC, Mount, ModelBridge, SandboxPlan, toolchain_mount,
+)
+
+# Where servers that ask for any free port land. Every lower port stays closed.
+PORTS = range(49152, 65536)
 PORTS_PER_RULE = 1000  # A rule with 8,000 ports doesn't compile.
+START_FAILED = 125
+LOCK_NOTICE_SECONDS = 10
 
 HOST_TOOLS = "/opt/host-tools"
 HOST_PYTHON = "/opt/host-python"
@@ -60,6 +81,28 @@ SYSCTL_PREFIXES = ("hw.optional.", "hw.perflevel", "net.routetable.")
 
 
 # ---- the plan, moved onto host paths ----------------------------------------------------
+
+def plan_to_json(plan: SandboxPlan) -> str:
+    return json.dumps(dataclasses.asdict(plan), default=str)
+
+
+def plan_from_json(text: str) -> SandboxPlan:
+    fields = json.loads(text)
+    fields["mounts"] = tuple(
+        Mount(**{**mount, "source": Path(mount["source"]), "masked": tuple(mount["masked"])})
+        for mount in fields["mounts"])
+    if fields["bridge"] is not None:
+        fields["bridge"] = ModelBridge(Path(fields["bridge"]["socket"]), fields["bridge"]["port"])
+    fields["command"] = tuple(fields["command"])
+    return SandboxPlan(**fields)
+
+
+def supervisor_command(plan: SandboxPlan) -> list[str]:
+    """Return the command that runs ``plan``. Ports and profile are worked out when it starts."""
+    if not plan.network_isolated:
+        raise ValueError("the macOS sandbox can't share the host network")
+    return [sys.executable, "-IB", str(Path(__file__).resolve()), plan_to_json(plan)]
+
 
 def _below(path: str, folder: str) -> bool:
     return path == folder or path.startswith(folder.rstrip("/") + "/")
@@ -255,3 +298,225 @@ def render_profile(plan: SandboxPlan, *, free_ports: Sequence[int], marker: str)
         lines.append(_rule("allow network-outbound", "literal", [plan.bridge.socket]))
         lines.append(_rule("allow file-read-metadata", "literal", [plan.bridge.socket, *plan.bridge.socket.parents]))
     return "\n".join(lines) + "\n"
+
+
+# ---- ports ------------------------------------------------------------------------------
+
+def port_in_use(port: int) -> bool:
+    """Try to take the port on every local address, for TCP and UDP.
+
+    ``netstat`` prints nothing when a Python that Apple didn't sign starts it, and
+    ``lsof`` lists only this user's processes. macOS lets a socket for both families
+    share a port with a listener on 0.0.0.0, so IPv4 needs its own try.
+    """
+    for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
+        for family, address in ((socket.AF_INET6, "::"), (socket.AF_INET, "0.0.0.0")):
+            with socket.socket(family, kind) as probe:
+                if family == socket.AF_INET6:
+                    probe.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+                try:
+                    probe.bind((address, port))
+                except OSError:
+                    return True
+    return False
+
+
+def listen_on(port: int | None, ports: Sequence[int] = PORTS) -> socket.socket:
+    """Listen on ``port``, or on another free one if something took it since it was chosen."""
+    others = random.sample(ports, len(ports))
+    for candidate in others if port is None else [port, *others]:
+        if port_in_use(candidate):
+            continue
+        listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            listener.bind(("127.0.0.1", candidate))
+            listener.listen(128)
+            return listener
+        except OSError:
+            listener.close()
+    raise RuntimeError("no free port for the model bridge")
+
+
+def free_ports(listener: socket.socket, ports: Sequence[int] = PORTS) -> list[int]:
+    """Return the ports nothing holds, plus our own listener's, which also proves that the scan works."""
+    own = listener.getsockname()[1]
+    used = {port for port in {own, *ports} if port_in_use(port)}
+    if own not in used:
+        raise RuntimeError("the port scan missed a known listener")
+    return [own, *(port for port in ports if port not in used)]
+
+
+# ---- the supervisor ---------------------------------------------------------------------
+
+class Seatbelt:
+    """The macOS calls the supervisor needs. Tests replace this class to run on any system."""
+
+    ports: Sequence[int] = PORTS
+
+    def __init__(self) -> None:
+        self._sandbox = ctypes.CDLL("/usr/lib/libsandbox.1.dylib")
+        self._proc = ctypes.CDLL("/usr/lib/libproc.dylib")
+        # Private, and variadic: only the fixed arguments may be declared on arm64.
+        self._sandbox.sandbox_check.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int]
+        # One folder per user, whatever TMPDIR says (_CS_DARWIN_USER_TEMP_DIR).
+        self.lock_folder = os.confstr(65537)
+
+    def launcher(self, profile: Path, marker: str) -> list[str]:
+        return [SANDBOX_EXEC, "-f", str(profile)]
+
+    def _may_look_up(self, pid: int, name: str) -> bool:
+        by_name, quiet = 2, 0x40000000
+        return self._sandbox.sandbox_check(
+            pid, b"mach-lookup", by_name | quiet, ctypes.c_char_p(name.encode())) == 0
+
+    def members(self, marker: str) -> list[int]:
+        """Return the processes whose profile allows ``marker``. Detaching or forking doesn't change that."""
+        pids = (ctypes.c_int * (self._proc.proc_listallpids(None, 0) + 256))()
+        count = self._proc.proc_listallpids(pids, ctypes.sizeof(pids))
+        if count <= 0:
+            raise RuntimeError("can't list processes")
+        # An unsandboxed process may use any name, so a second made-up one must be refused.
+        return [pid for pid in pids[:count] if pid > 1 and self._may_look_up(pid, marker)
+                and not self._may_look_up(pid, marker + ".other")]
+
+
+def kill_members(members: Callable[[], list[int]]) -> None:
+    """Kill until three looks in a row find nothing: one look can miss a process that is forking.
+
+    There is no time limit. Giving up would release the lock and let grading start
+    beside a process that can still change the files.
+    """
+    quiet = 0
+    while quiet < 3:
+        found = members()
+        for pid in found:
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(pid, signal.SIGKILL)
+        quiet = 0 if found else quiet + 1
+        time.sleep(0.005)
+
+
+def _remove(root: Path) -> None:
+    for folder, names, _files in os.walk(root):
+        for name in names:
+            path = os.path.join(folder, name)
+            if not os.path.islink(path):  # Go makes its module folders read-only.
+                os.chmod(path, 0o700)
+    shutil.rmtree(root, ignore_errors=True)
+
+
+def _closed(pipe: int, wait: float = 0) -> bool:
+    return bool(select.select([pipe], [], [], wait)[0])
+
+
+def _take_lock(folder: str, harness: int) -> bool:
+    """Hold this user's lock until cleanup ends, so attempts can't meet on the shared localhost
+    and a grading sandbox can't start beside a stopped attempt's leftovers. False if the harness is gone."""
+    descriptor = os.open(folder, os.O_RDONLY)  # Left open: the lock ends with the last process that has it.
+    notice = time.monotonic() + LOCK_NOTICE_SECONDS
+    while os.getppid() == harness:
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except BlockingIOError:
+            time.sleep(0.05)
+        if notice and time.monotonic() > notice:
+            print("waiting for another macOS sandbox to finish", file=sys.stderr, flush=True)
+            notice = 0
+    return False
+
+
+def _start(plan: SandboxPlan, system: Seatbelt, marker: str, root: Path) -> subprocess.Popen:
+    """Prepare the attempt's folder and profile, and start the plan's command."""
+    python = Path(sys.executable).resolve()
+    tools = find_tools(python)
+    local = localize(plan, root, python=python, python_root=Path(sys.base_prefix), tools=tools)
+    prepare_root(plan, root, tools)
+    command, environment = local.command, dict(local.environment)
+    with listen_on(plan.bridge and plan.bridge.port, system.ports) as listener:
+        ports = free_ports(listener, system.ports)
+        if local.bridge is not None:
+            port = listener.getsockname()[1]
+            environment = {name: value.replace(f"127.0.0.1:{local.bridge.port}", f"127.0.0.1:{port}")
+                           for name, value in environment.items()}
+            # Hand over the open listener, so nothing can take the port while the profile compiles.
+            listener.set_inheritable(True)
+            command = (
+                str(python), str(root / "opt/model/bench/inference_bridge.py"),
+                "--socket", str(local.bridge.socket), "--port", str(port),
+                "--listen-fd", str(listener.fileno()), "--", *command,
+            )
+        profile = root / "profile.sb"
+        profile.write_text(render_profile(local, free_ports=ports, marker=marker))
+        # close_fds=False passes on the harness's token pipe. The lock and our pipes aren't inheritable.
+        return subprocess.Popen([*system.launcher(profile, marker), *command], env=environment,
+                                cwd=local.workdir, close_fds=False, start_new_session=True)
+
+
+def _attend(plan: SandboxPlan, system: Seatbelt, marker: str, root: Path, starter: int, result: int) -> None:
+    """Run the plan, stop everything it started, then report its exit code.
+
+    ``starter`` reads as closed when the starter is gone. This process keeps the
+    harness's output pipes open until nothing is left running. A harness that kills
+    the sandbox and reads its output to the end therefore waits for that too, before
+    it looks at the task folder.
+    """
+    code, child = START_FAILED, None
+    try:
+        child = _start(plan, system, marker, root)
+        while child.poll() is None and not _closed(starter, 0.05):
+            pass
+        if child.returncode is not None:
+            code = child.returncode if child.returncode >= 0 else 128 - child.returncode
+    except Exception as error:  # noqa: BLE001 - the harness reads stderr.
+        print(f"macOS sandbox failed to start: {type(error).__name__}: {error}", file=sys.stderr, flush=True)
+    finally:
+        if child is not None:
+            child.kill()  # It has no marker until sandbox-exec has compiled the profile.
+            child.wait()
+            kill_members(lambda: system.members(marker))
+        with contextlib.suppress(OSError):
+            os.write(result, bytes([code]))
+        null = os.open(os.devnull, os.O_RDWR)
+        for descriptor in (0, 1, 2):
+            os.dup2(null, descriptor)
+        _remove(root)
+
+
+def supervise(plan: SandboxPlan, system: Seatbelt) -> int:
+    """Run ``plan`` from a second process that outlives the harness killing this one at a time limit."""
+    harness = os.getppid()
+    if not _take_lock(system.lock_folder, harness):
+        return START_FAILED
+    marker = "localgauge.attempt." + os.urandom(12).hex()
+    root = Path(tempfile.mkdtemp(prefix="lg-")).resolve()
+    result_read, result_write = os.pipe()
+    starter_read, starter_write = os.pipe()
+    alive_read, alive_write = os.pipe()
+    if os.fork() == 0:
+        try:
+            os.close(starter_write)
+            os.setsid()
+            os.set_inheritable(alive_write, True)
+            _attend(plan, system, marker, root, starter_read, result_write)
+        finally:
+            os._exit(0)
+    for descriptor in (result_write, starter_read, alive_write):
+        os.close(descriptor)
+    while os.getppid() == harness:
+        if _closed(result_read, 0.25):
+            if answer := os.read(result_read, 1):
+                return answer[0]
+            # The other process died without cleaning up. sandbox-exec has no marker while it
+            # compiles the profile, but it does hold this pipe open, so go on until that closes.
+            closed = False
+            while not closed:
+                closed = _closed(alive_read, 0.05) and not os.read(alive_read, 4096)
+                kill_members(lambda: system.members(marker))
+            _remove(root)
+            return START_FAILED
+    return START_FAILED  # The harness is gone. Exiting closes the pipe that the other process watches.
+
+
+if __name__ == "__main__":
+    raise SystemExit(supervise(plan_from_json(sys.argv[1]), Seatbelt()))
