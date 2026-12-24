@@ -140,7 +140,7 @@ def platform_check(system: str, release: str) -> ToolCheck:
     if system != "Linux":
         return _check(
             "platform", "fail", f"{system or 'this system'} is not Linux; the task sandbox needs Linux with Bubblewrap",
-            "Run the model server here and Localgauge on a Linux machine: see docs/remote-benchmarking.md.",
+            "Run the model server here and Localgauge on a Linux machine: see docs/serve-on-mac.md.",
         )
     wsl = " (WSL2)" if "microsoft" in release.lower() else ""
     return _check("platform", "ok", f"Linux {release}{wsl}")
