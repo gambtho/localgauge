@@ -175,6 +175,8 @@ def localize(plan: SandboxPlan, root: Path, *, python: Path, python_root: Path,
     workdir = translate(plan.workdir)
     environment.update({
         "PWD": workdir,
+        # Apple's git also reads a config inside Xcode.app, and stops because it may not open that file.
+        "GIT_CONFIG_NOSYSTEM": "1",
         # Cleanup kills detached processes, so git must not tidy up in the background.
         "GIT_CONFIG_COUNT": "2",
         "GIT_CONFIG_KEY_0": "gc.auto", "GIT_CONFIG_VALUE_0": "0",
