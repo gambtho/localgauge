@@ -449,7 +449,7 @@ class SandboxPlan:
     temp_dir: str = TEMP_DIR  # Private to the attempt and empty at the start.
 
 
-def _toolchain_mount(source: Path | str, target: str) -> Mount:
+def toolchain_mount(source: Path | str, target: str) -> Mount:
     """Keep the runtime and stdlib; mask installed third-party Python packages on every alias."""
     root = Path(source)
     library_roots = ("", "lib/", "lib64/", "local/lib/", "local/lib64/")
@@ -468,7 +468,7 @@ def _toolchain_mount(source: Path | str, target: str) -> Mount:
 
 def _system_toolchain_mounts() -> list[Mount]:
     """Mount the host runtime roots, skipping ``lib64`` where the host has none."""
-    return [_toolchain_mount(HOST_ROOT / name, f"/{name}") for name in ("usr", "bin", "lib", "lib64")
+    return [toolchain_mount(HOST_ROOT / name, f"/{name}") for name in ("usr", "bin", "lib", "lib64")
             if name != "lib64" or (HOST_ROOT / name).exists()]
 
 
@@ -539,12 +539,12 @@ def plan_solver(
         Mount(BENCH_DIR / "sandbox.passwd", "/etc/passwd"),
         Mount(BENCH_DIR / "sandbox.group", "/etc/group"),
         *_system_toolchain_mounts(),
-        _toolchain_mount(paths.go_root, "/opt/go"),
+        toolchain_mount(paths.go_root, "/opt/go"),
     ]
     if isinstance(paths, SandboxPaths):
         for source, target in ((paths.pi_release, "/opt/pi"), (paths.node_root, "/opt/node"),
                                (paths.python_root, "/opt/python")):
-            mounts.append(_toolchain_mount(source, target))
+            mounts.append(toolchain_mount(source, target))
         if include_pytest:
             for package in paths.python_test_packages:
                 mounts.append(Mount(package, f"/opt/python-deps/{package.name}"))
@@ -608,7 +608,7 @@ def plan_offline_verifier(
             Mount(Path("/etc"), "/etc"),
             # Real-task verifier commands, like their solver feedback, use stdlib Python.
             *_system_toolchain_mounts(),
-            _toolchain_mount(paths.go_root, "/opt/go"),
+            toolchain_mount(paths.go_root, "/opt/go"),
             Mount(task_dir, WORKSPACE),
             Mount(state_dir, STATE_HOME, writable=True),
             Mount(module_cache, GO_MOD_CACHE),
