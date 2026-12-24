@@ -4,6 +4,8 @@ Localgauge can benchmark a rented or remote model endpoint while keeping Pi (the
 
 This workflow does not provision a host. The operator creates and deletes provider resources, handles payment, and supplies an opaque SSH alias. Provider APIs and credentials never enter Localgauge or the result bundle.
 
+To run tasks against a model server on your own Mac, start with the shorter [Serve on a Mac, run tasks on Linux](serve-on-mac.md).
+
 ## Trust and network boundary
 
 SSH does not hide prompts from the model server. Use only the public Polyglot coding fixtures under `evals/tasks/polyglot/` named by the plan. Polyglot here means those repository-pinned, public exercises and their independent acceptance checks. Do not send private repositories, credentials, private prompts or customer data.

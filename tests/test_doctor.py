@@ -149,7 +149,7 @@ class FailureTextTests(DoctorTestCase):
         document, checks = self.doctor(system="Darwin")
 
         self.assertFalse(document["ok"])
-        self.assert_fail(checks["platform"], "Darwin is not Linux", "docs/remote-benchmarking.md")
+        self.assert_fail(checks["platform"], "Darwin is not Linux", "docs/serve-on-mac.md")
 
     def test_user_namespaces_blocked(self):
         _document, checks = self.doctor(run=runner(bwrap_ok=False))
