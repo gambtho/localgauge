@@ -15,11 +15,14 @@ from unittest import mock
 from evals.capture_proxy import RecordingProxy
 from evals.real_tasks import RealTaskManifest
 from evals.run_frontier_task import _prepare_task, _solver_environment
+from evals.run_task import pi_local_environment
 from evals.sandbox import (
     OfflineSandboxPaths,
     SandboxPaths,
     build_bwrap_command,
     build_offline_bwrap_command,
+    plan_offline_verifier,
+    plan_solver,
 )
 from evals.task import prepare_attempt
 from tests.toolfixtures import ToolTree
@@ -302,14 +305,16 @@ class SandboxArgumentTests(unittest.TestCase):
                            "--remount-ro", "/usr/lib/python3/dist-packages"]
         return mounts
 
-    def solver_command(self, **options) -> list[str]:
-        paths = SandboxPaths(
+    def solver_paths(self) -> SandboxPaths:
+        return SandboxPaths(
             bwrap=Path("/test/bwrap"), profile_dir=Path("/repo/profiles/pi-local"), bench_dir=Path("/repo/bench"),
             pi_release=Path("/test/pi"), node_root=Path("/test/node"), go_root=Path("/test/go"),
             python_root=Path("/test/python"), python_test_packages=(Path("/test/site/pytest"),),
         )
+
+    def solver_command(self, **options) -> list[str]:
         return build_bwrap_command(
-            paths, task_dir=self.root / "task", state_dir=self.root / "state", inner_command=["pi-local", "-p", "fix it"],
+            self.solver_paths(), task_dir=self.root / "task", state_dir=self.root / "state", inner_command=["pi-local", "-p", "fix it"],
             **options,
         )
 
@@ -495,6 +500,41 @@ class SandboxArgumentTests(unittest.TestCase):
         self.assertEqual(
             self.offline_command(network_isolated=False),
             self.replaced(self.expected_offline_command("usr", "bin", "lib", "lib64"), ["--unshare-net"], []))
+
+    def test_plans_account_for_every_sandbox_path_they_use(self):
+        """A renderer that cannot remap paths must be able to find the host path behind each name."""
+        folders = {"task_dir": self.root / "task", "state_dir": self.root / "state"}
+        preload = "/opt/model/bench/pi_fetch_capture.cjs"
+        plans = {
+            "solver": plan_solver(
+                self.solver_paths(), **folders, inner_command=["/opt/model/profiles/pi-local/pi-local", "-p", "fix it"],
+                extra_env=pi_local_environment(model="fixture", context_window=4096, max_tokens=512, inherited={}),
+                read_only_binds=((self.root / "cache", "/sandbox/.cache/go-mod"),),
+                inference_socket=self.socket, inference_port=50123,
+            ),
+            "verifier": plan_offline_verifier(
+                OfflineSandboxPaths(bwrap=Path("/test/bwrap"), go_root=Path("/test/go")), **folders,
+                module_cache=self.root / "cache", inner_command=["go", "test", "./..."],
+            ),
+        }
+        for name, plan in plans.items():
+            used = {plan.workdir, *(path for mount in plan.mounts for path in mount.masked)}
+            if plan.command[0].startswith("/"):
+                used.add(plan.command[0])
+            for value in plan.environment.values():
+                parts = value.removeprefix("--require=").split(":")
+                if all(part.startswith("/") for part in parts):
+                    used.update(parts)
+            targets = [Path(mount.target) for mount in plan.mounts] + [Path(plan.temp_dir), Path("/dev")]
+            unexplained = {path for path in used if not any(
+                Path(path).is_relative_to(target) or target.is_relative_to(path) for target in targets)}
+            with self.subTest(plan=name):
+                self.assertEqual(unexplained, set())
+                self.assertEqual(plan.environment["TMPDIR"], plan.temp_dir)
+                self.assertEqual({mount.source for mount in plan.mounts if mount.writable},
+                                 {folders["state_dir"]} | ({folders["task_dir"]} if name == "solver" else set()))
+        self.assertIn(preload, {mount.target for mount in plans["solver"].mounts})
+        self.assertEqual(plans["solver"].bridge.port, 50123)
 
     def test_refuses_an_inference_socket_without_a_bridge_port(self):
         with self.assertRaisesRegex(ValueError, "inference_port"):
