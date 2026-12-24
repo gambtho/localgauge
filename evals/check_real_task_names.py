@@ -15,7 +15,7 @@ from evals.capture_reconcile import is_test_path
 from evals.real_task_python_names import check_python
 from evals.real_tasks import _apply_patch, _git_environment
 from evals.run_hybrid import _prepare_task
-from evals.sandbox import OfflineSandboxPaths, build_offline_bwrap_command
+from evals.sandbox import BUBBLEWRAP, OfflineSandboxPaths, build_offline_bwrap_command
 from evals.validate_real_tasks import discover_real_tasks
 
 
@@ -135,8 +135,11 @@ def _go_run(root: Path, state: Path, module_cache: Path, files: list[str], packa
         if checksum is not None:
             shutil.copyfile(checksum, state / 'names.sum')
         env['GOFLAGS'] = '-mod=mod -modfile=/sandbox/names.mod'
+    paths = OfflineSandboxPaths.from_host()
+    if paths.backend != BUBBLEWRAP:
+        raise RuntimeError('checking Go names needs Bubblewrap: the command names sandbox paths in its arguments')
     command = build_offline_bwrap_command(
-        OfflineSandboxPaths.from_host(), task_dir=root, state_dir=state,
+        paths, task_dir=root, state_dir=state,
         module_cache=module_cache, inner_command=['env', *(f'{key}={value}' for key, value in env.items()),
                                                  '/sandbox/go-names'],
     )

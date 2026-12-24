@@ -1,4 +1,4 @@
-"""Plan the full-process sandbox for a task command and render it with Bubblewrap."""
+"""Plan the full-process sandbox for a task command and render it for Bubblewrap or macOS."""
 
 from __future__ import annotations
 
@@ -21,24 +21,40 @@ STATE_HOME = "/sandbox"
 TEMP_DIR = "/tmp"
 GO_MOD_CACHE = "/sandbox/.cache/go-mod"
 HOST_ROOT = Path("/")
+BACKEND_ENV = "LOCALGAUGE_SANDBOX"
+BUBBLEWRAP = "bubblewrap"
+SEATBELT = "seatbelt"
+SANDBOX_EXEC = "/usr/bin/sandbox-exec"
+
+
+def sandbox_backend(environ: Mapping[str, str], *, platform: str = sys.platform) -> str:
+    """Return the chosen backend. The experimental macOS one runs only when LOCALGAUGE_SANDBOX=seatbelt."""
+    backend = environ.get(BACKEND_ENV) or BUBBLEWRAP
+    if backend not in (BUBBLEWRAP, SEATBELT):
+        raise RuntimeError(f"{BACKEND_ENV} must be {BUBBLEWRAP} or {SEATBELT}, not {backend!r}")
+    if backend == SEATBELT and platform != "darwin":
+        raise RuntimeError(f"{BACKEND_ENV}={SEATBELT} works only on macOS")
+    return backend
 
 
 @dataclass(frozen=True)
 class OfflineSandboxPaths:
-    bwrap: Path
+    bwrap: Path  # The sandbox program; sandbox-exec with the macOS backend.
     go_root: Path
+    backend: str = BUBBLEWRAP
 
     @classmethod
     def from_host(cls) -> OfflineSandboxPaths:
         """Resolve only the tools needed for Pi-free offline verification."""
         tools, config = configured_tools()
-        bwrap_name = _offline_tool("bwrap", tools, config)
+        backend = sandbox_backend(os.environ)
+        bwrap_name = SANDBOX_EXEC if backend == SEATBELT else _offline_tool("bwrap", tools, config)
         go_name = _offline_tool("go", tools, config)
         go_root = Path(go_name).resolve().parent.parent
         home = Path.home().resolve()
         if go_root == home or home.is_relative_to(go_root):
             raise RuntimeError("tool install root would expose the host home directory")
-        return cls(bwrap=Path(bwrap_name).resolve(), go_root=go_root)
+        return cls(bwrap=Path(bwrap_name).resolve(), go_root=go_root, backend=backend)
 
 
 def configured_tools(environ: Mapping[str, str] | None = None) -> tuple[dict[str, Any], str]:
@@ -215,7 +231,17 @@ def check_tools(
             error: type[Exception] = RuntimeError, **detail: Any) -> None:
         checks.append(ToolCheck(check_id, status, summary, fix, detail, error))
 
-    for name in ("bwrap", "node", "go", "python3"):
+    backend = BUBBLEWRAP
+    try:
+        backend = sandbox_backend(environ)
+    except RuntimeError as error:
+        add("backend", "fail", str(error), f"Unset {BACKEND_ENV} to use Bubblewrap.")
+    if backend == SEATBELT:
+        found["bwrap"] = Path(SANDBOX_EXEC)
+        add("sandbox-exec", "warn", f"{SANDBOX_EXEC}: the experimental macOS sandbox",
+            "It is weaker than Bubblewrap. Don't run hostile code or private repositories in it.")
+
+    for name in ("node", "go", "python3") if backend == SEATBELT else ("bwrap", "node", "go", "python3"):
         if tools.get(name) is not None:
             problem = _configured_problem(name, tools[name], config)
             if problem:
@@ -368,6 +394,7 @@ def check_tools(
             go_root=found["go"].parent.parent,
             python_root=python.parent.parent,
             python_test_packages=tuple(test_packages),
+            backend=backend,
         )
     return ToolReport(tuple(checks), paths, python_version)
 
@@ -382,6 +409,7 @@ class SandboxPaths:
     go_root: Path
     python_root: Path
     python_test_packages: tuple[Path, ...] = ()
+    backend: str = BUBBLEWRAP
 
     @classmethod
     def from_repo(cls, repo_root: Path, *, show_warnings: bool = False) -> SandboxPaths:
@@ -679,11 +707,26 @@ def render_bwrap(bwrap: Path, plan: SandboxPlan) -> list[str]:
     return command
 
 
+def _render(paths: SandboxPaths | OfflineSandboxPaths, plan: SandboxPlan) -> list[str]:
+    if paths.backend == SEATBELT:
+        from evals.seatbelt import supervisor_command  # It imports this module.
+
+        return supervisor_command(plan)
+    return render_bwrap(paths.bwrap, plan)
+
+
 def build_bwrap_command(paths: SandboxPaths | OfflineSandboxPaths, **options: Any) -> list[str]:
-    """Return the Bubblewrap command for ``plan_solver``, which documents the options."""
-    return render_bwrap(paths.bwrap, plan_solver(paths, **options))
+    """Return the sandbox command for ``plan_solver``, which documents the options."""
+    return _render(paths, plan_solver(paths, **options))
 
 
 def build_offline_bwrap_command(paths: OfflineSandboxPaths, **options: Any) -> list[str]:
-    """Return the Bubblewrap command for ``plan_offline_verifier``, which documents the options."""
-    return render_bwrap(paths.bwrap, plan_offline_verifier(paths, **options))
+    """Return the sandbox command for ``plan_offline_verifier``, which documents the options."""
+    return _render(paths, plan_offline_verifier(paths, **options))
+
+
+def with_sandbox_note(prompt: str, paths: SandboxPaths) -> str:
+    """Tell the model what differs in the macOS sandbox. Bubblewrap prompts stay as they are."""
+    if paths.backend != SEATBELT:
+        return prompt
+    return f"{prompt.rstrip()}\n\nIn this environment /tmp is not writable. Put temporary files in $TMPDIR.\n"
