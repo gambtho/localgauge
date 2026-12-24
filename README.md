@@ -65,7 +65,7 @@ Open `http://127.0.0.1:8000`. The viewer gives every page a `.json` twin for age
 
 ## Quick start
 
-You need Linux with Node, Bubblewrap, Go, Python, pytest and llama.cpp b12969 or newer ([how to download it, and tested versions](docs/getting-started.md#prerequisites)). Install pytest into the same Python as `python3`; a virtual environment does not work. If you use a version manager, put the real install's `bin` directory on `PATH` for `python3`, `node` and `go`, not its shims.
+On a Mac, start with [run tasks on a Mac](docs/run-on-mac.md) (experimental) or [serve on a Mac, run tasks on Linux](docs/serve-on-mac.md). Otherwise, you need Linux with Node, Bubblewrap, Go, Python, pytest and llama.cpp b12969 or newer ([how to download it, and tested versions](docs/getting-started.md#prerequisites)). Install pytest into the same Python as `python3`; a virtual environment does not work. If you use a version manager, put the real install's `bin` directory on `PATH` for `python3`, `node` and `go`, not its shims.
 
 1. Install Pi into a folder of its own and clone the repository:
 

@@ -1,8 +1,8 @@
 # Serve on a Mac, run tasks on Linux
 
-Localgauge can't run tasks on macOS yet, because its task sandbox needs Linux. You can still measure a model on your Mac: the Mac runs the model server, and a Linux machine runs Localgauge and sends requests to it through an SSH tunnel. A native macOS sandbox is planned as an experimental feature.
+Localgauge's normal task sandbox needs Linux. You can still measure a model on your Mac: the Mac runs the model server, and a Linux machine runs Localgauge and sends requests to it through an SSH tunnel.
 
-If you only have a Mac, you need a Linux machine as well. An old PC, a Windows PC with WSL2 or a small rented server will do. It runs the coding agent and the tests, not the model, so it doesn't need a GPU. Task prompts, code and the model's replies pass between the two machines, so use a Linux machine you trust.
+If you only have a Mac, you can try the weaker, [experimental macOS sandbox](run-on-mac.md). For this page you need a Linux machine as well. An old PC, a Windows PC with WSL2 or a small rented server will do. It runs the coding agent and the tests, not the model, so it doesn't need a GPU. Task prompts, code and the model's replies pass between the two machines, so use a Linux machine you trust.
 
 In the commands below, replace these placeholders:
 
@@ -112,7 +112,7 @@ python3 -m evals.run_suite --attempts 1 \
   --machine-id my-mac
 ```
 
-The viewer's Bench page doesn't send a key yet, so it says this server didn't answer. Start runs from the command line instead; the viewer still shows their results.
+The viewer's Bench page uses the saved address and key variable too. Start `./localgauge serve` in a shell where `MAC_SERVER_KEY` is set.
 
 After a reboot, start the server and the tunnel again. In each new Linux shell, set `MAC_SERVER_KEY` again.
 
