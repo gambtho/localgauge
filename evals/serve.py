@@ -69,9 +69,12 @@ def settings_machine_id() -> str | None:
         return None
 
 
-def settings_api_key(resident_url: str) -> str | None:
+def settings_api_key(resident_url: str, *, local_only: bool) -> str | None:
     """Read the key for ``resident_url`` when the server is checked. Another origin's key is never used."""
-    return settings.endpoint_key(settings.resolve(base_url=resident_url, detect=False))
+    resolved = settings.resolve(base_url=resident_url, detect=False)
+    if resolved.api_key_env and not local_only:  # Everyone who opens the viewer would see what the key unlocks.
+        raise settings.SettingsError("the model server's key is used only when the viewer listens on this computer alone")
+    return settings.endpoint_key(resolved)
 
 
 def resolve_result_paths(extra: list[str | Path], *, root: str | Path = ".") -> list[Path]:
@@ -515,7 +518,7 @@ def make_server(
     server.viewer_index = index
     server.result_paths = list(result_paths or [])
     probe = lambda: resident_probe(server.viewer_index, resident_url, checked=not no_resident_check,
-                                   api_key=lambda: settings_api_key(resident_url))
+                                   api_key=lambda: settings_api_key(resident_url, local_only=_loopback(host)))
     server.bench_controller = bench_controller or BenchRunController(
         probe,
         repo_root=index.repo_root,

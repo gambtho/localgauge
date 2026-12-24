@@ -291,10 +291,11 @@ def endpoint_key(resolved: Settings, environ: Mapping[str, str] | None = None) -
     """Return the key for a resolved endpoint, or None when it names no key variable."""
     if not resolved.api_key_env:
         return None
-    key = validate_api_key((os.environ if environ is None else environ).get(resolved.api_key_env))
+    key = (os.environ if environ is None else environ).get(resolved.api_key_env)
     if not key:
         raise SettingsError(f"API-key environment variable {resolved.api_key_env} is not set")
     try:
+        validate_api_key(key)
         validate_endpoint_transport(resolved.base_url, key)
     except ValueError as error:
         raise SettingsError(str(error)) from None

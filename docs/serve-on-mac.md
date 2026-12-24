@@ -112,7 +112,7 @@ python3 -m evals.run_suite --attempts 1 \
   --machine-id my-mac
 ```
 
-The viewer's Bench page uses the saved address and key variable too. Start `./localgauge serve` in a shell where `MAC_SERVER_KEY` is set.
+The viewer's Bench page uses the saved address and key variable too. Start `./localgauge serve` in a shell where `MAC_SERVER_KEY` is set. If you open the viewer to your network with `--host`, it doesn't use the key.
 
 After a reboot, start the server and the tunnel again. In each new Linux shell, set `MAC_SERVER_KEY` again.
 

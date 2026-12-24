@@ -51,10 +51,10 @@ class KeyedServerTests(unittest.TestCase):
             "base_url": saved_url or self.url, "api_key_env": "LG_TEST_KEY"}}))
         return {"LOCALGAUGE_CONFIG": str(config), "HOME": str(self.root), **extra}
 
-    def bench(self, environ):
+    def bench(self, environ, host="127.0.0.1"):
         with mock.patch.dict("os.environ", environ, clear=True):
             index = ViewerIndex([], {"failed": 0, "files": []}, machines={}, repo_root=REPO)
-            server = make_server(index, port=0, resident_url=self.url)
+            server = make_server(index, host=host, port=0, resident_url=self.url)
             try:
                 return server.resident_probe()
             finally:
@@ -69,6 +69,7 @@ class KeyedServerTests(unittest.TestCase):
     def test_bench_says_what_is_wrong_with_the_key(self):
         cases = {
             "not set": (self.environ(), "LG_TEST_KEY is not set"),
+            "with a line break": (self.environ(LG_TEST_KEY="wrong-value\n"), "invalid control characters"),
             "wrong": (self.environ(LG_TEST_KEY="wrong-value"), "HTTP 401"),
         }
         for name, (environ, text) in cases.items():
@@ -77,6 +78,11 @@ class KeyedServerTests(unittest.TestCase):
                 self.assertFalse(endpoint["reachable"])
                 self.assertIn(text, endpoint["reason"])
                 self.assertNotIn("wrong-value", endpoint["reason"])
+
+    def test_a_viewer_open_to_the_network_does_not_use_the_key(self):
+        endpoint = self.bench(self.environ(LG_TEST_KEY=KEY), host="0.0.0.0")
+        self.assertIn("listens on this computer alone", endpoint["reason"])
+        self.assertEqual(self.server.keys, [])
 
     def test_bench_never_sends_another_servers_key(self):
         endpoint = self.bench(self.environ(saved_url="http://127.0.0.1:9/v1", LG_TEST_KEY=KEY))
