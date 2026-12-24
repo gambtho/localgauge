@@ -24,6 +24,7 @@ from evals.sandbox import (
     build_offline_bwrap_command,
     configured_tools,
 )
+from evals.task import _git_environment
 
 CATEGORIES = frozenset({
     "small-bugfix",
@@ -932,19 +933,6 @@ def _ensure_source_checkout(url: str | None, source_cache: Path, *, fetch: bool 
             check=True,
         )
     return checkout
-
-
-def _git_environment() -> dict[str, str]:
-    environment = os.environ.copy()
-    for name in list(environment):
-        if name.startswith("GIT_"):
-            environment.pop(name)
-    environment.update({
-        "GIT_CONFIG_GLOBAL": os.devnull,
-        "GIT_CONFIG_NOSYSTEM": "1",
-        "GIT_PAGER": "cat",
-    })
-    return environment
 
 
 def _command_list(value: Any, field: str) -> tuple[tuple[str, ...], ...]:

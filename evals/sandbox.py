@@ -17,6 +17,7 @@ BENCH_DIR = Path(__file__).resolve().parents[1] / "bench"
 EMPTY_FILE = BENCH_DIR / "empty"
 SANDBOX_ID = "65534"
 GO_MOD_CACHE = "/sandbox/.cache/go-mod"
+HOST_ROOT = Path("/")
 
 
 @dataclass(frozen=True)
@@ -416,6 +417,17 @@ def _toolchain_bind(source: Path | str, target: str) -> list[str]:
     return command
 
 
+def _system_toolchain_binds() -> list[str]:
+    """Bind the host runtime roots, skipping ``lib64`` where the host has none."""
+    command: list[str] = []
+    for name in ("usr", "bin", "lib", "lib64"):
+        source = HOST_ROOT / name
+        if name == "lib64" and not source.exists():
+            continue
+        command.extend(_toolchain_bind(source, f"/{name}"))
+    return command
+
+
 def build_bwrap_command(
     paths: SandboxPaths | OfflineSandboxPaths,
     *,
@@ -427,6 +439,7 @@ def build_bwrap_command(
     network_isolated: bool = True,
     read_only_binds: tuple[tuple[Path | str, str], ...] = (),
     inference_socket: Path | None = None,
+    inference_port: int | None = None,
     local_profile: bool = False,
     include_pytest: bool = True,
 ) -> list[str]:
@@ -438,6 +451,8 @@ def build_bwrap_command(
     if not inner_command or any(not isinstance(argument, str) for argument in inner_command):
         raise ValueError("inner_command must be a non-empty string command")
     if inference_socket is not None:
+        if inference_port is None:
+            raise ValueError("inference_socket needs an inference_port for the bridge")
         if not isinstance(paths, SandboxPaths):
             raise ValueError("inference requires the full solver toolchain")
         local_profile = True
@@ -450,7 +465,7 @@ def build_bwrap_command(
             "--socket",
             f"/run/model-inference/{inference_socket.name}",
             "--port",
-            "8080",
+            str(inference_port),
             "--",
             *inner_command,
         ]
@@ -514,8 +529,7 @@ def build_bwrap_command(
         "--ro-bind", str(BENCH_DIR / "sandbox.passwd"), "/etc/passwd",
         "--ro-bind", str(BENCH_DIR / "sandbox.group"), "/etc/group",
     ])
-    for system_root in ("/usr", "/bin", "/lib", "/lib64"):
-        command.extend(_toolchain_bind(system_root, system_root))
+    command.extend(_system_toolchain_binds())
     command.extend(_toolchain_bind(paths.go_root, "/opt/go"))
     if isinstance(paths, SandboxPaths):
         for source, target in ((paths.pi_release, "/opt/pi"), (paths.node_root, "/opt/node"),
@@ -622,8 +636,7 @@ def build_offline_bwrap_command(
         "--ro-bind", "/etc", "/etc",
     ])
     # Real-task verifier commands, like their solver feedback, use stdlib Python.
-    for system_root in ("/usr", "/bin", "/lib", "/lib64"):
-        command.extend(_toolchain_bind(system_root, system_root))
+    command.extend(_system_toolchain_binds())
     command.extend(_toolchain_bind(paths.go_root, "/opt/go"))
     command.extend([
         "--ro-bind", str(task_dir), "/workspace",

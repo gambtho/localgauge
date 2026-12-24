@@ -47,7 +47,7 @@ class ThreadingBridge(socketserver.ThreadingMixIn, socketserver.TCPServer):
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
     result.add_argument("--socket", required=True)
-    result.add_argument("--port", type=int, default=8080)
+    result.add_argument("--port", type=int, required=True)
     result.add_argument("command", nargs=argparse.REMAINDER)
     return result
 

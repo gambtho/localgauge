@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -17,6 +18,56 @@ def load_pi_local_installer():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+class PiLocalLauncherTests(unittest.TestCase):
+    LAUNCHER = Path(__file__).resolve().parents[1] / "profiles" / "pi-local" / "pi-local"
+
+    def launch(self, *, help_text: str, **environment: str) -> tuple[list[str], list[str]]:
+        """Run the launcher with stand-in python3 and pi programs; return the arguments each one got."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            stub = '#!/bin/sh\nif [ "$1" = --help ]; then echo "$HELP_TEXT"; exit; fi\nprintf "%s\\n" "$@" > "$0.args"\n'
+            for name in ("python3", "pi"):
+                (root / name).write_text(stub)
+                (root / name).chmod(0o755)
+            subprocess.run(
+                ["bash", str(self.LAUNCHER), "-p", "fix it"], check=True, capture_output=True, text=True, timeout=30,
+                env={"PATH": f"{root}:/usr/bin:/bin", "HOME": str(root), "HELP_TEXT": help_text,
+                     "PI_LOCAL_BASE_URL": "http://127.0.0.1:50123/v1", "PI_LOCAL_MODEL": "org/model",
+                     "PI_LOCAL_AGENT_DIR": "/agent", **environment},
+            )
+            install, pi = ((root / f"{name}.args").read_text().splitlines() for name in ("python3", "pi"))
+        self.assertEqual(install[0], str(self.LAUNCHER.parent / "install.py"))
+        return install[1:], pi
+
+    def test_optional_arguments_are_left_out_when_unset(self):
+        install, pi = self.launch(help_text="no such option")
+
+        self.assertEqual(install, ["--base-url", "http://127.0.0.1:50123/v1", "--model", "org/model",
+                                   "--agent-dir", "/agent", "--max-tokens", "8192"])
+        self.assertEqual(pi, ["--provider", "local-llama", "--model", "org/model", "--no-extensions", "--no-skills",
+                              "--no-prompt-templates", "--tools", "read,edit,write,bash", "--offline", "--no-session",
+                              "-p", "fix it"])
+
+    def test_optional_arguments_are_passed_when_set(self):
+        install, pi = self.launch(help_text="  --no-mcp  Turn off MCP", PI_LOCAL_CONTEXT_WINDOW="4096",
+                                  PI_LOCAL_API="openai-responses")
+
+        self.assertEqual(install[-4:], ["--context-window", "4096", "--api", "openai-responses"])
+        self.assertEqual(pi[pi.index("--no-skills") + 1], "--no-mcp")
+
+    def test_array_expansions_are_safe_on_bash_3_2(self):
+        # macOS ships bash 3.2, where "${empty[@]}" is an unbound variable under `set -u`. Newer versions
+        # accept it, so running the script here can't show the problem.
+        script = self.LAUNCHER.read_text()
+        arrays = re.findall(r"^(\w+)=\(\)$", script, re.MULTILINE)
+        self.assertTrue(arrays)
+        for name in arrays:
+            with self.subTest(array=name):
+                guarded = '${%s[@]+"${%s[@]}"}' % (name, name)
+                self.assertIn(guarded, script)
+                self.assertNotIn("${%s[@]}" % name, script.replace(guarded, ""))
 
 
 class PiLocalInstallerTests(unittest.TestCase):

@@ -275,6 +275,148 @@ class SandboxCommandTests(unittest.TestCase):
         ])
 
 
+class SandboxArgumentTests(unittest.TestCase):
+    """Pin whole Bubblewrap commands, with a made-up host root so they don't depend on this machine."""
+
+    maxDiff = None
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        for name in ("task", "state", "cache", "socket", "host/usr/lib/python3/dist-packages",
+                     "host/bin", "host/lib", "host/lib64"):
+            (self.root / name).mkdir(parents=True)
+        self.socket = self.root / "socket" / "proxy.sock"
+        self.socket.touch()
+        host = mock.patch("evals.sandbox.HOST_ROOT", self.root / "host")
+        host.start()
+        self.addCleanup(host.stop)
+
+    def system_mounts(self, *names: str) -> list[str]:
+        mounts = []
+        for name in names:
+            mounts += ["--ro-bind", f"{self.root}/host/{name}", f"/{name}"]
+            if name == "usr":
+                mounts += ["--tmpfs", "/usr/lib/python3/dist-packages",
+                           "--remount-ro", "/usr/lib/python3/dist-packages"]
+        return mounts
+
+    def solver_command(self, **options) -> list[str]:
+        paths = SandboxPaths(
+            bwrap=Path("/test/bwrap"), profile_dir=Path("/repo/profiles/pi-local"), bench_dir=Path("/repo/bench"),
+            pi_release=Path("/test/pi"), node_root=Path("/test/node"), go_root=Path("/test/go"),
+            python_root=Path("/test/python"), python_test_packages=(Path("/test/site/pytest"),),
+        )
+        return build_bwrap_command(
+            paths, task_dir=self.root / "task", state_dir=self.root / "state", inner_command=["pi-local", "-p", "fix it"],
+            **options,
+        )
+
+    def offline_command(self) -> list[str]:
+        return build_offline_bwrap_command(
+            OfflineSandboxPaths(bwrap=Path("/test/bwrap"), go_root=Path("/test/go")),
+            task_dir=self.root / "task", state_dir=self.root / "state", module_cache=self.root / "cache",
+            inner_command=["go", "test", "./..."],
+        )
+
+    def expected_solver_command(self, *system: str) -> list[str]:
+        bench = str(REPO_ROOT / "bench")
+        return [
+            "/test/bwrap", "--unshare-user", "--uid", "65534", "--gid", "65534", "--disable-userns",
+            "--unshare-pid", "--unshare-ipc", "--unshare-uts", "--hostname", "sandbox", "--unshare-net",
+            "--new-session", "--die-with-parent", "--clearenv",
+            "--dir", "/home", "--dir", "/sandbox", "--dir", "/opt", "--dir", "/run",
+            "--ro-bind", f"{bench}/empty", "/etc/hostname",
+            "--ro-bind", f"{bench}/empty", "/etc/machine-id",
+            "--ro-bind", f"{bench}/sandbox.passwd", "/etc/passwd",
+            "--ro-bind", f"{bench}/sandbox.group", "/etc/group",
+            *self.system_mounts(*system),
+            "--ro-bind", "/test/go", "/opt/go",
+            "--ro-bind", "/test/pi", "/opt/pi",
+            "--ro-bind", "/test/node", "/opt/node",
+            "--ro-bind", "/test/python", "/opt/python",
+            "--ro-bind", "/test/site/pytest", "/opt/python-deps/pytest",
+            "--ro-bind", "/repo/profiles/pi-local", "/opt/model/profiles/pi-local",
+            "--ro-bind", "/repo/bench/__init__.py", "/opt/model/bench/__init__.py",
+            "--ro-bind", "/repo/bench/http.py", "/opt/model/bench/http.py",
+            "--ro-bind", "/repo/bench/profile.py", "/opt/model/bench/profile.py",
+            "--ro-bind", "/repo/bench/inference_bridge.py", "/opt/model/bench/inference_bridge.py",
+            "--bind", f"{self.root}/task", "/workspace",
+            "--bind", f"{self.root}/state", "/sandbox",
+            "--tmpfs", "/tmp", "--dir", "/proc", "--dev", "/dev", "--chdir", "/workspace",
+            "--ro-bind", f"{self.root}/socket", "/run/model-inference",
+            "--setenv", "HOME", "/sandbox",
+            "--setenv", "PATH",
+            "/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin",
+            "--setenv", "LANG", "C.UTF-8",
+            "--setenv", "LC_ALL", "C.UTF-8",
+            "--setenv", "TMPDIR", "/tmp",
+            "--setenv", "XDG_CACHE_HOME", "/sandbox/.cache",
+            "--setenv", "XDG_CONFIG_HOME", "/sandbox/.config",
+            "--setenv", "XDG_DATA_HOME", "/sandbox/.local/share",
+            "--setenv", "XDG_RUNTIME_DIR", "/sandbox/.runtime",
+            "--setenv", "PI_LOCAL_AGENT_DIR", "/sandbox/.pi-local/agent",
+            "--setenv", "GOROOT", "/opt/go",
+            "--setenv", "GOTOOLCHAIN", "local",
+            "--setenv", "GOFLAGS", "-mod=mod",
+            "--setenv", "GOPROXY", "off",
+            "--setenv", "GOCACHE", "/sandbox/.cache/go-build",
+            "--setenv", "GOMODCACHE", "/sandbox/.cache/go-mod",
+            "--setenv", "PYTHONDONTWRITEBYTECODE", "1",
+            "--setenv", "PYTEST_ADDOPTS", "-p no:cacheprovider",
+            "--setenv", "PYTHONPATH", "/opt/python-deps",
+            "--", "/usr/bin/python3", "/opt/model/bench/inference_bridge.py",
+            "--socket", "/run/model-inference/proxy.sock", "--port", "50123", "--",
+            "pi-local", "-p", "fix it",
+        ]
+
+    def expected_offline_command(self, *system: str) -> list[str]:
+        return [
+            "/test/bwrap", "--unshare-user", "--unshare-pid", "--unshare-ipc", "--unshare-uts", "--unshare-net",
+            "--new-session", "--die-with-parent", "--clearenv",
+            "--dir", "/home", "--dir", "/sandbox", "--dir", "/opt",
+            "--ro-bind", "/etc", "/etc",
+            *self.system_mounts(*system),
+            "--ro-bind", "/test/go", "/opt/go",
+            "--ro-bind", f"{self.root}/task", "/workspace",
+            "--bind", f"{self.root}/state", "/sandbox",
+            "--ro-bind", f"{self.root}/cache", "/sandbox/.cache/go-mod",
+            "--tmpfs", "/tmp", "--proc", "/proc", "--dev", "/dev", "--chdir", "/workspace",
+            "--setenv", "HOME", "/sandbox",
+            "--setenv", "PATH", "/opt/go/bin:/usr/bin:/bin",
+            "--setenv", "LANG", "C.UTF-8",
+            "--setenv", "LC_ALL", "C.UTF-8",
+            "--setenv", "TMPDIR", "/tmp",
+            "--setenv", "XDG_CACHE_HOME", "/sandbox/.cache",
+            "--setenv", "GOTOOLCHAIN", "local",
+            "--setenv", "GOFLAGS", "-mod=mod",
+            "--setenv", "GOPROXY", "off",
+            "--setenv", "GOCACHE", "/sandbox/.cache/go-build",
+            "--setenv", "GOMODCACHE", "/sandbox/.cache/go-mod",
+            "--", "go", "test", "./...",
+        ]
+
+    def test_solver_command_on_a_usual_linux_host(self):
+        command = self.solver_command(inference_socket=self.socket, inference_port=50123)
+
+        self.assertEqual(command, self.expected_solver_command("usr", "bin", "lib", "lib64"))
+
+    def test_offline_command_on_a_usual_linux_host(self):
+        self.assertEqual(self.offline_command(), self.expected_offline_command("usr", "bin", "lib", "lib64"))
+
+    def test_commands_leave_out_lib64_where_the_host_has_none(self):
+        (self.root / "host" / "lib64").rmdir()
+
+        self.assertEqual(self.solver_command(inference_socket=self.socket, inference_port=50123),
+                         self.expected_solver_command("usr", "bin", "lib"))
+        self.assertEqual(self.offline_command(), self.expected_offline_command("usr", "bin", "lib"))
+
+    def test_refuses_an_inference_socket_without_a_bridge_port(self):
+        with self.assertRaisesRegex(ValueError, "inference_port"):
+            self.solver_command(inference_socket=self.socket)
+
+
 class SandboxIntegrationTests(unittest.TestCase):
     @unittest.skipUnless(os.environ.get("MODEL_REAL_TASK_CACHE"), "requires the offline real-task cache")
     @unittest.skipIf(SANDBOX_INTEGRATION_MISSING, "requires the sandbox toolchain")
@@ -486,13 +628,13 @@ print(json.dumps({
                     f"http://127.0.0.1:{upstream.server_port}/v1",
                     root / "capture.jsonl",
                     socket_path=socket_path,
-                ):
+                ) as proxy:
                     script = (
                         "const net=require('node:net'); "
                         "const probe=(host,port)=>new Promise(resolve=>{const s=net.createConnection({host,port}); "
                         "const done=value=>{s.destroy();resolve(value)}; s.setTimeout(500,()=>done(false)); "
                         "s.once('connect',()=>done(true)); s.once('error',()=>done(false));}); "
-                        "(async()=>{const r=await fetch('http://127.0.0.1:8080/v1/chat/completions',"
+                        f"(async()=>{{const r=await fetch('{proxy.base_url}/chat/completions',"
                         "{method:'POST',headers:{'content-type':'application/json'},body:'{}'}); "
                         f"process.stdout.write(JSON.stringify([r.status,await probe('127.0.0.1',{blocked_listener.getsockname()[1]}),await probe('1.1.1.1',443)]));"
                         "})().catch(error=>{console.error(error);process.exitCode=2});"
@@ -503,6 +645,7 @@ print(json.dumps({
                         state_dir=state,
                         inner_command=["node", "-e", script],
                         inference_socket=socket_path,
+                        inference_port=proxy.bridge_port,
                     )
                     completed = subprocess.run(command, text=True, capture_output=True, timeout=30, check=False)
 

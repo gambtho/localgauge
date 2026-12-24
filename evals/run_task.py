@@ -224,12 +224,18 @@ def result_metrics(
     }
 
 
-def _proxy_socket_path(run_root: Path, number: int) -> Path:
+def _proxy_socket_path(run_root: Path, number: int, *, platform: str = sys.platform) -> Path:
     """Keep AF_UNIX paths below the platform limit without moving bulk scratch data."""
+    # sun_path holds 108 bytes on Linux and 104 on macOS and the BSDs, NUL included.
+    limit = 108 if platform == "linux" else 104
     socket_path = run_root / f"inference-{number}" / "proxy.sock"
-    if len(os.fsencode(socket_path)) < 108:
+    if len(os.fsencode(socket_path)) < limit:
         return socket_path
     directory = Path(tempfile.mkdtemp(prefix=f"localgauge-proxy-{os.getpid()}-"))
+    if len(os.fsencode(directory / "proxy.sock")) < limit:
+        return directory / "proxy.sock"
+    shutil.rmtree(directory, ignore_errors=True)
+    directory = Path(tempfile.mkdtemp(prefix=f"localgauge-proxy-{os.getpid()}-", dir="/tmp"))
     return directory / "proxy.sock"
 
 
@@ -929,6 +935,7 @@ def run_attempt(
                     extra_env=environment,
                     read_only_binds=((solver_cache, GO_MOD_CACHE),) if solver_cache else (),
                     inference_socket=socket_path,
+                    inference_port=proxy.bridge_port,
                     include_pytest=not isinstance(spec, RealTaskManifest),
                 )
             process = _popen_with_proxy_token(

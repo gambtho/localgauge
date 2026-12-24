@@ -6,12 +6,14 @@ import http.client
 import io
 import json
 import os
+import random
 import select
 import socket
 import socketserver
 import struct
 import threading
 import time
+from collections.abc import Sequence
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -24,6 +26,25 @@ from bench.replies import ReplyObserver
 MAX_CAPTURE_BYTES = 4 * 1024 * 1024
 TAIL_CAPTURE_BYTES = 256 * 1024
 HANDLER_DRAIN_SECONDS = 5
+BRIDGE_PORTS = range(49152, 65536)
+
+
+def free_bridge_port(candidates: Sequence[int] | None = None) -> int:
+    """Return the first candidate port nothing holds on 127.0.0.1.
+
+    Where the sandbox shares the host's localhost, a fixed port would collide with
+    the model server or another attempt. The default is the dynamic range, shuffled.
+    """
+    if candidates is None:
+        candidates = random.sample(BRIDGE_PORTS, len(BRIDGE_PORTS))
+    for port in candidates:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            try:
+                probe.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+            return port
+    raise RuntimeError("no free port for the model bridge")
 
 
 class ClientDisconnected(OSError):
@@ -86,6 +107,8 @@ class RecordingProxy:
         self._thread: threading.Thread | None = None
         self._server: ThreadingHTTPServer | socketserver.UnixStreamServer | None = None
         self.base_url = ""
+        # The loopback port the in-sandbox bridge listens on; set only for socket_path runs.
+        self.bridge_port: int | None = None
 
     def __enter__(self) -> "RecordingProxy":
         self.capture_path.parent.mkdir(parents=True, exist_ok=True)
@@ -274,11 +297,12 @@ class RecordingProxy:
             class ThreadingUnixStreamServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
                 daemon_threads = True
 
+            self.bridge_port = free_bridge_port()
             self.socket_path.parent.mkdir(parents=True, exist_ok=True)
             self.socket_path.unlink(missing_ok=True)
             self._server = ThreadingUnixStreamServer(str(self.socket_path), Handler)
             self.socket_path.chmod(0o600)
-            self.base_url = "http://127.0.0.1:8080/v1"
+            self.base_url = f"http://127.0.0.1:{self.bridge_port}/v1"
         else:
             self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
             self.base_url = f"http://127.0.0.1:{self._server.server_port}/v1"
