@@ -1,5 +1,6 @@
 """Running tasks on a Mac: doctor, records, skipped tasks and taking turns. No test here needs one."""
 
+import contextlib
 import json
 import subprocess
 import tempfile
@@ -8,13 +9,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from evals import doctor, run_suite, run_task, sandbox, seatbelt_probes
+from evals import delegate, doctor, run_suite, run_task, sandbox, seatbelt_probes
 from evals.schema2 import adapt_result
 from evals.summarize_suite import summarize_suite
 from evals.validate_real_tasks import validate_manifests
 from evals.viewer import ViewerIndex
 from evals.viewer_html import render_compare
-from tests import test_doctor, test_eval_run_record, test_eval_run_suite, test_route
+from tests import test_delegate_escalation, test_doctor, test_eval_run_record, test_eval_run_suite, test_route
 
 REPO = Path(__file__).resolve().parents[1]
 MAC = {"os": "macos", "backend": "seatbelt"}
@@ -129,6 +130,7 @@ class SeparateResultsTests(unittest.TestCase):
                 for name, where in (("a", {}), ("b", {"sandbox": MAC}))]
         with self.assertRaisesRegex(ValueError, "different sandboxes"):
             summarize_suite(rows, benchmark_commit="c", selection_seed=1)
+        self.assertEqual(summarize_suite(rows[1:], benchmark_commit="c", selection_seed=1)["sandbox"], MAC)
 
     def test_the_viewer_gives_no_verdict_across_sandboxes_on_one_machine(self):
         records = [suite("linux", LINUX), suite("mac", MAC)]
@@ -136,7 +138,9 @@ class SeparateResultsTests(unittest.TestCase):
         index = ViewerIndex(records, {"failed": 0, "files": []}, machines={}, repo_root=REPO, resident_setup_id=linux)
         page = index.compare(linux, mac, "set")
         self.assertEqual((page["status"], page["verdict"]), ("different_sandboxes", None))
-        self.assertIn("different sandboxes", render_compare(index, page, "set=set"))
+        html = render_compare(index, page, "set=set")
+        self.assertIn("different sandboxes", html)
+        self.assertIn("macos/seatbelt", html)
         row = next(row for row in index.overview("set")["rows"] if row["setup_id"] == mac)
         self.assertIsNone(row["verdict"])
         self.assertEqual(row["comparison_unknown_reason"], "tasks ran in a different sandbox")
@@ -174,6 +178,40 @@ class RecordTests(test_eval_run_record.RunRecordTestCase):
         with mock.patch.object(run_task, "_user_temp_folder", return_value=folder):
             kept = run_task.make_result_portable({"stderr": f"{folder}/lg-1/tmp/x failed"}, repo_root=REPO)
         self.assertEqual(kept, {"stderr": "<temp>/lg-1/tmp/x failed"})
+
+
+class DelegationTests(test_delegate_escalation.EscalationBase):
+    def test_a_failed_start_is_not_filed_under_linux(self):
+        on_mac(self, delegate)
+
+        def stopped(*_args):
+            raise RuntimeError("the worker did not start")
+        result = delegate.delegate(self.request, worker_runner=stopped)
+        self.assertEqual((result["status"], result["sandbox"], result["setup"]["sandbox"]), ("error", MAC, MAC))
+
+    def test_a_wrong_sandbox_setting_is_reported(self):
+        with mock.patch.dict("os.environ", {"LOCALGAUGE_SANDBOX": "typo"}):
+            result = delegate.delegate(self.request, worker_runner=self.local())
+        self.assertEqual(result["status"], "error")
+        self.assertIn("not 'typo'", result["error"])
+
+    def test_local_and_hosted_grading_each_take_a_turn(self):
+        turns, graded_in_turn = [], []
+
+        @contextlib.contextmanager
+        def turn():
+            turns.append(True)
+            yield
+            turns.pop()
+
+        def check(root, _state, _request):
+            graded_in_turn.append(bool(turns))
+            return {"passed": "return 2" in (root / "calc.py").read_text(), "returncode": 0, "stdout": "", "stderr": ""}
+        with mock.patch.object(delegate, "attempt_turn", turn), \
+             mock.patch.object(delegate, "_independent_tests", side_effect=check):
+            result, _hosted = self.run_delegate(self.local(test_delegate_escalation.WRONG))
+        self.assertEqual(result["route"], "local_then_hosted")
+        self.assertEqual(graded_in_turn, [True, True])
 
 
 class SuiteTests(unittest.TestCase):

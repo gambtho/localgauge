@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlencode
 
+from evals.schema2 import sandbox_name
 from evals.viewer import ViewerIndex, setup_label
 
 
@@ -808,6 +809,7 @@ def render_compare(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
         ("Sampling", json.dumps(left_setup.get("sampling") or {}, sort_keys=True), json.dumps(right_setup.get("sampling") or {}, sort_keys=True)),
         ("Attempts per task", left.get("attempts", 0) // max(1, left.get("task_count", 0)), right.get("attempts", 0) // max(1, right.get("task_count", 0))),
         ("Machine", left.get("machine_id"), right.get("machine_id")),
+        ("Sandbox", sandbox_name(left.get("record") or {}), sandbox_name(right.get("record") or {})),
     ]
     settings = "".join(f"<tr><td>{esc(label)}</td><td class=\"mono\">{esc(a)}</td><td class=\"mono\">{esc(b)}</td></tr>" for label, a, b in differences if a != b)
     task_version = (data.get("task_set") or {}).get("version")
