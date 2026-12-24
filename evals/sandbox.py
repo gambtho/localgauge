@@ -1,4 +1,4 @@
-"""Construct the full-process bubblewrap boundary for a pi-local attempt."""
+"""Plan the full-process sandbox for a task command and render it with Bubblewrap."""
 
 from __future__ import annotations
 
@@ -16,6 +16,9 @@ from pathlib import Path
 BENCH_DIR = Path(__file__).resolve().parents[1] / "bench"
 EMPTY_FILE = BENCH_DIR / "empty"
 SANDBOX_ID = "65534"
+WORKSPACE = "/workspace"
+STATE_HOME = "/sandbox"
+TEMP_DIR = "/tmp"
 GO_MOD_CACHE = "/sandbox/.cache/go-mod"
 HOST_ROOT = Path("/")
 
@@ -397,7 +400,56 @@ class SandboxPaths:
         return report.paths
 
 
-def _toolchain_bind(source: Path | str, target: str) -> list[str]:
+@dataclass(frozen=True)
+class Mount:
+    """One host path a task can see; read-only unless ``writable``."""
+
+    source: Path
+    target: str
+    writable: bool = False
+    masked: tuple[str, ...] = ()  # Folders at or below target that must look empty.
+    make_target: bool = False  # Create target's folders inside /sandbox first.
+
+
+@dataclass(frozen=True)
+class ModelBridge:
+    """The only way out of an isolated network: the capture proxy's socket, served on a local port."""
+
+    socket: Path
+    port: int
+
+
+@dataclass(frozen=True)
+class SandboxPlan:
+    """What one sandboxed command may see and do, without saying how an OS enforces it.
+
+    ``Mount.source`` and ``ModelBridge.socket`` are host paths; every other path is
+    the name used inside the sandbox. Those names appear only in mounts,
+    ``temp_dir``, ``workdir``, ``command[0]`` and environment values. Other command
+    arguments are opaque: they can hold a prompt or shell text. A command that
+    passes sandbox paths there, as ``check_real_task_names`` does, needs a
+    renderer that keeps those names, such as Bubblewrap. The renderer supplies
+    ``/dev`` and ``/proc``, so an environment value can name ``/dev/null``.
+
+    Some rules have no field because no plan turns them off. A renderer must
+    clear the inherited environment, start the command in its own session, and
+    kill everything it started, detached processes included, when the command
+    or the harness ends.
+    """
+
+    # In order: a later mount covers what an earlier one shows at its target, and
+    # its own access applies there, even below a writable folder.
+    mounts: tuple[Mount, ...]
+    environment: Mapping[str, str]
+    command: tuple[str, ...]  # Without the bridge, which the renderer puts in front.
+    network_isolated: bool
+    hide_host: bool  # Neutral user and host name, no nested user namespaces, empty /proc.
+    bridge: ModelBridge | None = None
+    workdir: str = WORKSPACE
+    temp_dir: str = TEMP_DIR  # Private to the attempt and empty at the start.
+
+
+def _toolchain_mount(source: Path | str, target: str) -> Mount:
     """Keep the runtime and stdlib; mask installed third-party Python packages on every alias."""
     root = Path(source)
     library_roots = ("", "lib/", "lib64/", "local/lib/", "local/lib64/")
@@ -411,24 +463,16 @@ def _toolchain_bind(source: Path | str, target: str) -> list[str]:
                             for layout in ("", "npm/node_modules/"))
     masked = sorted({str(Path(target) / child.relative_to(root))
                      for pattern in patterns for child in root.glob(pattern) if child.is_dir()})
-    command = ["--ro-bind", str(root), target]
-    for path in masked:
-        command.extend(("--tmpfs", path, "--remount-ro", path))
-    return command
+    return Mount(root, target, masked=tuple(masked))
 
 
-def _system_toolchain_binds() -> list[str]:
-    """Bind the host runtime roots, skipping ``lib64`` where the host has none."""
-    command: list[str] = []
-    for name in ("usr", "bin", "lib", "lib64"):
-        source = HOST_ROOT / name
-        if name == "lib64" and not source.exists():
-            continue
-        command.extend(_toolchain_bind(source, f"/{name}"))
-    return command
+def _system_toolchain_mounts() -> list[Mount]:
+    """Mount the host runtime roots, skipping ``lib64`` where the host has none."""
+    return [_toolchain_mount(HOST_ROOT / name, f"/{name}") for name in ("usr", "bin", "lib", "lib64")
+            if name != "lib64" or (HOST_ROOT / name).exists()]
 
 
-def build_bwrap_command(
+def plan_solver(
     paths: SandboxPaths | OfflineSandboxPaths,
     *,
     task_dir: Path,
@@ -442,14 +486,15 @@ def build_bwrap_command(
     inference_port: int | None = None,
     local_profile: bool = False,
     include_pytest: bool = True,
-) -> list[str]:
-    """Return a bwrap command that exposes only the task, state and read-only tooling."""
+) -> SandboxPlan:
+    """Expose only the task, state and read-only tooling."""
     task_dir = task_dir.resolve()
     state_dir = state_dir.resolve()
     if task_dir == state_dir or not task_dir.is_dir() or not state_dir.is_dir():
         raise ValueError("task_dir and state_dir must be distinct existing directories")
     if not inner_command or any(not isinstance(argument, str) for argument in inner_command):
         raise ValueError("inner_command must be a non-empty string command")
+    bridge = None
     if inference_socket is not None:
         if inference_port is None:
             raise ValueError("inference_socket needs an inference_port for the bridge")
@@ -459,23 +504,14 @@ def build_bwrap_command(
         inference_socket = inference_socket.resolve()
         if not inference_socket.exists() or not inference_socket.parent.is_dir():
             raise ValueError("inference_socket must be an existing socket")
-        inner_command = [
-            "/usr/bin/python3",
-            "/opt/model/bench/inference_bridge.py",
-            "--socket",
-            f"/run/model-inference/{inference_socket.name}",
-            "--port",
-            str(inference_port),
-            "--",
-            *inner_command,
-        ]
+        bridge = ModelBridge(inference_socket, inference_port)
 
     environment = {
-        "HOME": "/sandbox",
+        "HOME": STATE_HOME,
         "PATH": "/opt/go/bin:/usr/bin:/bin",
         "LANG": "C.UTF-8",
         "LC_ALL": "C.UTF-8",
-        "TMPDIR": "/tmp",
+        "TMPDIR": TEMP_DIR,
         "XDG_CACHE_HOME": "/sandbox/.cache",
         "XDG_CONFIG_HOME": "/sandbox/.config",
         "XDG_DATA_HOME": "/sandbox/.local/share",
@@ -497,67 +533,35 @@ def build_bwrap_command(
         })
     if extra_env:
         environment.update({str(name): str(value) for name, value in extra_env.items()})
-
-    command = [
-        str(paths.bwrap),
-        "--unshare-user",
-        "--uid", SANDBOX_ID,
-        "--gid", SANDBOX_ID,
-        # A nested user namespace could otherwise mount another procfs.
-        "--disable-userns",
-        "--unshare-pid",
-        "--unshare-ipc",
-        "--unshare-uts",
-        "--hostname", "sandbox",
+    mounts = [
+        Mount(EMPTY_FILE, "/etc/hostname"),
+        Mount(EMPTY_FILE, "/etc/machine-id"),
+        Mount(BENCH_DIR / "sandbox.passwd", "/etc/passwd"),
+        Mount(BENCH_DIR / "sandbox.group", "/etc/group"),
+        *_system_toolchain_mounts(),
+        _toolchain_mount(paths.go_root, "/opt/go"),
     ]
-    if network_isolated:
-        command.append("--unshare-net")
-    command.extend([
-        "--new-session",
-        "--die-with-parent",
-        "--clearenv",
-        "--dir",
-        "/home",
-        "--dir",
-        "/sandbox",
-        "--dir",
-        "/opt",
-        "--dir",
-        "/run",
-        "--ro-bind", str(EMPTY_FILE), "/etc/hostname",
-        "--ro-bind", str(EMPTY_FILE), "/etc/machine-id",
-        "--ro-bind", str(BENCH_DIR / "sandbox.passwd"), "/etc/passwd",
-        "--ro-bind", str(BENCH_DIR / "sandbox.group"), "/etc/group",
-    ])
-    command.extend(_system_toolchain_binds())
-    command.extend(_toolchain_bind(paths.go_root, "/opt/go"))
     if isinstance(paths, SandboxPaths):
         for source, target in ((paths.pi_release, "/opt/pi"), (paths.node_root, "/opt/node"),
                                (paths.python_root, "/opt/python")):
-            command.extend(_toolchain_bind(source, target))
+            mounts.append(_toolchain_mount(source, target))
         if include_pytest:
             for package in paths.python_test_packages:
-                command.extend(("--ro-bind", str(package), f"/opt/python-deps/{package.name}"))
+                mounts.append(Mount(package, f"/opt/python-deps/{package.name}"))
         # Hosted Pi and its Responses preload run outside the tool sandbox.
         # Only in-sandbox consumers get individual files from bench/.
         bench_files = []
         if local_profile:
-            command.extend(("--ro-bind", str(paths.profile_dir), "/opt/model/profiles/pi-local"))
+            mounts.append(Mount(paths.profile_dir, "/opt/model/profiles/pi-local"))
             bench_files.extend(("__init__.py", "http.py", "profile.py"))  # Imported by install.py.
-        if inference_socket is not None:
+        if bridge is not None:
             bench_files.append("inference_bridge.py")
         if "--require=/opt/model/bench/pi_fetch_capture.cjs" in environment.get("NODE_OPTIONS", "").split():
             bench_files.append("pi_fetch_capture.cjs")
         for name in bench_files:
-            command.extend(("--ro-bind", str(paths.bench_dir / name), f"/opt/model/bench/{name}"))
-    command.extend([
-        "--ro-bind" if task_read_only else "--bind",
-        str(task_dir),
-        "/workspace",
-        "--bind",
-        str(state_dir),
-        "/sandbox",
-    ])
+            mounts.append(Mount(paths.bench_dir / name, f"/opt/model/bench/{name}"))
+    mounts.append(Mount(task_dir, WORKSPACE, writable=not task_read_only))
+    mounts.append(Mount(state_dir, STATE_HOME, writable=True))
     for source, destination in read_only_binds:
         source = Path(source).resolve()
         if not source.exists():
@@ -565,36 +569,18 @@ def build_bwrap_command(
         destination_path = Path(destination)
         if not destination_path.is_absolute():
             raise ValueError("read-only bind destination must be absolute")
-        if destination_path.is_relative_to("/sandbox"):
-            mounted_path = Path("/sandbox")
-            for part in destination_path.relative_to("/sandbox").parts:
-                mounted_path /= part
-                command.extend(("--dir", str(mounted_path)))
-        command.extend(("--ro-bind", str(source), str(destination_path)))
-    command.extend([
-        "--tmpfs",
-        "/tmp",
-        # Even a fresh procfs shows host source paths in each PID's mountinfo.
-        "--dir",
-        "/proc",
-        "--dev",
-        "/dev",
-        "--chdir",
-        "/workspace",
-    ])
-    if inference_socket is not None:
-        command.extend((
-            "--ro-bind",
-            str(inference_socket.parent),
-            "/run/model-inference",
-        ))
-    for name, value in environment.items():
-        command.extend(("--setenv", name, value))
-    command.extend(("--", *inner_command))
-    return command
+        mounts.append(Mount(source, str(destination_path), make_target=destination_path.is_relative_to(STATE_HOME)))
+    return SandboxPlan(
+        mounts=tuple(mounts),
+        environment=environment,
+        command=tuple(inner_command),
+        network_isolated=network_isolated,
+        hide_host=True,
+        bridge=bridge,
+    )
 
 
-def build_offline_bwrap_command(
+def plan_offline_verifier(
     paths: OfflineSandboxPaths,
     *,
     task_dir: Path,
@@ -602,8 +588,8 @@ def build_offline_bwrap_command(
     module_cache: Path,
     inner_command: list[str],
     network_isolated: bool = True,
-) -> list[str]:
-    """Build a Pi/Node-independent sandbox for offline corpus verification."""
+) -> SandboxPlan:
+    """Expose what offline corpus verification needs, without Pi or Node."""
     task_dir = task_dir.resolve()
     state_dir = state_dir.resolve()
     module_cache = module_cache.resolve()
@@ -617,46 +603,87 @@ def build_offline_bwrap_command(
     (state_dir / ".cache").mkdir(parents=True, exist_ok=True)
     (state_dir / ".cache" / "go-mod").mkdir(parents=True, exist_ok=True)
 
-    command = [
-        str(paths.bwrap),
-        "--unshare-user",
-        "--unshare-pid",
-        "--unshare-ipc",
-        "--unshare-uts",
-    ]
-    if network_isolated:
-        command.append("--unshare-net")
-    command.extend([
-        "--new-session",
-        "--die-with-parent",
-        "--clearenv",
-        "--dir", "/home",
-        "--dir", "/sandbox",
-        "--dir", "/opt",
-        "--ro-bind", "/etc", "/etc",
-    ])
-    # Real-task verifier commands, like their solver feedback, use stdlib Python.
-    command.extend(_system_toolchain_binds())
-    command.extend(_toolchain_bind(paths.go_root, "/opt/go"))
-    command.extend([
-        "--ro-bind", str(task_dir), "/workspace",
-        "--bind", str(state_dir), "/sandbox",
-        "--ro-bind", str(module_cache), "/sandbox/.cache/go-mod",
-        "--tmpfs", "/tmp",
-        "--proc", "/proc",
-        "--dev", "/dev",
-        "--chdir", "/workspace",
-        "--setenv", "HOME", "/sandbox",
-        "--setenv", "PATH", "/opt/go/bin:/usr/bin:/bin",
-        "--setenv", "LANG", "C.UTF-8",
-        "--setenv", "LC_ALL", "C.UTF-8",
-        "--setenv", "TMPDIR", "/tmp",
-        "--setenv", "XDG_CACHE_HOME", "/sandbox/.cache",
-        "--setenv", "GOTOOLCHAIN", "local",
-        "--setenv", "GOFLAGS", "-mod=mod",
-        "--setenv", "GOPROXY", "off",
-        "--setenv", "GOCACHE", "/sandbox/.cache/go-build",
-        "--setenv", "GOMODCACHE", "/sandbox/.cache/go-mod",
-        "--", *inner_command,
-    ])
+    return SandboxPlan(
+        mounts=(
+            Mount(Path("/etc"), "/etc"),
+            # Real-task verifier commands, like their solver feedback, use stdlib Python.
+            *_system_toolchain_mounts(),
+            _toolchain_mount(paths.go_root, "/opt/go"),
+            Mount(task_dir, WORKSPACE),
+            Mount(state_dir, STATE_HOME, writable=True),
+            Mount(module_cache, GO_MOD_CACHE),
+        ),
+        environment={
+            "HOME": STATE_HOME,
+            "PATH": "/opt/go/bin:/usr/bin:/bin",
+            "LANG": "C.UTF-8",
+            "LC_ALL": "C.UTF-8",
+            "TMPDIR": TEMP_DIR,
+            "XDG_CACHE_HOME": "/sandbox/.cache",
+            "GOTOOLCHAIN": "local",
+            "GOFLAGS": "-mod=mod",
+            "GOPROXY": "off",
+            "GOCACHE": "/sandbox/.cache/go-build",
+            "GOMODCACHE": GO_MOD_CACHE,
+        },
+        command=tuple(inner_command),
+        network_isolated=network_isolated,
+        hide_host=False,
+    )
+
+
+def _bwrap_mount(mount: Mount) -> list[str]:
+    command: list[str] = []
+    if mount.make_target:
+        folder = Path(STATE_HOME)
+        for part in Path(mount.target).relative_to(STATE_HOME).parts:
+            folder /= part
+            command.extend(("--dir", str(folder)))
+    command.extend(("--bind" if mount.writable else "--ro-bind", str(mount.source), mount.target))
+    for path in mount.masked:
+        command.extend(("--tmpfs", path, "--remount-ro", path))
     return command
+
+
+def render_bwrap(bwrap: Path, plan: SandboxPlan) -> list[str]:
+    """Write a plan as one Bubblewrap command."""
+    command = [str(bwrap), "--unshare-user"]
+    if plan.hide_host:
+        # A nested user namespace could otherwise mount another procfs.
+        command.extend(("--uid", SANDBOX_ID, "--gid", SANDBOX_ID, "--disable-userns"))
+    command.extend(("--unshare-pid", "--unshare-ipc", "--unshare-uts"))
+    if plan.hide_host:
+        command.extend(("--hostname", "sandbox"))
+    if plan.network_isolated:
+        command.append("--unshare-net")
+    command.extend(("--new-session", "--die-with-parent", "--clearenv"))
+    for folder in ("/home", STATE_HOME, "/opt", *(("/run",) if plan.hide_host else ())):
+        command.extend(("--dir", folder))
+    for mount in plan.mounts:
+        command.extend(_bwrap_mount(mount))
+    command.extend(("--tmpfs", plan.temp_dir))
+    # Even a fresh procfs shows host source paths in each PID's mountinfo.
+    command.extend(("--dir" if plan.hide_host else "--proc", "/proc", "--dev", "/dev", "--chdir", plan.workdir))
+    inner_command = plan.command
+    if plan.bridge is not None:
+        command.extend(("--ro-bind", str(plan.bridge.socket.parent), "/run/model-inference"))
+        inner_command = (
+            "/usr/bin/python3", "/opt/model/bench/inference_bridge.py",
+            "--socket", f"/run/model-inference/{plan.bridge.socket.name}",
+            "--port", str(plan.bridge.port),
+            "--", *inner_command,
+        )
+    for name, value in plan.environment.items():
+        command.extend(("--setenv", name, value))
+    command.extend(("--", *inner_command))
+    return command
+
+
+def build_bwrap_command(paths: SandboxPaths | OfflineSandboxPaths, **options: Any) -> list[str]:
+    """Return the Bubblewrap command for ``plan_solver``, which documents the options."""
+    return render_bwrap(paths.bwrap, plan_solver(paths, **options))
+
+
+def build_offline_bwrap_command(paths: OfflineSandboxPaths, **options: Any) -> list[str]:
+    """Return the Bubblewrap command for ``plan_offline_verifier``, which documents the options."""
+    return render_bwrap(paths.bwrap, plan_offline_verifier(paths, **options))

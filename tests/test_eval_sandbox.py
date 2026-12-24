@@ -15,11 +15,14 @@ from unittest import mock
 from evals.capture_proxy import RecordingProxy
 from evals.real_tasks import RealTaskManifest
 from evals.run_frontier_task import _prepare_task, _solver_environment
+from evals.run_task import pi_local_environment
 from evals.sandbox import (
     OfflineSandboxPaths,
     SandboxPaths,
     build_bwrap_command,
     build_offline_bwrap_command,
+    plan_offline_verifier,
+    plan_solver,
 )
 from evals.task import prepare_attempt
 from tests.toolfixtures import ToolTree
@@ -302,22 +305,24 @@ class SandboxArgumentTests(unittest.TestCase):
                            "--remount-ro", "/usr/lib/python3/dist-packages"]
         return mounts
 
-    def solver_command(self, **options) -> list[str]:
-        paths = SandboxPaths(
+    def solver_paths(self) -> SandboxPaths:
+        return SandboxPaths(
             bwrap=Path("/test/bwrap"), profile_dir=Path("/repo/profiles/pi-local"), bench_dir=Path("/repo/bench"),
             pi_release=Path("/test/pi"), node_root=Path("/test/node"), go_root=Path("/test/go"),
             python_root=Path("/test/python"), python_test_packages=(Path("/test/site/pytest"),),
         )
+
+    def solver_command(self, **options) -> list[str]:
         return build_bwrap_command(
-            paths, task_dir=self.root / "task", state_dir=self.root / "state", inner_command=["pi-local", "-p", "fix it"],
+            self.solver_paths(), task_dir=self.root / "task", state_dir=self.root / "state", inner_command=["pi-local", "-p", "fix it"],
             **options,
         )
 
-    def offline_command(self) -> list[str]:
+    def offline_command(self, **options) -> list[str]:
         return build_offline_bwrap_command(
             OfflineSandboxPaths(bwrap=Path("/test/bwrap"), go_root=Path("/test/go")),
             task_dir=self.root / "task", state_dir=self.root / "state", module_cache=self.root / "cache",
-            inner_command=["go", "test", "./..."],
+            inner_command=["go", "test", "./..."], **options,
         )
 
     def expected_solver_command(self, *system: str) -> list[str]:
@@ -411,6 +416,125 @@ class SandboxArgumentTests(unittest.TestCase):
         self.assertEqual(self.solver_command(inference_socket=self.socket, inference_port=50123),
                          self.expected_solver_command("usr", "bin", "lib"))
         self.assertEqual(self.offline_command(), self.expected_offline_command("usr", "bin", "lib"))
+
+    def replaced(self, command: list[str], old: list[str], new: list[str]) -> list[str]:
+        """Swap one run of arguments, which must appear exactly once."""
+        starts = [index for index in range(len(command)) if command[index:index + len(old)] == old]
+        self.assertEqual(len(starts), 1, old)
+        return command[:starts[0]] + new + command[starts[0] + len(old):]
+
+    def expected_tool_command(self) -> list[str]:
+        """The solver sandbox with no model access and no local profile, which is the default."""
+        command = self.expected_solver_command("usr", "bin", "lib", "lib64")
+        for source, target in (
+            ("/repo/profiles/pi-local", "/opt/model/profiles/pi-local"),
+            *((f"/repo/bench/{name}", f"/opt/model/bench/{name}")
+              for name in ("__init__.py", "http.py", "profile.py", "inference_bridge.py")),
+            (f"{self.root}/socket", "/run/model-inference"),
+        ):
+            command = self.replaced(command, ["--ro-bind", source, target], [])
+        return self.replaced(command, [
+            "/usr/bin/python3", "/opt/model/bench/inference_bridge.py",
+            "--socket", "/run/model-inference/proxy.sock", "--port", "50123", "--",
+        ], [])
+
+    def test_fixture_verifier_command_mounts_the_task_read_only(self):
+        expected = self.replaced(self.expected_tool_command(), ["--bind", f"{self.root}/task", "/workspace"],
+                                 ["--ro-bind", f"{self.root}/task", "/workspace"])
+
+        self.assertEqual(self.solver_command(task_read_only=True), expected)
+
+    def test_tool_command_with_a_module_cache_and_without_pytest(self):
+        expected = self.replaced(self.expected_tool_command(),
+                                 ["--ro-bind", "/test/site/pytest", "/opt/python-deps/pytest"], [])
+        state = ["--bind", f"{self.root}/state", "/sandbox"]
+        expected = self.replaced(expected, state, [
+            *state, "--dir", "/sandbox/.cache", "--dir", "/sandbox/.cache/go-mod",
+            "--ro-bind", f"{self.root}/cache", "/sandbox/.cache/go-mod",
+        ])
+
+        self.assertEqual(self.solver_command(
+            include_pytest=False, read_only_binds=((self.root / "cache", "/sandbox/.cache/go-mod"),),
+        ), expected)
+
+    def test_read_only_bind_outside_the_state_folder_makes_no_folders(self):
+        state = ["--bind", f"{self.root}/state", "/sandbox"]
+        expected = self.replaced(self.expected_tool_command(), state,
+                                 [*state, "--ro-bind", f"{self.root}/cache", "/opt/data"])
+
+        self.assertEqual(self.solver_command(read_only_binds=((self.root / "cache", "/opt/data"),)), expected)
+
+    def test_solver_environment_overrides_keep_their_place_and_mount_the_capture_preload(self):
+        preload = "--require=/opt/model/bench/pi_fetch_capture.cjs"
+        expected = self.expected_solver_command("usr", "bin", "lib", "lib64")
+        bridge = ["--ro-bind", "/repo/bench/inference_bridge.py", "/opt/model/bench/inference_bridge.py"]
+        expected = self.replaced(expected, bridge, [
+            *bridge, "--ro-bind", "/repo/bench/pi_fetch_capture.cjs", "/opt/model/bench/pi_fetch_capture.cjs"])
+        expected = self.replaced(expected, ["--setenv", "GOPROXY", "off"], ["--setenv", "GOPROXY", "direct"])
+        python_path = ["--setenv", "PYTHONPATH", "/opt/python-deps"]
+        expected = self.replaced(expected, python_path, [*python_path, "--setenv", "NODE_OPTIONS", preload])
+
+        self.assertEqual(self.solver_command(
+            inference_socket=self.socket, inference_port=50123,
+            extra_env={"NODE_OPTIONS": preload, "GOPROXY": "direct"},
+        ), expected)
+
+    def test_feedback_command_without_the_solver_toolchain(self):
+        expected = self.expected_tool_command()
+        for source, target in (("/test/pi", "/opt/pi"), ("/test/node", "/opt/node"), ("/test/python", "/opt/python"),
+                               ("/test/site/pytest", "/opt/python-deps/pytest")):
+            expected = self.replaced(expected, ["--ro-bind", source, target], [])
+        expected = self.replaced(expected, ["--setenv", "PYTHONPATH", "/opt/python-deps"], [])
+        expected = self.replaced(
+            expected, ["/opt/pi/node_modules/.bin:/opt/node/bin:/opt/go/bin:/opt/python/bin:/usr/bin:/bin"],
+            ["/opt/go/bin:/usr/bin:/bin"])
+
+        self.assertEqual(build_bwrap_command(
+            OfflineSandboxPaths(bwrap=Path("/test/bwrap"), go_root=Path("/test/go")),
+            task_dir=self.root / "task", state_dir=self.root / "state", inner_command=["pi-local", "-p", "fix it"],
+        ), expected)
+
+    def test_commands_share_the_host_network_only_when_asked(self):
+        self.assertEqual(self.solver_command(network_isolated=False),
+                         self.replaced(self.expected_tool_command(), ["--unshare-net"], []))
+        self.assertEqual(
+            self.offline_command(network_isolated=False),
+            self.replaced(self.expected_offline_command("usr", "bin", "lib", "lib64"), ["--unshare-net"], []))
+
+    def test_plans_account_for_every_sandbox_path_they_use(self):
+        """A renderer that cannot remap paths must be able to find the host path behind each name."""
+        folders = {"task_dir": self.root / "task", "state_dir": self.root / "state"}
+        preload = "/opt/model/bench/pi_fetch_capture.cjs"
+        plans = {
+            "solver": plan_solver(
+                self.solver_paths(), **folders, inner_command=["/opt/model/profiles/pi-local/pi-local", "-p", "fix it"],
+                extra_env=pi_local_environment(model="fixture", context_window=4096, max_tokens=512, inherited={}),
+                read_only_binds=((self.root / "cache", "/sandbox/.cache/go-mod"),),
+                inference_socket=self.socket, inference_port=50123,
+            ),
+            "verifier": plan_offline_verifier(
+                OfflineSandboxPaths(bwrap=Path("/test/bwrap"), go_root=Path("/test/go")), **folders,
+                module_cache=self.root / "cache", inner_command=["go", "test", "./..."],
+            ),
+        }
+        for name, plan in plans.items():
+            used = {plan.workdir, *(path for mount in plan.mounts for path in mount.masked)}
+            if plan.command[0].startswith("/"):
+                used.add(plan.command[0])
+            for value in plan.environment.values():
+                parts = value.removeprefix("--require=").split(":")
+                if all(part.startswith("/") for part in parts):
+                    used.update(parts)
+            targets = [Path(mount.target) for mount in plan.mounts] + [Path(plan.temp_dir), Path("/dev")]
+            unexplained = {path for path in used if not any(
+                Path(path).is_relative_to(target) or target.is_relative_to(path) for target in targets)}
+            with self.subTest(plan=name):
+                self.assertEqual(unexplained, set())
+                self.assertEqual(plan.environment["TMPDIR"], plan.temp_dir)
+                self.assertEqual({mount.source for mount in plan.mounts if mount.writable},
+                                 {folders["state_dir"]} | ({folders["task_dir"]} if name == "solver" else set()))
+        self.assertIn(preload, {mount.target for mount in plans["solver"].mounts})
+        self.assertEqual(plans["solver"].bridge.port, 50123)
 
     def test_refuses_an_inference_socket_without_a_bridge_port(self):
         with self.assertRaisesRegex(ValueError, "inference_port"):
