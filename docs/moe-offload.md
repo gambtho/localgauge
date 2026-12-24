@@ -1,10 +1,11 @@
 # Larger MoE models on the RTX 4060 Ti 16GB
 
-Qwen3.8-Flash-Next and NemoChonk-Nano-95B-A7B don't fit on a 16 GB card, so their expert weights stay in system RAM. On 2026-12-22 I compared two ways to run them with llama.cpp on `personal-4060ti`: plain `--n-cpu-moe` offload, and the newer GPU expert cache, which keeps recently used experts on the card. I then ran Flash-Next on the coding tasks with the cache on.
+Qwen3.8-Flash-Next and NemoChonk-Nano-95B-A7B don't fit on a 16 GB card, so their expert weights stay in system RAM. On 2026-12-22 I compared two ways to run them with llama.cpp on `personal-4060ti`: plain `--n-cpu-moe` offload, and the newer GPU expert cache, which keeps recently used experts on the card. I then ran both models on coding tasks with the cache on, Flash-Next the same day and NemoChonk on 2026-12-23.
 
 - **The cache raised decode speed about 1.8 times for Flash-Next and 1.6 times for NemoChonk.** At a 13,000-token prompt the best settings gave 38.1 and 34.6 tokens per second. Plain offload gave 21.1 and 21.6.
 - **It didn't speed up prefill.** The large prefill gain came from an 8,192-token batch, and plain offload gets the same gain from that batch.
 - **Flash-Next passed 5 of 13 real-hard tasks (17.7–64.5%).** The standard Qwen4 IQ3_XXS server passed 3 of 13 (8.2–50.3%). The intervals overlap and the sampling and reply limits differ, so this doesn't show that Flash-Next is better.
+- **NemoChonk passed 7 of 13 real-hard tasks (29.1–76.8%).** That is the highest of the three, but one attempt per task is too few to call it better.
 
 ## Setup
 
@@ -105,7 +106,46 @@ No Flash-Next attempt made the same tool call more than twice. A separate 9,000-
 **Limits:**
 
 - Flash-Next ran at temperature 1.0 with a 32,768-token reply limit on the real tasks. The standard server ran at temperature 0 with 8,192.
-- NemoChonk has speed results only. Too little of the test window was left for its coding runs.
 - The coding records list the server's basic settings but not the cache flags. The full command and the arguments the fit chose are in the speed record.
 
-Raw evidence: [Flash-Next speed](../results/reference/20261222T211900Z-qwen3.8-flash-next-q2-0-moe-cache-speed.json), [NemoChonk speed](../results/reference/20261223T011728Z-nemochonk-nano-95b-a7b-ud-iq3-xxs-moe-cache-speed.json), [smoke](../results/reference/20261222T215617Z-qwen3.8-flash-next-q2-0-moe-cache-c1-8-task-smoke-suite.json), [real-hard](../results/reference/20261222T221356Z-qwen3.8-flash-next-q2-0-moe-cache-32768-real-hard-suite.json), [real-repo-10](../results/reference/20261223T015312Z-qwen3.8-flash-next-q2-0-moe-cache-32768-real-repo-10-suite.json) and [the standard-server reruns](../results/reference/20261223T025610Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-standard-rerun-two-changed-tasks-suite.json).
+## Coding with NemoChonk
+
+On 2026-12-23 I ran NemoChonk UD-IQ3_XXS on the smoke and real-hard tasks. The setup matched the Flash-Next runs: Pi 1.8.0, the `--moe-cache-fit` server, one attempt per task and 900 s per attempt. The fit chose the same 5,804 MiB cache as in the speed runs. Sampling followed the model card: temperature 1.0, top-p 1.0 and min-p 0.005. The card names no top-k, so I turned it off. I sent no reasoning effort, so the model used its default, `high`.
+
+| Task set | Reply limit | NemoChonk | Flash-Next | Standard Qwen4 | NemoChonk accepted tasks/hour |
+|---|---:|---:|---:|---:|---:|
+| Eight-task Polyglot smoke | 8,192 | 8/8 (67.6–100%) | 7/8 (52.9–97.8%) | not compared here | 22.02 |
+| Real-hard, 13 tasks | 32,768 | **7/13 (29.1–76.8%)** | 5/13 (17.7–64.5%) | 3/13 (8.2–50.3%) | 2.35 |
+
+**Measured, real-hard:**
+
+| Task | NemoChonk | Tokens | Wall time | Flash-Next | Standard Qwen4 |
+|---|---|---:|---:|---|---|
+| `babel-po-concat-context` | time limit | 18,919 | 900 s | time limit | time limit |
+| `lipgloss-32bit-style-flags` | **pass** | 5,753 | 265 s | **pass** | **pass** |
+| `protobom-cyclonedx-license-roundtrip` | time limit | 17,946 | 900 s | time limit | out of tokens |
+| `bubbletea-program-resume` | time limit | 21,528 | 900 s | time limit | out of tokens |
+| `isort-semicolon-directives` | **pass** | 21,281 | 789 s | **pass** | **pass** |
+| `opa-lucene-solr-filters` | time limit | 16,491 | 900 s | out of scope | out of scope |
+| `werkzeug-cookie-environment` | **pass**, still running at the limit | 21,827 | 901 s | **pass** | out of scope |
+| `werkzeug-http-exception-responses` | **pass**, still running at the limit | 21,440 | 900 s | time limit | time limit |
+| `anyio-async-portal-call` | time limit | 23,732 | 900 s | time limit | out of tokens |
+| `lazygit-commit-message-overlay` | time limit | 8,983 | 900 s | time limit | time limit |
+| `babel-zoneinfo-default` | **pass** | 18,129 | 662 s | **pass** | **pass** |
+| `go-git-fetch-have-order` | **pass**, still running at the limit | 20,487 | 900 s | time limit | time limit |
+| `pip-local-lock-groups` | **pass**, still running at the limit | 22,859 | 900 s | **pass** | out of tokens |
+
+- Ten of the 13 attempts reached the 900 s limit. Four of those had already made a passing change. The other six failed, all with no change submitted.
+- No attempt hit the reply limit. The token counts leave out the reply that was cut off by the time limit.
+- Decode ran at 28.7–30.1 tokens per second and prefill at 448–795 during these attempts. The context filled up and was compacted 14 times across ten attempts.
+- No attempt got stuck repeating a call. The most often repeated identical call was made four times.
+- A separate 9,000-token reply ran at 32.6 tokens per second and showed no repeated passages.
+
+**Inferred:**
+
+- NemoChonk passed every task that Flash-Next or the standard server passed, plus two that neither did. With one attempt per task, a lead of two passes over Flash-Next and four over the standard server is still within chance.
+- Time is the main limit here too. Every failure was a time limit.
+
+**Limits:** the standard server ran at temperature 0 with an 8,192-token reply limit, as described above. These are results for a 3-bit file on this card. They don't show how a higher-precision file or faster hardware would do.
+
+Raw evidence: [Flash-Next speed](../results/reference/20261222T211900Z-qwen3.8-flash-next-q2-0-moe-cache-speed.json), [NemoChonk speed](../results/reference/20261223T011728Z-nemochonk-nano-95b-a7b-ud-iq3-xxs-moe-cache-speed.json), [smoke](../results/reference/20261222T215617Z-qwen3.8-flash-next-q2-0-moe-cache-c1-8-task-smoke-suite.json), [real-hard](../results/reference/20261222T221356Z-qwen3.8-flash-next-q2-0-moe-cache-32768-real-hard-suite.json), [real-repo-10](../results/reference/20261223T015312Z-qwen3.8-flash-next-q2-0-moe-cache-32768-real-repo-10-suite.json), [the standard-server reruns](../results/reference/20261223T025610Z-qwen4-35b-a3b-gsq-rco-iq3-xxs-standard-rerun-two-changed-tasks-suite.json), [NemoChonk smoke](../results/reference/20261223T143527Z-nemochonk-nano-95b-a7b-ud-iq3-xxs-moe-cache-c1-8-task-smoke-suite.json) and [NemoChonk real-hard](../results/reference/20261223T145759Z-nemochonk-nano-95b-a7b-ud-iq3-xxs-moe-cache-32768-real-hard-suite.json).

@@ -1,0 +1,453 @@
+{
+  "attempts": [],
+  "benchmark_commit": "d090a07c5444d652539a6b5daefa695170fe06ed8aade4fa0144cb340fd012b4",
+  "evidence": "measured",
+  "failed_attempts": [
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "babel-po-concat-context"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "protobom-cyclonedx-license-roundtrip"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "bubbletea-program-resume"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "opa-lucene-solr-filters"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "anyio-async-portal-call"
+    },
+    {
+      "attempt": 1,
+      "category": "timeout",
+      "failing_criteria": [
+        "behavioral_test_failed",
+        "no_submission_diff"
+      ],
+      "task": "lazygit-commit-message-overlay"
+    }
+  ],
+  "finished_at": "2026-12-23T17:58:49.645870+00:00",
+  "held_out": false,
+  "languages": [
+    {
+      "attempts": 6,
+      "cached_prompt_tokens": 2774120,
+      "failure_categories": {
+        "timeout": 4
+      },
+      "failures": 4,
+      "generated_tokens": 91188,
+      "language": "go",
+      "mean_wall_seconds": 794.309,
+      "new_prompt_tokens": 782161,
+      "pass_rate": 0.3333333333333333,
+      "passes": 2,
+      "requests": 134,
+      "tool_calls": 343,
+      "tool_errors": 13,
+      "wall_seconds": 4765.854
+    },
+    {
+      "attempts": 7,
+      "cached_prompt_tokens": 4362833,
+      "failure_categories": {
+        "timeout": 2
+      },
+      "failures": 2,
+      "generated_tokens": 148187,
+      "language": "python",
+      "mean_wall_seconds": 850.306,
+      "new_prompt_tokens": 440439,
+      "pass_rate": 0.7142857142857143,
+      "passes": 5,
+      "requests": 164,
+      "tool_calls": 337,
+      "tool_errors": 28,
+      "wall_seconds": 5952.14
+    }
+  ],
+  "machine_id": "personal-4060ti",
+  "model": "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-IQ3_XXS",
+  "overall": {
+    "attempts": 13,
+    "cached_prompt_tokens": 7136953,
+    "failure_categories": {
+      "timeout": 6
+    },
+    "failures": 6,
+    "generated_tokens": 239375,
+    "mean_wall_seconds": 824.461,
+    "new_prompt_tokens": 1222600,
+    "pass_rate": 0.5384615384615384,
+    "passes": 7,
+    "requests": 298,
+    "tool_calls": 680,
+    "tool_errors": 41,
+    "wall_seconds": 10717.994
+  },
+  "profile": "pi-local",
+  "record_type": "suite_summary",
+  "run_id": "20261223T145759Z-nemochonk-nano-95b-a7b-ud-iq3-xxs-moe-cache-32768-real-hard-suite",
+  "schema_version": 2,
+  "selection_seed": 0,
+  "server": {
+    "build_info": "b13584-30b3543c9",
+    "evidence": "measured",
+    "launch": {
+      "alias": "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-IQ3_XXS",
+      "batch": null,
+      "build": "b13584-30b3543c9",
+      "cpu_moe": null,
+      "draft": null,
+      "flash_attention": true,
+      "gpu_layers": null,
+      "kv_type_k": "q8_0",
+      "kv_type_v": "q8_0",
+      "lazy_mode": "on",
+      "mtp": null,
+      "n_ctx": 65536,
+      "reasoning_budget": null,
+      "slots": 1,
+      "ubatch": null
+    },
+    "model_alias": "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-IQ3_XXS",
+    "n_ctx": 65536,
+    "total_slots": 1,
+    "unknown_reasons": {}
+  },
+  "settings": {
+    "GOFLAGS": "-mod=mod",
+    "GOPROXY": "off",
+    "GOTOOLCHAIN": "local",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "attempts": 1,
+    "cache_dir": "<cache>",
+    "cache_only": true,
+    "cache_prompt": "first_request_false_then_true",
+    "max_tokens": 32768,
+    "request_sampling": {
+      "min_p": 0.005,
+      "top_k": 0,
+      "top_p": 1.0
+    },
+    "temperature": 1.0,
+    "timeout_seconds": 900
+  },
+  "setup": {
+    "context": 65536,
+    "id": "83221a404c29a2053ce2a7e8d15b592278ea48185e5ec7b05b2a195e27745831",
+    "model": "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-IQ3_XXS",
+    "profile": "pi-local",
+    "quant": "IQ3_XXS",
+    "sampling": {
+      "cache_prompt": "first_request_false_then_true",
+      "max_tokens": 32768,
+      "min_p": 0.005,
+      "temperature": 1.0,
+      "top_k": 0,
+      "top_p": 1.0
+    },
+    "slug": "nemochonk-nano-95b-a7b-preview-ud-iq3-xxs-65536-pi-local"
+  },
+  "started_at": "2026-12-23T14:57:59.237903+00:00",
+  "task_count": 13,
+  "task_set": {
+    "id": "real-tasks",
+    "version": "d090a07c5444d652539a6b5daefa695170fe06ed8aade4fa0144cb340fd012b4"
+  },
+  "tasks": [
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 307053,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/anyio-async-portal-call",
+      "generated_tokens": 23732,
+      "language": "python",
+      "mean_wall_seconds": 900.188,
+      "new_prompt_tokens": 49509,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 14,
+      "result": "20261223T164643Z-c38faca5-anyio-async-portal-call.json",
+      "task": "anyio-async-portal-call",
+      "tool_calls": 32,
+      "tool_errors": 0,
+      "wall_seconds": 900.188
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 678861,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/babel-po-concat-context",
+      "generated_tokens": 18919,
+      "language": "python",
+      "mean_wall_seconds": 900.075,
+      "new_prompt_tokens": 102506,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 23,
+      "result": "20261223T145759Z-2703abc7-babel-po-concat-context.json",
+      "task": "babel-po-concat-context",
+      "tool_calls": 44,
+      "tool_errors": 3,
+      "wall_seconds": 900.075
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 483019,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/babel-zoneinfo-default",
+      "generated_tokens": 18129,
+      "language": "python",
+      "mean_wall_seconds": 661.732,
+      "new_prompt_tokens": 21150,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 23,
+      "result": "20261223T171722Z-4cb83760-babel-zoneinfo-default.json",
+      "task": "babel-zoneinfo-default",
+      "tool_calls": 41,
+      "tool_errors": 5,
+      "wall_seconds": 661.732
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 467962,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/bubbletea-program-resume",
+      "generated_tokens": 21528,
+      "language": "go",
+      "mean_wall_seconds": 900.222,
+      "new_prompt_tokens": 94769,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 21,
+      "result": "20261223T153243Z-1f56998a-bubbletea-program-resume.json",
+      "task": "bubbletea-program-resume",
+      "tool_calls": 49,
+      "tool_errors": 1,
+      "wall_seconds": 900.222
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 986225,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/go-git-fetch-have-order",
+      "generated_tokens": 20487,
+      "language": "go",
+      "mean_wall_seconds": 900.247,
+      "new_prompt_tokens": 105408,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 33,
+      "result": "20261223T172826Z-6e76dea9-go-git-fetch-have-order.json",
+      "task": "go-git-fetch-have-order",
+      "tool_calls": 66,
+      "tool_errors": 7,
+      "wall_seconds": 900.247
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 618904,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/isort-semicolon-directives",
+      "generated_tokens": 21281,
+      "language": "python",
+      "mean_wall_seconds": 788.91,
+      "new_prompt_tokens": 30633,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 19,
+      "result": "20261223T154751Z-d431b9b1-isort-semicolon-directives.json",
+      "task": "isort-semicolon-directives",
+      "tool_calls": 39,
+      "tool_errors": 3,
+      "wall_seconds": 788.91
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 346984,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/lazygit-commit-message-overlay",
+      "generated_tokens": 8983,
+      "language": "go",
+      "mean_wall_seconds": 900.301,
+      "new_prompt_tokens": 175914,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 18,
+      "result": "20261223T170146Z-9734da19-lazygit-commit-message-overlay.json",
+      "task": "lazygit-commit-message-overlay",
+      "tool_calls": 67,
+      "tool_errors": 0,
+      "wall_seconds": 900.301
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 277029,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/lipgloss-32bit-style-flags",
+      "generated_tokens": 5753,
+      "language": "go",
+      "mean_wall_seconds": 264.808,
+      "new_prompt_tokens": 35923,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 11,
+      "result": "20261223T151300Z-7f87e858-lipgloss-32bit-style-flags.json",
+      "task": "lipgloss-32bit-style-flags",
+      "tool_calls": 21,
+      "tool_errors": 1,
+      "wall_seconds": 264.808
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 547014,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/opa-lucene-solr-filters",
+      "generated_tokens": 16491,
+      "language": "go",
+      "mean_wall_seconds": 900.165,
+      "new_prompt_tokens": 175288,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 35,
+      "result": "20261223T160102Z-a7cf763c-opa-lucene-solr-filters.json",
+      "task": "opa-lucene-solr-filters",
+      "tool_calls": 76,
+      "tool_errors": 4,
+      "wall_seconds": 900.165
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 421817,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/pip-local-lock-groups",
+      "generated_tokens": 22859,
+      "language": "python",
+      "mean_wall_seconds": 900.362,
+      "new_prompt_tokens": 64817,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 17,
+      "result": "20261223T174340Z-94fceb6b-pip-local-lock-groups.json",
+      "task": "pip-local-lock-groups",
+      "tool_calls": 43,
+      "tool_errors": 5,
+      "wall_seconds": 900.362
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 148906,
+      "failure_categories": {
+        "timeout": 1
+      },
+      "failures": 1,
+      "fixture": "evals/tasks/real/protobom-cyclonedx-license-roundtrip",
+      "generated_tokens": 17946,
+      "language": "go",
+      "mean_wall_seconds": 900.111,
+      "new_prompt_tokens": 194859,
+      "pass_rate": 0.0,
+      "passes": 0,
+      "requests": 16,
+      "result": "20261223T151732Z-48e28fc2-protobom-cyclonedx-license-roundtrip.json",
+      "task": "protobom-cyclonedx-license-roundtrip",
+      "tool_calls": 64,
+      "tool_errors": 0,
+      "wall_seconds": 900.111
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 951351,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/werkzeug-cookie-environment",
+      "generated_tokens": 21827,
+      "language": "python",
+      "mean_wall_seconds": 900.577,
+      "new_prompt_tokens": 79728,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 32,
+      "result": "20261223T161636Z-e27f9af0-werkzeug-cookie-environment.json",
+      "task": "werkzeug-cookie-environment",
+      "tool_calls": 75,
+      "tool_errors": 4,
+      "wall_seconds": 900.577
+    },
+    {
+      "attempts": 1,
+      "cached_prompt_tokens": 901828,
+      "failure_categories": {},
+      "failures": 0,
+      "fixture": "evals/tasks/real/werkzeug-http-exception-responses",
+      "generated_tokens": 21440,
+      "language": "python",
+      "mean_wall_seconds": 900.296,
+      "new_prompt_tokens": 92096,
+      "pass_rate": 1.0,
+      "passes": 1,
+      "requests": 36,
+      "result": "20261223T163139Z-8527c038-werkzeug-http-exception-responses.json",
+      "task": "werkzeug-http-exception-responses",
+      "tool_calls": 63,
+      "tool_errors": 8,
+      "wall_seconds": 900.296
+    }
+  ],
+  "token_source": "llama.cpp",
+  "unknown_reasons": {}
+}
