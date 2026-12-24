@@ -90,7 +90,7 @@ This runs one small task, `go-bugfix-01`, and prints the paths of the results. `
 
 ## If something goes wrong
 
-- **`the test sandbox didn't run: it didn't finish`:** another Localgauge task is probably running. Wait for it to end and run `doctor` again.
+- **`waiting for another Localgauge attempt on this Mac to finish`:** another task is running in another window. This one goes on by itself when that attempt ends.
 - **`these don't work in the sandbox`:** use the tool's own download from step 1.
 - **`bwrap executable was not found`:** `LOCALGAUGE_SANDBOX` isn't set in this window. Repeat step 2.
 - **`API-key environment variable … is not set`:** set the key again, as in step 3.
