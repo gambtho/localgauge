@@ -434,6 +434,7 @@ def build_policy(
     base_url: str = settings.BUILTIN_BASE_URL,
     machine_id: str | None = None,
     get_json: Callable[..., Mapping[str, Any]] = http_get_json,
+    api_key: Callable[[], str | None] = lambda: None,
 ) -> dict[str, Any]:
     """Return the routing-policy document; ``status`` says whether it holds a policy."""
     suites = load_suites(results_root, repo_root)
@@ -474,23 +475,27 @@ def build_policy(
             document["message"] = f"None of your runs {where} match setup {setup}."
             return document
     else:
+        problem = ""
         try:
+            key = api_key()
             detection = detect_resident_setup(
                 base_url,
                 [suite for _path, suite in on_machine],
-                get_json=lambda url: get_json(url, timeout=3),
+                get_json=lambda url: get_json(url, timeout=3, **({"api_key": key} if key else {})),
             )
-        except (OSError, ValueError, TypeError):
+        except (OSError, ValueError, TypeError) as error:
             detection = None
+            problem = settings.server_problem(base_url, error)
+            problem = problem[0].upper() + problem[1:]
         if detection and detection.get("status") == "recognised":
             chosen = detection["setup_id"]
         elif detection is None and len(rows_here) == 1:
             chosen = rows_here[0]["setup_id"]
-            note = f"The server at {base_url} didn't answer; using the only setup in your runs."
+            note = f"{problem}; using the only setup in your runs."
         else:
             document["status"] = "other_setup"
             if detection is None:
-                document["message"] = f"The server at {base_url} didn't answer, so the setup running now is unknown."
+                document["message"] = f"{problem}, so the setup running now is unknown."
             else:
                 alias = detection.get("alias") or "the model running now"
                 document["message"] = f"None of your runs {where} used the setup running now ({alias})."
@@ -696,6 +701,7 @@ def main(
         base_url=resolved.base_url,
         machine_id=resolved.machine_id,
         get_json=get_json,
+        api_key=lambda: settings.endpoint_key(resolved, environ),
     )
     saved = None
     if args.write and document["status"] == "ok":

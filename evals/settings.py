@@ -287,6 +287,31 @@ def apply(
     return resolved
 
 
+def endpoint_key(resolved: Settings, environ: Mapping[str, str] | None = None) -> str | None:
+    """Return the key for a resolved endpoint, or None when it names no key variable."""
+    if not resolved.api_key_env:
+        return None
+    key = (os.environ if environ is None else environ).get(resolved.api_key_env)
+    if not key:
+        raise SettingsError(f"API-key environment variable {resolved.api_key_env} is not set")
+    try:
+        validate_api_key(key)
+        validate_endpoint_transport(resolved.base_url, key)
+    except ValueError as error:
+        raise SettingsError(str(error)) from None
+    return key
+
+
+def server_problem(base_url: str, error: Exception) -> str:
+    """Say why a check of the server at ``base_url`` failed. Never includes a key."""
+    if isinstance(error, SettingsError):
+        return str(error)
+    if isinstance(error, HTTPError) and error.code in (401, 403):
+        return (f"the server at {base_url} refused the request (HTTP {error.code}): check its API key, or name the "
+                "variable that holds it with ./localgauge doctor --write --api-key-env NAME")
+    return f"the server at {base_url} didn't answer"
+
+
 def merge_config(document: Mapping[str, Any], changes: Mapping[str, Any]) -> dict[str, Any]:
     """Return ``document`` with ``changes`` laid over it; nested objects merge, unknown keys stay."""
     result = dict(document)

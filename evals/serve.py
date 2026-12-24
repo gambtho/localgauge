@@ -10,7 +10,7 @@ import re
 import secrets
 import socket
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, cast
@@ -69,6 +69,14 @@ def settings_machine_id() -> str | None:
         return None
 
 
+def settings_api_key(resident_url: str, *, local_only: bool) -> str | None:
+    """Read the key for ``resident_url`` when the server is checked. Another origin's key is never used."""
+    resolved = settings.resolve(base_url=resident_url, detect=False)
+    if resolved.api_key_env and not local_only:  # Everyone who opens the viewer would see what the key unlocks.
+        raise settings.SettingsError("the model server's key is used only when the viewer listens on this computer alone")
+    return settings.endpoint_key(resolved)
+
+
 def resolve_result_paths(extra: list[str | Path], *, root: str | Path = ".") -> list[Path]:
     repo = Path(root)
     paths = [repo / "results" / "reference"]
@@ -102,6 +110,7 @@ def resident_probe(
     *,
     get_json_func=get_json,
     checked: bool = True,
+    api_key: Callable[[], str | None] = lambda: None,
 ) -> dict[str, Any]:
     checked_at = time.time()
     if not checked:
@@ -120,7 +129,8 @@ def resident_probe(
             "checked_seconds": 0,
         }
     try:
-        props = get_json_func(_props_url(resident_url), timeout=2)
+        key = api_key()
+        props = get_json_func(_props_url(resident_url), timeout=2, **({"api_key": key} if key else {}))
     except (OSError, ValueError, TypeError) as error:
         return {
             "reachable": False,
@@ -132,7 +142,7 @@ def resident_probe(
             "setup_id": index.resident_setup_id,
             "setup_label": None,
             "status": "endpoint unreachable",
-            "reason": f"the server didn't answer ({type(error).__name__})",
+            "reason": settings.server_problem(resident_url, error),
             "checked_at": checked_at,
             "checked_seconds": 0,
         }
@@ -507,7 +517,8 @@ def make_server(
     server = server_type((host, port), ViewerRequestHandler)
     server.viewer_index = index
     server.result_paths = list(result_paths or [])
-    probe = lambda: resident_probe(server.viewer_index, resident_url, checked=not no_resident_check)
+    probe = lambda: resident_probe(server.viewer_index, resident_url, checked=not no_resident_check,
+                                   api_key=lambda: settings_api_key(resident_url, local_only=_loopback(host)))
     server.bench_controller = bench_controller or BenchRunController(
         probe,
         repo_root=index.repo_root,
