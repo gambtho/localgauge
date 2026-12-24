@@ -22,7 +22,7 @@ from unittest import mock
 
 from evals import seatbelt, seatbelt_probes
 from evals.sandbox import (
-    Mount, OfflineSandboxPaths, SandboxPaths, build_bwrap_command, build_offline_bwrap_command, check_tools,
+    COMMAND_LINE_TOOLS, Mount, OfflineSandboxPaths, SandboxPaths, build_bwrap_command, build_offline_bwrap_command, check_tools,
     plan_offline_verifier, plan_solver, sandbox_backend, with_sandbox_note,
 )
 from tests.toolfixtures import ToolTree
@@ -488,7 +488,9 @@ class SupervisorTests(PlanCase):
         result = seatbelt_probes.run_probes(self.solver_paths())
 
         self.assertEqual((result["reached"], result["works_outside"]), ([], seatbelt_probes.ESCAPES))
-        self.assertEqual(result["broken"].keys() & {"git", "a local test server", "$TMPDIR"}, set())
+        # Tasks get git from the Command Line Tools; doctor reports a Mac that has only Xcode.
+        expected = {"a local test server", "$TMPDIR"} | ({"git"} if Path(COMMAND_LINE_TOOLS, "usr/bin/git").exists() else set())
+        self.assertEqual({name: why for name, why in result["broken"].items() if name in expected}, {})
 
     def test_failed_start_says_why(self):
         argv = self.argv("/bin/sh", "-c", "true")
