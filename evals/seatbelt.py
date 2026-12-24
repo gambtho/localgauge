@@ -36,7 +36,7 @@ if __name__ == "__main__":  # Started with -I, which leaves the repository off t
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from evals.sandbox import (
-    SANDBOX_EXEC, Mount, ModelBridge, SandboxPlan, toolchain_mount,
+    COMMAND_LINE_TOOLS, SANDBOX_EXEC, Mount, ModelBridge, SandboxPlan, toolchain_mount,
 )
 
 # Where servers that ask for any free port land. Every lower port stays closed.
@@ -52,7 +52,6 @@ COPIED_PARENTS = ("/opt/model", "/opt/python-deps")
 # The plan names Linux system folders; SYSTEM_FOLDERS and SYSTEM_FILES are the macOS ones.
 LINUX_SYSTEM = ("/usr", "/bin", "/lib", "/lib64", "/etc",
                 "/etc/hostname", "/etc/machine-id", "/etc/passwd", "/etc/group")
-COMMAND_LINE_TOOLS = "/Library/Developer/CommandLineTools"
 SYSTEM_FOLDERS = (
     "/usr/bin", "/usr/lib", "/usr/libexec", "/usr/sbin", "/usr/share", "/bin", "/sbin",
     "/System/Library", "/System/Cryptexes", "/System/Volumes/Preboot/Cryptexes", COMMAND_LINE_TOOLS,
@@ -176,6 +175,8 @@ def localize(plan: SandboxPlan, root: Path, *, python: Path, python_root: Path,
     workdir = translate(plan.workdir)
     environment.update({
         "PWD": workdir,
+        # Apple's git also reads a config inside Xcode.app, and stops because it may not open that file.
+        "GIT_CONFIG_NOSYSTEM": "1",
         # Cleanup kills detached processes, so git must not tidy up in the background.
         "GIT_CONFIG_COUNT": "2",
         "GIT_CONFIG_KEY_0": "gc.auto", "GIT_CONFIG_VALUE_0": "0",

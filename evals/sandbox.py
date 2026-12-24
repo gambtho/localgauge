@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import json
 import os
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 from pathlib import Path
@@ -25,6 +27,9 @@ BACKEND_ENV = "LOCALGAUGE_SANDBOX"
 BUBBLEWRAP = "bubblewrap"
 SEATBELT = "seatbelt"
 SANDBOX_EXEC = "/usr/bin/sandbox-exec"
+COMMAND_LINE_TOOLS = "/Library/Developer/CommandLineTools"  # Where macOS tasks get git.
+# Kept out of the task files: editing one would change the task's version.
+UNGRADABLE_PATH = Path(__file__).resolve().parent / "tasks" / "ungradable.json"
 
 
 def sandbox_backend(environ: Mapping[str, str], *, platform: str = sys.platform) -> str:
@@ -35,6 +40,32 @@ def sandbox_backend(environ: Mapping[str, str], *, platform: str = sys.platform)
     if backend == SEATBELT and platform != "darwin":
         raise RuntimeError(f"{BACKEND_ENV}={SEATBELT} works only on macOS")
     return backend
+
+
+def sandbox_record() -> dict[str, str]:
+    """Return what a result says about where its tasks ran."""
+    return {"os": "macos" if sys.platform == "darwin" else sys.platform, "backend": sandbox_backend(os.environ)}
+
+
+def ungradable_reason(task: str) -> str | None:
+    """Say why this system can't grade the task whatever the model does, or None."""
+    return json.loads(UNGRADABLE_PATH.read_text()).get(sandbox_record()["os"], {}).get(task)
+
+
+@contextlib.contextmanager
+def attempt_turn(folder: str | None = None) -> Iterator[None]:
+    """On macOS, wait for this user's other attempts, so that none waits while its time limit runs."""
+    if sandbox_backend(os.environ) != SEATBELT:
+        yield
+        return
+    folder = folder or os.confstr(65537)  # _CS_DARWIN_USER_TEMP_DIR: one per user, whatever TMPDIR says.
+    with open(Path(folder, "localgauge-attempt.lock"), "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("waiting for another Localgauge attempt on this Mac to finish", file=sys.stderr, flush=True)
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
 
 
 @dataclass(frozen=True)
@@ -124,6 +155,11 @@ _INSTALL_FIX = {
     "go": "Install Go (Debian/Ubuntu: `sudo apt install golang-go`), or put the bin directory of a Go install first on PATH.",
     "python3": "Install Python 3 (Debian/Ubuntu: `sudo apt install python3`), or put the bin directory of a Python install first on PATH.",
 }
+if sys.platform == "darwin":
+    _INSTALL_FIX = {name: f"Install {name} and put its bin folder first on PATH (docs/run-on-mac.md, step 1)."
+                    for name in _INSTALL_FIX}
+    _INSTALL_FIX["bwrap"] = ("macOS has no Bubblewrap. Use the experimental macOS sandbox (docs/run-on-mac.md), "
+                             "or run tasks on a Linux machine (docs/serve-on-mac.md).")
 _PROBE_SCRIPT = """
 import importlib.util, json, sys
 packages = {}

@@ -47,6 +47,7 @@ from evals.run_frontier_task import (
     load_frontier_subset,
 )
 from evals.run_task import load_runner_task, verify_submission
+from evals.sandbox import sandbox_record
 from evals.schema2 import adapt_result
 from evals.task import FixtureSpec, prepare_attempt
 from evals.task_sets import load_task_set
@@ -967,6 +968,7 @@ def run(args: argparse.Namespace) -> int:
         **({"frontier_model": roles["planner" if route.mode == "A" else "reviewer"]["model"]} if phase_role else {}),
         **({"local_model": local_model} if local_model is not None else {"model": record_model, "profile": executor.profile}),
         **({"external_approved_targets": approval_provenance} if approval_provenance else {}),
+        "sandbox": sandbox_record(),
         "hosted_requests_before": initial_requests,
         "tasks": [],
         "aborted": None,

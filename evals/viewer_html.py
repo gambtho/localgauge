@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlencode
 
+from evals.schema2 import sandbox_name
 from evals.viewer import ViewerIndex, setup_label
 
 
@@ -679,10 +680,13 @@ def render_suite(index: ViewerIndex, data: Mapping[str, Any], query: str) -> str
         tool_errors = sum(int(task.get("tool_errors") or 0) for task in language_tasks)
         languages.append(f"<tr><td>{esc(language)}</td><td class=\"mono\">{pct(passes / attempts if attempts else None)} · {passes}/{attempts}</td><td class=\"r mono\">{seconds(mean_seconds)}</td><td class=\"r mono\">{tool_errors}</td></tr>")
     failure_text = _failure_text((record.get("overall") or {}).get("failure_categories") or {})
+    skipped = "".join(f"<li><span class=\"mono\">{esc(row.get('task'))}</span>: {esc(row.get('reason'))}</li>" for row in record.get("skipped_tasks") or ())
+    if skipped:
+        skipped = f'<section><h2 class="h2">Skipped tasks</h2><p class="hint">Not counted as a pass or a fail.</p><ul>{skipped}</ul></section>'
     setup = record.get("setup") or {}
     machine_id = record.get("machine_id")
     machine_link = f'<a href="/machines/{path_segment(machine_id)}">{esc(machine_id)}</a>' if machine_id else "not reported"
-    body = f"""<nav class="hint"><a href="/overview?set={esc((record.get('task_set') or {}).get('id'))}">Overview</a> / Suites / {esc(data['run_id'])}</nav><header><h1 class="h1">Localgauge suite: {esc(model_title(setup))}</h1><p class="sub">{esc(setup.get('model'))} · {esc((record.get('task_set') or {}).get('id'))} · {machine_link}{(' · ' + esc(str(record.get('finished_at'))[:10])) if record.get('finished_at') else ''}</p><div><span class="tag">{len(data['tasks'])} tasks</span> <span class="tag">{data.get('attempts')} attempts</span> <span class="tag">run {esc(data['run_id'])}</span></div></header><section class="grid"><div class="panel pad"{evidence_title("derived")}><span class="hint">Pass rate</span><h2 class="mono">{_rate_text(data)}</h2><p class="hint">Passes / attempts, then the 95% range over tasks.</p></div><div class="panel pad"{evidence_title("measured")}><span class="hint">Time</span><h2 class="mono">{seconds((record.get('overall') or {}).get('mean_wall_seconds'))}</h2><p class="hint">Average time per attempt, failures included.</p></div><div class="panel pad"{evidence_title("measured")}><span class="hint">Failures</span><h2>{esc(failure_text)}</h2></div></section><section><h2 class="h2">By language</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>Language</th><th>Pass rate</th><th class="r">Mean time</th><th class="r">Tool errors</th></tr></thead><tbody>{''.join(languages) or '<tr><td colspan="4">No language summary reported.</td></tr>'}</tbody></table></div></section><section><h2 class="h2">Per task</h2><div class="panel table-wrap"><table class="data"><caption class="hint">Fewest passes first. Click P or F to open that attempt.</caption><thead><tr><th>Task</th><th>Language</th><th>Attempts</th><th>Passed</th><th class="r">Mean time</th><th class="r">Generated tokens</th><th class="r">Tool errors</th><th>Failures</th></tr></thead><tbody>{''.join(task_rows)}</tbody></table></div></section><details><summary>Missing attempts</summary><p class="note">A “?” means that attempt's record is missing. It isn't counted, and it isn't shown as a failure.</p></details>"""
+    body = f"""<nav class="hint"><a href="/overview?set={esc((record.get('task_set') or {}).get('id'))}">Overview</a> / Suites / {esc(data['run_id'])}</nav><header><h1 class="h1">Localgauge suite: {esc(model_title(setup))}</h1><p class="sub">{esc(setup.get('model'))} · {esc((record.get('task_set') or {}).get('id'))} · {machine_link}{(' · ' + esc(str(record.get('finished_at'))[:10])) if record.get('finished_at') else ''}</p><div><span class="tag">{len(data['tasks'])} tasks</span> <span class="tag">{data.get('attempts')} attempts</span> <span class="tag">run {esc(data['run_id'])}</span></div></header><section class="grid"><div class="panel pad"{evidence_title("derived")}><span class="hint">Pass rate</span><h2 class="mono">{_rate_text(data)}</h2><p class="hint">Passes / attempts, then the 95% range over tasks.</p></div><div class="panel pad"{evidence_title("measured")}><span class="hint">Time</span><h2 class="mono">{seconds((record.get('overall') or {}).get('mean_wall_seconds') if data.get('attempts') else None)}</h2><p class="hint">Average time per attempt, failures included.</p></div><div class="panel pad"{evidence_title("measured")}><span class="hint">Failures</span><h2>{esc(failure_text)}</h2></div></section><section><h2 class="h2">By language</h2><div class="panel table-wrap"><table class="data"><thead><tr><th>Language</th><th>Pass rate</th><th class="r">Mean time</th><th class="r">Tool errors</th></tr></thead><tbody>{''.join(languages) or '<tr><td colspan="4">No language summary reported.</td></tr>'}</tbody></table></div></section><section><h2 class="h2">Per task</h2><div class="panel table-wrap"><table class="data"><caption class="hint">Fewest passes first. Click P or F to open that attempt.</caption><thead><tr><th>Task</th><th>Language</th><th>Attempts</th><th>Passed</th><th class="r">Mean time</th><th class="r">Generated tokens</th><th class="r">Tool errors</th><th>Failures</th></tr></thead><tbody>{''.join(task_rows)}</tbody></table></div></section><details><summary>Missing attempts</summary><p class="note">A “?” means that attempt's record is missing. It isn't counted, and it isn't shown as a failure.</p></details>{skipped}"""
     return shell(index, "suite", "Localgauge suite", body, json_url=f"/suites/{path_segment(data['run_id'])}.json")
 
 
@@ -748,10 +752,11 @@ def render_compare(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
     left_options = "".join(f'<option value="{esc(row["row_id"])}"{(" selected" if row.get("row_id") == left.get("row_id") else "")}>{esc(row["label"])}</option>' for row in available)
     right_options = "".join(f'<option value="{esc(row["row_id"])}"{(" selected" if row.get("row_id") == right.get("row_id") else "")}>{esc(row["label"])}</option>' for row in available)
     task_rows = sorted(data.get("tasks", []), key=lambda item: (item["a"].get("passes") / item["a"].get("attempts", 1) == item["b"].get("passes") / item["b"].get("attempts", 1), item["task"]))
+    same_sandbox = sandbox_name(left.get("record") or {}) == sandbox_name(right.get("record") or {})
     tasks = []
     for item in task_rows:
         difference = item["b"]["passes"] / item["b"]["attempts"] - item["a"]["passes"] / item["a"]["attempts"]
-        tasks.append(f"<tr><td class=\"mono\">{esc(item['task'])}</td><td>{esc(item['a'].get('language'))}</td><td>{''.join(_attempt_link(index, item['a'], number) for number in range(1, item['a']['attempts'] + 1))}</td><td class=\"r mono\">{seconds(item['a'].get('mean_seconds'))}</td><td>{''.join(_attempt_link(index, item['b'], number) for number in range(1, item['b']['attempts'] + 1))}</td><td class=\"r mono\">{seconds(item['b'].get('mean_seconds'))}</td><td class=\"mono\">{_signed_points(difference)} · A {item['a']['passes']}/{item['a']['attempts']}, B {item['b']['passes']}/{item['b']['attempts']}</td></tr>")
+        tasks.append(f"<tr><td class=\"mono\">{esc(item['task'])}</td><td>{esc(item['a'].get('language'))}</td><td>{''.join(_attempt_link(index, item['a'], number) for number in range(1, item['a']['attempts'] + 1))}</td><td class=\"r mono\">{seconds(item['a'].get('mean_seconds'))}</td><td>{''.join(_attempt_link(index, item['b'], number) for number in range(1, item['b']['attempts'] + 1))}</td><td class=\"r mono\">{seconds(item['b'].get('mean_seconds'))}</td><td class=\"mono\">{_signed_points(difference) + ' · ' if same_sandbox else ''}A {item['a']['passes']}/{item['a']['attempts']}, B {item['b']['passes']}/{item['b']['attempts']}</td></tr>")
     interval = verdict.get("interval") or {}
     direction = verdict.get("direction")
     if data.get("status") == "no_results":
@@ -762,6 +767,8 @@ def render_compare(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
         headline = "Choose two different models"
     elif data.get("status") == "different_machines":
         headline = "These ran on different machines, so pass rate and speed aren't compared"
+    elif data.get("status") == "different_sandboxes":
+        headline = "Their tasks ran in different sandboxes, so pass rate and speed aren't compared"
     elif data.get("status") == "no_shared_tasks":
         headline = "These models have no task in common"
     else:
@@ -774,6 +781,8 @@ def render_compare(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
     speed = verdict.get("speed_gap_seconds") or {}
     if data.get("status") == "different_machines":
         speed_text = '<b>Speed:</b> not compared across different hardware'
+    elif data.get("status") == "different_sandboxes":
+        speed_text = '<b>Speed:</b> not compared across different sandboxes'
     elif speed.get("estimate") is None:
         speed_reason = "need 5" if speed.get("unknown_reason") == "fewer than five shared passed tasks" else str(speed.get("unknown_reason") or "not reported")
         speed_text = f"<b>Speed:</b> <span class=\"tag caution\">▲ not enough tasks both passed</span> {esc(speed_reason)}"
@@ -804,6 +813,7 @@ def render_compare(index: ViewerIndex, data: Mapping[str, Any], query: str) -> s
         ("Sampling", json.dumps(left_setup.get("sampling") or {}, sort_keys=True), json.dumps(right_setup.get("sampling") or {}, sort_keys=True)),
         ("Attempts per task", left.get("attempts", 0) // max(1, left.get("task_count", 0)), right.get("attempts", 0) // max(1, right.get("task_count", 0))),
         ("Machine", left.get("machine_id"), right.get("machine_id")),
+        ("Sandbox", sandbox_name(left.get("record") or {}), sandbox_name(right.get("record") or {})),
     ]
     settings = "".join(f"<tr><td>{esc(label)}</td><td class=\"mono\">{esc(a)}</td><td class=\"mono\">{esc(b)}</td></tr>" for label, a, b in differences if a != b)
     task_version = (data.get("task_set") or {}).get("version")

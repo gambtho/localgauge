@@ -50,7 +50,9 @@ from evals.run_task import (
     wait_for_slot_idle,
 )
 from evals.real_tasks import stage_solver_go_modules
-from evals.sandbox import GO_MOD_CACHE, SandboxPaths, build_bwrap_command, with_sandbox_note
+from evals.sandbox import (
+    GO_MOD_CACHE, SandboxPaths, attempt_turn, build_bwrap_command, sandbox_record, with_sandbox_note,
+)
 from evals.schema2 import adapt_result
 from evals.task import _git_environment as _task_git_environment
 from evals.task import snapshot_tree
@@ -758,6 +760,13 @@ def _validate_request(request: DelegationRequest) -> DelegationRequest:
     return replace(request, allowed_paths=allowed)
 
 
+def _sandbox_facts() -> dict[str, Any]:
+    try:
+        return {"sandbox": sandbox_record()}
+    except RuntimeError:  # The sandbox setting is wrong; the result already says so.
+        return {}
+
+
 def _delegation_result(
     request: DelegationRequest, document: dict[str, Any], run_id: str, *, hosted: HostedExecutor | None = None,
 ) -> dict[str, Any]:
@@ -796,6 +805,7 @@ def _delegation_result(
     source = {
         "capped": None,
         "local_caps": local_caps,
+        **_sandbox_facts(),
         **document,
         "schema_version": 2,
         "attempts": attempts,
@@ -1026,10 +1036,11 @@ def _escalate(
             worker = {"timed_out": True, "tokens": stop.tokens, "elapsed_wall_seconds": stop.wall_seconds,
                       "intervention_reasons": ["timeout"]}
         hosted_changed = snapshot_tree(workspace) != before
-        document = _grade_attempt(
-            hosted_request, prepared=prepared, run_root=root, attempt_root=workspace, baseline_root=baseline_root,
-            worker=worker, hosted_executor=hosted, started=started,
-        )
+        with attempt_turn():
+            document = _grade_attempt(
+                hosted_request, prepared=prepared, run_root=root, attempt_root=workspace, baseline_root=baseline_root,
+                worker=worker, hosted_executor=hosted, started=started,
+            )
         hosted_result = _delegation_result(hosted_request, document, run_id, hosted=hosted)
     except HostedProviderFailure as failure:
         fields: dict[str, Any] = {"retryable_later": failure.retryable_later}
@@ -1125,19 +1136,20 @@ def delegate(
             solver_cache = stage_solver_go_modules(
                 request.solver_dependency_root or baseline_root, request.module_cache, run_root / "solver-go-mod",
             )
-        if hosted_executor is not None:
-            worker = run_hosted_worker(
-                attempt_root, _worker_prompt(request), hosted=hosted_executor,
-                timeout_seconds=request.timeout_seconds, max_tokens=request.max_tokens, module_cache=solver_cache,
-                include_pytest=request.solver_dependency_root is None,
+        with attempt_turn():
+            if hosted_executor is not None:
+                worker = run_hosted_worker(
+                    attempt_root, _worker_prompt(request), hosted=hosted_executor,
+                    timeout_seconds=request.timeout_seconds, max_tokens=request.max_tokens, module_cache=solver_cache,
+                    include_pytest=request.solver_dependency_root is None,
+                )
+            else:
+                worker_request = replace(request, module_cache=solver_cache)
+                worker = (worker_runner or _run_local_worker)(attempt_root, _worker_prompt(request), worker_request)
+            document = _grade_attempt(
+                request, prepared=prepared, run_root=run_root, attempt_root=attempt_root, baseline_root=baseline_root,
+                worker=worker, hosted_executor=hosted_executor, started=started,
             )
-        else:
-            worker_request = replace(request, module_cache=solver_cache)
-            worker = (worker_runner or _run_local_worker)(attempt_root, _worker_prompt(request), worker_request)
-        document = _grade_attempt(
-            request, prepared=prepared, run_root=run_root, attempt_root=attempt_root, baseline_root=baseline_root,
-            worker=worker, hosted_executor=hosted_executor, started=started,
-        )
         local_result = _delegation_result(request, document, run_id, hosted=hosted_executor)
         if escalation is None:
             return local_result

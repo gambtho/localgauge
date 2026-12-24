@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from evals.private_tasks import without_task_text
-from evals.schema2 import adapt_result, coverage_state, reconcile_suite_setups
+from evals.schema2 import adapt_result, coverage_state, reconcile_suite_setups, sandbox_name
 from evals.verdicts import compare_setups, rate_interval
 
 
@@ -105,6 +105,8 @@ def setup_label(setup: Mapping[str, Any]) -> str:
             name = f"{name} {context_label}"
     if quant and str(quant) not in name:
         name = f"{name} {quant}"
+    if setup.get("sandbox"):  # Set only when tasks ran somewhere other than Bubblewrap on Linux.
+        name = f"{name} ({setup['sandbox'].get('os')} sandbox)"
     return " ".join(name.split())
 
 
@@ -565,7 +567,8 @@ class ViewerIndex:
                 {task["task"] for task in resident["tasks"]} & {task["task"] for task in row["tasks"]}
                 if resident else set()
             )
-            if resident and not row["is_resident"] and row["same_machine"] and len(shared_tasks) >= 5:
+            same_sandbox = resident is None or sandbox_name(resident["record"]) == sandbox_name(row["record"])
+            if resident and not row["is_resident"] and row["same_machine"] and same_sandbox and len(shared_tasks) >= 5:
                 row["verdict"] = compare_setups(resident["tasks"], row["tasks"])
                 direction = row["verdict"].get("direction")
                 row["verdict_display"] = {
@@ -586,7 +589,8 @@ class ViewerIndex:
                     "other_machines" if comparison_machine_id and not row["same_machine"] else "not_compared"
                 )
                 if resident and not row["is_resident"] and row["same_machine"]:
-                    row["comparison_unknown_reason"] = "fewer than five shared tasks"
+                    row["comparison_unknown_reason"] = (
+                        "fewer than five shared tasks" if same_sandbox else "tasks ran in a different sandbox")
         if sort == "tokens":
             rows.sort(key=lambda row: row.get("mean_generated_tokens") if row.get("mean_generated_tokens") is not None else float("inf"))
         else:
@@ -811,9 +815,10 @@ class ViewerIndex:
         task_ids = sorted(left_tasks.keys() & right_tasks.keys())
         if not task_ids:
             return {"status": "no_shared_tasks", "a": left, "b": right, "tasks": [], "verdict": None}
-        if left.get("machine_id") != right.get("machine_id"):
+        same_machine = left.get("machine_id") == right.get("machine_id")
+        if not same_machine or sandbox_name(left["record"]) != sandbox_name(right["record"]):
             return {
-                "status": "different_machines",
+                "status": "different_sandboxes" if same_machine else "different_machines",
                 "task_set": dict(left["task_set"]),
                 "a": left,
                 "b": right,

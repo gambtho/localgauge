@@ -31,7 +31,7 @@ from evals.run_task import (
     make_result_portable,
     parse_pi_events,
 )
-from evals.sandbox import SandboxPaths, build_bwrap_command
+from evals.sandbox import SandboxPaths, build_bwrap_command, sandbox_record
 from evals.schema2 import adapt_result
 from evals.task import FixtureSpec, prepare_attempt, verify_attempt
 from evals.task_sets import load_task_set
@@ -305,6 +305,7 @@ def run_one(args: argparse.Namespace) -> int:
             "temperature": "provider default (not overridden)",
             "thinking": "medium",
         },
+        "sandbox": sandbox_record(),
         "attempt": None,
         "aborted": None,
     }

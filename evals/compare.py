@@ -19,6 +19,7 @@ from typing import Any
 from evals import compare_profile
 from evals.catalogue import TAGS, ClaimSet, ClaimTask, load_claim_set, read_document, task_key
 from evals.private_tasks import refuse_public_folders
+from evals.schema2 import sandbox_name
 
 DEFAULT_CATALOGUE = Path(__file__).resolve().parent / "catalogue.json"
 ATTEMPTS = 3
@@ -41,7 +42,7 @@ TIERS = (
 CUT_OFF_SLACK_SECONDS = 30
 PROMPT_SIZES = (("under 32K", 32 * 1024), ("32K to 64K", 64 * 1024 + 1), ("over 64K", math.inf))
 # What must match before two attempts at one task can be set side by side.
-MATCHED = ("task_version", "prepared_sha256", "scoring rule")
+MATCHED = ("task_version", "prepared_sha256", "scoring rule", "sandbox")
 
 
 def _count(number: int, noun: str, plural: str | None = None) -> str:
@@ -184,7 +185,7 @@ def build_row(name: str, records: Iterable[Mapping[str, Any]], claim: ClaimSet) 
                 row.stops.append({"row": name, **shown, "reason": reason})
                 continue
             rule = ((attempt.get("verification") or {}).get("ignored_files") or {}).get("rule")
-            files = (record["task_set"]["version"], attempt["prepared_sha256"], rule)
+            files = (record["task_set"]["version"], attempt["prepared_sha256"], rule, sandbox_name(record))
             scored.setdefault(key, []).append((files, dict(attempt)))
     if len(setups) > 1:
         raise ValueError(f"{name} records come from {len(setups)} setups; give one model with one set of settings")

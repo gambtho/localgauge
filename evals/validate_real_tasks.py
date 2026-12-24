@@ -23,7 +23,7 @@ from evals.real_tasks import (
     prepare_real_attempt,
     stage_solver_go_modules,
 )
-from evals.sandbox import OfflineSandboxPaths, build_offline_bwrap_command
+from evals.sandbox import OfflineSandboxPaths, attempt_turn, build_offline_bwrap_command, ungradable_reason
 
 
 def discover_real_tasks(repo_root: Path | str, selected: str | None = None) -> list[Path]:
@@ -229,12 +229,17 @@ def validate_manifests(
     *,
     check_solver_feedback: bool = False,
 ) -> dict[str, Any]:
-    rows = [
-        validate_manifest(path, Path(cache_dir), cache_only=cache_only, check_solver_feedback=check_solver_feedback)
-        for path in manifests
-    ]
+    rows, skipped = [], {}
+    for path in manifests:
+        if reason := ungradable_reason(path.parent.name):
+            skipped[path.parent.name] = reason
+            continue
+        with attempt_turn():
+            rows.append(validate_manifest(path, Path(cache_dir), cache_only=cache_only,
+                                          check_solver_feedback=check_solver_feedback))
     return {
         "pass": bool(rows) and all(row["valid"] for row in rows),
+        **({"skipped": skipped} if skipped else {}),
         "task_count": len(rows),
         "cache_only": cache_only,
         "tasks": rows,
