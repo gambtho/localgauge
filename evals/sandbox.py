@@ -426,8 +426,10 @@ class SandboxPlan:
     ``Mount.source`` and ``ModelBridge.socket`` are host paths; every other path is
     the name used inside the sandbox. Those names appear only in mounts,
     ``temp_dir``, ``workdir``, ``command[0]`` and environment values. Other command
-    arguments are opaque: they can hold a prompt or shell text. The renderer
-    supplies ``/dev`` and ``/proc``, so an environment value can name ``/dev/null``.
+    arguments are opaque: they can hold a prompt or shell text. A command that
+    passes sandbox paths there, as ``check_real_task_names`` does, needs a
+    renderer that keeps those names, such as Bubblewrap. The renderer supplies
+    ``/dev`` and ``/proc``, so an environment value can name ``/dev/null``.
 
     Some rules have no field because no plan turns them off. A renderer must
     clear the inherited environment, start the command in its own session, and
