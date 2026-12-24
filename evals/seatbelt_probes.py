@@ -10,7 +10,6 @@ from __future__ import annotations
 import json
 import os
 import random
-import signal
 import socket
 import subprocess
 import sys
@@ -148,8 +147,7 @@ def run_probes(paths: SandboxPaths) -> dict[str, Any]:
             with attempt_turn():  # Otherwise a task that starts now would spend its time limit waiting.
                 inside = _probe(build_bwrap_command(paths, task_dir=task, state_dir=state,
                                                     inner_command=["/usr/bin/python3", *script]), task)
-            if inside["child"] and _alive(inside["child"]):
-                os.kill(inside["child"], signal.SIGKILL)
+            if inside["child"] and _alive(inside["child"]):  # Left alone: it ends by itself.
                 inside["reached"].append("keep a process running after the task ends")
             outside = _probe([sys.executable, "-c", PROBE, json.dumps({**setup, "inside": False})], task)
     finally:
@@ -193,7 +191,7 @@ def macos_checks(tools: Sequence[ToolCheck], paths: SandboxPaths | None, *,
             "(SECURITY.md)."))
     elif result["works_outside"] < ESCAPES:
         checks.append(ToolCheck(
-            "sandbox", "warn", f"only {result['works_outside']} of {ESCAPES} escape attempts work outside the sandbox, "
+            "sandbox", "fail", f"only {result['works_outside']} of {ESCAPES} escape attempts work outside the sandbox, "
             "so blocking the others proves nothing", "Run doctor from a normal Terminal window, not from another sandbox."))
     else:
         checks.append(ToolCheck("sandbox", "ok", f"blocked all {ESCAPES} escape attempts, and stopped a leftover process"))

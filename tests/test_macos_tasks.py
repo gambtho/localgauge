@@ -92,9 +92,11 @@ class DoctorTests(test_doctor.DoctorTestCase):
         self.assertIn("no such file", checks["sandbox"]["summary"])
 
     def test_a_probe_that_fails_outside_too_does_not_count_as_blocked(self):
+        self.write_config({})
         self.found["works_outside"] -= 1
-        _document, checks = self.mac()
-        self.assertEqual(checks["sandbox"]["status"], "warn")
+        document, checks = self.mac("--write", "--machine-id", "my-mac")
+        self.assertEqual(checks["sandbox"]["status"], "fail")
+        self.assertFalse(document["written"])
 
     def test_missing_git_fails_without_starting_a_sandbox(self):
         self.git.unlink()
