@@ -58,7 +58,7 @@ llama.cpp answers `{"status":"ok"}` once the model has loaded. This one check wo
 
 ### Why not use the Mac's network address?
 
-Localgauge won't send a key over plain HTTP to another machine's address, such as `http://192.168.1.20:8080/v1`. Anyone who can watch that network could read the key and the prompts. It stops with `API keys require HTTPS for non-loopback benchmark endpoints`. The tunnel encrypts the traffic, and Localgauge talks only to `127.0.0.1`. Don't remove the key to get around this: then anyone on the network could use the server.
+Localgauge won't send a key over plain HTTP to another machine's address, such as `http://my-mac.local:8080/v1`. Anyone who can watch that network could read the key and the prompts. It stops with `API keys require HTTPS for non-loopback benchmark endpoints`. The tunnel encrypts the traffic, and Localgauge talks only to `127.0.0.1`. Don't remove the key to get around this: then anyone on the network could use the server.
 
 ## 3. Set up Localgauge on Linux
 
