@@ -19,7 +19,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from evals.sandbox import COMMAND_LINE_TOOLS, SandboxPaths, ToolCheck, build_bwrap_command
+from evals.sandbox import COMMAND_LINE_TOOLS, SandboxPaths, ToolCheck, attempt_turn, build_bwrap_command
 
 TIMEOUT_SECONDS = 90
 # With rules that look right, macOS 27.2 left about half of the used ports open, so try many.
@@ -125,7 +125,7 @@ def _probe(command: list[str], folder: Path) -> dict[str, Any]:
         done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                               timeout=TIMEOUT_SECONDS, cwd=folder)
     except subprocess.TimeoutExpired:
-        raise RuntimeError(f"it didn't finish in {TIMEOUT_SECONDS} s; if a task is running, wait for it to end") from None
+        raise RuntimeError(f"it didn't finish in {TIMEOUT_SECONDS} s") from None
     try:
         return json.loads(done.stdout)
     except ValueError:
@@ -145,8 +145,9 @@ def run_probes(paths: SandboxPaths) -> dict[str, Any]:
             setup = {"secret": str(secret), "home": str(Path.home()), "outsider": os.getpid(),
                      "ports": [server.getsockname()[1] for server in servers]}
             script = ["-c", PROBE, json.dumps({**setup, "inside": True})]
-            inside = _probe(build_bwrap_command(paths, task_dir=task, state_dir=state,
-                                                inner_command=["/usr/bin/python3", *script]), task)
+            with attempt_turn():  # Otherwise a task that starts now would spend its time limit waiting.
+                inside = _probe(build_bwrap_command(paths, task_dir=task, state_dir=state,
+                                                    inner_command=["/usr/bin/python3", *script]), task)
             if inside["child"] and _alive(inside["child"]):
                 os.kill(inside["child"], signal.SIGKILL)
                 inside["reached"].append("keep a process running after the task ends")

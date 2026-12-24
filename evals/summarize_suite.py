@@ -134,6 +134,7 @@ def summarize_suite(
         "languages": languages,
         "tasks": sorted(tasks, key=lambda row: str(row["task"])),
         "failed_attempts": failed_attempts,
+        **next(({"sandbox": document["sandbox"]} for document in rows if document.get("sandbox")), {}),
         **({"skipped_tasks": skipped} if skipped else {}),
     })
 

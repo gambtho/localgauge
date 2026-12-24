@@ -400,7 +400,6 @@ def _write_summary(
         "profile": (first.get("setup") or {}).get("profile") or first.get("profile", "pi-local"),
         "server": first.get("server") or {},
         "settings": settings,
-        **({"sandbox": first["sandbox"]} if first.get("sandbox") else {}),
         "held_out": bool(first.get("held_out")),
     })
     if comparison := compare_profile.suite_comparison(documents):

@@ -35,7 +35,7 @@ A `task_run` from `evals.run_task` or `evals.run_suite`, and a suite's `summary.
 
 A `task_run`, a delegation result, a hybrid run and a suite's `summary.json` also say where the tasks ran, in `sandbox`: its `os` (`linux` or `macos`) and its `backend` (`bubblewrap` or `seatbelt`). A record without it came from Bubblewrap on Linux. Any other sandbox is part of `setup`, so it has its own `setup.id` and its results are never pooled or compared with Linux ones, even on the same computer.
 
-Some tasks can't be graded on every system, whatever the model does; `evals/tasks/ungradable.json` lists them. There, a `task_run` has no attempts and gives the reason in `skipped`. A `summary.json` lists such tasks under `skipped_tasks` and leaves them out of every count.
+Some tasks can't be graded on every system, whatever the model does; `evals/tasks/ungradable.json` lists them. There, a `task_run` from `evals.run_task` or `evals.run_suite` has no attempts and gives the reason in `skipped`. A `summary.json` lists such tasks under `skipped_tasks` and leaves them out of every count.
 
 Legacy fields keep schema-1 readers compatible while new consumers get one normalized root. The adapter starts with the original object, then replaces normalized fields. `server` is merged: original facts remain beside normalized `launch`, `evidence` and `unknown_reasons`. Prefer the normalized field when they disagree.
 

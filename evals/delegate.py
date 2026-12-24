@@ -760,6 +760,13 @@ def _validate_request(request: DelegationRequest) -> DelegationRequest:
     return replace(request, allowed_paths=allowed)
 
 
+def _sandbox_facts() -> dict[str, Any]:
+    try:
+        return {"sandbox": sandbox_record()}
+    except RuntimeError:  # The sandbox setting is wrong; the result already says so.
+        return {}
+
+
 def _delegation_result(
     request: DelegationRequest, document: dict[str, Any], run_id: str, *, hosted: HostedExecutor | None = None,
 ) -> dict[str, Any]:
@@ -798,6 +805,7 @@ def _delegation_result(
     source = {
         "capped": None,
         "local_caps": local_caps,
+        **_sandbox_facts(),
         **document,
         "schema_version": 2,
         "attempts": attempts,
@@ -911,7 +919,6 @@ def _grade_attempt(
         "agent_settled": bool(worker.get("agent_settled")),
         "intervention_reasons": list(worker.get("intervention_reasons") or ()),
         "server": worker.get("server") or {},
-        "sandbox": sandbox_record(),
         "scope": {
             "within_allowed_paths": scope_ok,
             "allowed_paths": list(request.allowed_paths),
@@ -1029,10 +1036,11 @@ def _escalate(
             worker = {"timed_out": True, "tokens": stop.tokens, "elapsed_wall_seconds": stop.wall_seconds,
                       "intervention_reasons": ["timeout"]}
         hosted_changed = snapshot_tree(workspace) != before
-        document = _grade_attempt(
-            hosted_request, prepared=prepared, run_root=root, attempt_root=workspace, baseline_root=baseline_root,
-            worker=worker, hosted_executor=hosted, started=started,
-        )
+        with attempt_turn():
+            document = _grade_attempt(
+                hosted_request, prepared=prepared, run_root=root, attempt_root=workspace, baseline_root=baseline_root,
+                worker=worker, hosted_executor=hosted, started=started,
+            )
         hosted_result = _delegation_result(hosted_request, document, run_id, hosted=hosted)
     except HostedProviderFailure as failure:
         fields: dict[str, Any] = {"retryable_later": failure.retryable_later}
