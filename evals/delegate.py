@@ -52,6 +52,7 @@ from evals.run_task import (
 from evals.real_tasks import stage_solver_go_modules
 from evals.sandbox import GO_MOD_CACHE, SandboxPaths, build_bwrap_command
 from evals.schema2 import adapt_result
+from evals.task import _git_environment as _task_git_environment
 from evals.task import snapshot_tree
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -97,15 +98,10 @@ WorkerRunner = Callable[[Path, str, DelegationRequest], dict[str, Any]]
 
 
 def _git_environment() -> dict[str, str]:
-    environment = os.environ.copy()
+    environment = _task_git_environment()
     for name in list(environment):
-        if name.startswith("GIT_") or name.lower() in {"http_proxy", "https_proxy", "all_proxy", "no_proxy"}:
+        if name.lower() in {"http_proxy", "https_proxy", "all_proxy", "no_proxy"}:
             environment.pop(name, None)
-    environment.update({
-        "GIT_CONFIG_GLOBAL": os.devnull,
-        "GIT_CONFIG_NOSYSTEM": "1",
-        "GIT_PAGER": "cat",
-    })
     return environment
 
 
@@ -614,6 +610,7 @@ def _run_local_worker(attempt: Path, prompt: str, request: DelegationRequest) ->
                     extra_env=environment,
                     read_only_binds=((request.module_cache, GO_MOD_CACHE),) if request.module_cache else (),
                     inference_socket=socket_path,
+                    inference_port=proxy.bridge_port,
                     include_pytest=request.solver_dependency_root is None,
                 )
             process = _popen_with_proxy_token(

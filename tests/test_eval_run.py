@@ -17,7 +17,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from bench.capture import parse_capture
-from evals.capture_proxy import RecordingProxy
+from evals.capture_proxy import RecordingProxy, free_bridge_port
 from evals.run_task import (
     _failure_category,
     _failure_modes,
@@ -138,6 +138,60 @@ class ProxySocketPathTests(unittest.TestCase):
         self.assertNotEqual(socket_path.parent, Path("/tmp"))
         self.assertEqual(socket_path.parent.stat().st_mode & 0o777, 0o700)
         shutil.rmtree(socket_path.parent)
+
+    def test_uses_the_platform_limit_for_the_scratch_socket(self):
+        # sun_path holds 108 bytes on Linux and 104 on macOS, both including the final NUL.
+        for platform, longest in (("linux", 107), ("darwin", 103)):
+            for length in (longest, longest + 1):
+                run_root = Path("/" + "r" * (length - len("//inference-1/proxy.sock")))
+                preferred = run_root / "inference-1" / "proxy.sock"
+                self.assertEqual(len(str(preferred)), length)
+                with self.subTest(platform=platform, length=length):
+                    socket_path = _proxy_socket_path(run_root, 1, platform=platform)
+                    if length == longest:
+                        self.assertEqual(socket_path, preferred)
+                    else:
+                        self.addCleanup(shutil.rmtree, socket_path.parent)
+                        self.assertLessEqual(len(os.fsencode(socket_path)), longest)
+
+    def test_falls_back_to_a_short_path_when_the_temporary_folder_is_long_too(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            long_folder = Path(temporary) / ("t" * 100)
+            long_folder.mkdir()
+            with mock.patch("tempfile.tempdir", str(long_folder)):
+                socket_path = _proxy_socket_path(long_folder / "model-run", 1, platform="darwin")
+            self.addCleanup(shutil.rmtree, socket_path.parent)
+
+            self.assertLessEqual(len(os.fsencode(socket_path)), 103)
+            self.assertEqual(socket_path.parent.stat().st_mode & 0o777, 0o700)
+            self.assertEqual(list(long_folder.iterdir()), [])
+
+
+class BridgePortTests(unittest.TestCase):
+    def test_each_attempt_gets_its_own_free_bridge_port(self):
+        ports = []
+        with tempfile.TemporaryDirectory() as temporary:
+            for number in range(4):
+                socket_path = Path(temporary) / f"{number}.sock"
+                with RecordingProxy("http://127.0.0.1:9/v1", Path(temporary) / "c.jsonl", socket_path=socket_path) as proxy:
+                    self.assertEqual(proxy.base_url, f"http://127.0.0.1:{proxy.bridge_port}/v1")
+                    self.assertTrue(49152 <= proxy.bridge_port <= 65535, proxy.bridge_port)
+                    ports.append(proxy.bridge_port)
+
+        # Two random picks can match; four the same means the port is fixed.
+        self.assertGreater(len(set(ports)), 1)
+
+    def test_bridge_port_skips_ports_in_use(self):
+        with socket.socket() as busy, socket.socket() as probe:
+            busy.bind(("127.0.0.1", 0))
+            busy.listen()
+            probe.bind(("127.0.0.1", 0))
+            free = probe.getsockname()[1]
+            probe.close()
+
+            self.assertEqual(free_bridge_port([busy.getsockname()[1], free]), free)
+            with self.assertRaisesRegex(RuntimeError, "no free port"):
+                free_bridge_port([busy.getsockname()[1]])
 
 
 class ProcessCleanupTests(unittest.TestCase):

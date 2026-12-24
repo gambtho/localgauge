@@ -112,7 +112,10 @@ class CompareTestCase(RunRecordTestCase):
         def sandbox(_paths, *, task_dir, state_dir, inner_command, inference_socket=None, extra_env=None, **options):
             if inference_socket is None:
                 return inner_command
-            environment = {key: value for key, value in extra_env.items() if key != "PI_BENCH_TOKEN_FD"}
+            # Every launch has its own bridge port; the worker must be sent to that same port.
+            bridge = f"http://127.0.0.1:{options.pop('inference_port')}/v1"
+            environment = {key: "BRIDGE" if value == bridge else value
+                           for key, value in extra_env.items() if key != "PI_BENCH_TOKEN_FD"}
             self.launches.append({"command": inner_command, "environment": environment, "options": options})
             return [sys.executable, "-c", FAKE_PI.replace(CHAT, path), json.dumps(plan), str(task_dir),
                     str(inference_socket), extra_env["PI_BENCH_TOKEN_FD"]]
@@ -378,9 +381,9 @@ class SuiteCommandTests(CompareTestCase):
         self.assertNotIn("models", record["attempts"][0])
         self.assertNotIn("request_errors", record["attempts"][0])
         self.assertEqual(self.launches[0]["environment"], {
-            "PI_LOCAL_BASE_URL": "http://127.0.0.1:8080/v1", "PI_LOCAL_MODEL": "example/model",
+            "PI_LOCAL_BASE_URL": "BRIDGE", "PI_LOCAL_MODEL": "example/model",
             "PI_LOCAL_CONTEXT_WINDOW": "65536", "NODE_OPTIONS": "--require=/opt/model/bench/pi_fetch_capture.cjs",
-            "PI_BENCH_CAPTURE": "/dev/null", "PI_BENCH_SERVER_URL": "http://127.0.0.1:8080/v1",
+            "PI_BENCH_CAPTURE": "/dev/null", "PI_BENCH_SERVER_URL": "BRIDGE",
             "PI_BENCH_MAX_TOKENS": "8192", "PI_BENCH_TEMPERATURE": "0", "PI_BENCH_CACHE_PROMPT": "first-cold",
             "PI_BENCH_REDIRECT": "1",
         })

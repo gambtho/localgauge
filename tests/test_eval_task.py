@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from evals import delegate, real_tasks, task
 from evals.task import _git_environment, FixtureSpec, load_fixture_spec, prepare_attempt, snapshot_tree, verify_attempt
 
 
@@ -17,6 +18,39 @@ def init_repo(root: Path) -> None:
     subprocess.run(["git", "config", "user.name", "Evaluation"], cwd=root, env=environment, check=True)
     subprocess.run(["git", "add", "."], cwd=root, env=environment, check=True)
     subprocess.run(["git", "commit", "--no-gpg-sign", "-qm", "baseline"], cwd=root, env=environment, check=True)
+
+
+class GitMaintenanceTests(unittest.TestCase):
+    def packs_after_commit(self, environment: dict[str, str]) -> list[Path]:
+        """Commit in a repository where git's automatic cleanup is due, and return the packs it wrote."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            # git counts the loose objects in one folder, objects/17, to decide that cleanup is due.
+            names = (f"{number}\n".encode() for number in range(10_000))
+            due = [name for name in names if hashlib.sha1(b"blob %d\0" % len(name) + name).hexdigest().startswith("17")]
+            for number, content in enumerate(due[:4]):
+                (root / f"{number}.txt").write_bytes(content)
+
+            def git(*arguments: str) -> None:
+                subprocess.run(["git", *arguments], cwd=root, env=environment, check=True, capture_output=True)
+
+            git("init", "-q", "--template=")
+            for name, value in (("user.email", "eval@example.invalid"), ("user.name", "Evaluation"),
+                                ("gc.auto", "1"), ("gc.autoDetach", "false"), ("maintenance.auto", "true"),
+                                ("maintenance.autoDetach", "false"), ("maintenance.strategy", "gc")):
+                git("config", name, value)
+            git("add", ".")
+            git("commit", "--no-gpg-sign", "-qm", "baseline")
+            return list((root / ".git" / "objects" / "pack").glob("*.pack"))
+
+    def test_harness_git_never_starts_background_cleanup(self):
+        unprotected = {name: value for name, value in _git_environment().items() if not name.startswith("GIT_CONFIG_")}
+        unprotected.update({"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"})
+        self.assertTrue(self.packs_after_commit(unprotected), "cleanup was not due, so this test proves nothing")
+
+        for module in (task, real_tasks, delegate):
+            with self.subTest(module=module.__name__):
+                self.assertEqual(self.packs_after_commit(module._git_environment()), [])
 
 
 class FixtureSpecTests(unittest.TestCase):
