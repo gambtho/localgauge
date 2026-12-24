@@ -14,7 +14,7 @@ from evals.schema2 import adapt_result
 from evals.summarize_suite import summarize_suite
 from evals.validate_real_tasks import validate_manifests
 from evals.viewer import ViewerIndex
-from evals.viewer_html import render_compare
+from evals.viewer_html import render_compare, render_suite
 from tests import test_delegate_escalation, test_doctor, test_eval_run_record, test_eval_run_suite, test_route
 
 REPO = Path(__file__).resolve().parents[1]
@@ -141,6 +141,7 @@ class SeparateResultsTests(unittest.TestCase):
         html = render_compare(index, page, "set=set")
         self.assertIn("different sandboxes", html)
         self.assertIn("macos/seatbelt", html)
+        self.assertNotIn("0 pts", html)
         row = next(row for row in index.overview("set")["rows"] if row["setup_id"] == mac)
         self.assertIsNone(row["verdict"])
         self.assertEqual(row["comparison_unknown_reason"], "tasks ran in a different sandbox")
@@ -254,6 +255,18 @@ class SuiteTests(unittest.TestCase):
         self.assertIn(UNGRADABLE, (self.output / "summary.md").read_text())
         self.assertEqual(self.run_suite(*tasks, extra=("--resume",)), (0, []))
 
+    def test_a_suite_of_skipped_tasks_shows_why_and_no_rate(self):
+        on_mac(self, run_suite)
+        self.run_suite(f"evals/tasks/real/{UNGRADABLE}")
+        text = (self.output / "summary.md").read_text()
+        self.assertNotIn("0.0%", text)
+        self.assertIn("macos/seatbelt", text)
+        index = ViewerIndex.from_paths([self.output], repo_root=REPO)
+        (run_id,) = index.suites
+        page = render_suite(index, index.suite(run_id), "")
+        self.assertIn(UNGRADABLE, page)
+        self.assertIn("32-bit", page.split("Skipped tasks")[1])
+
     def test_a_mac_run_cannot_be_resumed_on_linux(self):
         with mock.patch.object(run_suite, "sandbox_record", return_value=MAC):
             self.run_suite("evals/tasks/polyglot/go-octal")
@@ -264,7 +277,7 @@ class SuiteTests(unittest.TestCase):
     def test_reference_checks_skip_it_too(self):
         on_mac(self)
         result = validate_manifests([REPO / f"evals/tasks/real/{UNGRADABLE}/task.json"], self.output, True)
-        self.assertTrue(result["pass"])
+        self.assertFalse(result["pass"])  # Nothing was checked.
         self.assertEqual(list(result["skipped"]), [UNGRADABLE])
 
 

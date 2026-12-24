@@ -238,7 +238,7 @@ def validate_manifests(
             rows.append(validate_manifest(path, Path(cache_dir), cache_only=cache_only,
                                           check_solver_feedback=check_solver_feedback))
     return {
-        "pass": bool(rows or skipped) and all(row["valid"] for row in rows),
+        "pass": bool(rows) and all(row["valid"] for row in rows),
         **({"skipped": skipped} if skipped else {}),
         "task_count": len(rows),
         "cache_only": cache_only,
