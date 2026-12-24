@@ -453,7 +453,7 @@ def _start(plan: SandboxPlan, system: Seatbelt, marker: str, root: Path) -> subp
                                 cwd=local.workdir, close_fds=False, start_new_session=True)
 
 
-def _attend(plan: SandboxPlan, system: Seatbelt, marker: str, starter: int, result: int) -> None:
+def _attend(plan: SandboxPlan, system: Seatbelt, marker: str, root: Path, starter: int, result: int) -> None:
     """Run the plan, stop everything it started, then report its exit code.
 
     ``starter`` reads as closed when the starter is gone. This process keeps the
@@ -461,7 +461,6 @@ def _attend(plan: SandboxPlan, system: Seatbelt, marker: str, starter: int, resu
     the sandbox and reads its output to the end therefore waits for that too, before
     it looks at the task folder.
     """
-    root = Path(tempfile.mkdtemp(prefix="lg-")).resolve()
     code, child = START_FAILED, None
     try:
         child = _start(plan, system, marker, root)
@@ -490,22 +489,31 @@ def supervise(plan: SandboxPlan, system: Seatbelt) -> int:
     if not _take_lock(system.lock_folder, harness):
         return START_FAILED
     marker = "localgauge.attempt." + os.urandom(12).hex()
+    root = Path(tempfile.mkdtemp(prefix="lg-")).resolve()
     result_read, result_write = os.pipe()
     starter_read, starter_write = os.pipe()
+    alive_read, alive_write = os.pipe()
     if os.fork() == 0:
         try:
             os.close(starter_write)
             os.setsid()
-            _attend(plan, system, marker, starter_read, result_write)
+            os.set_inheritable(alive_write, True)
+            _attend(plan, system, marker, root, starter_read, result_write)
         finally:
             os._exit(0)
-    os.close(result_write)
-    os.close(starter_read)
+    for descriptor in (result_write, starter_read, alive_write):
+        os.close(descriptor)
     while os.getppid() == harness:
         if _closed(result_read, 0.25):
             if answer := os.read(result_read, 1):
                 return answer[0]
-            kill_members(lambda: system.members(marker))  # The other process died without cleaning up.
+            # The other process died without cleaning up. sandbox-exec has no marker while it
+            # compiles the profile, but it does hold this pipe open, so go on until that closes.
+            closed = False
+            while not closed:
+                closed = _closed(alive_read, 0.05) and not os.read(alive_read, 4096)
+                kill_members(lambda: system.members(marker))
+            _remove(root)
             return START_FAILED
     return START_FAILED  # The harness is gone. Exiting closes the pipe that the other process watches.
 

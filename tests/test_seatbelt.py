@@ -290,6 +290,9 @@ class FakeSeatbelt:
 SUPERVISE = ("import sys; sys.path.insert(0, sys.argv[1])\n"
              "from evals import seatbelt; from tests.test_seatbelt import FakeSeatbelt\n"
              "system = seatbelt.Seatbelt() if sys.platform == 'darwin' else FakeSeatbelt(sys.argv[2])\n"
+             "if 'slow' in sys.argv:\n"
+             "    launcher = system.launcher\n"
+             "    system.launcher = lambda *a: ['/bin/sh', '-c', 'touch launching; sleep 2; exec \"$@\"', 'sh', *launcher(*a)]\n"
              "raise SystemExit(seatbelt.supervise(seatbelt.plan_from_json(sys.argv[3]), system))")
 # A child that leaves the session, the folder and the output pipes behind, then keeps writing.
 DETACHED = """
@@ -444,7 +447,19 @@ class SupervisorTests(PlanCase):
         os.kill(int(children[0]), signal.SIGKILL)
 
         self.assertEqual(process.wait(timeout=30), seatbelt.START_FAILED)
-        self.until(lambda: not running(pid), "the detached child survived")
+        self.assert_cleaned_up(pid)
+
+    def test_losing_the_watching_process_during_startup_leaves_nothing_running(self):
+        process = self.start([*self.argv("/bin/sh", "-c", "echo $$ > pid; exec sleep 60"), "slow"])
+        self.until((self.base / "task/launching").exists, "the launcher never started")
+        children = subprocess.run(["pgrep", "-P", str(process.pid)], capture_output=True, text=True).stdout.split()
+        os.kill(int(children[0]), signal.SIGKILL)
+
+        self.assertEqual(process.wait(timeout=30), seatbelt.START_FAILED)
+        time.sleep(3)  # A launcher that was missed has started the command by now.
+        started = self.base / "task/pid"
+        self.assertFalse(started.exists() and running(int(started.read_text() or 0)), "the command outlived the sandbox")
+        self.assertEqual(list((self.base / "scratch").iterdir()), [])
 
     def test_a_second_sandbox_waits_for_the_first(self):
         first = self.start(self.argv("/bin/sh", "-c", "touch started; sleep 2; touch finished"))
