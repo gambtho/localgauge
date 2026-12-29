@@ -1,13 +1,19 @@
 """The experimental Pi options: what they change in a launch and a record, and that they change nothing when off."""
 
 import json
+import os
+import shutil
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from evals import pi_options
 from evals.compare import build_row, infrastructure_stop
 from evals.pi_options import MOUNT, PiOptions
-from evals.summarize_suite import summarize_suite
+from evals.run_task import summarize_attempts, write_summary
+from evals.summarize_suite import markdown, summarize_suite
 from evals.verdicts import detect_resident_setup
 from evals.viewer import setup_label
 from tests.test_compare_profile import CHAT, CompareTestCase
@@ -90,6 +96,9 @@ class SelectedTests(OptionsTestCase):
         plain, limited = self.local(), self.local("--shell-limit-seconds", "300")
         with self.assertRaisesRegex(ValueError, "different Pi options"):
             summarize_suite([plain, limited], benchmark_commit="c1", selection_seed=0)
+        summary = summarize_suite([limited], benchmark_commit="c1", selection_seed=0)
+        self.assertEqual(summary["pi_options"], limited["harness"]["pi_options"])
+        self.assertIn("shell limit 300 s", markdown(summary))
         for record in (plain, limited):
             record["task_set"]["version"] = "v1"  # The sample task has none, so it could not be compared at all.
         task = mock.Mock(key="sample", display="sample")
@@ -119,6 +128,33 @@ class SelectedTests(OptionsTestCase):
         self.assertEqual(self.launches, [])
 
 
+# Loads the reminder as Pi would, changes the folder it watches, then reports a tool result.
+DRIVE_REMINDER = """
+const [extension, folder] = process.argv.slice(1);
+const fs = require("node:fs");
+const handlers = {};
+require(extension)({ on: (name, handler) => { handlers[name] = handler; } });
+handlers.session_start({}, { cwd: folder });
+fs.rmSync(`${folder}/package`, { recursive: true });
+fs.writeFileSync(`${folder}/package`, "now a file");
+setTimeout(() => console.log(handlers.tool_result({ content: [] }) === undefined), 50);
+"""
+
+
+class ReminderTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "node is required")
+    def test_a_folder_replaced_by_a_file_is_an_edit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "package").mkdir()
+            (Path(folder) / "package" / "code.py").write_text("x = 1\n")
+            done = subprocess.run(
+                ["node", "-e", DRIVE_REMINDER, str(pi_options.SOURCES / "edit-reminder.cjs"), folder],
+                env={"PATH": os.environ["PATH"], "LOCALGAUGE_EDIT_REMINDER_SECONDS": "0.01"},
+                capture_output=True, text=True, timeout=30)
+        self.assertEqual(done.stdout.strip(), "true", done.stderr)
+        self.assertIn('"edited":true', done.stderr)
+
+
 class OutcomeTests(unittest.TestCase):
     def setUp(self):
         self.options = PiOptions({"edit_reminder": 900, "shell_limit": 300}, {})
@@ -129,6 +165,18 @@ class OutcomeTests(unittest.TestCase):
         self.assertIsNone(error)
         self.assertEqual(result, {"edit_reminder": {"fired": False, "checked_after_seconds": None},
                                   "shell_limit": {"set": 0, "reached": 0}})
+
+    def test_an_unscored_attempt_is_not_counted_as_a_failure(self):
+        attempts = [{"attempt": 1, "pass": True}, {"attempt": 2, "pass": False},
+                    {"attempt": 3, "pass": None, "infrastructure_error": "broke"}]
+        totals = summarize_attempts(attempts)
+        self.assertEqual([totals[name] for name in ("pass_count", "fail_count", "infrastructure_stop_count")], [1, 1, 1])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "summary.md"
+            write_summary(path, {"attempts": attempts})
+            text = path.read_text()
+        self.assertIn("Pass rate: 1/2", text)
+        self.assertIn("| 3 | not scored |", text)
 
     def test_every_kind_of_failure_is_an_infrastructure_stop(self):
         for stderr, message in (

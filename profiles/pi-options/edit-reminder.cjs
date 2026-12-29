@@ -12,7 +12,13 @@ function report(event) {
 
 // ctime moves on every change to a file, even when a command restores its mtime.
 function changeTime(file) {
-  return fs.lstatSync(file, { throwIfNoEntry: false })?.ctimeMs;
+  try {
+    return fs.lstatSync(file).ctimeMs;
+  } catch (error) {
+    // The file is gone, or a file has taken the place of its folder.
+    if (error.code === "ENOENT" || error.code === "ENOTDIR") return undefined;
+    throw error;
+  }
 }
 
 function filesBelow(folder) {

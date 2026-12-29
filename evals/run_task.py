@@ -514,10 +514,12 @@ def _sweep_locked(parent: Path, *, max_age_seconds: float, max_bytes: int, now: 
 def summarize_attempts(attempts: Iterable[dict[str, Any]]) -> dict[str, Any]:
     rows = list(attempts)
     passed = sum(bool(attempt.get("pass")) for attempt in rows)
+    stopped = sum(bool(attempt.get("infrastructure_error")) for attempt in rows)
     return {
         "attempt_count": len(rows),
         "pass_count": passed,
-        "fail_count": len(rows) - passed,
+        "fail_count": len(rows) - passed - stopped,
+        **({"infrastructure_stop_count": stopped} if stopped else {}),
         "intervention_count": sum(bool(attempt.get("needed_intervention")) for attempt in rows),
     }
 
@@ -569,7 +571,9 @@ def write_summary(path: Path, document: dict[str, Any]) -> None:
         f"- Started: `{document.get('started_at')}`",
         f"- Max tokens: `{(document.get('settings') or {}).get('max_tokens', 'n/a')}`",
         f"- Skipped: {document['skipped']}" if document.get("skipped")
-        else f"- Pass rate: {totals['pass_count']}/{totals['attempt_count']}",
+        else f"- Pass rate: {totals['pass_count']}/{totals['pass_count'] + totals['fail_count']}",
+        *([f"- Not scored, because of an infrastructure error: {stopped}"]
+          if (stopped := totals.get("infrastructure_stop_count")) else []),
         "",
         "| Attempt | Result | Wall s | Tools | Tool errors | Requests | Prompt | Cached | New | Generated | Cache % | Intervention | Intervention reasons | Criteria |",
         "|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|",
@@ -580,7 +584,7 @@ def write_summary(path: Path, document: dict[str, Any]) -> None:
         lines.append(
             "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
                 attempt.get("attempt"),
-                "pass" if attempt.get("pass") else "fail",
+                "not scored" if attempt.get("infrastructure_error") else "pass" if attempt.get("pass") else "fail",
                 attempt.get("elapsed_wall_seconds", "n/a"),
                 attempt.get("tool_calls", "n/a"),
                 attempt.get("tool_errors", "n/a"),
