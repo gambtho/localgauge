@@ -67,6 +67,7 @@ def build_setup(
     route: Mapping[str, str] | None = None,
     roles: Mapping[str, Mapping[str, str]] | None = None,
     sandbox: Mapping[str, str] | None = None,
+    pi_options: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Return a deterministic setup identity from all setup-changing facts."""
     identity = {
@@ -84,6 +85,9 @@ def build_setup(
     # Another sandbox is another setup, so its results never pool. Bubblewrap on Linux keeps its old ids.
     sandbox_identity = {"sandbox": dict(sandbox)} if sandbox_name({"sandbox": sandbox}) != sandbox_name({}) else {}
     identity.update(sandbox_identity)
+    # So is each experimental Pi option. A run without one keeps its old id.
+    option_identity = {"pi_options": dict(pi_options)} if pi_options else {}
+    identity.update(option_identity)
     encoded = json.dumps(
         identity,
         sort_keys=True,
@@ -114,6 +118,7 @@ def build_setup(
         **route_identity,
         **role_identity,
         **sandbox_identity,
+        **option_identity,
     }
 
 
@@ -537,7 +542,7 @@ def _normalise_failure(attempt: Mapping[str, Any]) -> str | None:
     old = attempt.get("failure_category")
     if old == "ran_out_of_tokens_or_turns":
         return "out_of_tokens"
-    if old in {"edited_tests", "out_of_scope", "timeout", "out_of_tokens", "tool_error", "no_edit", "wrong_fix", "missed_review_finding", "server_error"}:
+    if old in {"edited_tests", "out_of_scope", "timeout", "out_of_tokens", "tool_error", "no_edit", "wrong_fix", "missed_review_finding", "server_error", "infrastructure_error"}:
         return str(old)
     return None
 
@@ -712,6 +717,7 @@ def adapt_result(
             route=route,
             roles=roles,
             sandbox=document.get("sandbox"),
+            pi_options=(document.get("harness") or {}).get("pi_options"),
         )
     token_source = _token_source(document)
     unknown_reasons: dict[str, str] = dict(document.get("unknown_reasons") or {}) if is_schema2 else {}

@@ -64,7 +64,7 @@ The public claim set has 35 tasks and none are held out, so it can't show a tier
 `not shown` always comes with its reasons. The whole report has no R when any claim-set task:
 
 - has fewer than three scored attempts from either model;
-- ran from different files, shown by `task_version` or `prepared_sha256`, or was scored by a different rule, in any of its six attempts.
+- ran from different files, shown by `task_version` or `prepared_sha256`, was scored by a different rule, or used different [Pi options](pi-options.md), in any of its six attempts.
 
 A group of tasks also has no R when the frontier model passed under half of its attempts. The tasks are then too hard, or faulty. For the group of all tasks, that rules out every tier.
 

@@ -91,7 +91,7 @@ Before a real task is scored, files that the prepared files' own `.gitignore` ru
 
 A real-task record without `ignored_files` was scored before this rule: new ignored files counted as changes outside the allowed paths, so its `out_of_scope` result may come only from leftovers. Polyglot tasks don't use the rule. The saved patch is made after the deletion, so it leaves these files out.
 
-These fields aren't part of `setup.id`, so they don't change the id of any setup.
+These fields aren't part of `setup.id`, so they don't change the id of any setup. The exception is `harness.pi_options`, present only when a run used an [experimental Pi option](pi-options.md#what-the-record-says).
 
 ### Local headroom
 
@@ -267,6 +267,8 @@ The fixed first-match precedence is:
 Category triggers use exact verification criteria and observed events: `protected_file_hash_mismatch` or `protected_test_hash_mismatch`; `diff_out_of_scope`; timeout state or `test_timed_out`; `ran_out_of_tokens`, `ran_out_of_tokens_or_turns`, `missing_agent_settled`, or `usage.completion_tokens == max_tokens` in a request payload; a nonzero `tool_errors`; `no_implementation_diff` or `ran_tests == false` when tests are required; `test_failed` or `behavioral_test_failed`; and the review-only `missing_required_finding`, `unexpected_findings`, or `review_findings_mismatch` criteria. A passing attempt has null `failure_category`.
 
 An HTTP `response_status` (or `status` from provider-shaped captures) from 500 through 599 in `metrics.server_requests[]` is checked after `missed_review_finding`. Missing or false timeout state permits `server_error`; true timeout state already won. A failed attempt with no matching trigger has null category plus its other verification evidence. Historical `ran_out_of_tokens_or_turns` is normalized to `out_of_tokens` by the adapter.
+
+`infrastructure_error` replaces all of these when an [experimental Pi option](pi-options.md#what-the-record-says) failed. `pass` is then null.
 
 ## Launch and machine facts
 

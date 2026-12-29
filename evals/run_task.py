@@ -37,8 +37,9 @@ from evals.real_tasks import (
     prepare_real_attempt,
     stage_solver_go_modules,
 )
-from evals import compare_profile, private_tasks, settings
+from evals import compare_profile, pi_options, private_tasks, settings
 from evals.compare_profile import CompareProfile
+from evals.pi_options import PiOptions
 from evals.sandbox import (
     GO_MOD_CACHE, SandboxPaths, attempt_turn, build_bwrap_command, pi_version, sandbox_record, ungradable_reason,
     with_sandbox_note,
@@ -513,10 +514,12 @@ def _sweep_locked(parent: Path, *, max_age_seconds: float, max_bytes: int, now: 
 def summarize_attempts(attempts: Iterable[dict[str, Any]]) -> dict[str, Any]:
     rows = list(attempts)
     passed = sum(bool(attempt.get("pass")) for attempt in rows)
+    stopped = sum(bool(attempt.get("infrastructure_error")) for attempt in rows)
     return {
         "attempt_count": len(rows),
         "pass_count": passed,
-        "fail_count": len(rows) - passed,
+        "fail_count": len(rows) - passed - stopped,
+        **({"infrastructure_stop_count": stopped} if stopped else {}),
         "intervention_count": sum(bool(attempt.get("needed_intervention")) for attempt in rows),
     }
 
@@ -568,7 +571,9 @@ def write_summary(path: Path, document: dict[str, Any]) -> None:
         f"- Started: `{document.get('started_at')}`",
         f"- Max tokens: `{(document.get('settings') or {}).get('max_tokens', 'n/a')}`",
         f"- Skipped: {document['skipped']}" if document.get("skipped")
-        else f"- Pass rate: {totals['pass_count']}/{totals['attempt_count']}",
+        else f"- Pass rate: {totals['pass_count']}/{totals['pass_count'] + totals['fail_count']}",
+        *([f"- Not scored, because of an infrastructure error: {stopped}"]
+          if (stopped := totals.get("infrastructure_stop_count")) else []),
         "",
         "| Attempt | Result | Wall s | Tools | Tool errors | Requests | Prompt | Cached | New | Generated | Cache % | Intervention | Intervention reasons | Criteria |",
         "|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|",
@@ -579,7 +584,7 @@ def write_summary(path: Path, document: dict[str, Any]) -> None:
         lines.append(
             "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
                 attempt.get("attempt"),
-                "pass" if attempt.get("pass") else "fail",
+                "not scored" if attempt.get("infrastructure_error") else "pass" if attempt.get("pass") else "fail",
                 attempt.get("elapsed_wall_seconds", "n/a"),
                 attempt.get("tool_calls", "n/a"),
                 attempt.get("tool_errors", "n/a"),
@@ -860,6 +865,7 @@ def run_attempt(
     run_control: RunControl | None = None,
     api_key: str | None = None,
     compare: CompareProfile | None = None,
+    options: PiOptions | None = None,
 ) -> dict[str, Any]:
     adapter = compare.adapter if compare is not None else None
     if run_control is not None and run_control.cancelled.is_set():
@@ -913,6 +919,10 @@ def run_attempt(
         max_tokens=max_tokens,
         compare=compare,
     )
+    read_only_binds = ((solver_cache, GO_MOD_CACHE),) if solver_cache else ()
+    if options is not None:
+        environment.update(options.environment)
+        read_only_binds += (options.stage(run_root / f"pi-options-{number}"),)
     started = time.monotonic()
     timed_out = False
     slot_wait_seconds = 0.0
@@ -937,13 +947,14 @@ def run_attempt(
                     state_dir=state_dir,
                     inner_command=[
                         "/opt/model/profiles/pi-local/pi-local",
+                        *(options.arguments if options is not None else ()),
                         "--mode",
                         "json",
                         "-p",
                         with_sandbox_note(spec.prompt if isinstance(spec, RealTaskManifest) else spec.task, paths),
                     ],
                     extra_env=environment,
-                    read_only_binds=((solver_cache, GO_MOD_CACHE),) if solver_cache else (),
+                    read_only_binds=read_only_binds,
                     inference_socket=socket_path,
                     inference_port=proxy.bridge_port,
                     include_pytest=not isinstance(spec, RealTaskManifest),
@@ -1066,11 +1077,19 @@ def run_attempt(
         max_tokens,
         tests_required=not skip_go_test,
     )
+    passed: bool | None = bool(verification["pass"])
+    optional: dict[str, Any] = {}
+    if options is not None:
+        optional["pi_options"], option_error = options.outcome(stderr)
+        if option_error:
+            # The model didn't get the setup this run is about, so its result counts for nothing.
+            passed, category = None, "infrastructure_error"
+            optional["infrastructure_error"] = option_error
     return {
         "attempt": number,
         "max_tokens": max_tokens,
         "timeout_seconds": timeout_seconds,
-        "pass": bool(verification["pass"]),
+        "pass": passed,
         "failing_criteria": verification["failing_criteria"],
         "elapsed_wall_seconds": round(elapsed, 3),
         "pi_returncode": returncode,
@@ -1080,6 +1099,7 @@ def run_attempt(
         "sent_settings": proxy.sent_settings,
         "submitted_patch": submitted_patch,
         **compared,
+        **optional,
         "slot_wait_after_timeout_seconds": round(slot_wait_seconds, 3),
         "slot_recovery_error": slot_recovery_error,
         "tool_calls": event_summary["tool_calls"],
@@ -1168,6 +1188,9 @@ def evaluate(args: argparse.Namespace) -> int:
         max_tokens=args.max_tokens,
         timeout_seconds=args.timeout_seconds,
     )
+    options: PiOptions | None = getattr(args, "pi_options", None)
+    if options is not None:
+        harness["pi_options"] = options.identity
     comparison = compare.comparison(
         pi_version=harness["pi_version"], served_context_window=served_context_window,
     ) if compare is not None else None
@@ -1247,6 +1270,7 @@ def evaluate(args: argparse.Namespace) -> int:
                     run_control=getattr(args, "_run_control", None),
                     api_key=api_key,
                     **({"compare": compare} if compare is not None else {}),
+                    **({"options": options} if options is not None else {}),
                 )
             attempt.setdefault("timeout_seconds", args.timeout_seconds)
             if window is not None:
@@ -1261,6 +1285,8 @@ def evaluate(args: argparse.Namespace) -> int:
             )
             if attempt.get("slot_recovery_error"):
                 raise RuntimeError(attempt["slot_recovery_error"])
+            if attempt.get("infrastructure_error"):
+                raise RuntimeError(attempt["infrastructure_error"])
     except (
         KeyboardInterrupt,
         HTTPError,
@@ -1362,6 +1388,7 @@ def parser() -> argparse.ArgumentParser:
         help="Never fetch source or Go modules while preparing real tasks",
     )
     result.add_argument("--output-dir", default="results")
+    pi_options.add_arguments(result)
     return result
 
 
@@ -1378,6 +1405,7 @@ def main() -> int:
     if args.context_window is not None and args.context_window < 1:
         parser().error("--context-window must be positive")
     try:
+        args.pi_options = pi_options.from_args(args)
         settings.apply(args)
         return evaluate(args)
     except (

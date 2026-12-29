@@ -10,6 +10,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from evals.pi_options import describe
 from evals.private_tasks import without_task_text
 from evals.schema2 import adapt_result, coverage_state, reconcile_suite_setups, sandbox_name
 from evals.verdicts import compare_setups, rate_interval
@@ -107,6 +108,8 @@ def setup_label(setup: Mapping[str, Any]) -> str:
         name = f"{name} {quant}"
     if setup.get("sandbox"):  # Set only when tasks ran somewhere other than Bubblewrap on Linux.
         name = f"{name} ({setup['sandbox'].get('os')} sandbox)"
+    if options := describe(setup.get("pi_options")):
+        name = f"{name} ({options})"
     return " ".join(name.split())
 
 

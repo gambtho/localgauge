@@ -17,7 +17,7 @@ TASK_SET_ID = "private-tasks"
 LABEL_PREFIX = "private/"
 ROOT_MARKER = "<private-tasks>"
 # Fields that hold free text from a provider or a tool, which can quote the task.
-_ERROR_FIELDS = frozenset({"aborted", "error", "request_errors", "capture_error", "slot_recovery_error"})
+_ERROR_FIELDS = frozenset({"aborted", "error", "request_errors", "capture_error", "slot_recovery_error", "infrastructure_error"})
 
 
 @dataclass(frozen=True)

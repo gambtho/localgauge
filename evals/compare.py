@@ -42,7 +42,7 @@ TIERS = (
 CUT_OFF_SLACK_SECONDS = 30
 PROMPT_SIZES = (("under 32K", 32 * 1024), ("32K to 64K", 64 * 1024 + 1), ("over 64K", math.inf))
 # What must match before two attempts at one task can be set side by side.
-MATCHED = ("task_version", "prepared_sha256", "scoring rule", "sandbox")
+MATCHED = ("task_version", "prepared_sha256", "scoring rule", "sandbox", "Pi options")
 
 
 def _count(number: int, noun: str, plural: str | None = None) -> str:
@@ -137,6 +137,8 @@ def infrastructure_stop(attempt: Mapping[str, Any]) -> str | None:
     Running out of time or tokens counts as the model's own result. So does a failed
     request that a later one made good.
     """
+    if reason := attempt.get("infrastructure_error"):
+        return str(reason)
     if attempt.get("pass") or attempt.get("limit_stop") == "token_limit":
         return None
     errors = attempt.get("request_errors") or []
@@ -185,7 +187,8 @@ def build_row(name: str, records: Iterable[Mapping[str, Any]], claim: ClaimSet) 
                 row.stops.append({"row": name, **shown, "reason": reason})
                 continue
             rule = ((attempt.get("verification") or {}).get("ignored_files") or {}).get("rule")
-            files = (record["task_set"]["version"], attempt["prepared_sha256"], rule, sandbox_name(record))
+            files = (record["task_set"]["version"], attempt["prepared_sha256"], rule, sandbox_name(record),
+                     json.dumps(record["setup"].get("pi_options"), sort_keys=True))
             scored.setdefault(key, []).append((files, dict(attempt)))
     if len(setups) > 1:
         raise ValueError(f"{name} records come from {len(setups)} setups; give one model with one set of settings")
