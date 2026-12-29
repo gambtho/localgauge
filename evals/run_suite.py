@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from bench.http import validate_api_key, validate_endpoint_transport
-from evals import compare_profile, local_headroom, private_tasks
+from evals import compare_profile, local_headroom, pi_options, private_tasks
 from evals import settings as endpoint_settings
 from evals.run_task import RunControl, default_scratch_parent, ensure_slot_available, make_result_portable
 from evals.run_task import evaluate as evaluate_task
@@ -156,6 +156,7 @@ def _fixture_name(path: Path) -> str:
 
 def _settings(args: argparse.Namespace) -> dict[str, Any]:
     compare = getattr(args, "compare_profile", None)
+    options = getattr(args, "pi_options", None)
     context = args.context_window
     if compare is not None and context is not None:
         context = compare_profile.context_window(context)
@@ -170,6 +171,7 @@ def _settings(args: argparse.Namespace) -> dict[str, Any]:
         "machine_id": getattr(args, "machine_id", None),
         **({"concurrency": int(args.concurrency)} if int(getattr(args, "concurrency", 1)) > 1 else {}),
         **({"compare": compare.identity} if compare is not None else {}),
+        **({"pi_options": options.identity} if options is not None else {}),
         # A run can't be resumed in another sandbox. Bubblewrap runs keep the settings they always had.
         **({"sandbox": sandbox} if (sandbox := sandbox_record())["backend"] != BUBBLEWRAP else {}),
     }
@@ -206,6 +208,7 @@ def _runner_args(
         _run_control=run_control,
         _headroom=headroom,
         compare_profile=getattr(args, "compare_profile", None),
+        pi_options=getattr(args, "pi_options", None),
     )
 
 
@@ -244,6 +247,7 @@ def _matches_settings(
         and saved.get("max_tokens") == settings["max_tokens"]
         and saved.get("timeout_seconds") == settings["timeout_seconds"]
         and saved.get("concurrency") == settings.get("concurrency")
+        and (document.get("harness") or {}).get("pi_options") == settings.get("pi_options")
     )
 
 
@@ -781,6 +785,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--resume", action="store_true", help="Skip task results already completed in the output directory")
     compare_profile.add_arguments(result)
     local_headroom.add_arguments(result)
+    pi_options.add_arguments(result)
     return result
 
 
@@ -801,6 +806,7 @@ def main() -> int:
     except ValueError as error:
         parser().error(str(error))
     try:
+        args.pi_options = pi_options.from_args(args)
         endpoint_settings.apply(args)
         return run(args)
     except (OSError, RuntimeError, ValueError, TypeError, json.JSONDecodeError) as error:

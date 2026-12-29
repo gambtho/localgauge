@@ -11,6 +11,7 @@ from typing import Any, Iterable
 
 from bench.portable import normalize_home_paths
 from evals import local_headroom
+from evals.pi_options import describe
 from evals.schema2 import adapt_result, sandbox_name
 
 
@@ -87,6 +88,8 @@ def summarize_suite(
     task_set = _hosted_task_set(rows)
     if len(sandboxes := {sandbox_name(document) for document in rows}) > 1:
         raise ValueError(f"results from different sandboxes can't enter the same suite summary: {', '.join(sorted(sandboxes))}")
+    if len({json.dumps((document.get("harness") or {}).get("pi_options"), sort_keys=True) for document in rows}) > 1:
+        raise ValueError("results with different Pi options can't enter the same suite summary")
     skipped: list[dict[str, Any]] = []
     tasks: list[dict[str, Any]] = []
     language_attempts: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -149,6 +152,8 @@ def markdown(summary: dict[str, Any]) -> str:
         f"- Overall pass rate: {summary['overall']['passes']}/{summary['overall']['attempts']} ({summary['overall']['pass_rate']:.1%})"
         if summary["overall"]["attempts"] else "- Overall pass rate: none, because no task was attempted",
         *([f"- Sandbox: {sandbox_name(summary)}"] if summary.get("sandbox") else []),
+        *([f"- Experimental Pi options: {options}"]
+          if (options := describe((summary.get("setup") or {}).get("pi_options"))) else []),
         *(f"- These results can't be compared: {reason}"
           for reason in (summary.get("comparison") or {}).get("ineligible_reasons", ())),
         "",

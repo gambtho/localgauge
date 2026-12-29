@@ -323,6 +323,7 @@ def detect_resident_setup(
         record.get("record_type") == "suite_summary",
         record.get("record_type") != "hybrid_comparison",
         not record["setup"].get("route"),
+        not record["setup"].get("pi_options"),  # An experiment isn't the setup in daily use.
         str(record.get("run_id") or ""),
         record["setup"]["id"],
     ))
