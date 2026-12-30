@@ -1,3 +1,4 @@
+import hashlib
 import io
 import json
 import os
@@ -13,11 +14,13 @@ from evals.real_tasks import (
     PreparedAttempt,
     RealTaskManifest,
     _neutralize_source_imports,
+    _ensure_source_checkout,
     category_scope_evidence,
     evaluate_submission,
     make_offline_verification_runner,
     prepare_real_attempt,
     source_tree_snapshot,
+    SOURCE_DOWNLOAD_TIMEOUT_SECONDS,
 )
 from evals.validate_real_tasks import (
     cached_go_modules,
@@ -1404,6 +1407,75 @@ class OfflineRunnerTests(unittest.TestCase):
 
         self.assertEqual(result["returncode"], 0, result["stderr"])
         self.assertFalse(result["timed_out"])
+
+
+class SourceCheckoutTests(unittest.TestCase):
+    def test_clone_timeout_raises_clear_error_and_leaves_no_folder(self):
+        url = "https://github.com/example/demo.git"
+        with tempfile.TemporaryDirectory() as temporary:
+            source_cache = Path(temporary)
+            name = hashlib.sha256(url.encode()).hexdigest()[:20]
+            checkout = source_cache / "sources" / name
+
+            def fake_run(command, **kwargs):
+                Path(command[-1]).mkdir(parents=True)
+                raise subprocess.TimeoutExpired(command, SOURCE_DOWNLOAD_TIMEOUT_SECONDS)
+
+            with mock.patch("evals.real_tasks.subprocess.run", side_effect=fake_run):
+                with self.assertRaises(RuntimeError) as caught:
+                    _ensure_source_checkout(url, source_cache)
+
+            message = str(caught.exception)
+            self.assertIn("clone", message)
+            self.assertIn(str(SOURCE_DOWNLOAD_TIMEOUT_SECONDS), message)
+            self.assertIn(url, message)
+            self.assertIsInstance(caught.exception.__cause__, subprocess.TimeoutExpired)
+            self.assertFalse(checkout.exists())
+
+            with mock.patch("evals.real_tasks.subprocess.run", return_value=mock.Mock()) as run:
+                _ensure_source_checkout(url, source_cache)
+
+            commands = [call.args[0] for call in run.call_args_list]
+            self.assertTrue(any(command[:2] == ["git", "clone"] for command in commands))
+
+    def test_fetch_timeout_raises_clear_error_and_keeps_folder(self):
+        url = "https://github.com/example/demo.git"
+        with tempfile.TemporaryDirectory() as temporary:
+            source_cache = Path(temporary)
+            name = hashlib.sha256(url.encode()).hexdigest()[:20]
+            checkout = source_cache / "sources" / name
+            checkout.mkdir(parents=True)
+
+            with mock.patch(
+                "evals.real_tasks.subprocess.run",
+                side_effect=subprocess.TimeoutExpired(["git"], SOURCE_DOWNLOAD_TIMEOUT_SECONDS),
+            ):
+                with self.assertRaises(RuntimeError) as caught:
+                    _ensure_source_checkout(url, source_cache)
+
+            message = str(caught.exception)
+            self.assertIn("fetch", message)
+            self.assertIn(str(SOURCE_DOWNLOAD_TIMEOUT_SECONDS), message)
+            self.assertIn(url, message)
+            self.assertIsInstance(caught.exception.__cause__, subprocess.TimeoutExpired)
+            self.assertTrue(checkout.exists())
+
+    def test_both_download_calls_pass_the_timeout_limit(self):
+        url = "https://github.com/example/demo.git"
+        with tempfile.TemporaryDirectory() as temporary:
+            source_cache = Path(temporary)
+            with mock.patch("evals.real_tasks.subprocess.run", return_value=mock.Mock()) as run:
+                _ensure_source_checkout(url, source_cache)
+            self.assertEqual(run.call_args.kwargs.get("timeout"), SOURCE_DOWNLOAD_TIMEOUT_SECONDS)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            source_cache = Path(temporary)
+            name = hashlib.sha256(url.encode()).hexdigest()[:20]
+            checkout = source_cache / "sources" / name
+            checkout.mkdir(parents=True)
+            with mock.patch("evals.real_tasks.subprocess.run", return_value=mock.Mock()) as run:
+                _ensure_source_checkout(url, source_cache)
+            self.assertEqual(run.call_args.kwargs.get("timeout"), SOURCE_DOWNLOAD_TIMEOUT_SECONDS)
 
 
 if __name__ == "__main__":
