@@ -38,6 +38,7 @@ CATEGORIES = frozenset({
 })
 MAX_ARTIFACT_BYTES = 200 * 1024
 MAX_LISTED_IGNORED_FILES = 50
+SOURCE_DOWNLOAD_TIMEOUT_SECONDS = 1800
 
 
 def _neutralize_source_imports(root: Path) -> None:
@@ -924,14 +925,31 @@ def _ensure_source_checkout(url: str | None, source_cache: Path, *, fetch: bool 
             if cached is None:
                 raise RuntimeError(f"cache-only source checkout is missing: {checkout}")
             return cached
-        subprocess.run(["git", "clone", "-q", "--no-checkout", url, str(checkout)], env=env, check=True)
+        try:
+            subprocess.run(
+                ["git", "clone", "-q", "--no-checkout", url, str(checkout)],
+                env=env,
+                check=True,
+                timeout=SOURCE_DOWNLOAD_TIMEOUT_SECONDS,
+            )
+        except subprocess.TimeoutExpired as error:
+            shutil.rmtree(checkout, ignore_errors=True)
+            raise RuntimeError(
+                f"git clone timed out after {SOURCE_DOWNLOAD_TIMEOUT_SECONDS} seconds for {url}"
+            ) from error
     elif fetch:
-        subprocess.run(
-            ["git", "fetch", "-q", "--force", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*"],
-            cwd=checkout,
-            env=env,
-            check=True,
-        )
+        try:
+            subprocess.run(
+                ["git", "fetch", "-q", "--force", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*"],
+                cwd=checkout,
+                env=env,
+                check=True,
+                timeout=SOURCE_DOWNLOAD_TIMEOUT_SECONDS,
+            )
+        except subprocess.TimeoutExpired as error:
+            raise RuntimeError(
+                f"git fetch timed out after {SOURCE_DOWNLOAD_TIMEOUT_SECONDS} seconds for {url}"
+            ) from error
     return checkout
 
 
