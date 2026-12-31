@@ -100,7 +100,7 @@ class CompareTestCase(RunRecordTestCase):
         self.set_pi_version("1.10.0")
         self.runs = 0
 
-    def suite(self, *flags, path=RESPONSES, request=None, timeout_hits=False, stop_reasons=("stop",), resume=False):
+    def suite(self, *flags, path=RESPONSES, request=None, timeout_hits=False, stop_reasons=("stop",), resume=False, fixtures=None):
         """Run the suite command and return its exit code, the output folder and its printed text."""
         if not resume:
             self.runs += 1
@@ -120,7 +120,7 @@ class CompareTestCase(RunRecordTestCase):
             return [sys.executable, "-c", FAKE_PI.replace(CHAT, path), json.dumps(plan), str(task_dir),
                     str(inference_socket), extra_env["PI_BENCH_TOKEN_FD"]]
 
-        argv = ["run_suite", str(self.fixture), "--attempts", "1", "--model", "example/model",
+        argv = ["run_suite", *map(str, fixtures or [self.fixture]), "--attempts", "1", "--model", "example/model",
                 "--base-url", f"http://127.0.0.1:{self.endpoint.server_port}/v1",
                 "--output-dir", str(output), "--scratch-dir", str(self.root / "scratch"),
                 *(["--resume"] if resume else []), *flags]
@@ -326,7 +326,7 @@ class MatchedLaunchTests(CompareTestCase):
         self.assertEqual(chat, {"reasoning_effort": "high"})
 
     def test_each_setup_has_its_own_id(self):
-        records = [self.record(path=CHAT), self.local(), self.hosted(),
+        records = [self.record("--shell-limit-seconds", "0", path=CHAT), self.local(), self.hosted(),
                    self.hosted(endpoint="hosted-chat", path=CHAT), self.hosted("--reasoning-effort", "low")]
         self.assertEqual(len({record["setup"]["id"] for record in records}), len(records))
 
@@ -375,7 +375,7 @@ class SuiteCommandTests(CompareTestCase):
         self.assertEqual(self.seen, [])
 
     def test_a_run_without_the_profile_is_unchanged(self):
-        record = self.record(path=CHAT)
+        record = self.record("--shell-limit-seconds", "0", path=CHAT)
         self.assertNotIn("comparison", record)
         self.assertNotIn("profile", record)
         self.assertNotIn("models", record["attempts"][0])

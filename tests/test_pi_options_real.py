@@ -1,6 +1,6 @@
-"""The experimental Pi options in the real Bubblewrap sandbox, with real Pi and a scripted server in place of a model.
+"""The Pi options in the real Bubblewrap sandbox, with real Pi and a scripted server in place of a model.
 
-Skipped unless PI_EVAL_PI_RELEASE names a Pi 1.10.0 release, because CI has none.
+Skipped unless PI_EVAL_PI_RELEASE names a release of the default Pi version, because CI has none.
 """
 
 import contextlib
@@ -17,7 +17,7 @@ from pathlib import Path
 from unittest import mock
 
 from evals import pi_options, run_suite, run_task
-from evals.sandbox import pi_version
+from evals.sandbox import PI_VERSION, pi_version
 
 TASK = "evals/tasks/polyglot/python-bowling"
 RELEASE = os.environ.get("PI_EVAL_PI_RELEASE")
@@ -27,8 +27,8 @@ def bash(command, **arguments):
     return "bash", {"command": command, **arguments}
 
 
-@unittest.skipUnless(shutil.which("bwrap") and RELEASE and pi_version(Path(RELEASE)) == "1.10.0",
-                     "requires bwrap and PI_EVAL_PI_RELEASE with Pi 1.10.0")
+@unittest.skipUnless(shutil.which("bwrap") and RELEASE and pi_version(Path(RELEASE)) == PI_VERSION,
+                     f"requires bwrap and PI_EVAL_PI_RELEASE with Pi {PI_VERSION}")
 class RealPiTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -135,6 +135,14 @@ class RealPiTests(unittest.TestCase):
                  for call in message.get("tool_calls") or ()]
         self.assertEqual(calls[0], {"command": "sleep 30"}, "the model must not see a limit it didn't give")
 
+    def test_a_hanging_command_is_stopped_with_no_flag_given(self):
+        with mock.patch.object(pi_options, "DEFAULT_SHELL_LIMIT_SECONDS", 2):
+            used = self.attempt(script=[bash("sleep 60"), bash("sleep 3; echo finished", timeout=20)])["pi_options"]
+        stopped, longer = self.tool_results()
+        self.assertIn("Command timed out after 2 seconds", stopped)
+        self.assertIn("finished", longer)
+        self.assertEqual(used, {"shell_limit": {"set": 1, "reached": 1}})
+
     def test_running_out_of_time_is_still_the_models_result(self):
         attempt = self.attempt("--timeout-seconds", "6", "--edit-reminder-seconds", "2", "--shell-limit-seconds", "60",
                                script=[bash("sleep 3"), bash("sleep 50")])
@@ -144,10 +152,12 @@ class RealPiTests(unittest.TestCase):
         self.assertEqual(attempt["pi_options"]["shell_limit"], {"set": 2, "reached": 0})
 
     def test_only_the_added_text_changes_the_first_request(self):
-        self.attempt()
+        self.attempt("--shell-limit-seconds", "0")
         (plain,) = self.requests
         extra = self.root / "extra.md"
         extra.write_text("Always whistle while you work.\n")
+        self.attempt()
+        self.assertEqual(self.requests, [plain])
         flags = ("--edit-reminder-seconds", "60", "--shell-limit-seconds", "60")
         self.attempt(*flags)
         self.assertEqual(self.requests, [plain])
@@ -173,7 +183,8 @@ class RealPiTests(unittest.TestCase):
                 folder.mkdir()
                 (folder / "edit-reminder.cjs").write_text(source)
                 with mock.patch.object(pi_options, "SOURCES", folder):
-                    attempt = self.attempt("--edit-reminder-seconds", "1", script=[bash("sleep 2")], code=1)
+                    attempt = self.attempt("--edit-reminder-seconds", "1", "--shell-limit-seconds", "0",
+                                           script=[bash("sleep 2")], code=1)
                 self.assertIsNone(attempt["pass"])
                 self.assertEqual(attempt["failure_category"], "infrastructure_error")
                 self.assertIn(message, attempt["infrastructure_error"])

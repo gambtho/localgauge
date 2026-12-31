@@ -91,7 +91,7 @@ Before a real task is scored, files that the prepared files' own `.gitignore` ru
 
 A real-task record without `ignored_files` was scored before this rule: new ignored files counted as changes outside the allowed paths, so its `out_of_scope` result may come only from leftovers. Polyglot tasks don't use the rule. The saved patch is made after the deletion, so it leaves these files out.
 
-These fields aren't part of `setup.id`, so they don't change the id of any setup. The exception is `harness.pi_options`, present only when a run used an [experimental Pi option](pi-options.md#what-the-record-says).
+These fields aren't part of `setup.id`, so they don't change the id of any setup. The exception is `harness.pi_options`, present when a run used a [Pi option](pi-options.md#what-the-record-says), as ordinary Linux runs do. `harness.pi_version` isn't part of the id either, so check it before you put runs with the same id together.
 
 ### Local headroom
 
@@ -268,7 +268,7 @@ Category triggers use exact verification criteria and observed events: `protecte
 
 An HTTP `response_status` (or `status` from provider-shaped captures) from 500 through 599 in `metrics.server_requests[]` is checked after `missed_review_finding`. Missing or false timeout state permits `server_error`; true timeout state already won. A failed attempt with no matching trigger has null category plus its other verification evidence. Historical `ran_out_of_tokens_or_turns` is normalized to `out_of_tokens` by the adapter.
 
-`infrastructure_error` replaces all of these when an [experimental Pi option](pi-options.md#what-the-record-says) failed. `pass` is then null.
+`infrastructure_error` replaces all of these when a [Pi option](pi-options.md#what-the-record-says) failed. `pass` is then null.
 
 ## Launch and machine facts
 

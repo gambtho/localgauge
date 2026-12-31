@@ -396,9 +396,9 @@ class PiVersionWarningTests(unittest.TestCase):
 
 
 class PiPinTests(unittest.TestCase):
-    def test_current_project_checks_pin_pi_1_8_0(self):
-        self.assertEqual(PI_VERSION, "1.8.0")
-        install = "@earendil-works/pi-coding-agent@1.8.0"
+    def test_current_project_checks_pin_pi_1_10_0(self):
+        self.assertEqual(PI_VERSION, "1.10.0")
+        install = "@earendil-works/pi-coding-agent@1.10.0"
         self.assertIn(install, PI_INSTALL_FIX)
         for document in ("README.md", "docs/getting-started.md"):
             text = (REPO_ROOT / document).read_text()

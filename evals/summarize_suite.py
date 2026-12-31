@@ -154,7 +154,7 @@ def markdown(summary: dict[str, Any]) -> str:
         f"- Overall pass rate: {summary['overall']['passes']}/{summary['overall']['attempts']} ({summary['overall']['pass_rate']:.1%})"
         if summary["overall"]["attempts"] else "- Overall pass rate: none, because no task was attempted",
         *([f"- Sandbox: {sandbox_name(summary)}"] if summary.get("sandbox") else []),
-        *([f"- Experimental Pi options: {options}"] if (options := describe(summary.get("pi_options"))) else []),
+        *([f"- Pi options: {options}"] if (options := describe(summary.get("pi_options"))) else []),
         *(f"- These results can't be compared: {reason}"
           for reason in (summary.get("comparison") or {}).get("ineligible_reasons", ())),
         "",

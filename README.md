@@ -70,7 +70,7 @@ On a Mac, start with [run tasks on a Mac](docs/run-on-mac.md) (experimental) or 
 1. Install Pi into a folder of its own and clone the repository:
 
     ```bash
-    npm install --prefix ~/.local/share/localgauge-pi --ignore-scripts @earendil-works/pi-coding-agent@1.8.0
+    npm install --prefix ~/.local/share/localgauge-pi --ignore-scripts @earendil-works/pi-coding-agent@1.10.0
     export PI_EVAL_PI_RELEASE=~/.local/share/localgauge-pi
     git clone https://github.com/gambtho/localgauge.git
     cd localgauge

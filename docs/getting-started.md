@@ -10,7 +10,7 @@ These are the measured and tested versions. Other versions are unverified:
 - Node 26.14.0 locally and Node 22 in CI
 - Go 1.26.5
 - pytest 9.0.2 for the Python fixtures
-- Pi 1.6.1 for committed reference runs and Pi 1.8.0 for current project checks
+- Pi 1.6.1 for committed reference runs and Pi 1.10.0 for current project checks
 - llama.cpp build b12969 / commit `74e7f4465` for Qwen4 (build b12652 / commit `212c547fe` for the Caveling and Inkling results)
 - Bubblewrap (`bwrap`) 0.9.0
 - Bash and Git on Linux with unprivileged user namespaces
@@ -18,11 +18,13 @@ These are the measured and tested versions. Other versions are unverified:
 Install the current Pi profile into a folder of its own and point Localgauge at it:
 
 ```bash
-npm install --prefix ~/.local/share/localgauge-pi --ignore-scripts @earendil-works/pi-coding-agent@1.8.0
+npm install --prefix ~/.local/share/localgauge-pi --ignore-scripts @earendil-works/pi-coding-agent@1.10.0
 export PI_EVAL_PI_RELEASE=~/.local/share/localgauge-pi
 ```
 
 Task runs read Pi from `PI_EVAL_PI_RELEASE`, then from the settings file, then from the folder that Pi's own installer (`https://pi.dev/install.sh`) creates under `~/.pi/agent/install`. A plain `npm install -g` does not create that folder. You need the `export` line only until `./localgauge doctor --write` saves the path (see [Check your setup](#check-your-setup)).
+
+If you have Pi 1.8.0, the earlier default, run the same `npm install` line again with your own folder after `--prefix`. It replaces 1.8.0 there. If a suite is unfinished, [read this first](pi-options.md#continue-an-older-suite). Until you update, runs still work, but each one starts with a warning and `./localgauge doctor` shows it too.
 
 This workflow is tested on Linux, including the documented WSL2 host. To measure a model on a Mac, [serve it there and run the tasks on Linux](serve-on-mac.md), or [run the tasks on the Mac](run-on-mac.md) in a weaker, experimental sandbox. Other operating systems are unverified. Install Node/npm, Bubblewrap, Go, Python, pytest and the `llama` CLI with Linux packages or the [llama.cpp build instructions](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md).
 
@@ -217,7 +219,7 @@ With `--task-root`, a run stops before it writes anything if the task, results, 
 
 Records say `held_out: true` and identify the set by a hash of its tasks, not by its path. Changing any task file changes the hash. Records still hold task names, test output and patches, so keep the results folder private too. The viewer leaves out a held-out task's test output, diff and error text, but it shows the task's name.
 
-The profile needs Pi 1.10.0, not the 1.8.0 that the default checks use. Point `PI_EVAL_PI_RELEASE` at a Pi 1.10.0 install. With another version the run prints a warning and marks its records as not comparable. [The fields it adds](schema.md#matched-comparison-runs)
+The profile needs Pi 1.10.0, the version that [Prerequisites](#prerequisites) installs. It has no [shell limit](pi-options.md#shell-limit) unless you give the flag. With another Pi version the run prints a warning and marks its records as not comparable. [The fields it adds](schema.md#matched-comparison-runs)
 
 ## 4. Read the output
 

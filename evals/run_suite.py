@@ -9,7 +9,7 @@ import json
 import os
 import re
 import statistics
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from datetime import datetime, timezone
 from pathlib import Path
@@ -21,7 +21,7 @@ from evals import settings as endpoint_settings
 from evals.run_task import RunControl, default_scratch_parent, ensure_slot_available, make_result_portable
 from evals.run_task import evaluate as evaluate_task
 from evals.run_task import parser as task_parser
-from evals.sandbox import BUBBLEWRAP, SEATBELT, sandbox_record
+from evals.sandbox import BUBBLEWRAP, SEATBELT, SandboxPaths, pi_version, sandbox_record
 from evals.schema2 import adapt_result, real_task_digest
 from evals.summarize_suite import markdown, summarize_suite
 from evals.verdicts import wilson_interval
@@ -466,14 +466,30 @@ def _validate_resume_manifest(
         "settings": settings,
     }
     for key, value in expected.items():
-        if manifest.get(key) != value:
-            raise ValueError(f"resume settings do not match suite-run.json: {key}")
+        if (saved := manifest.get(key)) != value:
+            advice = ""
+            if key == "settings" and isinstance(saved, dict) and {**saved, "pi_options": None} == {**value, "pi_options": None}:
+                advice = f". {pi_options.resume_advice(saved.get('pi_options'))}"
+            raise ValueError(f"resume settings do not match suite-run.json: {key}{advice}")
     if not isinstance(manifest.get("completed_results"), dict):
         raise TypeError("resume manifest has invalid completed_results")
     context_window = manifest.get("resolved_context_window")
     if context_window is not None and not isinstance(context_window, int):
         raise TypeError("resume manifest has invalid resolved_context_window")
     return manifest
+
+
+def _refuse_another_pi(documents: Iterable[dict[str, Any]]) -> None:
+    """Stop a resume that would add attempts from another Pi version; setup.id doesn't show the version."""
+    saved = {version for document in documents if (version := (document.get("harness") or {}).get("pi_version"))}
+    if not saved:
+        return
+    current = pi_version(SandboxPaths.from_repo(REPO_ROOT).pi_release)
+    if saved != {current}:
+        used = " and ".join(sorted(saved))
+        way = f"To continue it, set PI_EVAL_PI_RELEASE to a folder with Pi {used}, or start" if len(saved) == 1 else "Start"
+        raise ValueError(f"this suite's results used Pi {used}, but this run would use Pi {current or 'of unknown version'}. "
+                         f"{way} a new suite in another --output-dir")
 
 
 def run(
@@ -555,6 +571,8 @@ def _run(
     )
     if expected_results is not None and set(completed) != set(expected_results):
         raise ValueError("resume manifest results do not match the saved server context or settings")
+    if manifest and compare is None and len(completed) < len(fixtures):
+        _refuse_another_pi(document for _path, document in completed.values())
     resolved_context_window = _write_checkpoint(
         manifest_path,
         metadata,

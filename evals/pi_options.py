@@ -1,6 +1,7 @@
-"""Experimental, opt-in changes to how Pi works on a task. docs/pi-options.md explains each one.
+"""Options that change how Pi works on a task. docs/pi-options.md explains each one.
 
-With no option set, nothing here touches the Pi command, the record or the setup id.
+Only the shell limit is on by default. With no option in use, nothing here touches the Pi command,
+the record or the setup id.
 """
 
 from __future__ import annotations
@@ -15,8 +16,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from evals.compare_profile import NAME as COMPARE_PROFILE
 from evals.sandbox import SEATBELT, sandbox_backend
 
+DEFAULT_SHELL_LIMIT_SECONDS = 300
+# A record holds the SHA-256 of each extension it used, so any edit to one, even to a comment, makes a new setup.
 SOURCES = Path(__file__).resolve().parents[1] / "profiles" / "pi-options"
 MOUNT = "/opt/model/pi-options"
 EXTENSIONS = {"edit_reminder": "edit-reminder.cjs", "shell_limit": "shell-limit.cjs"}
@@ -94,23 +98,53 @@ def describe(identity: Mapping[str, Any] | None) -> str:
     return ", ".join(sorted(parts))
 
 
+def is_experiment(setup: Mapping[str, Any]) -> bool:
+    """Say whether a setup has options that its ordinary runs don't have."""
+    options = setup.get("pi_options") or {}
+    default = (setup.get("profile") != COMPARE_PROFILE and options.keys() == {"shell_limit"}
+               and options["shell_limit"]["seconds"] == DEFAULT_SHELL_LIMIT_SECONDS)
+    return bool(options) and not default
+
+
+def resume_advice(saved: Mapping[str, Any] | None) -> str:
+    """Say how to continue a suite that started with the ``saved`` options."""
+    saved = saved or {}
+    flags = [] if "shell_limit" in saved else ["--shell-limit-seconds 0"]
+    for name, value in saved.items():
+        if name in EXTENSIONS:
+            if hashlib.sha256((SOURCES / EXTENSIONS[name]).read_bytes()).hexdigest() != value["sha256"]:
+                return f"The {name.replace('_', ' ')} has changed since this suite started, so start a new suite"
+            flags.append(f"--{name.replace('_', '-')}-seconds {value['seconds']}")
+        else:
+            flags.append("--append-prompt with the same text")
+    return f"This suite started with other Pi options. To continue it, use {' and '.join(sorted(flags))}"
+
+
 def add_arguments(parser: argparse.ArgumentParser) -> None:
-    group = parser.add_argument_group("experimental Pi options (docs/pi-options.md)", "All are off unless given.")
+    group = parser.add_argument_group("Pi options (docs/pi-options.md)", "Only the shell limit is on by default.")
     group.add_argument("--edit-reminder-seconds", type=int, metavar="N",
                        help="After N seconds with no existing file changed, remind the model once to start editing")
     group.add_argument("--shell-limit-seconds", type=int, metavar="N",
-                       help="Stop a shell command after N seconds when the model gave it no limit of its own")
+                       help="Stop a shell command after N seconds when the model gave it no limit of its own; 0 turns this off "
+                            f"(default: {DEFAULT_SHELL_LIMIT_SECONDS}; off with --profile {COMPARE_PROFILE} and in the macOS sandbox)")
     group.add_argument("--append-prompt", type=Path, metavar="FILE", help="Add the text in FILE to Pi's system prompt")
 
 
 def from_args(args: argparse.Namespace) -> PiOptions | None:
-    """Check the options and read their files, or return None when none is set."""
+    """Check the options and read their files, or return None when none is in use."""
     seconds = {name: value for name, value in (("edit_reminder", args.edit_reminder_seconds),
                                                ("shell_limit", args.shell_limit_seconds)) if value is not None}
+    if sandbox_backend(os.environ) == SEATBELT:
+        if seconds or args.append_prompt is not None:
+            raise ValueError("the Pi options don't work in the macOS sandbox; run them on Linux")
+        return None
+    # compare-1 is a fixed profile with saved records, so a new default must not change it.
+    if "shell_limit" not in seconds and getattr(args, "profile", None) is None:
+        seconds["shell_limit"] = DEFAULT_SHELL_LIMIT_SECONDS
+    if seconds.get("shell_limit") == 0:
+        del seconds["shell_limit"]
     if not seconds and args.append_prompt is None:
         return None
-    if sandbox_backend(os.environ) == SEATBELT:
-        raise ValueError("the experimental Pi options don't work in the macOS sandbox; run them on Linux")
     for name, value in seconds.items():
         if value < 1:
             raise ValueError(f"--{name.replace('_', '-')}-seconds must be positive")
