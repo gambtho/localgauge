@@ -91,7 +91,7 @@ Before a real task is scored, files that the prepared files' own `.gitignore` ru
 
 A real-task record without `ignored_files` was scored before this rule: new ignored files counted as changes outside the allowed paths, so its `out_of_scope` result may come only from leftovers. Polyglot tasks don't use the rule. The saved patch is made after the deletion, so it leaves these files out.
 
-These fields aren't part of `setup.id`, so they don't change the id of any setup. The exception is `harness.pi_options`, present when a run used a [Pi option](pi-options.md#what-the-record-says), as ordinary Linux runs do. `harness.pi_version` isn't part of the id either, so check it before you put runs with the same id together.
+These fields aren't part of `setup.id`, so they don't change the id of any setup. There are two exceptions. One is `harness.pi_options`, present when a run used a [Pi option](pi-options.md#what-the-record-says), as ordinary Linux runs do. The other is `harness.pi_version`, in every new run except `compare-1` ones. Both are then also in `setup`. Records saved before the version was added keep their ids, so check `harness.pi_version` before you put those together.
 
 ### Local headroom
 
@@ -203,7 +203,7 @@ Tool-free Responses planner and reviewer phases also retain `usage_by_request` i
 
 ## Identity rules
 
-`setup.id` hashes `model`, `quant`, `context`, `launch`, `profile` and `sampling` as canonical UTF-8 JSON with lowercase SHA-256. New hybrid records also hash `route`, an object with the manifest `id` and the lowercase `sha256` of the exact manifest bytes. Records without a supplied `route`, including older hybrid records, omit it from both `setup` and the hash input. When supplied, `roles` is included in both places too. It maps role names to objects with `endpoint_class` and `model`, including the `executor` role in hosted delegation results. Omitting either optional object preserves IDs for records originally written without it. `launch` is the full normalized `server.launch`; absent standard keys become null before hashing. Extra launch keys remain in sorted position, so a new setup fact cannot silently collide. Use sorted keys, no insignificant whitespace, `ensure_ascii`, no NaN and null for missing Python `None`. `setup.slug` is readable; it is not identity.
+`setup.id` hashes `model`, `quant`, `context`, `launch`, `profile` and `sampling` as canonical UTF-8 JSON with lowercase SHA-256. New hybrid records also hash `route`, an object with the manifest `id` and the lowercase `sha256` of the exact manifest bytes. Records without a supplied `route`, including older hybrid records, omit it from both `setup` and the hash input. When supplied, `roles` is included in both places too. It maps role names to objects with `endpoint_class` and `model`, including the `executor` role in hosted delegation results. Omitting either optional object preserves IDs for records originally written without it. New task runs also hash `pi_options`, when any are in use, and `pi_version`, except with `compare-1`, whose ids leave out the version. `launch` is the full normalized `server.launch`; absent standard keys become null before hashing. Extra launch keys remain in sorted position, so a new setup fact cannot silently collide. Use sorted keys, no insignificant whitespace, `ensure_ascii`, no NaN and null for missing Python `None`. `setup.slug` is readable; it is not identity.
 
 The unit test vector is:
 

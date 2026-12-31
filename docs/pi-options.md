@@ -42,13 +42,13 @@ A few runs don't have it by default:
 
 ### Older results
 
-Runs from before this default have no shell limit, so new ordinary runs on Linux have a different `setup.id` and aren't pooled with them. The default Pi version changed at the same time, from 1.8.0 to 1.10.0.
+Runs from before this default have no shell limit, and most used Pi 1.8.0, the default then. New runs have both the limit and the Pi version in their `setup.id`, so they are never pooled with older ones. On macOS, only the Pi version changes the id.
 
-`--shell-limit-seconds 0` gives a run the old id again, but that doesn't make it match the older results: **the id doesn't show the Pi version**. Compare `harness.pi_version` in the records too. The same goes for `compare-1` and macOS runs, whose ids haven't changed.
+Turning the limit off doesn't bring the old id back, because the Pi version is still in it. Saved records keep the ids they have, and `compare-1` ids haven't changed.
 
 ### Continue an older suite
 
-`--resume` refuses to mix the two setups and says what to do. A suite that started without the limit needs `--shell-limit-seconds 0` on Linux. If its finished tasks ran on another Pi version, set `PI_EVAL_PI_RELEASE` to a folder with that version, or start a new suite. So keep your Pi 1.8.0 folder until such a suite is done, and install 1.10.0 into another one.
+`--resume` refuses to mix the two setups and says what to do. A suite that started without the limit needs `--shell-limit-seconds 0` on Linux. If its finished tasks ran on another Pi version, set `PI_EVAL_PI_RELEASE` to a folder with that version, or start a new suite. So keep your Pi 1.8.0 folder until such a suite is done, and install 1.10.0 into another one. Tasks finished after you continue get the new kind of id; the suite's summary keeps the old one.
 
 ## Added prompt text
 

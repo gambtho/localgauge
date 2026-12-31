@@ -1,7 +1,7 @@
 """Options that change how Pi works on a task. docs/pi-options.md explains each one.
 
-Only the shell limit is on by default. With no option in use, nothing here touches the Pi command,
-the record or the setup id.
+Only the shell limit is on by default. With no option in use, nothing here touches the Pi command
+or the record.
 """
 
 from __future__ import annotations

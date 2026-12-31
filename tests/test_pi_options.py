@@ -1,4 +1,4 @@
-"""The Pi options: what they change in a launch and a record, which are on by default, and that they change nothing when off."""
+"""The Pi options and version: what they change in a launch, a record and a setup id, and what stays the same."""
 
 import json
 import os
@@ -13,6 +13,7 @@ from evals import pi_options, run_suite, run_task
 from evals.compare import build_row, infrastructure_stop
 from evals.pi_options import MOUNT, PiOptions
 from evals.run_task import summarize_attempts, write_summary
+from evals.schema2 import adapt_result
 from evals.summarize_suite import markdown, summarize_suite
 from evals.verdicts import detect_resident_setup
 from evals.viewer import setup_label
@@ -54,10 +55,32 @@ class UnchangedTests(OptionsTestCase):
                 own = {"PI_BENCH_TEMPERATURE"} if name == "plain" else {"PI_LOCAL_API", "PI_LOCAL_SAMPLING_PARAMS"}
                 self.assertEqual(launch["environment"].keys(), ENVIRONMENT_BEFORE | own)
                 self.assertEqual(launch["options"], {"read_only_binds": (), "include_pytest": True})
-                self.assertEqual(record["setup"]["id"], SETUP_IDS_BEFORE[name])
+                # Only the Pi version in it makes an ordinary run's id new.
+                self.assertEqual(record["setup"]["id"] == SETUP_IDS_BEFORE[name], name == "compare-1")
+                self.assertEqual(record["setup"].get("pi_version"), "1.10.0" if name == "plain" else None)
                 saved = "".join(path.read_text() for path in self.record_path.parent.glob("*.json"))
                 for new in ("pi_options", "infrastructure_error"):
                     self.assertNotIn(new, saved)
+
+
+class PiVersionTests(OptionsTestCase):
+    def test_each_pi_version_of_an_ordinary_run_is_its_own_setup(self):
+        flags = ("--shell-limit-seconds", "0")
+        new = self.record(*flags, path=CHAT)
+        self.set_pi_version("1.8.0")
+        old = self.record(*flags, path=CHAT)
+        self.assertNotEqual(new["setup"]["id"], old["setup"]["id"])
+        self.assertIn("(Pi 1.8.0)", setup_label(old["setup"]))
+
+    def test_a_saved_record_keeps_the_id_it_was_written_with(self):
+        saved = self.record("--shell-limit-seconds", "0", path=CHAT)
+        setup = {key: value for key, value in saved["setup"].items() if key != "pi_version"}
+        saved["setup"] = {**setup, "id": SETUP_IDS_BEFORE["plain"]}
+        self.assertEqual(adapt_result(saved, self.record_path)["setup"], saved["setup"])
+        # The id differs from the old one by the version alone.
+        rebuilt = {key: value for key, value in saved.items() if key != "setup"}
+        rebuilt["harness"] = {key: value for key, value in saved["harness"].items() if key != "pi_version"}
+        self.assertEqual(adapt_result(rebuilt, self.record_path)["setup"]["id"], SETUP_IDS_BEFORE["plain"])
 
 
 class DefaultTests(OptionsTestCase):

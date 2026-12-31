@@ -480,7 +480,7 @@ def _validate_resume_manifest(
 
 
 def _refuse_another_pi(documents: Iterable[dict[str, Any]]) -> None:
-    """Stop a resume that would add attempts from another Pi version; setup.id doesn't show the version."""
+    """Stop a resume that would add attempts from another Pi version."""
     saved = {version for document in documents if (version := (document.get("harness") or {}).get("pi_version"))}
     if not saved:
         return

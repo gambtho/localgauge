@@ -10,6 +10,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from evals.compare_profile import NAME as COMPARE_PROFILE
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 RECORD_TYPES = frozenset({
@@ -68,6 +70,7 @@ def build_setup(
     roles: Mapping[str, Mapping[str, str]] | None = None,
     sandbox: Mapping[str, str] | None = None,
     pi_options: Mapping[str, Any] | None = None,
+    pi_version: str | None = None,
 ) -> dict[str, Any]:
     """Return a deterministic setup identity from all setup-changing facts."""
     identity = {
@@ -85,9 +88,10 @@ def build_setup(
     # Another sandbox is another setup, so its results never pool. Bubblewrap on Linux keeps its old ids.
     sandbox_identity = {"sandbox": dict(sandbox)} if sandbox_name({"sandbox": sandbox}) != sandbox_name({}) else {}
     identity.update(sandbox_identity)
-    # So is each experimental Pi option. A run without one keeps its old id.
-    option_identity = {"pi_options": dict(pi_options)} if pi_options else {}
-    identity.update(option_identity)
+    # So are each Pi option and Pi version.
+    pi_identity = {**({"pi_options": dict(pi_options)} if pi_options else {}),
+                   **({"pi_version": pi_version} if pi_version else {})}
+    identity.update(pi_identity)
     encoded = json.dumps(
         identity,
         sort_keys=True,
@@ -118,7 +122,7 @@ def build_setup(
         **route_identity,
         **role_identity,
         **sandbox_identity,
-        **option_identity,
+        **pi_identity,
     }
 
 
@@ -718,6 +722,8 @@ def adapt_result(
             roles=roles,
             sandbox=document.get("sandbox"),
             pi_options=(document.get("harness") or {}).get("pi_options"),
+            # compare-1 accepts only one Pi version, so its ids stay as they were.
+            pi_version=(document.get("harness") or {}).get("pi_version") if profile != COMPARE_PROFILE else None,
         )
     token_source = _token_source(document)
     unknown_reasons: dict[str, str] = dict(document.get("unknown_reasons") or {}) if is_schema2 else {}
