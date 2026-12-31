@@ -29,6 +29,7 @@ from bench.run import (
     direct_completion,
     get_json,
     parse_gpu_memory,
+    resolve_nvidia_smi,
     run_pi_measurement,
     write_summary,
 )
@@ -265,6 +266,22 @@ class GpuParsingTests(unittest.TestCase):
         from bench.run import gpu_memory
 
         self.assertIsNone(gpu_memory("/definitely/missing/nvidia-smi"))
+
+
+class NvidiaSmiResolutionTests(unittest.TestCase):
+    def test_default_finds_nvidia_smi_on_path(self):
+        with mock.patch("bench.run.shutil.which", return_value="/usr/bin/nvidia-smi") as which:
+            self.assertEqual(resolve_nvidia_smi(), "/usr/bin/nvidia-smi")
+        which.assert_called_once_with("nvidia-smi")
+
+    def test_default_falls_back_to_the_wsl_copy_when_path_has_no_nvidia_smi(self):
+        with mock.patch("bench.run.shutil.which", return_value=None):
+            self.assertEqual(resolve_nvidia_smi(), "/usr/lib/wsl/lib/nvidia-smi")
+
+    def test_given_path_is_used_as_it_is(self):
+        with mock.patch("bench.run.shutil.which") as which:
+            self.assertEqual(resolve_nvidia_smi(given="/opt/custom/nvidia-smi"), "/opt/custom/nvidia-smi")
+        which.assert_not_called()
 
 
 class CaptureParsingTests(unittest.TestCase):

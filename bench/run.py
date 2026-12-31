@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -142,6 +143,13 @@ def direct_completion(
         "initial_input_tokens": (payload.get("usage") or {}).get("prompt_tokens"),
         "server_requests": [{"payload": payload, "wall_seconds": elapsed, "ttft_seconds": ttft}],
     }
+
+
+def resolve_nvidia_smi(*, given: str | None = None) -> str:
+    """Use the given binary, or find one on PATH before falling back to the WSL copy."""
+    if given:
+        return given
+    return shutil.which("nvidia-smi") or "/usr/lib/wsl/lib/nvidia-smi"
 
 
 def gpu_memory(binary: str) -> dict[str, int] | None:
@@ -474,12 +482,17 @@ def parser() -> argparse.ArgumentParser:
         help="Optional unrelated words to send before cold runs; default relies on cache_prompt=false",
     )
     result.add_argument("--output-dir", default="results")
-    result.add_argument("--nvidia-smi", default="/usr/lib/wsl/lib/nvidia-smi")
+    result.add_argument(
+        "--nvidia-smi",
+        default=None,
+        help="NVIDIA control-plane binary; discovered on PATH by default",
+    )
     return result
 
 
 def main() -> int:
     args = parser().parse_args()
+    args.nvidia_smi = resolve_nvidia_smi(given=args.nvidia_smi)
     if args.repetitions < 1:
         parser().error("--repetitions must be positive")
     if args.max_tokens < 1:
