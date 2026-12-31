@@ -320,8 +320,11 @@ class CompatibilityTests(RunRecordTestCase):
         ]
         return old
 
-    def test_setup_id_is_the_one_this_setup_had_before(self):
-        self.assertEqual(self.run_task()["setup"]["id"], SETUP_ID_BEFORE)
+    def test_only_the_pi_version_makes_the_setup_id_a_new_one(self):
+        record = self.run_task()
+        self.assertNotEqual(record["setup"]["id"], SETUP_ID_BEFORE)
+        del record["setup"], record["harness"]["pi_version"]
+        self.assertEqual(adapt_result(record, self.record_path, repo_root=REPO)["setup"]["id"], SETUP_ID_BEFORE)
 
     def test_a_record_without_the_fields_still_reads_and_gains_none_of_them(self):
         old = self.older(self.run_task())

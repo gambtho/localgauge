@@ -10,6 +10,7 @@ from typing import Any
 
 from bench.http import get_json
 from bench.run import model_url
+from evals.pi_options import is_experiment
 from evals.schema2 import normalize_launch
 
 Z_975 = 1.959963984540054
@@ -323,7 +324,7 @@ def detect_resident_setup(
         record.get("record_type") == "suite_summary",
         record.get("record_type") != "hybrid_comparison",
         not record["setup"].get("route"),
-        not record["setup"].get("pi_options"),  # An experiment isn't the setup in daily use.
+        not is_experiment(record["setup"]),  # An experiment isn't the setup in daily use.
         str(record.get("run_id") or ""),
         record["setup"]["id"],
     ))

@@ -1,4 +1,4 @@
-"""The experimental Pi options: what they change in a launch and a record, and that they change nothing when off."""
+"""The Pi options and version: what they change in a launch, a record and a setup id, and what stays the same."""
 
 import json
 import os
@@ -9,10 +9,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from evals import pi_options
+from evals import pi_options, run_suite, run_task
 from evals.compare import build_row, infrastructure_stop
 from evals.pi_options import MOUNT, PiOptions
 from evals.run_task import summarize_attempts, write_summary
+from evals.schema2 import adapt_result
 from evals.summarize_suite import markdown, summarize_suite
 from evals.verdicts import detect_resident_setup
 from evals.viewer import setup_label
@@ -47,17 +48,98 @@ class OptionsTestCase(CompareTestCase):
 
 class UnchangedTests(OptionsTestCase):
     def test_a_run_without_options_is_the_one_it_always_was(self):
-        for name, run in (("plain", lambda: self.record(path=CHAT)), ("compare-1", self.local)):
+        for name, run in (("plain", lambda: self.record("--shell-limit-seconds", "0", path=CHAT)), ("compare-1", self.local)):
             with self.subTest(name):
                 record, launch = run(), self.launches[-1]
                 self.assertEqual(launch["command"], COMMAND_BEFORE)
                 own = {"PI_BENCH_TEMPERATURE"} if name == "plain" else {"PI_LOCAL_API", "PI_LOCAL_SAMPLING_PARAMS"}
                 self.assertEqual(launch["environment"].keys(), ENVIRONMENT_BEFORE | own)
                 self.assertEqual(launch["options"], {"read_only_binds": (), "include_pytest": True})
-                self.assertEqual(record["setup"]["id"], SETUP_IDS_BEFORE[name])
+                # Only the Pi version in it makes an ordinary run's id new.
+                self.assertEqual(record["setup"]["id"] == SETUP_IDS_BEFORE[name], name == "compare-1")
+                self.assertEqual(record["setup"].get("pi_version"), "1.10.0" if name == "plain" else None)
                 saved = "".join(path.read_text() for path in self.record_path.parent.glob("*.json"))
                 for new in ("pi_options", "infrastructure_error"):
                     self.assertNotIn(new, saved)
+
+
+class PiVersionTests(OptionsTestCase):
+    def test_each_pi_version_of_an_ordinary_run_is_its_own_setup(self):
+        flags = ("--shell-limit-seconds", "0")
+        new = self.record(*flags, path=CHAT)
+        self.set_pi_version("1.8.0")
+        old = self.record(*flags, path=CHAT)
+        self.assertNotEqual(new["setup"]["id"], old["setup"]["id"])
+        self.assertIn("(Pi 1.8.0)", setup_label(old["setup"]))
+
+    def test_a_saved_record_keeps_the_id_it_was_written_with(self):
+        saved = self.record("--shell-limit-seconds", "0", path=CHAT)
+        setup = {key: value for key, value in saved["setup"].items() if key != "pi_version"}
+        saved["setup"] = {**setup, "id": SETUP_IDS_BEFORE["plain"]}
+        self.assertEqual(adapt_result(saved, self.record_path)["setup"], saved["setup"])
+        # The id differs from the old one by the version alone.
+        rebuilt = {key: value for key, value in saved.items() if key != "setup"}
+        rebuilt["harness"] = {key: value for key, value in saved["harness"].items() if key != "pi_version"}
+        self.assertEqual(adapt_result(rebuilt, self.record_path)["setup"]["id"], SETUP_IDS_BEFORE["plain"])
+
+
+class DefaultTests(OptionsTestCase):
+    def test_an_ordinary_run_has_the_shell_limit(self):
+        for runner in (run_suite, run_task):
+            args = runner.parser().parse_args([])
+            self.assertEqual(pi_options.from_args(args).seconds, {"shell_limit": 300}, runner.__name__)
+        record, launch = self.record(path=CHAT), self.launches[-1]
+        self.assertEqual(record["setup"]["pi_options"]["shell_limit"]["seconds"], 300)
+        self.assertNotEqual(record["setup"]["id"], SETUP_IDS_BEFORE["plain"])
+        self.assertEqual(launch["command"], [COMMAND_BEFORE[0], "--extension", f"{MOUNT}/shell-limit.cjs", *COMMAND_BEFORE[1:]])
+        self.assertEqual(launch["environment"]["LOCALGAUGE_SHELL_LIMIT_SECONDS"], "300")
+
+    def test_a_mac_run_has_no_limit_and_refuses_one(self):
+        with mock.patch.object(pi_options, "sandbox_backend", return_value="seatbelt"):
+            self.assertIsNone(pi_options.from_args(run_task.parser().parse_args([])))
+            self.assertIn("macOS sandbox", self.suite("--shell-limit-seconds", "9", path=CHAT)[2])
+
+    def test_only_the_default_limit_is_an_ordinary_setup(self):
+        def options(**seconds):
+            return {name: {"seconds": value, "sha256": "x"} for name, value in seconds.items()}
+        for setup, experiment in (
+            ({}, False),
+            ({"profile": "pi-local", "pi_options": options(shell_limit=300)}, False),
+            ({"profile": "pi-local", "pi_options": options(shell_limit=200)}, True),
+            ({"profile": "pi-local", "pi_options": options(shell_limit=300, edit_reminder=600)}, True),
+            ({"profile": "pi-local", "pi_options": {"added_prompt": {"sha256": "x"}}}, True),
+            ({"profile": "compare-1", "pi_options": options(shell_limit=300)}, True),
+        ):
+            self.assertEqual(pi_options.is_experiment(setup), experiment, setup)
+
+    def test_a_suite_from_before_the_limit_says_how_to_continue(self):
+        self.assertEqual(self.suite("--shell-limit-seconds", "0", path=CHAT)[0], 0)
+        code, _output, text = self.suite(path=CHAT, resume=True)
+        self.assertEqual(code, 2)
+        self.assertIn("To continue it, use --shell-limit-seconds 0", text)
+        self.assertEqual(self.suite("--shell-limit-seconds", "0", path=CHAT, resume=True)[0], 0)
+        self.assertEqual(len(self.launches), 1)
+
+    def test_a_suite_does_not_continue_on_another_pi_version(self):
+        second = self.root / "second"
+        shutil.copytree(self.fixture, second)
+        suite = {"path": CHAT, "fixtures": [self.fixture, second]}
+
+        def stop_at_the_second(args):
+            return 1 if args.fixture == str(second) else run_suite.evaluate_task(args)
+
+        self.set_pi_version("1.8.0")
+        with mock.patch.dict(run_suite.run.__kwdefaults__, evaluator=stop_at_the_second):
+            self.assertEqual(self.suite(**suite)[0], 1)
+        self.set_pi_version("1.10.0")
+        code, _output, text = self.suite(**suite, resume=True)
+        self.assertEqual(code, 2)
+        self.assertIn("results used Pi 1.8.0, but this run would use Pi 1.10.0", text)
+        self.assertIn("PI_EVAL_PI_RELEASE", text)
+        self.assertEqual(len(self.launches), 1)
+        self.set_pi_version("1.8.0")
+        self.assertEqual(self.suite(**suite, resume=True)[0], 0)
+        self.assertEqual(len(self.launches), 2)
 
 
 class SelectedTests(OptionsTestCase):
@@ -70,7 +152,7 @@ class SelectedTests(OptionsTestCase):
             self.assertEqual(record["setup"]["pi_options"], record["harness"]["pi_options"])
             summary = json.loads((self.record_path.parent / "summary.json").read_text())
             self.assertEqual(summary["setup"], record["setup"])
-            self.assertIn("Experimental Pi options", (self.record_path.parent / "summary.md").read_text())
+            self.assertIn("Pi options", (self.record_path.parent / "summary.md").read_text())
             ids.add(record["setup"]["id"])
         ids.add(self.local(*self.prompt("Be thorough."))["setup"]["id"])
         self.assertEqual(len(ids), len(choices) + 2)
@@ -108,23 +190,21 @@ class SelectedTests(OptionsTestCase):
 
     def test_an_experiment_is_not_taken_for_the_setup_in_daily_use(self):
         self.gets["/props"] = (200, b'{"model_alias": "m", "n_ctx": 65536, "default_generation_settings": {"n_ctx": 65536}}')
-        plain, limited = self.local(), self.local("--shell-limit-seconds", "300")
-        limited["run_id"] = "zz-later"
-        found = detect_resident_setup("http://x/v1", [plain, limited],
+        plain, changed = self.record(path=CHAT), self.record("--edit-reminder-seconds", "600", path=CHAT)
+        changed["run_id"] = "zz-later"
+        found = detect_resident_setup("http://x/v1", [plain, changed],
                                       get_json=lambda _url: {"model_alias": "m", "n_ctx": 65536})
         self.assertEqual(found["setup_id"], plain["setup"]["id"])
 
     def test_choices_that_cannot_work_are_refused(self):
         for flags, message in (
-            (("--shell-limit-seconds", "0"), "must be positive"),
+            (("--shell-limit-seconds", "-1"), "must be positive"),
             (("--edit-reminder-seconds", "900"), "below the attempt's time limit"),  # The default limit is 900 s.
             (self.prompt(" \n"), "is empty"),
         ):
             code, _output, text = self.suite(*flags, path=CHAT)
             self.assertEqual(code, 2)
             self.assertIn(message, text)
-        with mock.patch.object(pi_options, "sandbox_backend", return_value="seatbelt"):
-            self.assertIn("macOS sandbox", self.suite("--shell-limit-seconds", "9", path=CHAT)[2])
         self.assertEqual(self.launches, [])
 
 

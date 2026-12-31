@@ -52,7 +52,8 @@ class PrivateTaskTestCase(CompareTestCase):
                     extra_env["PI_BENCH_TOKEN_FD"]]
 
         argv = [module.__name__, "--task-root", str(self.tasks), "--attempts", "1", "--model", "example/model",
-                "--base-url", f"http://127.0.0.1:{self.endpoint.server_port}/v1", *map(str, flags)]
+                "--base-url", f"http://127.0.0.1:{self.endpoint.server_port}/v1",
+                "--shell-limit-seconds", "0", *map(str, flags)]  # The made-up Pi loads no extension.
         printed = io.StringIO()
         with mock.patch.object(sys, "argv", argv), \
              mock.patch.dict(os.environ, {"LOCALGAUGE_CONFIG": str(self.root / "no-config.json")}), \

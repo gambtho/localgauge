@@ -36,7 +36,7 @@ For example, if you unpacked them to `~/localgauge-tools/node`, `go` and `python
 ```bash
 export PATH=~/localgauge-tools/python/bin:~/localgauge-tools/node/bin:~/localgauge-tools/go/bin:$PATH
 python3 -m pip install pytest
-npm install --prefix ~/.local/share/localgauge-pi --ignore-scripts @earendil-works/pi-coding-agent@1.8.0
+npm install --prefix ~/.local/share/localgauge-pi --ignore-scripts @earendil-works/pi-coding-agent@1.10.0
 export PI_EVAL_PI_RELEASE=~/.local/share/localgauge-pi
 ```
 
@@ -86,6 +86,7 @@ This runs one small task, `go-bugfix-01`, and prints the paths of the results. `
 
 - **One attempt at a time.** A suite with `--concurrency 2` or more is refused. If you start two commands, the second waits for the first one's attempt to end.
 - **Some tasks are skipped.** `lipgloss-32bit-style-flags` needs programs that Go can't build for macOS. It is listed as skipped and counts as neither a pass nor a fail.
+- **No shell limit.** On Linux, a shell command stops after 300 seconds if the model gave it no limit. The [Pi options](pi-options.md) that do this don't work in this sandbox, so a command that hangs can use up the whole attempt.
 - **Results stay apart.** Results from this sandbox are never pooled or compared with results from Linux, even for the same model on the same Mac.
 
 ## If something goes wrong

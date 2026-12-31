@@ -135,7 +135,7 @@ def _offline_tool(name: str, tools: Mapping[str, Any], config: str) -> str:
 
 PYTEST_PACKAGES = ("pytest", "_pytest", "pluggy", "iniconfig", "packaging", "pygments")
 OPTIONAL_PYTEST_PACKAGES = ("py", "exceptiongroup", "tomli")
-PI_VERSION = "1.8.0"
+PI_VERSION = "1.10.0"
 _PI_INSTALL_HINT = (
     "`npm install --prefix DIR --ignore-scripts "
     f"@earendil-works/pi-coding-agent@{PI_VERSION}` and set PI_EVAL_PI_RELEASE to that DIR; "

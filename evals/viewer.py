@@ -108,8 +108,9 @@ def setup_label(setup: Mapping[str, Any]) -> str:
         name = f"{name} {quant}"
     if setup.get("sandbox"):  # Set only when tasks ran somewhere other than Bubblewrap on Linux.
         name = f"{name} ({setup['sandbox'].get('os')} sandbox)"
-    if options := describe(setup.get("pi_options")):
-        name = f"{name} ({options})"
+    pi = f"Pi {setup['pi_version']}" if setup.get("pi_version") else ""
+    if details := ", ".join(filter(None, (describe(setup.get("pi_options")), pi))):
+        name = f"{name} ({details})"
     return " ".join(name.split())
 
 

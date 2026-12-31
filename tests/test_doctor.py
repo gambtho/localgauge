@@ -182,7 +182,7 @@ class FailureTextTests(DoctorTestCase):
     def test_untested_tool_and_pi_versions_warn(self):
         other = Path(self._temporary.name) / "other"
         other.mkdir()
-        self.tree = ToolTree(other, pi_version="1.7.0")
+        self.tree = ToolTree(other, pi_version="1.8.0")
         self.environ = self.tree.environ
 
         document, checks = self.doctor(run=runner(versions={"node": "v24.1.0"}))
@@ -192,7 +192,7 @@ class FailureTextTests(DoctorTestCase):
         self.assertIn("24.1.0", checks["node"]["summary"])
         self.assertIn("tested: 22 and 26", checks["node"]["summary"])
         self.assertEqual(checks["pi"]["status"], "warn")
-        self.assertIn("Pi 1.8.0", checks["pi"]["summary"])
+        self.assertIn("Pi 1.10.0", checks["pi"]["summary"])
 
     def test_no_server_skips_the_server_checks(self):
         self.server.models_answer = URLError("Connection refused")
